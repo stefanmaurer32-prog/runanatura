@@ -1,5 +1,713 @@
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap');
-:root{--cream:#f9f5e7;--green:#293c20;--olive:#536b32;--brown:#98603c}*{box-sizing:border-box}body{margin:0;color:var(--green);background:radial-gradient(ellipse at 0 20%,#dce1c3 0,transparent 24%),radial-gradient(ellipse at 100% 85%,#e5e6ca 0,transparent 25%),var(--cream);font-family:Comfortaa,Arial,sans-serif;line-height:1.65}a{color:inherit;text-decoration:none}button,input{font:inherit}button{cursor:pointer}header{display:flex;align-items:center;gap:30px;padding:14px 3%;max-width:1500px;margin:auto}nav{display:flex;justify-content:space-evenly;flex:1;gap:18px;font-family:Georgia,serif;font-size:clamp(13px,1.4vw,20px);text-transform:uppercase}nav a:hover{text-decoration:underline}.hamb,.close{border:0;background:transparent;color:var(--green);font-size:30px}.brand{position:relative;text-align:center;overflow:hidden;padding:0 0 12px}.logo{width:min(52%,680px);mix-blend-mode:multiply}.branch{position:absolute;width:24%;top:0;mix-blend-mode:multiply;pointer-events:none}.left{left:0}.right{right:0;transform:scaleX(-1)}main{max-width:1450px;margin:auto;padding:0 3% 45px}h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.16}h1{font-size:clamp(40px,6vw,88px);margin:0}h2{font-size:clamp(24px,2.6vw,42px);margin:15px 0 8px}p{margin:8px 0 16px}.offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5%;text-align:center}.offers article{display:flex;flex-direction:column;align-items:center}.offers h2{text-transform:uppercase;font-size:clamp(20px,2.6vw,40px)}.offers p{min-height:3.3em}.round{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:3px double #aa8148;box-shadow:0 0 0 5px #f8efd8;transition:transform .2s}.round:hover{transform:scale(1.02)}.btn{display:inline-block;border:0;border-radius:40px;background:linear-gradient(#70833e,#344b25);color:white;padding:10px 25px;text-align:center;margin:6px 0;font-size:15px}.btn:hover{filter:brightness(1.12)}.coming{color:var(--brown);font-style:italic}.newsletter{display:grid;grid-template-columns:22% 1fr 29%;align-items:center;gap:20px;border:1px solid #b5b99b;border-radius:100px;padding:20px 4%;margin:48px auto 0;text-align:center}.newsletter img{width:100%;mix-blend-mode:multiply}.newsletter h2{margin:0}.newsletter input{width:100%;padding:12px;border:1px solid #c6c7b6;border-radius:30px;background:#fff}.newsletter form .btn{width:100%}.newsletter small{display:block}.heading{text-align:center;margin:12px auto 32px}.heading p{font-family:Georgia,serif;font-style:italic;color:var(--brown);font-size:clamp(21px,3vw,40px)}.heading span{color:#b88e4c}.widephoto{width:100%;border-radius:28px;display:block}.intro{text-align:center;max-width:950px;margin:25px auto;font-size:19px}.workshops{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}.workshop{width:220px;min-height:220px;border:1px solid #b2b88a;border-radius:50%;padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}.workshop img{width:95px;height:80px;object-fit:contain;mix-blend-mode:multiply}.workshop h2{font-size:24px}.two{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin:28px auto;align-items:center}.two article{padding:20px;text-align:center}.feature{width:100%;max-width:500px;border-radius:30px;display:block;margin:auto;mix-blend-mode:multiply}.symbol{width:180px;mix-blend-mode:multiply}.center{text-align:center;margin:25px auto}.method{mix-blend-mode:multiply}.detail{display:block;width:250px;margin:auto;border-radius:50%}footer{text-align:center;padding:25px;border-top:1px solid #c9c9ac}footer a{margin-left:20px}footer small{display:block}.shade{position:fixed;inset:0;background:#0004;border:0;z-index:5}aside{position:fixed;right:0;top:0;bottom:0;width:min(400px,90vw);background:var(--cream);z-index:6;padding:30px;box-shadow:-8px 0 30px #0002;overflow:auto}aside img{width:100%;mix-blend-mode:multiply}aside a{display:block;border-bottom:1px solid #d3d2b9;padding:14px;font-family:Georgia,serif;font-size:22px}.close{display:block;margin-left:auto}@media(max-width:760px){nav{display:none}.logo{width:72%}.offers{grid-template-columns:1fr;gap:30px;max-width:440px;margin:auto}.offers p{min-height:0}.offers h2{font-size:30px}.newsletter{grid-template-columns:1fr;border-radius:30px;padding:25px}.newsletter img{width:120px;margin:auto}.two{grid-template-columns:1fr;gap:12px}.two article{padding:8px}.workshop{width:150px;min-height:150px;padding:12px}.workshop h2{font-size:18px}.workshop img{width:65px;height:50px}}
 
-/* Originale Wurzelkränze sind Teil der Bildausschnitte. */
-.round{border:0;box-shadow:none;border-radius:0;object-fit:contain;mix-blend-mode:multiply}.offers article>a:first-child{width:100%;display:block}.offers h2{font-size:clamp(19px,2.4vw,34px)}.offers article .btn{margin-top:auto}.offers .coming{min-height:1.6em}.offers article:not(:last-child) .coming{visibility:hidden}.logo{width:min(55%,740px)}body{background:#faf6e9}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #98603c;outline-offset:4px}@media(max-width:760px){.logo{width:82%}.offers h2{font-size:28px}}
+/* ========================================
+   RUNA NATURA 4.1
+   Farben und Grundeinstellungen
+======================================== */
+
+:root {
+  --cream: #FCF6E4;
+  --green: #293C20;
+  --olive: #536B32;
+  --brown: #98603C;
+  --gold: #B88E4C;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--cream);
+  color: var(--green);
+}
+
+body {
+  font-family: 'Comfortaa', Arial, sans-serif;
+  line-height: 1.65;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* ========================================
+   Navigation
+======================================== */
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  padding: 14px 2.5%;
+  max-width: 1600px;
+  margin: auto;
+  background: transparent;
+}
+
+nav {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  flex: 1;
+  gap: 18px;
+  font-family: Georgia, serif;
+  font-size: clamp(12px, 1.4vw, 20px);
+  text-transform: uppercase;
+}
+
+nav a {
+  transition: color 0.2s;
+}
+
+nav a:hover {
+  color: var(--brown);
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+
+.hamb,
+.close {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 30px;
+}
+
+/* ========================================
+   Logo und botanische Elemente
+======================================== */
+
+.brand {
+  position: relative;
+  text-align: center;
+  overflow: hidden;
+  padding: 0 0 12px;
+  background: transparent;
+}
+
+.logo {
+  display: inline-block;
+  width: min(55%, 740px);
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.branch {
+  position: absolute;
+  width: 23%;
+  top: 0;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  background: transparent;
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+/* ========================================
+   Hauptbereich
+======================================== */
+
+main {
+  max-width: 1500px;
+  margin: auto;
+  padding: 0 2.5% 45px;
+  background: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Romla Regular', Georgia,
+    'Times New Roman', serif;
+  font-weight: 400;
+  line-height: 1.16;
+}
+
+h1 {
+  font-size: clamp(40px, 6vw, 88px);
+  margin: 0;
+}
+
+h2 {
+  font-size: clamp(24px, 2.6vw, 42px);
+  margin: 15px 0 8px;
+}
+
+p {
+  margin: 8px 0 16px;
+}
+
+/* ========================================
+   STARTSEITE
+   Drei gleichwertige Hauptangebote
+======================================== */
+
+.offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5%;
+  align-items: stretch;
+  text-align: center;
+  background: transparent;
+}
+
+.offers article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 0;
+}
+
+.offers article > a:first-child {
+  width: 100%;
+  display: block;
+}
+
+.offers h2 {
+  text-transform: uppercase;
+  font-size: clamp(18px, 2.35vw, 34px);
+  margin: 5px 0 8px;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.offers p {
+  font-size: clamp(13px, 1.35vw, 20px);
+  min-height: 2.8em;
+  margin: 4px 0 8px;
+  line-height: 1.5;
+}
+
+/* ========================================
+   Runde Bilder und Wurzelkränze
+   Einheitlicher cremefarbener Hintergrund
+======================================== */
+
+.round {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+
+  background: transparent;
+  mix-blend-mode: normal;
+
+  transition: transform 0.25s ease;
+}
+
+/* Weiche Übergänge an den äusseren Bildrändern */
+
+.offers .round {
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    #000 0%,
+    #000 68%,
+    transparent 76%
+  );
+
+  mask-image: radial-gradient(
+    ellipse at center,
+    #000 0%,
+    #000 68%,
+    transparent 76%
+  );
+}
+
+.round:hover {
+  transform: scale(1.015);
+}
+
+/* ========================================
+   Schaltflächen
+======================================== */
+
+.btn {
+  display: inline-block;
+  border: none;
+  border-radius: 40px;
+
+  background: linear-gradient(
+    180deg,
+    #647545 0%,
+    #344B25 100%
+  );
+
+  color: #FFFFFF;
+  padding: 11px 28px;
+  text-align: center;
+  margin: 6px 0;
+  font-size: 15px;
+  font-weight: 500;
+  transition: filter 0.2s;
+}
+
+.btn:hover {
+  filter: brightness(1.12);
+}
+
+.offers article .btn {
+  margin-top: auto;
+  min-width: 58%;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Coming soon */
+
+.coming {
+  color: var(--brown);
+  font-style: italic;
+  font-size: 12px;
+}
+
+.offers .coming {
+  min-height: 1.6em;
+}
+
+.offers article:not(:last-child) .coming {
+  visibility: hidden;
+}
+
+/* ========================================
+   Newsletter – Mein Geschenk für dich
+======================================== */
+
+.newsletter {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22% 1fr 29%;
+  align-items: center;
+  gap: 20px;
+
+  border: 1px solid #B5B99B;
+  border-radius: 100px;
+
+  padding: 16px 3%;
+  margin: 40px auto 0;
+  text-align: center;
+  background: transparent;
+}
+
+.newsletter img {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.newsletter h2 {
+  margin: 0;
+  font-size: clamp(25px, 2.8vw, 42px);
+}
+
+.newsletter p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+
+.newsletter input {
+  width: 100%;
+  padding: 12px 18px;
+  border: 1px solid #C6C7B6;
+  border-radius: 30px;
+  background: #FFFFFF;
+  outline: none;
+  color: var(--green);
+}
+
+.newsletter input:focus {
+  border-color: var(--olive);
+}
+
+.newsletter form .btn {
+  width: 100%;
+  text-transform: uppercase;
+}
+
+.newsletter small {
+  display: block;
+  font-size: 11px;
+}
+
+/* ========================================
+   Überschriften der Unterseiten
+======================================== */
+
+.heading {
+  text-align: center;
+  margin: 12px auto 32px;
+}
+
+.heading p {
+  font-family: Georgia, serif;
+  font-style: italic;
+  color: var(--brown);
+  font-size: clamp(21px, 3vw, 40px);
+}
+
+.heading span {
+  color: var(--gold);
+}
+
+.widephoto {
+  width: 100%;
+  border-radius: 28px;
+  display: block;
+}
+
+.intro {
+  text-align: center;
+  max-width: 950px;
+  margin: 25px auto;
+  font-size: 19px;
+}
+
+/* ========================================
+   NATURATELIER – Workshops
+======================================== */
+
+.workshops {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+
+.workshop {
+  width: 220px;
+  min-height: 220px;
+  border: 1px solid #B2B88A;
+  border-radius: 50%;
+  padding: 24px;
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  background: transparent;
+  transition: transform 0.2s;
+}
+
+.workshop:hover {
+  transform: translateY(-4px);
+}
+
+.workshop img {
+  width: 95px;
+  height: 80px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.workshop h2 {
+  font-size: 24px;
+}
+
+/* ========================================
+   WEGBEGLEITUNG UND SEELENSCHWESTERN
+======================================== */
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin: 28px auto;
+  align-items: center;
+}
+
+.two article {
+  padding: 20px;
+  text-align: center;
+}
+
+.feature {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 30px;
+  display: block;
+  margin: auto;
+  mix-blend-mode: multiply;
+}
+
+.symbol {
+  width: 180px;
+  mix-blend-mode: multiply;
+}
+
+.center {
+  text-align: center;
+  margin: 25px auto;
+}
+
+.method {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.detail {
+  display: block;
+  width: 250px;
+  margin: auto;
+  border-radius: 50%;
+}
+
+/* ========================================
+   Footer
+======================================== */
+
+footer {
+  text-align: center;
+  padding: 25px;
+  border-top: 1px solid #C9C9AC;
+  background: transparent;
+}
+
+footer a {
+  margin-left: 20px;
+}
+
+footer small {
+  display: block;
+  font-size: 12px;
+}
+
+/* ========================================
+   Hamburger-Menü
+======================================== */
+
+.shade {
+  position: fixed;
+  inset: 0;
+  background: #00000044;
+  border: 0;
+  z-index: 100;
+}
+
+aside {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+
+  width: min(400px, 90vw);
+  background: var(--cream);
+
+  z-index: 101;
+  padding: 30px;
+  box-shadow: -8px 0 30px #00000022;
+  overflow: auto;
+}
+
+aside img {
+  width: 100%;
+  mix-blend-mode: multiply;
+}
+
+aside a {
+  display: block;
+  border-bottom: 1px solid #D3D2B9;
+  padding: 14px;
+  font-family: Georgia, serif;
+  font-size: 22px;
+}
+
+aside a:hover {
+  color: var(--brown);
+}
+
+.close {
+  display: block;
+  margin-left: auto;
+}
+
+/* Tastaturbedienung */
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--brown);
+  outline-offset: 4px;
+}
+
+/* ========================================
+   TABLET
+======================================== */
+
+@media (max-width: 1100px) {
+
+  header {
+    gap: 15px;
+  }
+
+  nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .offers h2 {
+    font-size: clamp(16px, 2.1vw, 25px);
+  }
+
+  .offers p {
+    font-size: 13px;
+  }
+
+  .offers .btn {
+    font-size: 12px;
+    padding: 10px 18px;
+  }
+
+  .newsletter {
+    gap: 12px;
+    padding: 18px 3%;
+  }
+
+}
+
+/* ========================================
+   SMARTPHONE
+======================================== */
+
+@media (max-width: 760px) {
+
+  header {
+    padding: 12px 5%;
+  }
+
+  nav {
+    display: none;
+  }
+
+  main {
+    padding: 0 5% 30px;
+  }
+
+  .brand {
+    padding: 8px 0 20px;
+  }
+
+  .logo {
+    width: 82%;
+  }
+
+  .branch {
+    width: 20%;
+    opacity: 0.8;
+  }
+
+  .offers {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    max-width: 440px;
+    margin: auto;
+  }
+
+  .offers h2 {
+    font-size: 28px;
+  }
+
+  .offers p {
+    min-height: 0;
+    font-size: 15px;
+  }
+
+  .offers .btn {
+    font-size: 14px;
+    min-width: 65%;
+  }
+
+  .offers article:not(:last-child) .coming {
+    display: none;
+  }
+
+  .newsletter {
+    grid-template-columns: 1fr;
+    border-radius: 30px;
+    padding: 25px;
+    margin-top: 35px;
+  }
+
+  .newsletter img {
+    width: 140px;
+    margin: auto;
+  }
+
+  .newsletter h2 {
+    font-size: 28px;
+  }
+
+  .two {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .two article {
+    padding: 8px;
+  }
+
+  .workshop {
+    width: 150px;
+    min-height: 150px;
+    padding: 12px;
+  }
+
+  .workshop h2 {
+    font-size: 18px;
+  }
+
+  .workshop img {
+    width: 65px;
+    height: 50px;
+  }
+
+  .intro {
+    font-size: 16px;
+  }
+
+  footer a {
+    display: inline-block;
+    margin: 5px 8px;
+  }
+
+}
+
+/* ========================================
+   ENDE – RUNA NATURA 4.1
+======================================== */
