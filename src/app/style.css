@@ -1,12 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap');
 
 /* ========================================
-   RUNA NATURA 4.2
+   RUNA NATURA 4.3
    Grundeinstellungen und Farben
 ======================================== */
 
 :root {
-  --cream: #FCF6E4;
+  --cream: #FAF5E5;
   --green: #293C20;
   --olive: #536B32;
   --brown: #98603C;
@@ -17,17 +17,28 @@
   box-sizing: border-box;
 }
 
-html,
-body {
+html {
   margin: 0;
   padding: 0;
-  background: var(--cream);
-  color: var(--green);
+  min-height: 100%;
+  background-color: var(--cream);
 }
 
 body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+
   font-family: 'Comfortaa', Arial, sans-serif;
   line-height: 1.65;
+  color: var(--green);
+
+  background-color: var(--cream);
+  background-image: url('/images/background.webp');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 a {
@@ -49,6 +60,20 @@ img {
 }
 
 /* ========================================
+   TRANSPARENTE SEITENBEREICHE
+======================================== */
+
+header,
+main,
+.brand,
+.offers,
+.offers article,
+.newsletter,
+footer {
+  background: transparent !important;
+}
+
+/* ========================================
    NAVIGATION
 ======================================== */
 
@@ -59,7 +84,6 @@ header {
   padding: 14px 2.5%;
   max-width: 1600px;
   margin: auto;
-  background: transparent;
 }
 
 nav {
@@ -68,6 +92,7 @@ nav {
   align-items: center;
   flex: 1;
   gap: 18px;
+
   font-family: Georgia, serif;
   font-size: clamp(12px, 1.4vw, 20px);
   text-transform: uppercase;
@@ -83,6 +108,13 @@ nav a:hover {
   text-underline-offset: 8px;
 }
 
+nav a.active,
+nav a[aria-current="page"] {
+  color: var(--brown);
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+
 .hamb,
 .close {
   border: 0;
@@ -92,7 +124,7 @@ nav a:hover {
 }
 
 /* ========================================
-   LOGO UND BOTANISCHE BLÄTTER
+   RUNA NATURA LOGO
 ======================================== */
 
 .brand {
@@ -100,10 +132,7 @@ nav a:hover {
   text-align: center;
   overflow: hidden;
   padding: 0 0 12px;
-  background: transparent !important;
 }
-
-/* Logo ohne sichtbaren Hintergrund */
 
 .logo {
   position: relative;
@@ -117,64 +146,23 @@ nav a:hover {
   border: none;
   box-shadow: none;
 
-  -webkit-mask-image: radial-gradient(
-    ellipse at center,
-    black 70%,
-    transparent 100%
-  );
-
-  mask-image: radial-gradient(
-    ellipse at center,
-    black 70%,
-    transparent 100%
-  );
+  -webkit-mask-image: none;
+  mask-image: none;
 
   z-index: 2;
 }
 
-/* Botanische Blätter */
+/* ========================================
+   BOTANISCHE BLÄTTER
 
-.branch {
-  position: absolute;
-  width: 23%;
-  height: auto;
-  top: 0;
+   Bereits im Aquarellhintergrund enthalten.
+   Alte Bilddateien werden ausgeblendet.
+======================================== */
 
-  background: transparent !important;
-  mix-blend-mode: multiply;
-
-  pointer-events: none;
-  border: none;
-  box-shadow: none;
-
-  -webkit-mask-image: radial-gradient(
-    ellipse at center,
-    black 65%,
-    transparent 100%
-  );
-
-  mask-image: radial-gradient(
-    ellipse at center,
-    black 65%,
-    transparent 100%
-  );
-
-  z-index: 1;
-}
-
-/* Blätter links */
-
-.left,
-.branch.left {
-  left: 0;
-}
-
-/* Blätter rechts */
-
-.right,
+.branch,
+.branch.left,
 .branch.right {
-  right: 0;
-  transform: scaleX(-1);
+  display: none !important;
 }
 
 /* ========================================
@@ -185,7 +173,6 @@ main {
   max-width: 1500px;
   margin: auto;
   padding: 0 2.5% 45px;
-  background: transparent;
 }
 
 h1,
@@ -193,6 +180,7 @@ h2,
 h3 {
   font-family: 'Romla Regular', Georgia,
     'Times New Roman', serif;
+
   font-weight: 400;
   line-height: 1.16;
 }
@@ -222,7 +210,6 @@ p {
   gap: 1.5%;
   align-items: stretch;
   text-align: center;
-  background: transparent;
 }
 
 .offers article {
@@ -231,10 +218,8 @@ p {
   flex-direction: column;
   align-items: center;
 
-  background: transparent;
   border: none;
   box-shadow: none;
-
   padding: 0;
   min-width: 0;
 }
@@ -274,15 +259,16 @@ p {
   border-radius: 0;
   box-shadow: none;
 
-  background: transparent;
-  mix-blend-mode: normal;
+  background: transparent !important;
 
   transition: transform 0.25s ease;
 }
 
-/* Weiche Bildübergänge */
+/* Bilder mit Aquarellhintergrund verbinden */
 
 .offers .round {
+  mix-blend-mode: multiply;
+
   -webkit-mask-image: radial-gradient(
     ellipse at center,
     black 68%,
@@ -306,6 +292,7 @@ p {
 
 .btn {
   display: inline-block;
+
   border: none;
   border-radius: 40px;
 
@@ -362,6 +349,7 @@ p {
 
 .newsletter {
   position: relative;
+
   display: grid;
   grid-template-columns: 22% 1fr 29%;
   align-items: center;
@@ -374,24 +362,30 @@ p {
   margin: 40px auto 0;
 
   text-align: center;
-  background: transparent;
 }
 
+/* Geschenkbild */
+
 .newsletter img {
+  display: block;
   width: 100%;
   height: auto;
-  background: transparent;
+
+  background: transparent !important;
   mix-blend-mode: multiply;
+
+  border: none;
+  box-shadow: none;
 
   -webkit-mask-image: radial-gradient(
     ellipse at center,
-    black 70%,
+    black 65%,
     transparent 100%
   );
 
   mask-image: radial-gradient(
     ellipse at center,
-    black 70%,
+    black 65%,
     transparent 100%
   );
 }
@@ -409,9 +403,11 @@ p {
 .newsletter input {
   width: 100%;
   padding: 12px 18px;
+
   border: 1px solid #C6C7B6;
   border-radius: 30px;
-  background: #FFFFFF;
+
+  background: rgba(255, 255, 255, 0.85);
   outline: none;
   color: var(--green);
 }
@@ -490,6 +486,7 @@ p {
   align-items: center;
 
   background: transparent;
+
   transition: transform 0.2s;
 }
 
@@ -501,6 +498,8 @@ p {
   width: 95px;
   height: 80px;
   object-fit: contain;
+
+  background: transparent;
   mix-blend-mode: multiply;
 }
 
@@ -523,6 +522,7 @@ p {
 .two article {
   padding: 20px;
   text-align: center;
+  background: transparent;
 }
 
 .feature {
@@ -531,11 +531,14 @@ p {
   border-radius: 30px;
   display: block;
   margin: auto;
+
+  background: transparent;
   mix-blend-mode: multiply;
 }
 
 .symbol {
   width: 180px;
+  background: transparent;
   mix-blend-mode: multiply;
 }
 
@@ -547,6 +550,8 @@ p {
 .method {
   width: 100%;
   height: auto;
+
+  background: transparent;
   mix-blend-mode: multiply;
 }
 
@@ -565,11 +570,14 @@ footer {
   text-align: center;
   padding: 25px;
   border-top: 1px solid #C9C9AC;
-  background: transparent;
 }
 
 footer a {
   margin-left: 20px;
+}
+
+footer a:hover {
+  color: var(--brown);
 }
 
 footer small {
@@ -584,6 +592,7 @@ footer small {
 .shade {
   position: fixed;
   inset: 0;
+
   background: #00000044;
   border: 0;
   z-index: 100;
@@ -596,10 +605,15 @@ aside {
   bottom: 0;
 
   width: min(400px, 90vw);
-  background: var(--cream);
+
+  background-color: var(--cream);
+  background-image: url('/images/background.webp');
+  background-position: center;
+  background-size: cover;
 
   z-index: 101;
   padding: 30px;
+
   box-shadow: -8px 0 30px #00000022;
   overflow: auto;
 }
@@ -614,6 +628,7 @@ aside a {
   display: block;
   border-bottom: 1px solid #D3D2B9;
   padding: 14px;
+
   font-family: Georgia, serif;
   font-size: 22px;
 }
@@ -679,6 +694,12 @@ input:focus-visible {
 
 @media (max-width: 760px) {
 
+  body {
+    background-attachment: scroll;
+    background-size: auto 100%;
+    background-position: center top;
+  }
+
   header {
     padding: 12px 5%;
   }
@@ -697,11 +718,6 @@ input:focus-visible {
 
   .logo {
     width: 82%;
-  }
-
-  .branch {
-    width: 20%;
-    opacity: 0.8;
   }
 
   .offers {
@@ -785,12 +801,14 @@ input:focus-visible {
 ======================================== */
 
 @media (prefers-reduced-motion: reduce) {
+
   * {
     transition: none !important;
     animation: none !important;
   }
+
 }
 
 /* ========================================
-   ENDE – RUNA NATURA 4.2
+   ENDE – RUNA NATURA 4.3
 ======================================== */
