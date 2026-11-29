@@ -1,8 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap');
 
 /* ========================================
-   RUNA NATURA 4.1
-   Farben und Grundeinstellungen
+   RUNA NATURA 4.2
+   Grundeinstellungen und Farben
 ======================================== */
 
 :root {
@@ -49,7 +49,7 @@ img {
 }
 
 /* ========================================
-   Navigation
+   NAVIGATION
 ======================================== */
 
 header {
@@ -92,7 +92,7 @@ nav a:hover {
 }
 
 /* ========================================
-   Logo und botanische Elemente
+   LOGO UND BOTANISCHE BLÄTTER
 ======================================== */
 
 .brand {
@@ -100,36 +100,85 @@ nav a:hover {
   text-align: center;
   overflow: hidden;
   padding: 0 0 12px;
-  background: transparent;
+  background: transparent !important;
 }
 
+/* Logo ohne sichtbaren Hintergrund */
+
 .logo {
+  position: relative;
   display: inline-block;
   width: min(55%, 740px);
   height: auto;
+
+  background: transparent !important;
   mix-blend-mode: multiply;
+
+  border: none;
+  box-shadow: none;
+
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    black 70%,
+    transparent 100%
+  );
+
+  mask-image: radial-gradient(
+    ellipse at center,
+    black 70%,
+    transparent 100%
+  );
+
+  z-index: 2;
 }
+
+/* Botanische Blätter */
 
 .branch {
   position: absolute;
   width: 23%;
+  height: auto;
   top: 0;
+
+  background: transparent !important;
   mix-blend-mode: multiply;
+
   pointer-events: none;
-  background: transparent;
+  border: none;
+  box-shadow: none;
+
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    black 65%,
+    transparent 100%
+  );
+
+  mask-image: radial-gradient(
+    ellipse at center,
+    black 65%,
+    transparent 100%
+  );
+
+  z-index: 1;
 }
 
-.left {
+/* Blätter links */
+
+.left,
+.branch.left {
   left: 0;
 }
 
-.right {
+/* Blätter rechts */
+
+.right,
+.branch.right {
   right: 0;
   transform: scaleX(-1);
 }
 
 /* ========================================
-   Hauptbereich
+   HAUPTBEREICH
 ======================================== */
 
 main {
@@ -181,9 +230,11 @@ p {
   display: flex;
   flex-direction: column;
   align-items: center;
+
   background: transparent;
   border: none;
   box-shadow: none;
+
   padding: 0;
   min-width: 0;
 }
@@ -209,8 +260,7 @@ p {
 }
 
 /* ========================================
-   Runde Bilder und Wurzelkränze
-   Einheitlicher cremefarbener Hintergrund
+   RUNDE BILDER UND WURZELKRÄNZE
 ======================================== */
 
 .round {
@@ -230,20 +280,18 @@ p {
   transition: transform 0.25s ease;
 }
 
-/* Weiche Übergänge an den äusseren Bildrändern */
+/* Weiche Bildübergänge */
 
 .offers .round {
   -webkit-mask-image: radial-gradient(
     ellipse at center,
-    #000 0%,
-    #000 68%,
+    black 68%,
     transparent 76%
   );
 
   mask-image: radial-gradient(
     ellipse at center,
-    #000 0%,
-    #000 68%,
+    black 68%,
     transparent 76%
   );
 }
@@ -253,7 +301,7 @@ p {
 }
 
 /* ========================================
-   Schaltflächen
+   SCHALTFLÄCHEN
 ======================================== */
 
 .btn {
@@ -271,8 +319,10 @@ p {
   padding: 11px 28px;
   text-align: center;
   margin: 6px 0;
+
   font-size: 15px;
   font-weight: 500;
+
   transition: filter 0.2s;
 }
 
@@ -287,7 +337,9 @@ p {
   letter-spacing: 0.5px;
 }
 
-/* Coming soon */
+/* ========================================
+   COMING SOON
+======================================== */
 
 .coming {
   color: var(--brown);
@@ -304,7 +356,8 @@ p {
 }
 
 /* ========================================
-   Newsletter – Mein Geschenk für dich
+   NEWSLETTER
+   Mein Geschenk für dich
 ======================================== */
 
 .newsletter {
@@ -319,6 +372,7 @@ p {
 
   padding: 16px 3%;
   margin: 40px auto 0;
+
   text-align: center;
   background: transparent;
 }
@@ -326,7 +380,20 @@ p {
 .newsletter img {
   width: 100%;
   height: auto;
+  background: transparent;
   mix-blend-mode: multiply;
+
+  -webkit-mask-image: radial-gradient(
+    ellipse at center,
+    black 70%,
+    transparent 100%
+  );
+
+  mask-image: radial-gradient(
+    ellipse at center,
+    black 70%,
+    transparent 100%
+  );
 }
 
 .newsletter h2 {
@@ -364,7 +431,7 @@ p {
 }
 
 /* ========================================
-   Überschriften der Unterseiten
+   ÜBERSCHRIFTEN DER UNTERSEITEN
 ======================================== */
 
 .heading {
@@ -397,7 +464,7 @@ p {
 }
 
 /* ========================================
-   NATURATELIER – Workshops
+   NATURATELIER – WORKSHOPS
 ======================================== */
 
 .workshops {
@@ -410,8 +477,10 @@ p {
 .workshop {
   width: 220px;
   min-height: 220px;
+
   border: 1px solid #B2B88A;
   border-radius: 50%;
+
   padding: 24px;
   text-align: center;
 
@@ -489,7 +558,7 @@ p {
 }
 
 /* ========================================
-   Footer
+   FOOTER
 ======================================== */
 
 footer {
@@ -509,7 +578,7 @@ footer small {
 }
 
 /* ========================================
-   Hamburger-Menü
+   HAMBURGER-MENÜ
 ======================================== */
 
 .shade {
@@ -537,6 +606,7 @@ aside {
 
 aside img {
   width: 100%;
+  background: transparent;
   mix-blend-mode: multiply;
 }
 
@@ -557,7 +627,9 @@ aside a:hover {
   margin-left: auto;
 }
 
-/* Tastaturbedienung */
+/* ========================================
+   TASTATURBEDIENUNG
+======================================== */
 
 a:focus-visible,
 button:focus-visible,
@@ -709,5 +781,16 @@ input:focus-visible {
 }
 
 /* ========================================
-   ENDE – RUNA NATURA 4.1
+   REDUZIERTE ANIMATIONEN
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ========================================
+   ENDE – RUNA NATURA 4.2
 ======================================== */
