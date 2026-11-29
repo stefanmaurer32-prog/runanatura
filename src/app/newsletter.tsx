@@ -1,16 +1,25 @@
 'use client';
 
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 
 export default function Newsletter() {
   const [message, setMessage] = useState('');
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setMessage(
+      'Die Newsletter-Anmeldung ist momentan noch nicht verfügbar.'
+    );
+  }
 
   return (
     <section className="newsletter">
 
       <img
         src="/images/gift.png"
-        alt="Geschenk"
+        alt="Mein Geschenk für dich"
       />
 
       <div>
@@ -22,24 +31,20 @@ export default function Newsletter() {
         </p>
       </div>
 
-      <form
-        onSubmit={e => {
-          e.preventDefault();
-
-          setMessage(
-            'Die Newsletter-Anbindung ist noch nicht aktiviert. Deine Adresse wurde nicht gespeichert.'
-          );
-        }}
-      >
+      <form onSubmit={handleSubmit}>
 
         <input
           type="email"
-          required
-          aria-label="Deine E-Mail-Adresse"
+          name="email"
           placeholder="Deine E-Mail-Adresse"
+          aria-label="Deine E-Mail-Adresse"
+          required
         />
 
-        <button className="btn">
+        <button
+          type="submit"
+          className="btn"
+        >
           Jetzt anmelden →
         </button>
 
