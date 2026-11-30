@@ -1,5 +1,12 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
+import type { CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+
+type CookieToSet = {
+  name: string;
+  value: string;
+  options: CookieOptions;
+};
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -12,20 +19,10 @@ export async function createClient() {
         getAll() {
           return cookieStore.getAll();
         },
-        setAll(
-          cookiesToSet: {
-            name: string;
-            value: string;
-            options: CookieOptions;
-          }[]
-        ) {
+        setAll(cookiesToSet: CookieToSet[]) {
           try {
-            for (const cookie of cookiesToSet) {
-              cookieStore.set(
-                cookie.name,
-                cookie.value,
-                cookie.options
-              );
+            for (const { name, value, options } of cookiesToSet) {
+              cookieStore.set(name, value, options);
             }
           } catch {
             // Cookie-Aktualisierung durch Middleware.
