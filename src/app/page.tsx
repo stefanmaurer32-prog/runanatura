@@ -2,24 +2,21 @@ import Link from 'next/link';
 import Newsletter from './newsletter';
 
 const offers = [
-  [
-    'Naturatelier',
-    'Zurück zu dir durch Natur, Sinne & Erleben.',
-    'atelier',
-    'naturatelier'
-  ],
-  [
-    'Wegbegleitung',
-    'Zurück zu dir auf deinem Weg.',
-    'weg',
-    'wegbegleitung'
-  ],
-  [
-    'Seelenschwestern-Kreis',
-    'Zurück zu dir in Verbundenheit.',
-    'kreis',
-    'seelenschwestern-kreis'
-  ]
+  {
+    title: 'Naturatelier',
+    img: 'atelier',
+    slug: 'naturatelier'
+  },
+  {
+    title: 'Wegbegleitung',
+    img: 'weg',
+    slug: 'wegbegleitung'
+  },
+  {
+    title: 'Seelenschwestern-Kreis',
+    img: 'kreis',
+    slug: 'seelenschwestern-kreis'
+  }
 ];
 
 export default function Home() {
@@ -27,30 +24,28 @@ export default function Home() {
     <>
       <section className="offers">
 
-        {offers.map(([title, desc, img, slug]) => (
-          <article key={slug}>
+        {offers.map((offer) => (
+          <article key={offer.slug}>
 
-            <Link href={'/' + slug}>
+            <Link href={`/${offer.slug}`}>
               <img
                 className="round"
-                src={'/images/' + img + '.png'}
-                alt={title}
+                src={`/images/${offer.img}.png`}
+                alt={offer.title}
               />
             </Link>
 
-            <h2>{title}</h2>
-
-            <p>{desc}</p>
+            <h2>{offer.title}</h2>
 
             <small className="coming">
-              {slug === 'seelenschwestern-kreis'
-                ? 'Coming soon'
-                : ''}
+              {offer.slug === 'seelenschwestern-kreis'
+                ? 'Demnächst verfügbar'
+                : '\u00A0'}
             </small>
 
             <Link
               className="btn"
-              href={'/' + slug}
+              href={`/${offer.slug}`}
             >
               Mehr erfahren →
             </Link>
