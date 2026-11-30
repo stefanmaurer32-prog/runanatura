@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap');
 
 /* ========================================
-   RUNA NATURA – DESIGN
+   RUNA NATURA – GRUNDEINSTELLUNGEN
 ======================================== */
 
 :root {
@@ -13,10 +13,6 @@
   --sage: #B6C0A1;
   --font: 'Comfortaa', sans-serif;
 }
-
-/* ========================================
-   GRUNDEINSTELLUNGEN
-======================================== */
 
 * {
   box-sizing: border-box;
@@ -38,14 +34,88 @@ body {
   font-size: 17px;
   line-height: 1.7;
   color: var(--green);
-
   background-color: var(--cream);
   background-image: url('/images/background.webp');
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
   background-attachment: fixed;
+  isolation: isolate;
 }
+
+/* ========================================
+   ORIGINALBLÄTTER IN ALLEN VIER ECKEN
+======================================== */
+
+html::before,
+html::after,
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  width: 22vw;
+  max-width: 340px;
+  aspect-ratio: 1 / 1;
+  background-image: url('/images/branch.png');
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: top left;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Oben links */
+
+html::before {
+  top: 0;
+  left: 0;
+}
+
+/* Oben rechts */
+
+html::after {
+  top: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+/* Unten links */
+
+body::before {
+  bottom: 0;
+  left: 0;
+  transform: scaleY(-1);
+}
+
+/* Unten rechts */
+
+body::after {
+  bottom: 0;
+  right: 0;
+  transform: scale(-1, -1);
+}
+
+/* Inhalte über den Hintergrundblättern */
+
+.brand,
+header,
+main,
+footer {
+  position: relative;
+  z-index: 2;
+}
+
+/* Alte Header-Blätter ausblenden */
+
+.branch,
+.branch.left,
+.branch.right {
+  display: none !important;
+}
+
+/* ========================================
+   ALLGEMEINE ELEMENTE
+======================================== */
 
 a {
   color: inherit;
@@ -69,9 +139,7 @@ img {
   height: auto;
 }
 
-/* ========================================
-   ORIGINALBILDER
-======================================== */
+/* Transparente Bilder */
 
 .logo,
 .branch,
@@ -102,7 +170,7 @@ footer {
 }
 
 /* ========================================
-   LOGO OBERHALB DER NAVIGATION
+   LOGO
 ======================================== */
 
 .brand {
@@ -125,12 +193,6 @@ footer {
   height: auto;
   border: none;
   z-index: 2;
-}
-
-.branch,
-.branch.left,
-.branch.right {
-  display: none !important;
 }
 
 /* ========================================
@@ -189,10 +251,6 @@ main {
   margin: auto;
   padding: 0 2.5% 45px;
 }
-
-/* ========================================
-   TYPOGRAFIE – COMFORTAA
-======================================== */
 
 h1,
 h2,
@@ -272,9 +330,7 @@ strong {
   margin: 4px 0 8px;
 }
 
-/* ========================================
-   RUNDE ANGEBOTSBILDER
-======================================== */
+/* Runde Angebotsbilder */
 
 .round,
 .offers .round {
@@ -304,22 +360,20 @@ strong {
   font-weight: 500;
   line-height: 1.5;
   color: #FFFFFF;
-
   background: linear-gradient(
     135deg,
     #647545,
     #344B25
   );
-
   border: none;
   border-radius: 40px;
   padding: 11px 28px;
   margin: 6px 0;
   text-align: center;
   cursor: pointer;
-
-  transition: filter 0.2s ease,
-              transform 0.2s ease;
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease;
 }
 
 .btn:hover {
@@ -335,9 +389,7 @@ strong {
   letter-spacing: 0.5px;
 }
 
-/* ========================================
-   DEMNÄCHST VERFÜGBAR
-======================================== */
+/* Demnächst verfügbar */
 
 .coming {
   font-family: var(--font);
@@ -421,7 +473,7 @@ strong {
 }
 
 /* ========================================
-   ÜBERSCHRIFTEN DER UNTERSEITEN
+   UNTERSEITEN
 ======================================== */
 
 .heading {
@@ -447,10 +499,6 @@ strong {
   margin-top: 10px;
 }
 
-/* ========================================
-   GROSSE BILDER AUF UNTERSEITEN
-======================================== */
-
 .widephoto {
   display: block;
   width: 100%;
@@ -468,7 +516,7 @@ strong {
 }
 
 /* ========================================
-   NATURATELIER – WORKSHOPS
+   WORKSHOPS UND KURSE
 ======================================== */
 
 .workshops {
@@ -510,7 +558,7 @@ strong {
 }
 
 /* ========================================
-   WEGBEGLEITUNG UND SEELENSCHWESTERN
+   WEGBEGLEITUNG UND WEITERE INHALTE
 ======================================== */
 
 .two {
@@ -666,7 +714,7 @@ footer small {
 }
 
 /* ========================================
-   HAMBURGER-MENÜ
+   SEITENMENÜ
 ======================================== */
 
 .shade {
@@ -684,12 +732,10 @@ aside {
   width: min(400px, 90vw);
   padding: 30px;
   z-index: 101;
-
   background-color: var(--cream);
   background-image: url('/images/background.webp');
   background-size: cover;
   background-position: center;
-
   box-shadow: -5px 0 30px rgba(0, 0, 0, 0.1);
   overflow-y: auto;
   font-family: var(--font);
@@ -782,7 +828,15 @@ select:focus-visible {
     background-position: center top;
   }
 
-  /* LOGO */
+  /* Blätter auf Smartphones */
+
+  html::before,
+  html::after,
+  body::before,
+  body::after {
+    width: 27vw;
+    max-width: 150px;
+  }
 
   .brand {
     padding: 15px 0 5px;
@@ -793,8 +847,6 @@ select:focus-visible {
     height: auto;
   }
 
-  /* NAVIGATION */
-
   header {
     padding: 5px 5%;
     justify-content: flex-end;
@@ -804,8 +856,6 @@ select:focus-visible {
   nav {
     display: none;
   }
-
-  /* HAUPTINHALT */
 
   main {
     padding: 0 5% 30px;
@@ -818,8 +868,6 @@ select:focus-visible {
   h2 {
     font-size: 26px;
   }
-
-  /* STARTSEITE */
 
   .offers {
     grid-template-columns: 1fr;
@@ -847,8 +895,6 @@ select:focus-visible {
     display: none;
   }
 
-  /* NEWSLETTER */
-
   .newsletter {
     grid-template-columns: 1fr;
     border-radius: 30px;
@@ -868,8 +914,6 @@ select:focus-visible {
   .newsletter p {
     font-size: 15px;
   }
-
-  /* UNTERSEITEN */
 
   .heading {
     margin-bottom: 25px;
@@ -907,8 +951,6 @@ select:focus-visible {
     font-size: 16px;
   }
 
-  /* RECHTLICHE SEITEN */
-
   .legal-page {
     padding: 10px;
     margin: 20px auto 35px;
@@ -928,8 +970,6 @@ select:focus-visible {
     margin: 25px 0;
   }
 
-  /* FOOTER */
-
   .footer-links {
     gap: 18px;
   }
@@ -938,8 +978,6 @@ select:focus-visible {
   .footer-links a {
     font-size: 14px;
   }
-
-  /* HAMBURGER-MENÜ */
 
   aside {
     padding: 22px;
