@@ -8,29 +8,45 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     setLoading(true);
     setError('');
 
     try {
       const supabase = createClient();
 
-      const { error: loginError } =
+      const { data, error: loginError } =
         await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
+          email: email.trim().toLowerCase(),
+          password: password,
         });
 
       if (loginError) {
-        setError('E-Mail-Adresse oder Passwort ungültig.');
+        setError(
+          'Supabase: ' + loginError.message
+        );
+        return;
+      }
+
+      if (!data.user || !data.session) {
+        setError(
+          'Anmeldung fehlgeschlagen: Keine Sitzung vorhanden.'
+        );
         return;
       }
 
       window.location.replace('/admin');
-    } catch {
-      setError('Die Anmeldung ist momentan nicht möglich.');
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unbekannter Verbindungsfehler.'
+      );
     } finally {
       setLoading(false);
     }
@@ -58,9 +74,11 @@ export default function AdminLogin() {
       />
 
       <h2>Administration</h2>
+
       <p>Willkommen zurück.</p>
 
       <form onSubmit={handleLogin}>
+
         <input
           type="email"
           placeholder="E-Mail-Adresse"
@@ -79,7 +97,7 @@ export default function AdminLogin() {
         />
 
         <input
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           placeholder="Passwort"
           aria-label="Passwort"
           autoComplete="current-password"
@@ -89,33 +107,81 @@ export default function AdminLogin() {
           style={{
             width: '100%',
             padding: '14px',
-            marginBottom: '15px',
+            marginBottom: '10px',
             border: '1px solid #B6C0A1',
             borderRadius: '12px',
           }}
         />
 
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '13px',
+            marginBottom: '20px',
+            cursor: 'pointer',
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={showPassword}
+            onChange={(e) =>
+              setShowPassword(e.target.checked)
+            }
+          />
+
+          Passwort anzeigen
+        </label>
+
         {error && (
-          <p role="alert" style={{ color: '#A33B3B' }}>
+          <div
+            role="alert"
+            style={{
+              background: '#FCE8E8',
+              color: '#A33B3B',
+              border: '1px solid #E5B4B4',
+              borderRadius: '12px',
+              padding: '15px',
+              marginBottom: '20px',
+              fontSize: '14px',
+              overflowWrap: 'anywhere',
+            }}
+          >
             {error}
-          </p>
+          </div>
         )}
 
         <button
           className="btn"
           type="submit"
           disabled={loading}
-          style={{ width: '100%' }}
+          style={{
+            width: '100%',
+            opacity: loading ? 0.6 : 1,
+          }}
         >
-          {loading ? 'Anmeldung läuft ...' : 'Anmelden'}
+          {loading
+            ? 'Anmeldung läuft ...'
+            : 'Anmelden'}
         </button>
+
       </form>
 
-      <p style={{ fontSize: '12px', marginTop: '25px' }}>
+      <p
+        style={{
+          fontSize: '12px',
+          marginTop: '25px',
+          color: '#536B32',
+        }}
+      >
         Geschützter Administrationsbereich
       </p>
 
-      <a href="/">← Zurück zur Website</a>
+      <a href="/">
+        ← Zurück zur Website
+      </a>
+
     </section>
   );
 }
