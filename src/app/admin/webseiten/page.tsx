@@ -22,9 +22,9 @@ const reservedSlugs = [
   'api',
   'auth',
   'images',
-  'favicon.ico',
-  'robots.txt',
-  'sitemap.xml',
+  'favicon-ico',
+  'robots-txt',
+  'sitemap-xml',
 ];
 
 const inputStyle = {
@@ -64,14 +64,17 @@ function databaseError(error: {
   message: string;
 }) {
   if (error.code === '23505') {
-    return 'Dieser Seitenname existiert bereits. Bitte wähle einen anderen.';
+    return 'Dieser Seitenname existiert bereits.';
   }
 
   if (error.code === '42501') {
     return 'Supabase verweigert den Zugriff. Bitte überprüfe die Administratorrechte und RLS-Regeln.';
   }
 
-  if (error.code === '42P01' || error.code === 'PGRST205') {
+  if (
+    error.code === '42P01' ||
+    error.code === 'PGRST205'
+  ) {
     return 'Die CMS-Datenbanktabelle wurde nicht gefunden.';
   }
 
@@ -89,11 +92,14 @@ export default function WebseitenPage() {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [manualSlug, setManualSlug] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
   const [busy, setBusy] = useState(false);
+
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
 
@@ -215,7 +221,7 @@ export default function WebseitenPage() {
         .insert({
           title: cleanTitle,
           slug: cleanSlug,
-          seo_title: `${cleanTitle} | RUNA NATURA`,
+          seo_title: `${cleanTitle} | RUNA NATURA`.slice(0, 70),
           seo_description: '',
           status: 'draft',
           sort_order: nextOrder,
@@ -245,7 +251,9 @@ export default function WebseitenPage() {
 
       await loadPages();
     } catch {
-      setError('Beim Erstellen ist ein Verbindungsfehler aufgetreten.');
+      setError(
+        'Beim Erstellen ist ein Verbindungsfehler aufgetreten.'
+      );
     } finally {
       setBusy(false);
     }
@@ -263,9 +271,13 @@ export default function WebseitenPage() {
           : page
       )
     );
+
+    setMessage('');
   }
 
   async function savePage(page: CmsPage) {
+    if (busy) return;
+
     setError('');
     setMessage('');
 
@@ -297,7 +309,13 @@ export default function WebseitenPage() {
         `Die Änderungen für "${page.title}" wurden gespeichert.`
       );
 
-      await loadPages();
+      setPages((previous) =>
+        previous.map((item) =>
+          item.id === page.id
+            ? { ...item, title: page.title.trim() }
+            : item
+        )
+      );
     } catch {
       setError('Speichern fehlgeschlagen.');
     } finally {
@@ -309,9 +327,11 @@ export default function WebseitenPage() {
     page: CmsPage,
     status: 'draft' | 'archived'
   ) {
+    if (busy) return;
+
     if (page.status === 'published') {
       setError(
-        'Veröffentlichte Seiten müssen zuerst über die spätere Veröffentlichungsverwaltung deaktiviert werden.'
+        'Veröffentlichte Seiten müssen zuerst über die Veröffentlichungsverwaltung deaktiviert werden.'
       );
       return;
     }
@@ -342,13 +362,19 @@ export default function WebseitenPage() {
         return;
       }
 
+      setPages((previous) =>
+        previous.map((item) =>
+          item.id === page.id
+            ? { ...item, status }
+            : item
+        )
+      );
+
       setMessage(
         status === 'archived'
           ? 'Webseite wurde archiviert.'
           : 'Webseite wurde als Entwurf wiederhergestellt.'
       );
-
-      await loadPages();
     } catch {
       setError('Der Status konnte nicht geändert werden.');
     } finally {
@@ -358,8 +384,12 @@ export default function WebseitenPage() {
 
   const filteredPages = pages.filter((page) => {
     const matchesSearch =
-      page.title.toLowerCase().includes(search.toLowerCase()) ||
-      page.slug.toLowerCase().includes(search.toLowerCase());
+      page.title
+        .toLowerCase()
+        .includes(search.toLowerCase()) ||
+      page.slug
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
     const matchesFilter =
       filter === 'all' || page.status === filter;
@@ -368,12 +398,17 @@ export default function WebseitenPage() {
   });
 
   const duplicateSlug = pages.some(
-    (page) => page.slug === slug
+    (page) => page.slug === createSlug(slug)
   );
 
   if (loading) {
     return (
-      <p style={{ textAlign: 'center', padding: '40px' }}>
+      <p
+        style={{
+          textAlign: 'center',
+          padding: '40px',
+        }}
+      >
         Webseitenverwaltung wird geladen ...
       </p>
     );
@@ -383,7 +418,10 @@ export default function WebseitenPage() {
     return (
       <section style={{ padding: '30px' }}>
         <p>{error || 'Kein Zugriff.'}</p>
-        <Link href="/admin">Zurück zur Administration</Link>
+
+        <Link href="/admin">
+          Zurück zur Administration
+        </Link>
       </section>
     );
   }
@@ -401,7 +439,7 @@ export default function WebseitenPage() {
         ← Zurück zur Administration
       </Link>
 
-      <h1>Webseitenverwaltung</h1>
+      <h1>🌐 Webseitenverwaltung</h1>
 
       <p>
         Erstelle und verwalte die Webseiten
@@ -438,6 +476,8 @@ export default function WebseitenPage() {
           {error}
         </div>
       )}
+
+      {/* Übersicht */}
 
       <div
         style={{
@@ -489,6 +529,8 @@ export default function WebseitenPage() {
         ))}
       </div>
 
+      {/* Neue Webseite */}
+
       <div style={cardStyle}>
         <h2>Neue Webseite erstellen</h2>
 
@@ -500,7 +542,9 @@ export default function WebseitenPage() {
           <input
             id="new-title"
             value={title}
-            onChange={(e) => changeTitle(e.target.value)}
+            onChange={(e) =>
+              changeTitle(e.target.value)
+            }
             placeholder="Zum Beispiel: Meditationen"
             style={inputStyle}
             required
@@ -541,7 +585,9 @@ export default function WebseitenPage() {
                 setManualSlug(true);
                 setSlug(e.target.value);
               }}
-              onBlur={() => setSlug(createSlug(slug))}
+              onBlur={() =>
+                setSlug(createSlug(slug))
+              }
               placeholder="seitenname"
               disabled={busy}
               maxLength={150}
@@ -590,7 +636,9 @@ export default function WebseitenPage() {
               overflowWrap: 'anywhere',
             }}
           >
-            <small>Zukünftige Internetadresse:</small>
+            <small>
+              Zukünftige Internetadresse:
+            </small>
 
             <p>
               {domain}/{createSlug(slug)}
@@ -614,12 +662,16 @@ export default function WebseitenPage() {
         </form>
       </div>
 
+      {/* Suche und Filter */}
+
       <h2>Bestehende Webseiten</h2>
 
       <div style={cardStyle}>
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) =>
+            setSearch(e.target.value)
+          }
           placeholder="Webseite suchen ..."
           aria-label="Webseite suchen"
           style={inputStyle}
@@ -627,20 +679,35 @@ export default function WebseitenPage() {
 
         <select
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) =>
+            setFilter(e.target.value)
+          }
           aria-label="Webseitenstatus filtern"
           style={inputStyle}
         >
-          <option value="all">Alle Webseiten</option>
-          <option value="draft">Entwürfe</option>
-          <option value="published">Veröffentlicht</option>
-          <option value="archived">Archiviert</option>
+          <option value="all">
+            Alle Webseiten
+          </option>
+
+          <option value="draft">
+            Entwürfe
+          </option>
+
+          <option value="published">
+            Veröffentlicht
+          </option>
+
+          <option value="archived">
+            Archiviert
+          </option>
         </select>
 
         <small>
           {filteredPages.length} Webseiten gefunden
         </small>
       </div>
+
+      {/* Webseitenkarten */}
 
       <div
         style={{
@@ -651,7 +718,10 @@ export default function WebseitenPage() {
         }}
       >
         {filteredPages.map((page) => (
-          <article key={page.id} style={cardStyle}>
+          <article
+            key={page.id}
+            style={cardStyle}
+          >
             <h3>{page.title}</h3>
 
             <p
@@ -662,7 +732,9 @@ export default function WebseitenPage() {
               }}
             >
               {domain}
-              {page.slug === '/' ? '/' : `/${page.slug}`}
+              {page.slug === '/'
+                ? '/'
+                : `/${page.slug}`}
             </p>
 
             <span
@@ -687,9 +759,32 @@ export default function WebseitenPage() {
                 : 'Entwurf'}
             </span>
 
-            <label>Seitentitel</label>
+            {/* Inhaltseditor öffnen */}
+
+            {page.status !== 'archived' && (
+              <Link
+                href={`/admin/webseiten/${page.id}`}
+                className="btn"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  textAlign: 'center',
+                  marginBottom: '25px',
+                  padding: '15px',
+                  textDecoration: 'none',
+                }}
+              >
+                ✏️ Inhalte bearbeiten
+              </Link>
+            )}
+
+            <label htmlFor={`title-${page.id}`}>
+              Seitentitel
+            </label>
 
             <input
+              id={`title-${page.id}`}
               value={page.title}
               onChange={(e) =>
                 updateLocal(
@@ -700,11 +795,15 @@ export default function WebseitenPage() {
               }
               style={inputStyle}
               disabled={busy}
+              maxLength={150}
             />
 
-            <label>SEO-Titel</label>
+            <label htmlFor={`seo-${page.id}`}>
+              SEO-Titel
+            </label>
 
             <input
+              id={`seo-${page.id}`}
               value={page.seo_title || ''}
               onChange={(e) =>
                 updateLocal(
@@ -727,9 +826,12 @@ export default function WebseitenPage() {
               {(page.seo_title || '').length}/70 Zeichen
             </p>
 
-            <label>SEO-Beschreibung</label>
+            <label htmlFor={`description-${page.id}`}>
+              SEO-Beschreibung
+            </label>
 
             <textarea
+              id={`description-${page.id}`}
               value={page.seo_description || ''}
               onChange={(e) =>
                 updateLocal(
@@ -753,6 +855,8 @@ export default function WebseitenPage() {
               {(page.seo_description || '').length}/170 Zeichen
             </p>
 
+            {/* Aktionen */}
+
             <div
               style={{
                 display: 'flex',
@@ -762,15 +866,17 @@ export default function WebseitenPage() {
               }}
             >
               <button
+                type="button"
                 className="btn"
                 onClick={() => savePage(page)}
                 disabled={busy}
               >
-                Speichern
+                💾 Speichern
               </button>
 
               {page.status !== 'published' && (
                 <button
+                  type="button"
                   onClick={() =>
                     changeStatus(
                       page,
