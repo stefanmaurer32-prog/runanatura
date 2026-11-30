@@ -1,25 +1,106 @@
+
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/supabase/server';
 import './admin.css';
 
 export const dynamic = 'force-dynamic';
 
-const modules = [
-  { icon: '🌐', title: 'Webseitenverwaltung', description: 'Seiten, Texte und Inhalte bearbeiten' },
-  { icon: '🖼️', title: 'Medienbibliothek', description: 'Bilder, Videos und Dokumente verwalten' },
-  { icon: '📅', title: 'Kalender & Buchungen', description: 'Termine und Buchungen verwalten' },
-  { icon: '👥', title: 'Kundenverwaltung', description: 'Kunden und Kontakte verwalten' },
-  { icon: '🌿', title: 'Coaching & Workshops', description: 'Angebote und Veranstaltungen erstellen' },
-  { icon: '🛍️', title: 'Onlineshop', description: 'Digitale und physische Produkte verwalten' },
-  { icon: '📦', title: 'Bestellungen', description: 'Bestellungen und Versand bearbeiten' },
-  { icon: '🧾', title: 'Rechnungen & Finanzen', description: 'Rechnungen und Zahlungen verwalten' },
-  { icon: '🎧', title: 'Meditationsbibliothek', description: 'Meditationen und Audiodateien verwalten' },
-  { icon: '💚', title: 'Mitgliederbereich', description: 'Mitglieder und Zugänge verwalten' },
-  { icon: '💬', title: 'Community', description: 'Beiträge und Diskussionen verwalten' },
-  { icon: '✉️', title: 'Newsletter', description: 'Newsletter und Abonnenten verwalten' },
-  { icon: '📊', title: 'Statistiken', description: 'Besucher, Umsatz und Buchungen auswerten' },
-  { icon: '🔗', title: 'Schnittstellen', description: 'SumUp, Bexio und Brevo verbinden' },
-  { icon: '⚙️', title: 'Einstellungen', description: 'Allgemeine Systemeinstellungen' },
+type AdminModule = {
+  icon: string;
+  title: string;
+  description: string;
+  href?: string;
+};
+
+const modules: AdminModule[] = [
+  {
+    icon: '🌐',
+    title: 'Webseitenverwaltung',
+    description: 'Seiten, Texte und Inhalte bearbeiten',
+    href: '/admin/webseiten',
+  },
+  {
+    icon: '🖼️',
+    title: 'Medienbibliothek',
+    description: 'Bilder, Videos und Dokumente verwalten',
+    href: '/admin/medien',
+  },
+  {
+    icon: '🎨',
+    title: 'Designverwaltung',
+    description: 'Logo, Hintergrund, Farben und Schriften bearbeiten',
+  },
+  {
+    icon: '☰',
+    title: 'Menüverwaltung',
+    description: 'Menüpunkte erstellen, bearbeiten und sortieren',
+  },
+  {
+    icon: '📅',
+    title: 'Kalender & Buchungen',
+    description: 'Termine und Buchungen verwalten',
+  },
+  {
+    icon: '👥',
+    title: 'Kundenverwaltung',
+    description: 'Kunden und Kontakte verwalten',
+  },
+  {
+    icon: '🌿',
+    title: 'Coaching & Workshops',
+    description: 'Angebote und Veranstaltungen erstellen',
+  },
+  {
+    icon: '🛍️',
+    title: 'Onlineshop',
+    description: 'Digitale und physische Produkte verwalten',
+  },
+  {
+    icon: '📦',
+    title: 'Bestellungen',
+    description: 'Bestellungen und Versand bearbeiten',
+  },
+  {
+    icon: '🧾',
+    title: 'Rechnungen & Finanzen',
+    description: 'Rechnungen und Zahlungen verwalten',
+  },
+  {
+    icon: '🎧',
+    title: 'Meditationsbibliothek',
+    description: 'Meditationen und Audiodateien verwalten',
+  },
+  {
+    icon: '💚',
+    title: 'Mitgliederbereich',
+    description: 'Mitglieder und Zugänge verwalten',
+  },
+  {
+    icon: '💬',
+    title: 'Community',
+    description: 'Beiträge und Diskussionen verwalten',
+  },
+  {
+    icon: '✉️',
+    title: 'Newsletter',
+    description: 'Newsletter und Abonnenten verwalten',
+  },
+  {
+    icon: '📊',
+    title: 'Statistiken',
+    description: 'Besucher, Umsatz und Buchungen auswerten',
+  },
+  {
+    icon: '🔗',
+    title: 'Schnittstellen',
+    description: 'SumUp, Bexio und Brevo verbinden',
+  },
+  {
+    icon: '⚙️',
+    title: 'Einstellungen',
+    description: 'Allgemeine Systemeinstellungen',
+  },
 ];
 
 export default async function AdminPage() {
@@ -49,10 +130,12 @@ export default async function AdminPage() {
     return (
       <section className="rn-admin-denied">
         <h1>Zugriff verweigert</h1>
+
         <p>
           Du verfügst nicht über die erforderlichen
           Administratorrechte.
         </p>
+
         <form action={logout}>
           <button className="rn-admin-button">
             Abmelden
@@ -62,7 +145,8 @@ export default async function AdminPage() {
     );
   }
 
-  const isSuperadmin = roleData.role === 'superadmin';
+  const isSuperadmin =
+    roleData.role === 'superadmin';
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -75,14 +159,15 @@ export default async function AdminPage() {
     user.email?.split('@')[0] ||
     'Administrator';
 
-  const visibleModules = [
+  const visibleModules: AdminModule[] = [
     ...modules,
     ...(isSuperadmin
       ? [
           {
             icon: '🔐',
             title: 'Benutzer & Zugriffsrechte',
-            description: 'Administratoren und Berechtigungen verwalten',
+            description:
+              'Administratoren und Berechtigungen verwalten',
           },
         ]
       : []),
@@ -103,25 +188,57 @@ export default async function AdminPage() {
           ADMINISTRATION
         </div>
 
-        <a
+        <Link
           href="/admin"
           className="rn-admin-nav-active"
         >
           🏠 Übersicht
-        </a>
+        </Link>
 
-        {visibleModules.map((module) => (
-          <span
-            className="rn-admin-nav-item"
-            key={module.title}
-          >
-            {module.icon} {module.title}
-          </span>
-        ))}
+        {visibleModules.map((module) =>
+          module.href ? (
+            <Link
+              href={module.href}
+              className="rn-admin-nav-item"
+              key={module.title}
+              style={{
+                textDecoration: 'none',
+                cursor: 'pointer',
+                display: 'block',
+                color: '#293C20',
+                fontWeight: 600,
+              }}
+            >
+              {module.icon} {module.title}
+
+              <span
+                style={{
+                  color: '#536B32',
+                  marginLeft: '6px',
+                }}
+              >
+                ✓
+              </span>
+            </Link>
+          ) : (
+            <span
+              className="rn-admin-nav-item"
+              key={module.title}
+              style={{
+                opacity: 0.65,
+                cursor: 'default',
+              }}
+            >
+              {module.icon} {module.title}
+            </span>
+          )
+        )}
 
         <div className="rn-admin-sidebar-bottom">
 
-          <a href="/">🌐 Zur Website</a>
+          <Link href="/">
+            🌐 Zur Website
+          </Link>
 
           <form action={logout}>
             <button className="rn-admin-button">
@@ -139,13 +256,16 @@ export default async function AdminPage() {
 
           <div>
             <h1>Willkommen, {name}!</h1>
+
             <p>
               Dein RUNA NATURA Verwaltungsbereich.
             </p>
           </div>
 
           <span className="rn-admin-role">
-            {isSuperadmin ? 'Superadmin' : 'Administrator'}
+            {isSuperadmin
+              ? 'Superadmin'
+              : 'Administrator'}
           </span>
 
         </div>
@@ -197,9 +317,42 @@ export default async function AdminPage() {
 
               <p>{module.description}</p>
 
-              <span className="rn-admin-status">
-                In Vorbereitung
-              </span>
+              {module.href ? (
+                <>
+
+                  <span
+                    className="rn-admin-status"
+                    style={{
+                      background: '#E5E9D8',
+                      color: '#536B32',
+                    }}
+                  >
+                    ✓ Verfügbar
+                  </span>
+
+                  <Link
+                    href={module.href}
+                    className="rn-admin-button"
+                    style={{
+                      display: 'block',
+                      textAlign: 'center',
+                      textDecoration: 'none',
+                      marginTop: '15px',
+                      padding: '12px 18px',
+                      borderRadius: '25px',
+                      background: '#536B32',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    Öffnen →
+                  </Link>
+
+                </>
+              ) : (
+                <span className="rn-admin-status">
+                  In Vorbereitung
+                </span>
+              )}
 
             </article>
           ))}
