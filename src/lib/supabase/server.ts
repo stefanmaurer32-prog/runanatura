@@ -19,8 +19,7 @@ export async function createClient() {
                 cookieStore.set(name, value, options)
             );
           } catch {
-            // Cookies werden bei Bedarf
-            // durch die Middleware aktualisiert.
+            // Middleware aktualisiert die Cookies.
           }
         },
       },
