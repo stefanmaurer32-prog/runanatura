@@ -26,7 +26,10 @@ type Page = {
   title: string;
   slug: string;
   status: string;
+  published_at: string | null;
 };
+
+type Revision = { id: string; version_number: number; description: string | null; created_at: string };
 
 type Media = {
   id: string;
@@ -90,6 +93,9 @@ export default function ContentEditor() {
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(false);
   const [newType, setNewType] = useState('text');
+  const [ready, setReady] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [revisions, setRevisions] = useState<Revision[]>([]);
 
   useEffect(() => {
     async function init() {
@@ -123,7 +129,7 @@ export default function ContentEditor() {
         const { data: pageData, error: pageError } =
           await supabase
             .from('cms_pages')
-            .select('id, title, slug, status')
+            .select('id, title, slug, status, published_at')
             .eq('id', pageId)
             .single();
 
@@ -147,6 +153,7 @@ export default function ContentEditor() {
         }
 
         setSections(sectionData || []);
+        setReady(true);
 
         const { data: mediaData, error: mediaError } =
           await supabase
@@ -264,6 +271,7 @@ export default function ContentEditor() {
 
   function validButtonUrl(value: string) {
     if (!value) return true;
+    if (/[\s\x00-\x1f\x7f]/.test(value) || value.includes('\\')) return false;
 
     if (value.startsWith('/') && !value.startsWith('//')) {
       return !value.includes('\\');
@@ -279,7 +287,7 @@ export default function ContentEditor() {
   }
 
   async function saveSections() {
-    if (busy) return;
+    if (busy || !ready) return;
 
     setError('');
     setMessage('');
@@ -327,11 +335,11 @@ export default function ContentEditor() {
   }
 
   async function removeSection(section: Section) {
-    if (busy) return;
+    if (busy || !ready) return;
 
     if (
       !window.confirm(
-        'Möchtest du diesen Inhaltsbereich wirklich löschen?'
+        'Diesen Inhaltsbereich sofort aus dem Entwurf löschen? Die veröffentlichte Version bleibt unverändert.'
       )
     ) {
       return;
@@ -367,6 +375,61 @@ export default function ContentEditor() {
     }
   }
 
+  async function loadHistory() {
+    const { data, error: historyError } = await supabase
+      .from('cms_revisions')
+      .select('id, version_number, description, created_at')
+      .eq('page_id', pageId)
+      .order('version_number', { ascending: false });
+    if (historyError) throw new Error(historyError.message);
+    setRevisions(data || []);
+  }
+
+  async function toggleHistory() {
+    if (busy || !ready) return;
+    if (historyOpen) { setHistoryOpen(false); return; }
+    setBusy(true);
+    setError('');
+    try {
+      await loadHistory();
+      setHistoryOpen(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Versionsverlauf konnte nicht geladen werden.');
+    } finally { setBusy(false); }
+  }
+
+  async function publishPage() {
+    if (busy || !ready || !page || dirty || page.status === 'archived') return;
+    if (!sections.some((section) => section.visible)) {
+      setError('Mindestens ein sichtbarer Inhaltsbereich ist erforderlich.');
+      return;
+    }
+    if (!window.confirm('Gespeicherten Entwurf jetzt veröffentlichen?')) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const { data: version, error: publishError } = await supabase.rpc(
+        'cms_publish_page', { p_page_id: pageId }
+      );
+      if (publishError) throw new Error(publishError.message);
+      setPage((previous) => previous ? { ...previous, status: 'published' } : previous);
+      setMessage(`Version ${version} erfolgreich freigegeben.`);
+      const { data: updated, error: refreshError } = await supabase
+        .from('cms_pages').select('id, title, slug, status, published_at')
+        .eq('id', pageId).single();
+      if (refreshError || !updated) {
+        setError('Veröffentlicht, aber Status konnte nicht aktualisiert werden. Bitte Seite neu laden.');
+      } else { setPage(updated); }
+      if (historyOpen) {
+        try { await loadHistory(); }
+        catch { setError('Veröffentlicht, aber Versionsverlauf konnte nicht aktualisiert werden.'); }
+      }
+    } catch (e) {
+      setError('Veröffentlichung konnte nicht bestätigt werden: ' + (e instanceof Error ? e.message : 'Unbekannter Fehler'));
+    } finally { setBusy(false); }
+  }
+
   if (loading) {
     return (
       <p style={{ padding: '40px', textAlign: 'center' }}>
@@ -375,7 +438,7 @@ export default function ContentEditor() {
     );
   }
 
-  if (!allowed || !page) {
+  if (!allowed || !page || !ready) {
     return (
       <section style={{ padding: '30px' }}>
         <p>{error || 'Kein Zugriff.'}</p>
@@ -421,6 +484,12 @@ export default function ContentEditor() {
       <p style={{ color: '#536B32' }}>
         {page.slug === '/' ? '/' : `/${page.slug}`}
       </p>
+
+      <div style={cardStyle}>
+        <strong>Status: {page.status === 'published' ? 'Veröffentlicht' : page.status === 'archived' ? 'Archiviert' : 'Entwurf'}</strong>
+        <p>Letzte Veröffentlichung: {page.published_at ? new Date(page.published_at).toLocaleString('de-CH', { timeZone: 'Europe/Zurich' }) : 'Noch nicht veröffentlicht'}</p>
+        <p>Gespeicherte Änderungen werden erst durch eine erneute Freigabe veröffentlicht.</p>
+      </div>
 
       {message && (
         <div
@@ -477,12 +546,34 @@ export default function ContentEditor() {
             : '👁 Vorschau'}
         </button>
 
+        <button className="btn" type="button" onClick={publishPage}
+          disabled={busy || dirty || page.status === 'archived'}>
+          🌐 Webseite veröffentlichen
+        </button>
+        <button style={smallButton} type="button" onClick={toggleHistory} disabled={busy}>
+          {historyOpen ? 'Versionsverlauf schliessen' : '🕘 Versionsverlauf'}
+        </button>
+
         {dirty && (
           <p style={{ color: '#98603C' }}>
             Ungespeicherte Änderungen
           </p>
         )}
       </div>
+
+      {historyOpen && (
+        <div style={cardStyle}>
+          <h2>Versionsverlauf</h2>
+          {revisions.length === 0 && <p>Noch keine Veröffentlichungen vorhanden.</p>}
+          {revisions.map((revision) => (
+            <article key={revision.id} style={{ borderBottom: '1px solid #E5E9D8', padding: '12px 0' }}>
+              <strong>Version {revision.version_number}</strong>
+              <p>{new Date(revision.created_at).toLocaleString('de-CH', { timeZone: 'Europe/Zurich' })}</p>
+              <p>{revision.description}</p>
+            </article>
+          ))}
+        </div>
+      )}
 
       {preview ? (
         <div style={cardStyle}>
