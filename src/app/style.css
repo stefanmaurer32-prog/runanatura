@@ -147,7 +147,7 @@ nav a.active {
 }
 
 /* ========================================
-   LOGO
+   LOGO – UM 50 % VERKLEINERT
 ======================================== */
 
 .brand {
@@ -159,7 +159,7 @@ nav a.active {
 .logo {
   position: relative;
   display: inline-block;
-  width: min(55%, 740px);
+  width: min(27.5%, 370px);
   height: auto;
   border: none;
   z-index: 2;
@@ -786,8 +786,11 @@ select:focus-visible {
     padding: 8px 0 20px;
   }
 
+  /* Logo auf Smartphones halbiert */
+
   .logo {
-    width: 88%;
+    width: 44%;
+    height: auto;
   }
 
   h1 {
