@@ -1,151 +1,392 @@
 
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
-import { createClient } from '../../../lib/supabase/server';
+import { createClient } from '../../../lib/supabase/client';
 
-export const dynamic = 'force-dynamic';
+type CmsPage = {
+  id: string;
+  title: string;
+  slug: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  status: string;
+  sort_order: number;
+};
 
-async function requireAdmin() {
-  const supabase = await createClient();
+const domain = 'https://www.runanatura.ch';
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+const reservedSlugs = [
+  'admin',
+  'api',
+  'auth',
+  'images',
+  'favicon.ico',
+  'robots.txt',
+  'sitemap.xml',
+];
 
-  if (!user) {
-    redirect('/admin/login');
-  }
+const inputStyle = {
+  width: '100%',
+  padding: '13px',
+  border: '1px solid #B6C0A1',
+  borderRadius: '10px',
+  background: '#FFFFFF',
+  marginBottom: '15px',
+  boxSizing: 'border-box' as const,
+};
 
-  const { data: role } = await supabase
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', user.id)
-    .single();
+const cardStyle = {
+  background: '#FFFFFF',
+  border: '1px solid #B6C0A1',
+  borderRadius: '20px',
+  padding: '25px',
+  marginBottom: '20px',
+};
 
-  if (!role || !['admin', 'superadmin'].includes(role.role)) {
-    redirect('/admin');
-  }
-
-  return supabase;
-}
-
-async function createPage(formData: FormData) {
-  'use server';
-
-  const supabase = await requireAdmin();
-
-  const title = String(formData.get('title') || '').trim();
-  const slug = String(formData.get('slug') || '')
+function createSlug(value: string) {
+  return value
+    .toLowerCase()
     .trim()
-    .toLowerCase();
-
-  if (!title || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-    redirect('/admin/webseiten?error=invalid');
-  }
-
-  const { error } = await supabase
-    .from('cms_pages')
-    .insert({
-      title,
-      slug,
-      status: 'draft',
-    });
-
-  if (error) {
-    redirect('/admin/webseiten?error=create');
-  }
-
-  revalidatePath('/admin/webseiten');
-  redirect('/admin/webseiten?success=1');
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
-async function updatePage(formData: FormData) {
-  'use server';
+function databaseError(error: {
+  code?: string;
+  message: string;
+}) {
+  if (error.code === '23505') {
+    return 'Dieser Seitenname existiert bereits. Bitte wähle einen anderen.';
+  }
 
-  const supabase = await requireAdmin();
+  if (error.code === '42501') {
+    return 'Supabase verweigert den Zugriff. Bitte überprüfe die Administratorrechte und RLS-Regeln.';
+  }
 
-  const id = String(formData.get('id') || '');
-  const title = String(formData.get('title') || '').trim();
-  const seoTitle = String(formData.get('seo_title') || '');
-  const seoDescription = String(
-    formData.get('seo_description') || ''
+  if (error.code === '42P01' || error.code === 'PGRST205') {
+    return 'Die CMS-Datenbanktabelle wurde nicht gefunden.';
+  }
+
+  if (error.code === '23514') {
+    return 'Die Eingaben entsprechen nicht den Datenbankregeln.';
+  }
+
+  return `Datenbankfehler: ${error.message}`;
+}
+
+export default function WebseitenPage() {
+  const [supabase] = useState(() => createClient());
+
+  const [pages, setPages] = useState<CmsPage[]>([]);
+  const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [manualSlug, setManualSlug] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [allowed, setAllowed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+
+  async function loadPages() {
+    const { data, error } = await supabase
+      .from('cms_pages')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('title', { ascending: true });
+
+    if (error) {
+      setError(databaseError(error));
+      return;
+    }
+
+    setPages(data || []);
+  }
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          window.location.replace('/admin/login');
+          return;
+        }
+
+        const { data: role, error: roleError } =
+          await supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', user.id)
+            .single();
+
+        if (roleError) {
+          setError(databaseError(roleError));
+          return;
+        }
+
+        if (
+          !role ||
+          !['admin', 'superadmin'].includes(role.role)
+        ) {
+          window.location.replace('/admin');
+          return;
+        }
+
+        setAllowed(true);
+
+        await loadPages();
+      } catch {
+        setError('Verbindung zu Supabase fehlgeschlagen.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    void init();
+  }, [supabase]);
+
+  function changeTitle(value: string) {
+    setTitle(value);
+
+    if (!manualSlug) {
+      setSlug(createSlug(value));
+    }
+  }
+
+  async function addPage(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (busy) return;
+
+    setMessage('');
+    setError('');
+
+    const cleanTitle = title.trim();
+    const cleanSlug = createSlug(slug);
+
+    if (!cleanTitle) {
+      setError('Bitte gib einen Seitentitel ein.');
+      return;
+    }
+
+    if (!cleanSlug) {
+      setError('Bitte gib einen gültigen Seitennamen ein.');
+      return;
+    }
+
+    if (reservedSlugs.includes(cleanSlug)) {
+      setError('Dieser Seitenname ist für das System reserviert.');
+      return;
+    }
+
+    if (pages.some((page) => page.slug === cleanSlug)) {
+      setError(
+        `Die Seite "${cleanSlug}" existiert bereits.`
+      );
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const nextOrder =
+        Math.max(
+          0,
+          ...pages.map((page) => page.sort_order || 0)
+        ) + 1;
+
+      const { data, error } = await supabase
+        .from('cms_pages')
+        .insert({
+          title: cleanTitle,
+          slug: cleanSlug,
+          seo_title: `${cleanTitle} | RUNA NATURA`,
+          seo_description: '',
+          status: 'draft',
+          sort_order: nextOrder,
+        })
+        .select('id')
+        .single();
+
+      if (error) {
+        setError(databaseError(error));
+        return;
+      }
+
+      if (!data) {
+        setError('Die Webseite konnte nicht erstellt werden.');
+        return;
+      }
+
+      setMessage(
+        `Die Webseite "${cleanTitle}" wurde erfolgreich als Entwurf erstellt.`
+      );
+
+      setTitle('');
+      setSlug('');
+      setManualSlug(false);
+      setSearch('');
+      setFilter('all');
+
+      await loadPages();
+    } catch {
+      setError('Beim Erstellen ist ein Verbindungsfehler aufgetreten.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function updateLocal(
+    id: string,
+    key: 'title' | 'seo_title' | 'seo_description',
+    value: string
+  ) {
+    setPages((previous) =>
+      previous.map((page) =>
+        page.id === id
+          ? { ...page, [key]: value }
+          : page
+      )
+    );
+  }
+
+  async function savePage(page: CmsPage) {
+    setError('');
+    setMessage('');
+
+    if (!page.title.trim()) {
+      setError('Der Seitentitel darf nicht leer sein.');
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const { error } = await supabase
+        .from('cms_pages')
+        .update({
+          title: page.title.trim(),
+          seo_title: page.seo_title || '',
+          seo_description: page.seo_description || '',
+        })
+        .eq('id', page.id)
+        .select('id')
+        .single();
+
+      if (error) {
+        setError(databaseError(error));
+        return;
+      }
+
+      setMessage(
+        `Die Änderungen für "${page.title}" wurden gespeichert.`
+      );
+
+      await loadPages();
+    } catch {
+      setError('Speichern fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeStatus(
+    page: CmsPage,
+    status: 'draft' | 'archived'
+  ) {
+    if (page.status === 'published') {
+      setError(
+        'Veröffentlichte Seiten müssen zuerst über die spätere Veröffentlichungsverwaltung deaktiviert werden.'
+      );
+      return;
+    }
+
+    if (
+      status === 'archived' &&
+      !window.confirm(
+        `Möchtest du "${page.title}" archivieren?`
+      )
+    ) {
+      return;
+    }
+
+    setError('');
+    setMessage('');
+    setBusy(true);
+
+    try {
+      const { error } = await supabase
+        .from('cms_pages')
+        .update({ status })
+        .eq('id', page.id)
+        .select('id')
+        .single();
+
+      if (error) {
+        setError(databaseError(error));
+        return;
+      }
+
+      setMessage(
+        status === 'archived'
+          ? 'Webseite wurde archiviert.'
+          : 'Webseite wurde als Entwurf wiederhergestellt.'
+      );
+
+      await loadPages();
+    } catch {
+      setError('Der Status konnte nicht geändert werden.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const filteredPages = pages.filter((page) => {
+    const matchesSearch =
+      page.title.toLowerCase().includes(search.toLowerCase()) ||
+      page.slug.toLowerCase().includes(search.toLowerCase());
+
+    const matchesFilter =
+      filter === 'all' || page.status === filter;
+
+    return matchesSearch && matchesFilter;
+  });
+
+  const duplicateSlug = pages.some(
+    (page) => page.slug === slug
   );
 
-  if (!id || !title) {
-    redirect('/admin/webseiten?error=invalid');
+  if (loading) {
+    return (
+      <p style={{ textAlign: 'center', padding: '40px' }}>
+        Webseitenverwaltung wird geladen ...
+      </p>
+    );
   }
 
-  const { error } = await supabase
-    .from('cms_pages')
-    .update({
-      title,
-      seo_title: seoTitle,
-      seo_description: seoDescription,
-    })
-    .eq('id', id);
-
-  if (error) {
-    redirect('/admin/webseiten?error=update');
+  if (!allowed) {
+    return (
+      <section style={{ padding: '30px' }}>
+        <p>{error || 'Kein Zugriff.'}</p>
+        <Link href="/admin">Zurück zur Administration</Link>
+      </section>
+    );
   }
-
-  revalidatePath('/admin/webseiten');
-  redirect('/admin/webseiten?success=1');
-}
-
-async function archivePage(formData: FormData) {
-  'use server';
-
-  const supabase = await requireAdmin();
-  const id = String(formData.get('id') || '');
-
-  const { error } = await supabase
-    .from('cms_pages')
-    .update({ status: 'archived' })
-    .eq('id', id);
-
-  if (error) {
-    redirect('/admin/webseiten?error=archive');
-  }
-
-  revalidatePath('/admin/webseiten');
-  redirect('/admin/webseiten?success=1');
-}
-
-export default async function WebseitenPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    success?: string;
-    error?: string;
-  }>;
-}) {
-  const supabase = await requireAdmin();
-  const params = await searchParams;
-
-  const { data: pages, error } = await supabase
-    .from('cms_pages')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('title', { ascending: true });
-
-  const inputStyle = {
-    width: '100%',
-    padding: '12px',
-    border: '1px solid #B6C0A1',
-    borderRadius: '10px',
-    background: '#FFFFFF',
-    marginBottom: '15px',
-    boxSizing: 'border-box' as const,
-  };
-
-  const cardStyle = {
-    background: '#FFFFFF',
-    border: '1px solid #B6C0A1',
-    borderRadius: '20px',
-    padding: '25px',
-    marginBottom: '25px',
-  };
 
   return (
     <section
@@ -163,70 +404,243 @@ export default async function WebseitenPage({
       <h1>Webseitenverwaltung</h1>
 
       <p>
-        Verwalte die Seiten und SEO-Einstellungen
+        Erstelle und verwalte die Webseiten
         von RUNA NATURA.
       </p>
 
-      {params.success && (
+      {message && (
         <div
           role="status"
           style={{
-            padding: '15px',
+            padding: '16px',
             background: '#E5E9D8',
+            border: '1px solid #B6C0A1',
             borderRadius: '12px',
             marginBottom: '20px',
           }}
         >
-          Änderungen erfolgreich gespeichert.
+          ✓ {message}
         </div>
       )}
 
-      {(params.error || error) && (
+      {error && (
         <div
           role="alert"
           style={{
-            padding: '15px',
+            padding: '16px',
             background: '#FCE8E8',
             color: '#A33B3B',
             borderRadius: '12px',
             marginBottom: '20px',
+            overflowWrap: 'anywhere',
           }}
         >
-          Die Aktion konnte nicht ausgeführt werden.
-          Bitte überprüfe deine Eingaben.
+          {error}
         </div>
       )}
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(140px, 1fr))',
+          gap: '15px',
+          marginBottom: '25px',
+        }}
+      >
+        {[
+          {
+            label: 'Webseiten',
+            value: pages.length,
+          },
+          {
+            label: 'Entwürfe',
+            value: pages.filter(
+              (page) => page.status === 'draft'
+            ).length,
+          },
+          {
+            label: 'Veröffentlicht',
+            value: pages.filter(
+              (page) => page.status === 'published'
+            ).length,
+          },
+          {
+            label: 'Archiviert',
+            value: pages.filter(
+              (page) => page.status === 'archived'
+            ).length,
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            style={{
+              ...cardStyle,
+              textAlign: 'center',
+              marginBottom: 0,
+            }}
+          >
+            <strong style={{ fontSize: '30px' }}>
+              {item.value}
+            </strong>
+
+            <p>{item.label}</p>
+          </div>
+        ))}
+      </div>
 
       <div style={cardStyle}>
         <h2>Neue Webseite erstellen</h2>
 
-        <form action={createPage}>
-          <label>Seitentitel</label>
+        <form onSubmit={addPage}>
+          <label htmlFor="new-title">
+            Seitentitel
+          </label>
 
           <input
-            name="title"
+            id="new-title"
+            value={title}
+            onChange={(e) => changeTitle(e.target.value)}
             placeholder="Zum Beispiel: Meditationen"
-            required
             style={inputStyle}
+            required
+            disabled={busy}
+            maxLength={150}
           />
 
-          <label>URL / Seitenname</label>
+          <label htmlFor="new-slug">
+            Internetadresse
+          </label>
 
-          <input
-            name="slug"
-            placeholder="meditationen"
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
-            required
-            style={inputStyle}
-          />
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+              border: '1px solid #B6C0A1',
+              borderRadius: '10px',
+              padding: '12px',
+              marginBottom: '10px',
+              background: '#F6F4E7',
+            }}
+          >
+            <span
+              style={{
+                color: '#536B32',
+                fontSize: '13px',
+              }}
+            >
+              {domain}/
+            </span>
 
-          <button className="btn" type="submit">
-            + Webseite erstellen
+            <input
+              id="new-slug"
+              value={slug}
+              onChange={(e) => {
+                setManualSlug(true);
+                setSlug(e.target.value);
+              }}
+              onBlur={() => setSlug(createSlug(slug))}
+              placeholder="seitenname"
+              disabled={busy}
+              maxLength={150}
+              style={{
+                flex: 1,
+                minWidth: '120px',
+                border: 'none',
+                padding: '10px',
+                background: '#FFFFFF',
+                borderRadius: '8px',
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setManualSlug(false);
+              setSlug(createSlug(title));
+            }}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: '#536B32',
+              cursor: 'pointer',
+              textDecoration: 'underline',
+              marginBottom: '15px',
+            }}
+          >
+            URL automatisch erstellen
+          </button>
+
+          {duplicateSlug && (
+            <p style={{ color: '#A33B3B' }}>
+              Dieser Seitenname existiert bereits.
+            </p>
+          )}
+
+          <div
+            style={{
+              padding: '15px',
+              background: '#E5E9D8',
+              borderRadius: '12px',
+              marginBottom: '20px',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            <small>Zukünftige Internetadresse:</small>
+
+            <p>
+              {domain}/{createSlug(slug)}
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            className="btn"
+            disabled={
+              busy ||
+              !title.trim() ||
+              !createSlug(slug) ||
+              duplicateSlug
+            }
+          >
+            {busy
+              ? 'Bitte warten ...'
+              : '+ Webseite erstellen'}
           </button>
         </form>
       </div>
 
-      <h2>Bestehende Webseiten ({pages?.length || 0})</h2>
+      <h2>Bestehende Webseiten</h2>
+
+      <div style={cardStyle}>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Webseite suchen ..."
+          aria-label="Webseite suchen"
+          style={inputStyle}
+        />
+
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          aria-label="Webseitenstatus filtern"
+          style={inputStyle}
+        >
+          <option value="all">Alle Webseiten</option>
+          <option value="draft">Entwürfe</option>
+          <option value="published">Veröffentlicht</option>
+          <option value="archived">Archiviert</option>
+        </select>
+
+        <small>
+          {filteredPages.length} Webseiten gefunden
+        </small>
+      </div>
 
       <div
         style={{
@@ -236,70 +650,108 @@ export default async function WebseitenPage({
           gap: '20px',
         }}
       >
-        {pages?.map((page) => (
+        {filteredPages.map((page) => (
           <article key={page.id} style={cardStyle}>
             <h3>{page.title}</h3>
 
-            <p style={{ color: '#536B32' }}>
+            <p
+              style={{
+                color: '#536B32',
+                fontSize: '13px',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {domain}
               {page.slug === '/' ? '/' : `/${page.slug}`}
             </p>
 
             <span
               style={{
                 display: 'inline-block',
-                background: '#E5E9D8',
                 padding: '7px 15px',
                 borderRadius: '20px',
+                background:
+                  page.status === 'published'
+                    ? '#DCEBD5'
+                    : page.status === 'archived'
+                    ? '#EEEEEE'
+                    : '#F6F0D9',
                 fontSize: '12px',
                 marginBottom: '20px',
               }}
             >
               {page.status === 'published'
-                ? 'Veröffentlicht'
+                ? '✓ Veröffentlicht'
                 : page.status === 'archived'
                 ? 'Archiviert'
                 : 'Entwurf'}
             </span>
 
-            <form action={updatePage}>
-              <input
-                type="hidden"
-                name="id"
-                value={page.id}
-              />
+            <label>Seitentitel</label>
 
-              <label>Seitentitel</label>
+            <input
+              value={page.title}
+              onChange={(e) =>
+                updateLocal(
+                  page.id,
+                  'title',
+                  e.target.value
+                )
+              }
+              style={inputStyle}
+              disabled={busy}
+            />
 
-              <input
-                name="title"
-                defaultValue={page.title}
-                required
-                style={inputStyle}
-              />
+            <label>SEO-Titel</label>
 
-              <label>SEO-Titel</label>
+            <input
+              value={page.seo_title || ''}
+              onChange={(e) =>
+                updateLocal(
+                  page.id,
+                  'seo_title',
+                  e.target.value
+                )
+              }
+              maxLength={70}
+              style={inputStyle}
+              disabled={busy}
+            />
 
-              <input
-                name="seo_title"
-                defaultValue={page.seo_title || ''}
-                maxLength={70}
-                style={inputStyle}
-              />
+            <p
+              style={{
+                fontSize: '11px',
+                marginTop: '-10px',
+              }}
+            >
+              {(page.seo_title || '').length}/70 Zeichen
+            </p>
 
-              <label>SEO-Beschreibung</label>
+            <label>SEO-Beschreibung</label>
 
-              <textarea
-                name="seo_description"
-                defaultValue={page.seo_description || ''}
-                rows={4}
-                maxLength={170}
-                style={inputStyle}
-              />
+            <textarea
+              value={page.seo_description || ''}
+              onChange={(e) =>
+                updateLocal(
+                  page.id,
+                  'seo_description',
+                  e.target.value
+                )
+              }
+              rows={4}
+              maxLength={170}
+              style={inputStyle}
+              disabled={busy}
+            />
 
-              <button className="btn" type="submit">
-                Speichern
-              </button>
-            </form>
+            <p
+              style={{
+                fontSize: '11px',
+                marginTop: '-10px',
+              }}
+            >
+              {(page.seo_description || '').length}/170 Zeichen
+            </p>
 
             <div
               style={{
@@ -307,36 +759,62 @@ export default async function WebseitenPage({
                 flexWrap: 'wrap',
                 gap: '15px',
                 marginTop: '20px',
-                alignItems: 'center',
               }}
             >
-              {page.status !== 'archived' && (
-                <form action={archivePage}>
-                  <input
-                    type="hidden"
-                    name="id"
-                    value={page.id}
-                  />
+              <button
+                className="btn"
+                onClick={() => savePage(page)}
+                disabled={busy}
+              >
+                Speichern
+              </button>
 
-                  <button
-                    type="submit"
-                    style={{
-                      background: 'transparent',
-                      border: '1px solid #98603C',
-                      color: '#98603C',
-                      padding: '10px 18px',
-                      borderRadius: '20px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Archivieren
-                  </button>
-                </form>
+              {page.status !== 'published' && (
+                <button
+                  onClick={() =>
+                    changeStatus(
+                      page,
+                      page.status === 'archived'
+                        ? 'draft'
+                        : 'archived'
+                    )
+                  }
+                  disabled={busy}
+                  style={{
+                    border: '1px solid #98603C',
+                    color: '#98603C',
+                    background: 'transparent',
+                    borderRadius: '25px',
+                    padding: '12px 18px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {page.status === 'archived'
+                    ? 'Wiederherstellen'
+                    : 'Archivieren'}
+                </button>
               )}
             </div>
           </article>
         ))}
       </div>
+
+      {filteredPages.length === 0 && (
+        <div style={cardStyle}>
+          Keine passenden Webseiten gefunden.
+        </div>
+      )}
+
+      <p
+        style={{
+          textAlign: 'center',
+          marginTop: '30px',
+          color: '#536B32',
+          fontSize: '12px',
+        }}
+      >
+        RUNA NATURA · Zurück zu dir.
+      </p>
     </section>
   );
 }
