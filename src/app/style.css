@@ -44,16 +44,15 @@ body {
 }
 
 /* ========================================
-   DEZENTE BLÄTTER IN ALLEN VIER ECKEN
+   AQUARELLBLÄTTER NUR OBEN
 ======================================== */
 
 html::before,
-html::after,
-body::before,
-body::after {
+html::after {
   content: '';
   display: block !important;
   position: fixed;
+  top: 0;
   width: 22vw;
   max-width: 340px;
   aspect-ratio: 1 / 1;
@@ -64,49 +63,36 @@ body::after {
   pointer-events: none;
   z-index: 1;
 
-  /* Sanftere Farben */
-  opacity: 0.55;
+  /* Farbintensität */
+  opacity: 0.75;
   filter: saturate(0.65);
 }
 
-/* Oben links */
+/* Blatt oben links */
 
 html::before {
-  top: 0;
   left: 0;
   right: auto;
   bottom: auto;
   transform: none;
 }
 
-/* Oben rechts */
+/* Blatt oben rechts */
 
 html::after {
-  top: 0;
   right: 0;
   left: auto;
   bottom: auto;
   transform: scaleX(-1);
 }
 
-/* Unten links */
+/* Untere Blätter vollständig entfernen */
 
-body::before {
-  bottom: 0;
-  left: 0;
-  top: auto;
-  right: auto;
-  transform: scaleY(-1);
-}
-
-/* Unten rechts */
-
+body::before,
 body::after {
-  bottom: 0;
-  right: 0;
-  top: auto;
-  left: auto;
-  transform: scale(-1, -1);
+  display: none !important;
+  content: none !important;
+  background-image: none !important;
 }
 
 /* Inhalte im Vordergrund */
@@ -842,18 +828,25 @@ select:focus-visible {
     background-position: center top;
   }
 
-  /* Dezente Blätter auf Smartphones */
+  /* Nur obere Blätter auf Smartphones */
 
   html::before,
-  html::after,
-  body::before,
-  body::after {
+  html::after {
     display: block !important;
     width: 27vw;
     max-width: 150px;
     z-index: 1;
-    opacity: 0.55;
+    opacity: 0.75;
     filter: saturate(0.65);
+  }
+
+  /* Keine unteren Blätter */
+
+  body::before,
+  body::after {
+    display: none !important;
+    content: none !important;
+    background-image: none !important;
   }
 
   .brand {
