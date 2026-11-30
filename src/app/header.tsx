@@ -1,49 +1,33 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 
-const links = [
-  ['Start', '/'],
-  ['Naturatelier', '/naturatelier'],
-  ['Wegbegleitung', '/wegbegleitung'],
-  ['Seelenschwestern-Kreis', '/seelenschwestern-kreis'],
-  ['Über Runa Natura', '/ueber-runa-natura'],
-  ['Kontakt', '/kontakt']
+const navigation = [
+  { title: 'Start', href: '/' },
+  { title: 'Naturatelier', href: '/naturatelier' },
+  { title: 'Wegbegleitung', href: '/wegbegleitung' },
+  {
+    title: 'Seelenschwestern-Kreis',
+    href: '/seelenschwestern-kreis'
+  },
+  {
+    title: 'Über Runa Natura',
+    href: '/ueber-runa-natura'
+  },
+  { title: 'Kontakt', href: '/kontakt' }
 ];
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <>
-      <header>
-        <button
-          className="hamb"
-          aria-label="Menü öffnen"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          ☰
-        </button>
-
-        <nav>
-          {links.map(([n, u]) => (
-            <Link key={u} href={u}>
-              {n}
-            </Link>
-          ))}
-        </nav>
-      </header>
+      {/* LOGO OBERHALB DER NAVIGATION */}
 
       <div className="brand">
-
-        <img
-          className="branch left"
-          src="/images/branch.png"
-          alt=""
-        />
-
         <Link href="/">
           <img
             className="logo"
@@ -51,50 +35,79 @@ export default function Header() {
             alt="RUNA NATURA – Zurück zu dir."
           />
         </Link>
-
-        <img
-          className="branch right"
-          src="/images/branch.png"
-          alt=""
-        />
-
       </div>
+
+      {/* HAUPTNAVIGATION */}
+
+      <header>
+        <nav aria-label="Hauptnavigation">
+          {navigation.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={
+                pathname === item.href ? 'active' : ''
+              }
+            >
+              {item.title}
+            </Link>
+          ))}
+        </nav>
+
+        <button
+          type="button"
+          className="hamb"
+          aria-label="Menü öffnen"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          ☰
+        </button>
+      </header>
+
+      {/* SEITLICHES HAMBURGER-MENÜ */}
 
       {open && (
         <>
-          <button
+          <div
             className="shade"
-            aria-label="Menü schliessen"
             onClick={() => setOpen(false)}
           />
 
-          <aside>
+          <aside aria-label="Seitennavigation">
+
             <button
+              type="button"
               className="close"
-              onClick={() => setOpen(false)}
               aria-label="Menü schliessen"
+              onClick={() => setOpen(false)}
             >
               ×
             </button>
 
-            <img
-              src="/images/logo.png"
-              alt="Runa Natura"
-            />
+            <Link
+              href="/"
+              onClick={() => setOpen(false)}
+            >
+              <img
+                src="/images/logo.png"
+                alt="RUNA NATURA"
+              />
+            </Link>
 
-            {links.map(([n, u]) => (
+            {navigation.map((item) => (
               <Link
+                key={item.href}
+                href={item.href}
                 onClick={() => setOpen(false)}
-                key={u}
-                href={u}
               >
-                {n}
+                {item.title}
               </Link>
             ))}
 
             <Link
-              onClick={() => setOpen(false)}
               href="/newsletter"
+              onClick={() => setOpen(false)}
             >
               Newsletter
             </Link>
@@ -105,3 +118,4 @@ export default function Header() {
     </>
   );
 }
+
