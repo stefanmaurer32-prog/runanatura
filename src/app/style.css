@@ -1,18 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap');
 
 /* ========================================
-   RUNA NATURA 4.4
-   Transparente Originalbilder
-   Aquarellhintergrund
+   RUNA NATURA – DESIGN
 ======================================== */
 
 :root {
-  --cream: #FAF5E5;
+  --cream: #F6F4E7;
   --green: #293C20;
   --olive: #536B32;
   --brown: #98603C;
   --gold: #B88E4C;
+  --sage: #B6C0A1;
+  --font: 'Comfortaa', sans-serif;
 }
+
+/* ========================================
+   GRUNDEINSTELLUNGEN
+======================================== */
 
 * {
   box-sizing: border-box;
@@ -29,9 +33,10 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-
-  font-family: 'Comfortaa', Arial, sans-serif;
-  line-height: 1.65;
+  font-family: var(--font);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.7;
   color: var(--green);
 
   background-color: var(--cream);
@@ -50,8 +55,9 @@ a {
 button,
 input,
 textarea,
-select {
-  font: inherit;
+select,
+label {
+  font-family: var(--font);
 }
 
 button {
@@ -64,7 +70,7 @@ img {
 }
 
 /* ========================================
-   TRANSPARENTE ORIGINALBILDER
+   ORIGINALBILDER
 ======================================== */
 
 .logo,
@@ -85,10 +91,6 @@ aside img {
   box-shadow: none;
 }
 
-/* ========================================
-   TRANSPARENTE SEITENBEREICHE
-======================================== */
-
 header,
 main,
 .brand,
@@ -100,7 +102,7 @@ footer {
 }
 
 /* ========================================
-   NAVIGATION
+   HEADER UND NAVIGATION
 ======================================== */
 
 header {
@@ -114,65 +116,54 @@ header {
 
 nav {
   display: flex;
+  flex: 1;
   justify-content: space-evenly;
   align-items: center;
-  flex: 1;
   gap: 18px;
-
-  font-family: Georgia, serif;
-  font-size: clamp(12px, 1.4vw, 20px);
-  text-transform: uppercase;
 }
 
 nav a {
-  transition: color 0.2s;
+  font-family: var(--font);
+  font-size: clamp(12px, 1.15vw, 18px);
+  font-weight: 500;
+  text-transform: uppercase;
+  transition: color 0.2s ease;
 }
 
 nav a:hover,
-nav a.active,
-nav a[aria-current="page"] {
+nav a.active {
   color: var(--brown);
   text-decoration: underline;
-  text-underline-offset: 8px;
+  text-underline-offset: 6px;
 }
 
 .hamb,
 .close {
-  border: none;
   background: transparent;
+  border: none;
   color: var(--green);
   font-size: 30px;
+  cursor: pointer;
 }
 
 /* ========================================
-   RUNA NATURA LOGO
+   LOGO
 ======================================== */
 
 .brand {
   position: relative;
   text-align: center;
   padding: 5px 0 15px;
-  background: transparent;
 }
 
 .logo {
   position: relative;
   display: inline-block;
-
   width: min(55%, 740px);
   height: auto;
-
-  background: transparent;
   border: none;
   z-index: 2;
 }
-
-/* ========================================
-   BOTANISCHE BLÄTTER
-
-   Die Blätter befinden sich bereits
-   im neuen Aquarellhintergrund.
-======================================== */
 
 .branch,
 .branch.left,
@@ -181,7 +172,7 @@ nav a[aria-current="page"] {
 }
 
 /* ========================================
-   HAUPTBEREICH
+   HAUPTINHALT
 ======================================== */
 
 main {
@@ -190,34 +181,48 @@ main {
   padding: 0 2.5% 45px;
 }
 
+/* ========================================
+   TYPOGRAFIE – COMFORTAA
+======================================== */
+
 h1,
 h2,
-h3 {
-  font-family: 'Romla Regular', Georgia,
-    'Times New Roman', serif;
-
-  font-weight: 400;
-  line-height: 1.16;
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font);
+  font-weight: 500;
   color: var(--green);
+  line-height: 1.3;
 }
 
 h1 {
-  font-size: clamp(40px, 6vw, 88px);
+  font-size: clamp(32px, 4.5vw, 64px);
   margin: 0;
 }
 
 h2 {
-  font-size: clamp(24px, 2.6vw, 42px);
+  font-size: clamp(24px, 2.6vw, 38px);
   margin: 15px 0 8px;
 }
 
+h3 {
+  font-size: clamp(20px, 2vw, 28px);
+}
+
 p {
+  font-family: var(--font);
   margin: 8px 0 16px;
+  line-height: 1.7;
+}
+
+strong {
+  font-weight: 700;
 }
 
 /* ========================================
-   STARTSEITE
-   Drei gleichwertige Hauptangebote
+   STARTSEITE – DREI ANGEBOTE
 ======================================== */
 
 .offers {
@@ -226,108 +231,93 @@ p {
   gap: 1.5%;
   align-items: stretch;
   text-align: center;
-  margin: 0 auto;
 }
 
 .offers article {
-  position: relative;
-
   display: flex;
   flex-direction: column;
   align-items: center;
-
-  background: transparent;
+  min-width: 0;
+  padding: 0;
   border: none;
   box-shadow: none;
-
-  padding: 0;
-  min-width: 0;
 }
 
 .offers article > a:first-child {
-  width: 100%;
   display: block;
+  width: 100%;
 }
 
 .offers h2 {
+  font-family: var(--font);
+  font-size: clamp(17px, 2.1vw, 30px);
+  font-weight: 500;
   text-transform: uppercase;
-  font-size: clamp(18px, 2.35vw, 34px);
   margin: 5px 0 8px;
-  color: var(--green);
   overflow-wrap: anywhere;
 }
 
 .offers p {
-  font-size: clamp(13px, 1.35vw, 20px);
+  font-size: clamp(13px, 1.35vw, 19px);
+  line-height: 1.6;
   min-height: 2.8em;
   margin: 4px 0 8px;
-  line-height: 1.5;
 }
 
 /* ========================================
-   RUNDE TRANSPARENTE PNG-BILDER
-   Originale Wurzelkränze
+   RUNDE ANGEBOTSBILDER
 ======================================== */
 
 .round,
 .offers .round {
   display: block;
-
   width: 100%;
   height: auto;
   aspect-ratio: 1 / 1;
-
   object-fit: contain;
-
   border: none;
   border-radius: 0;
-  box-shadow: none;
-
   background: transparent;
-
-  mix-blend-mode: normal;
-  mask-image: none;
-  -webkit-mask-image: none;
-
-  transition: transform 0.25s ease;
+  transition: transform 0.3s ease;
 }
 
-.round:hover {
+.offers a:hover .round {
   transform: scale(1.015);
 }
 
 /* ========================================
-   SCHALTFLÄCHEN
+   BUTTONS
 ======================================== */
 
 .btn {
   display: inline-block;
-
-  border: none;
-  border-radius: 40px;
-
-  background: linear-gradient(
-    180deg,
-    #647545 0%,
-    #344B25 100%
-  );
-
-  color: #FFFFFF;
-  padding: 11px 28px;
-  text-align: center;
-  margin: 6px 0;
-
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 500;
-
-  transition: filter 0.2s;
+  line-height: 1.5;
+  color: #FFFFFF;
+  background: linear-gradient(
+    135deg,
+    #647545,
+    #344B25
+  );
+  border: none;
+  border-radius: 40px;
+  padding: 11px 28px;
+  margin: 6px 0;
+  text-align: center;
+  cursor: pointer;
+  transition: filter 0.2s ease,
+              transform 0.2s ease;
 }
 
 .btn:hover {
   filter: brightness(1.12);
+  transform: translateY(-1px);
+  color: #FFFFFF;
 }
 
-.offers article .btn {
+.offers .btn {
   margin-top: auto;
   min-width: 58%;
   text-transform: uppercase;
@@ -335,13 +325,14 @@ p {
 }
 
 /* ========================================
-   COMING SOON
+   DEMNÄCHST VERFÜGBAR
 ======================================== */
 
 .coming {
+  font-family: var(--font);
   color: var(--brown);
-  font-style: italic;
   font-size: 12px;
+  font-style: italic;
 }
 
 .offers .coming {
@@ -355,51 +346,36 @@ p {
 
 /* ========================================
    NEWSLETTER
-   Mein Geschenk für dich
 ======================================== */
 
 .newsletter {
-  position: relative;
-
   display: grid;
   grid-template-columns: 22% 1fr 29%;
   align-items: center;
   gap: 20px;
-
   border: 1px solid #B5B99B;
   border-radius: 100px;
-
   padding: 16px 3%;
   margin: 40px auto 0;
-
   text-align: center;
   background: transparent;
 }
 
-/* Geschenkbild – transparentes PNG */
-
 .newsletter img {
   display: block;
   width: 100%;
-  height: auto;
-
   background: transparent;
-  border: none;
-  box-shadow: none;
-
-  mix-blend-mode: normal;
-  mask-image: none;
-  -webkit-mask-image: none;
 }
 
 .newsletter h2 {
+  font-family: var(--font);
+  font-size: clamp(24px, 2.8vw, 38px);
   margin: 0;
-  font-size: clamp(25px, 2.8vw, 42px);
 }
 
 .newsletter p {
   margin: 6px 0;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .newsletter form {
@@ -408,14 +384,14 @@ p {
 
 .newsletter input {
   width: 100%;
+  font-family: var(--font);
+  font-size: 14px;
   padding: 12px 18px;
-
   border: 1px solid #C6C7B6;
   border-radius: 30px;
-
   background: rgba(255, 255, 255, 0.85);
-  outline: none;
   color: var(--green);
+  outline: none;
 }
 
 .newsletter input:focus {
@@ -430,6 +406,7 @@ p {
 .newsletter small {
   display: block;
   font-size: 11px;
+  line-height: 1.5;
 }
 
 /* ========================================
@@ -441,30 +418,42 @@ p {
   margin: 12px auto 32px;
 }
 
+.heading h1 {
+  font-family: var(--font);
+  font-weight: 500;
+}
+
 .heading p {
-  font-family: Georgia, serif;
+  font-family: var(--font);
+  font-size: clamp(20px, 2.5vw, 34px);
   font-style: italic;
   color: var(--brown);
-  font-size: clamp(21px, 3vw, 40px);
 }
 
 .heading span {
+  display: inline-block;
   color: var(--gold);
+  margin-top: 10px;
 }
 
+/* ========================================
+   GROSSE BILDER AUF UNTERSEITEN
+======================================== */
+
 .widephoto {
+  display: block;
   width: 100%;
   height: auto;
   border-radius: 28px;
-  display: block;
   background: transparent;
 }
 
 .intro {
-  text-align: center;
   max-width: 950px;
   margin: 25px auto;
+  text-align: center;
   font-size: 19px;
+  line-height: 1.8;
 }
 
 /* ========================================
@@ -479,22 +468,18 @@ p {
 }
 
 .workshop {
-  width: 220px;
-  min-height: 220px;
-
-  border: 1px solid #B2B88A;
-  border-radius: 50%;
-
-  padding: 24px;
-  text-align: center;
-
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-
+  width: 220px;
+  min-height: 220px;
+  padding: 24px;
+  border: 1px solid #B2B88A;
+  border-radius: 50%;
   background: transparent;
-  transition: transform 0.2s;
+  text-align: center;
+  transition: transform 0.3s ease;
 }
 
 .workshop:hover {
@@ -505,11 +490,12 @@ p {
   width: 95px;
   height: 80px;
   object-fit: contain;
-  background: transparent;
 }
 
 .workshop h2 {
-  font-size: 24px;
+  font-family: var(--font);
+  font-size: 22px;
+  margin: 10px 0;
 }
 
 /* ========================================
@@ -527,23 +513,20 @@ p {
 .two article {
   padding: 20px;
   text-align: center;
-  background: transparent;
 }
 
 .feature {
+  display: block;
   width: 100%;
   max-width: 500px;
   height: auto;
-  display: block;
   margin: auto;
-  background: transparent;
   border-radius: 0;
 }
 
 .symbol {
   width: 180px;
   height: auto;
-  background: transparent;
 }
 
 .center {
@@ -555,7 +538,6 @@ p {
   display: block;
   width: 100%;
   height: auto;
-  background: transparent;
 }
 
 .detail {
@@ -563,27 +545,108 @@ p {
   width: 250px;
   height: auto;
   margin: auto;
-  background: transparent;
   border-radius: 0;
+}
+
+/* ========================================
+   IMPRESSUM, DATENSCHUTZ UND AGB
+======================================== */
+
+.legal-page {
+  max-width: 850px;
+  margin: 35px auto 60px;
+  padding: 30px;
+  background: transparent;
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.9;
+  color: var(--green);
+}
+
+.legal-page h2 {
+  font-family: var(--font);
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 30px 0 18px;
+}
+
+.legal-page p {
+  margin: 0 0 18px;
+  line-height: 1.9;
+}
+
+.legal-page hr {
+  border: none;
+  height: 1px;
+  background: var(--sage);
+  opacity: 0.6;
+  margin: 35px 0;
+}
+
+.legal-page a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+
+.legal-page a:hover {
+  color: var(--brown);
+}
+
+.legal-page .btn {
+  color: #FFFFFF;
+  text-decoration: none;
+}
+
+.legal-page .btn:hover {
+  color: #FFFFFF;
+}
+
+.legal-page small {
+  font-size: 13px;
 }
 
 /* ========================================
    FOOTER
 ======================================== */
 
-footer {
-  text-align: center;
-  padding: 25px;
-  border-top: 1px solid #C9C9AC;
+footer,
+.site-footer {
+  width: 100%;
+  padding: 25px 20px;
+  margin-top: 35px;
+  border-top: 1px solid var(--sage);
   background: transparent;
+  text-align: center;
+  font-family: var(--font);
 }
 
-footer a {
-  margin-left: 20px;
+.footer-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 30px;
 }
 
-footer a:hover {
+footer a,
+.footer-links a {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--green);
+  text-decoration: none;
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+footer a:hover,
+.footer-links a:hover {
   color: var(--brown);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 footer small {
@@ -599,7 +662,6 @@ footer small {
   position: fixed;
   inset: 0;
   background: #00000044;
-  border: none;
   z-index: 100;
 }
 
@@ -608,34 +670,30 @@ aside {
   right: 0;
   top: 0;
   bottom: 0;
-
   width: min(400px, 90vw);
-
+  padding: 30px;
+  z-index: 101;
   background-color: var(--cream);
   background-image: url('/images/background.webp');
-  background-position: center;
   background-size: cover;
-
-  z-index: 101;
-  padding: 30px;
-
-  box-shadow: -8px 0 30px #00000022;
-  overflow: auto;
+  background-position: center;
+  box-shadow: -5px 0 30px rgba(0, 0, 0, 0.1);
+  overflow-y: auto;
+  font-family: var(--font);
 }
 
 aside img {
   width: 100%;
   height: auto;
-  background: transparent;
 }
 
 aside a {
   display: block;
+  padding: 14px 0;
   border-bottom: 1px solid #D3D2B9;
-  padding: 14px;
-
-  font-family: Georgia, serif;
-  font-size: 22px;
+  font-family: var(--font);
+  font-size: 19px;
+  font-weight: 500;
 }
 
 aside a:hover {
@@ -648,18 +706,20 @@ aside a:hover {
 }
 
 /* ========================================
-   TASTATURBEDIENUNG
+   BARRIEREFREIHEIT
 ======================================== */
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--brown);
   outline-offset: 4px;
 }
 
 /* ========================================
-   TABLET
+   TABLETS
 ======================================== */
 
 @media (max-width: 1100px) {
@@ -670,6 +730,9 @@ input:focus-visible {
 
   nav {
     gap: 10px;
+  }
+
+  nav a {
     font-size: 12px;
   }
 
@@ -694,12 +757,13 @@ input:focus-visible {
 }
 
 /* ========================================
-   SMARTPHONE
+   SMARTPHONES
 ======================================== */
 
 @media (max-width: 760px) {
 
   body {
+    font-size: 16px;
     background-attachment: scroll;
     background-size: cover;
     background-position: center top;
@@ -707,6 +771,7 @@ input:focus-visible {
 
   header {
     padding: 12px 5%;
+    justify-content: flex-end;
   }
 
   nav {
@@ -725,6 +790,14 @@ input:focus-visible {
     width: 88%;
   }
 
+  h1 {
+    font-size: 32px;
+  }
+
+  h2 {
+    font-size: 26px;
+  }
+
   .offers {
     grid-template-columns: 1fr;
     gap: 30px;
@@ -733,12 +806,12 @@ input:focus-visible {
   }
 
   .offers h2 {
-    font-size: 28px;
+    font-size: 25px;
   }
 
   .offers p {
+    font-size: 16px;
     min-height: 0;
-    font-size: 15px;
   }
 
   .offers .btn {
@@ -763,7 +836,19 @@ input:focus-visible {
   }
 
   .newsletter h2 {
-    font-size: 28px;
+    font-size: 26px;
+  }
+
+  .newsletter p {
+    font-size: 15px;
+  }
+
+  .heading {
+    margin-bottom: 25px;
+  }
+
+  .heading p {
+    font-size: 21px;
   }
 
   .two {
@@ -782,7 +867,7 @@ input:focus-visible {
   }
 
   .workshop h2 {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .workshop img {
@@ -794,9 +879,36 @@ input:focus-visible {
     font-size: 16px;
   }
 
-  footer a {
-    display: inline-block;
-    margin: 5px 8px;
+  .legal-page {
+    padding: 10px;
+    margin: 20px auto 35px;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  .legal-page h2 {
+    font-size: 23px;
+  }
+
+  .legal-page p {
+    line-height: 1.8;
+  }
+
+  .legal-page hr {
+    margin: 25px 0;
+  }
+
+  .footer-links {
+    gap: 18px;
+  }
+
+  footer a,
+  .footer-links a {
+    font-size: 14px;
+  }
+
+  aside {
+    padding: 22px;
   }
 
 }
@@ -807,13 +919,12 @@ input:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
 
-  * {
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
     animation: none !important;
+    transition: none !important;
   }
 
 }
 
-/* ========================================
-   ENDE – RUNA NATURA 4.4
-======================================== */
