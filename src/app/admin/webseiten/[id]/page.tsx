@@ -1,0 +1,832 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { createClient } from '../../../../lib/supabase/client';
+
+type Section = {
+  id: string;
+  page_id: string;
+  section_key: string;
+  section_type: string;
+  title: string | null;
+  subtitle: string | null;
+  content: string | null;
+  image_url: string | null;
+  button_text: string | null;
+  button_url: string | null;
+  sort_order: number;
+  visible: boolean;
+};
+
+type Page = {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+};
+
+type Media = {
+  id: string;
+  file_name: string;
+  file_url: string;
+  title: string | null;
+};
+
+const inputStyle = {
+  width: '100%',
+  padding: '13px',
+  border: '1px solid #B6C0A1',
+  borderRadius: '10px',
+  background: '#FFFFFF',
+  marginBottom: '15px',
+  boxSizing: 'border-box' as const,
+};
+
+const cardStyle = {
+  background: '#FFFFFF',
+  border: '1px solid #B6C0A1',
+  borderRadius: '20px',
+  padding: '25px',
+  marginBottom: '25px',
+};
+
+const smallButton = {
+  border: '1px solid #B6C0A1',
+  borderRadius: '20px',
+  background: '#FFFFFF',
+  color: '#293C20',
+  padding: '10px 16px',
+  cursor: 'pointer',
+};
+
+const sectionTypes = [
+  { value: 'text', label: 'Textbereich' },
+  { value: 'hero', label: 'Titelbereich' },
+  { value: 'image', label: 'Bildbereich' },
+  { value: 'image-text', label: 'Bild und Text' },
+  { value: 'quote', label: 'Zitat' },
+  { value: 'cta', label: 'Handlungsaufforderung' },
+];
+
+export default function ContentEditor() {
+  const params = useParams<{ id: string }>();
+  const pageId = params.id;
+
+  const [supabase] = useState(() => createClient());
+
+  const [page, setPage] = useState<Page | null>(null);
+  const [sections, setSections] = useState<Section[]>([]);
+  const [media, setMedia] = useState<Media[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [allowed, setAllowed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [preview, setPreview] = useState(false);
+  const [newType, setNewType] = useState('text');
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          window.location.replace('/admin/login');
+          return;
+        }
+
+        const { data: role } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
+
+        if (
+          !role ||
+          !['admin', 'superadmin'].includes(role.role)
+        ) {
+          window.location.replace('/admin');
+          return;
+        }
+
+        setAllowed(true);
+
+        const { data: pageData, error: pageError } =
+          await supabase
+            .from('cms_pages')
+            .select('id, title, slug, status')
+            .eq('id', pageId)
+            .single();
+
+        if (pageError || !pageData) {
+          setError('Webseite wurde nicht gefunden.');
+          return;
+        }
+
+        setPage(pageData);
+
+        const { data: sectionData, error: sectionError } =
+          await supabase
+            .from('cms_sections')
+            .select('*')
+            .eq('page_id', pageId)
+            .order('sort_order', { ascending: true });
+
+        if (sectionError) {
+          setError(sectionError.message);
+          return;
+        }
+
+        setSections(sectionData || []);
+
+        const { data: mediaData, error: mediaError } =
+          await supabase
+            .from('cms_media')
+            .select('id, file_name, file_url, title')
+            .eq('folder', 'cms-media')
+            .like('file_type', 'image/%')
+            .not('file_url', 'is', null)
+            .order('file_name');
+
+        if (mediaError) {
+          setError(
+            'Medienbibliothek konnte nicht geladen werden.'
+          );
+        } else {
+          setMedia(mediaData || []);
+        }
+      } catch {
+        setError('Verbindung fehlgeschlagen.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    void init();
+  }, [supabase, pageId]);
+
+  useEffect(() => {
+    function warnUnsaved(event: BeforeUnloadEvent) {
+      if (dirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    }
+
+    window.addEventListener('beforeunload', warnUnsaved);
+
+    return () => {
+      window.removeEventListener(
+        'beforeunload',
+        warnUnsaved
+      );
+    };
+  }, [dirty]);
+
+  function updateSection(
+    id: string,
+    changes: Partial<Section>
+  ) {
+    setSections((previous) =>
+      previous.map((section) =>
+        section.id === id
+          ? { ...section, ...changes }
+          : section
+      )
+    );
+
+    setDirty(true);
+    setMessage('');
+  }
+
+  function addSection() {
+    const id = crypto.randomUUID();
+
+    const newSection: Section = {
+      id,
+      page_id: pageId,
+      section_key: `section-${id}`,
+      section_type: newType,
+      title: '',
+      subtitle: '',
+      content: '',
+      image_url: '',
+      button_text: '',
+      button_url: '',
+      sort_order: sections.length + 1,
+      visible: true,
+    };
+
+    setSections((previous) => [
+      ...previous,
+      newSection,
+    ]);
+
+    setDirty(true);
+    setMessage('');
+  }
+
+  function moveSection(
+    index: number,
+    direction: number
+  ) {
+    const target = index + direction;
+
+    if (target < 0 || target >= sections.length) {
+      return;
+    }
+
+    setSections((previous) => {
+      const updated = [...previous];
+
+      [updated[index], updated[target]] = [
+        updated[target],
+        updated[index],
+      ];
+
+      return updated.map((section, position) => ({
+        ...section,
+        sort_order: position + 1,
+      }));
+    });
+
+    setDirty(true);
+  }
+
+  function validButtonUrl(value: string) {
+    if (!value) return true;
+
+    if (value.startsWith('/') && !value.startsWith('//')) {
+      return !value.includes('\\');
+    }
+
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' ||
+        url.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveSections() {
+    if (busy) return;
+
+    setError('');
+    setMessage('');
+
+    for (const section of sections) {
+      if (!validButtonUrl(section.button_url || '')) {
+        setError(
+          'Bitte verwende gültige interne Links oder https-Adressen.'
+        );
+        return;
+      }
+    }
+
+    setBusy(true);
+
+    try {
+      const payload = sections.map((section, index) => ({
+        ...section,
+        sort_order: index + 1,
+      }));
+
+      if (payload.length > 0) {
+        const { error } = await supabase
+          .from('cms_sections')
+          .upsert(payload, {
+            onConflict: 'id',
+          });
+
+        if (error) {
+          setError(
+            'Speichern fehlgeschlagen: ' + error.message
+          );
+          return;
+        }
+      }
+
+      setSections(payload);
+      setDirty(false);
+      setMessage('Entwurf erfolgreich gespeichert.');
+    } catch {
+      setError('Beim Speichern ist ein Fehler aufgetreten.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeSection(section: Section) {
+    if (busy) return;
+
+    if (
+      !window.confirm(
+        'Möchtest du diesen Inhaltsbereich wirklich löschen?'
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const { error } = await supabase
+        .from('cms_sections')
+        .delete()
+        .eq('id', section.id)
+        .eq('page_id', pageId);
+
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      setSections((previous) =>
+        previous.filter(
+          (item) => item.id !== section.id
+        )
+      );
+
+      setMessage('Inhaltsbereich entfernt.');
+    } catch {
+      setError('Löschen fehlgeschlagen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <p style={{ padding: '40px', textAlign: 'center' }}>
+        Inhaltseditor wird geladen ...
+      </p>
+    );
+  }
+
+  if (!allowed || !page) {
+    return (
+      <section style={{ padding: '30px' }}>
+        <p>{error || 'Kein Zugriff.'}</p>
+
+        <Link href="/admin/webseiten">
+          Zurück zur Webseitenverwaltung
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      style={{
+        maxWidth: '1100px',
+        margin: '30px auto',
+        padding: '20px',
+        color: '#293C20',
+      }}
+    >
+      <Link
+        href="/admin/webseiten"
+        onClick={(event) => {
+          if (
+            dirty &&
+            !window.confirm(
+              'Ungespeicherte Änderungen verwerfen?'
+            )
+          ) {
+            event.preventDefault();
+          }
+        }}
+      >
+        ← Zurück zur Webseitenverwaltung
+      </Link>
+
+      <h1>🌿 {page.title} bearbeiten</h1>
+
+      <p>
+        Erstelle und gestalte die Inhalte deiner Webseite.
+      </p>
+
+      <p style={{ color: '#536B32' }}>
+        {page.slug === '/' ? '/' : `/${page.slug}`}
+      </p>
+
+      {message && (
+        <div
+          role="status"
+          style={{
+            background: '#E5E9D8',
+            padding: '15px',
+            borderRadius: '12px',
+            marginBottom: '20px',
+          }}
+        >
+          ✓ {message}
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          style={{
+            background: '#FCE8E8',
+            color: '#A33B3B',
+            padding: '15px',
+            borderRadius: '12px',
+            marginBottom: '20px',
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '15px',
+          marginBottom: '25px',
+        }}
+      >
+        <button
+          className="btn"
+          onClick={saveSections}
+          disabled={busy}
+        >
+          {busy ? 'Bitte warten ...' : '💾 Entwurf speichern'}
+        </button>
+
+        <button
+          style={smallButton}
+          onClick={() => setPreview(!preview)}
+          disabled={busy}
+        >
+          {preview
+            ? '✏️ Zurück zum Editor'
+            : '👁 Vorschau'}
+        </button>
+
+        {dirty && (
+          <p style={{ color: '#98603C' }}>
+            Ungespeicherte Änderungen
+          </p>
+        )}
+      </div>
+
+      {preview ? (
+        <div style={cardStyle}>
+          <p style={{ color: '#98603C' }}>
+            Interne Vorschau – nicht veröffentlicht
+          </p>
+
+          {sections
+            .filter((section) => section.visible)
+            .map((section) => (
+              <article
+                key={section.id}
+                style={{
+                  padding: '25px 0',
+                  borderBottom: '1px solid #E5E9D8',
+                }}
+              >
+                {section.title && (
+                  <h2>{section.title}</h2>
+                )}
+
+                {section.subtitle && (
+                  <h3>{section.subtitle}</h3>
+                )}
+
+                {section.image_url && (
+                  <img
+                    src={section.image_url}
+                    alt={section.title || ''}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '450px',
+                      objectFit: 'contain',
+                      borderRadius: '20px',
+                    }}
+                  />
+                )}
+
+                {section.content && (
+                  <p
+                    style={{
+                      whiteSpace: 'pre-wrap',
+                      lineHeight: 1.9,
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {section.content}
+                  </p>
+                )}
+
+                {section.button_text && (
+                  <button
+                    className="btn"
+                    type="button"
+                    disabled
+                  >
+                    {section.button_text}
+                  </button>
+                )}
+              </article>
+            ))}
+        </div>
+      ) : (
+        <>
+          {sections.length === 0 && (
+            <div style={cardStyle}>
+              <h2>Noch keine Inhalte vorhanden</h2>
+
+              <p>
+                Füge deinen ersten Inhaltsbereich hinzu.
+                Bestehende öffentliche Inhalte wurden
+                noch nicht importiert.
+              </p>
+            </div>
+          )}
+
+          {sections.map((section, index) => (
+            <fieldset
+              key={section.id}
+              disabled={busy}
+              style={{
+                ...cardStyle,
+                minWidth: 0,
+              }}
+            >
+              <legend>
+                Inhaltsbereich {index + 1}
+              </legend>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  marginBottom: '20px',
+                }}
+              >
+                <button
+                  style={smallButton}
+                  disabled={index === 0}
+                  onClick={() => moveSection(index, -1)}
+                >
+                  ↑ Nach oben
+                </button>
+
+                <button
+                  style={smallButton}
+                  disabled={index === sections.length - 1}
+                  onClick={() => moveSection(index, 1)}
+                >
+                  ↓ Nach unten
+                </button>
+
+                <button
+                  style={{
+                    ...smallButton,
+                    color: '#A33B3B',
+                  }}
+                  onClick={() => removeSection(section)}
+                >
+                  Löschen
+                </button>
+              </div>
+
+              <label>Art des Inhaltsbereichs</label>
+
+              <select
+                value={section.section_type}
+                onChange={(e) =>
+                  updateSection(section.id, {
+                    section_type: e.target.value,
+                  })
+                }
+                style={inputStyle}
+              >
+                {sectionTypes.map((type) => (
+                  <option
+                    key={type.value}
+                    value={type.value}
+                  >
+                    {type.label}
+                  </option>
+                ))}
+              </select>
+
+              <label>Überschrift</label>
+
+              <input
+                value={section.title || ''}
+                onChange={(e) =>
+                  updateSection(section.id, {
+                    title: e.target.value,
+                  })
+                }
+                placeholder="Deine Überschrift"
+                style={inputStyle}
+              />
+
+              <label>Untertitel</label>
+
+              <input
+                value={section.subtitle || ''}
+                onChange={(e) =>
+                  updateSection(section.id, {
+                    subtitle: e.target.value,
+                  })
+                }
+                placeholder="Optionaler Untertitel"
+                style={inputStyle}
+              />
+
+              <label>Seiteninhalt / Text</label>
+
+              <textarea
+                value={section.content || ''}
+                onChange={(e) =>
+                  updateSection(section.id, {
+                    content: e.target.value,
+                  })
+                }
+                placeholder="Schreibe hier deinen Text ..."
+                rows={10}
+                style={{
+                  ...inputStyle,
+                  fontSize: '15px',
+                  lineHeight: 1.8,
+                  resize: 'vertical',
+                }}
+              />
+
+              <label>Bild aus Medienbibliothek</label>
+
+              <select
+                value={section.image_url || ''}
+                onChange={(e) =>
+                  updateSection(section.id, {
+                    image_url: e.target.value,
+                  })
+                }
+                style={inputStyle}
+              >
+                <option value="">
+                  Kein Bild ausgewählt
+                </option>
+
+                {section.image_url &&
+                  !media.some(
+                    (item) =>
+                      item.file_url === section.image_url
+                  ) && (
+                    <option value={section.image_url}>
+                      Bestehendes Bild
+                    </option>
+                  )}
+
+                {media.map((item) => (
+                  <option
+                    key={item.id}
+                    value={item.file_url}
+                  >
+                    {item.title || item.file_name}
+                  </option>
+                ))}
+              </select>
+
+              {section.image_url && (
+                <img
+                  src={section.image_url}
+                  alt={section.title || 'Bildvorschau'}
+                  style={{
+                    width: '220px',
+                    maxWidth: '100%',
+                    maxHeight: '220px',
+                    objectFit: 'contain',
+                    borderRadius: '15px',
+                    display: 'block',
+                    marginBottom: '20px',
+                  }}
+                />
+              )}
+
+              <Link href="/admin/medien" target="_blank">
+                + Neues Bild hochladen
+              </Link>
+
+              <div style={{ marginTop: '25px' }}>
+                <label>Button-Beschriftung</label>
+
+                <input
+                  value={section.button_text || ''}
+                  onChange={(e) =>
+                    updateSection(section.id, {
+                      button_text: e.target.value,
+                    })
+                  }
+                  placeholder="Zum Beispiel: Mehr erfahren"
+                  style={inputStyle}
+                />
+
+                <label>Button-Link</label>
+
+                <input
+                  value={section.button_url || ''}
+                  onChange={(e) =>
+                    updateSection(section.id, {
+                      button_url: e.target.value,
+                    })
+                  }
+                  placeholder="/kontakt"
+                  style={inputStyle}
+                />
+              </div>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={section.visible}
+                  onChange={(e) =>
+                    updateSection(section.id, {
+                      visible: e.target.checked,
+                    })
+                  }
+                />
+
+                Inhaltsbereich sichtbar
+              </label>
+            </fieldset>
+          ))}
+
+          <div style={cardStyle}>
+            <h2>Inhaltsbereich hinzufügen</h2>
+
+            <select
+              value={newType}
+              onChange={(e) => setNewType(e.target.value)}
+              style={inputStyle}
+              disabled={busy}
+            >
+              {sectionTypes.map((type) => (
+                <option
+                  key={type.value}
+                  value={type.value}
+                >
+                  {type.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              className="btn"
+              onClick={addSection}
+              disabled={busy}
+            >
+              + Inhaltsbereich hinzufügen
+            </button>
+          </div>
+
+          <button
+            className="btn"
+            onClick={saveSections}
+            disabled={busy}
+            style={{ width: '100%' }}
+          >
+            💾 Alle Inhalte speichern
+          </button>
+        </>
+      )}
+
+      <p
+        style={{
+          textAlign: 'center',
+          color: '#536B32',
+          marginTop: '30px',
+          fontSize: '12px',
+        }}
+      >
+        RUNA NATURA · Zurück zu dir.
+      </p>
+    </section>
+  );
+}
