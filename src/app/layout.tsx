@@ -175,11 +175,21 @@ export default async function Layout({
     >
       <body>
 
-        <Header />
+        {/* DYNAMISCHER HEADER */}
+
+        <Header
+          logoUrl={design.logo_url}
+          siteName={design.site_name}
+          siteClaim={design.site_claim}
+        />
+
+        {/* HAUPTINHALT */}
 
         <main>
           {children}
         </main>
+
+        {/* DYNAMISCHER FOOTER */}
 
         <footer>
 
