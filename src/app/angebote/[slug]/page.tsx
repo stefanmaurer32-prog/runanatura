@@ -14,6 +14,7 @@ import {
   formatDate,
   formatTime,
   formatDuration,
+  formatCancellationPolicy,
   safeOfferImage,
   type PublicSession
 
@@ -282,6 +283,18 @@ export default async function AngebotPage({
 
         : offer.location || 'Vor Ort';
 
+
+  const cancellationText =
+
+    formatCancellationPolicy(
+
+      offer.cancellation_policy,
+
+      offer.cancellation_notice_hours
+
+    );
+
+
   return (
 
     <section className={styles.wrapper}>
@@ -500,6 +513,79 @@ export default async function AngebotPage({
         </div>
 
       )}
+
+
+      {/* STORNIERUNGSBEDINGUNGEN */}
+
+      <div
+
+        className={styles.contentBox}
+
+        id="stornierungsbedingungen"
+
+      >
+
+        <h2>Stornierungsbedingungen</h2>
+
+        <p className={styles.description}>
+
+          {cancellationText}
+
+        </p>
+
+        {offer.cancellation_policy === 'request' && (
+
+          <Link
+
+            href="/kontakt"
+
+            className={styles.button}
+
+          >
+
+            Kontakt aufnehmen →
+
+          </Link>
+
+        )}
+
+        <p style={{
+
+          marginTop: '18px',
+
+          fontSize: '0.85em',
+
+          lineHeight: 1.6
+
+        }}>
+
+          Weitere Informationen findest du
+
+          in unseren{' '}
+
+          <Link
+
+            href="/agb"
+
+            style={{
+
+              color: 'inherit',
+
+              textDecoration: 'underline'
+
+            }}
+
+          >
+
+            Allgemeinen Geschäftsbedingungen
+
+          </Link>
+
+          .
+
+        </p>
+
+      </div>
 
 
       {/* TERMINE */}
