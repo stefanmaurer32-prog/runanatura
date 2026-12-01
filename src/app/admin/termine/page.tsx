@@ -9,11 +9,11 @@ import { createClient } from '../../../lib/supabase/client';
 
 // ============================================
 // RUNA NATURA
-// TERMINVERWALTUNG
-// SCHRITT 30.7.4
+// EINZELTERMINVERWALTUNG
+// MIT ANGEBOTSVERKNÜPFUNG
 // ============================================
 
-type SessionStatus =
+type Status =
   | 'draft'
   | 'scheduled'
   | 'cancelled'
@@ -43,7 +43,7 @@ type Session = {
   price_override: number | null;
   booking_opens_at: string | null;
   booking_closes_at: string | null;
-  status: SessionStatus;
+  status: Status;
   internal_notes: string | null;
   is_modified: boolean;
   original_starts_at: string | null;
@@ -61,10 +61,13 @@ type SessionForm = {
   booking_opens_at: string;
   booking_closes_at: string;
   internal_notes: string;
-  status: SessionStatus;
+  status: Status;
 };
 
-const timezone = 'Europe/Zurich';
+
+// ============================================
+// DESIGN
+// ============================================
 
 const colors = {
   green: '#293C20',
@@ -73,16 +76,16 @@ const colors = {
   sage: '#B6C0A1',
   light: '#E5E9D8',
   brown: '#98603C',
-  white: '#FFFFFF',
-  red: '#A13B30'
+  red: '#A13B30',
+  white: '#FFFFFF'
 };
 
 const panel: CSSProperties = {
   background: 'rgba(255,255,255,0.75)',
   border: '1px solid #B6C0A1',
-  borderRadius: '22px',
-  padding: '22px',
-  marginBottom: '22px',
+  borderRadius: 22,
+  padding: 22,
+  marginBottom: 22,
   minWidth: 0
 };
 
@@ -91,23 +94,22 @@ const field: CSSProperties = {
   boxSizing: 'border-box',
   padding: '12px 15px',
   border: '1px solid #B6C0A1',
-  borderRadius: '12px',
+  borderRadius: 12,
   background: '#FFFFFF',
-  color: colors.green,
+  color: '#293C20',
   fontFamily: 'inherit',
-  fontSize: '14px',
-  marginTop: '7px'
+  fontSize: 14
 };
 
 const button: CSSProperties = {
   display: 'inline-block',
   background: colors.olive,
-  color: '#FFFFFF',
-  border: 'none',
-  borderRadius: '25px',
+  color: colors.white,
+  border: '1px solid transparent',
+  borderRadius: 25,
   padding: '12px 22px',
   fontFamily: 'inherit',
-  fontSize: '14px',
+  fontSize: 14,
   cursor: 'pointer',
   textDecoration: 'none',
   textAlign: 'center'
@@ -116,78 +118,69 @@ const button: CSSProperties = {
 const secondaryButton: CSSProperties = {
   ...button,
   background: 'transparent',
-  color: colors.olive,
-  border: '1px solid #536B32'
+  border: '1px solid #536B32',
+  color: colors.olive
 };
 
 const dangerButton: CSSProperties = {
-  ...secondaryButton,
-  color: colors.red,
-  borderColor: colors.red
+  ...button,
+  background: colors.red
 };
 
 const grid: CSSProperties = {
   display: 'grid',
   gridTemplateColumns:
-    'repeat(auto-fit,minmax(min(100%,230px),1fr))',
-  gap: '18px'
+    'repeat(auto-fit, minmax(min(100%, 230px), 1fr))',
+  gap: 18
 };
 
-const statusLabels: Record<SessionStatus, string> = {
+const actions: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 12
+};
+
+const statusLabels: Record<Status, string> = {
   draft: 'Entwurf',
   scheduled: 'Geplant',
   cancelled: 'Abgesagt',
   completed: 'Abgeschlossen'
 };
 
-const statusColors: Record<
-  SessionStatus,
-  { background: string; color: string }
-> = {
-  draft: {
-    background: '#F4E7CD',
-    color: '#805D25'
-  },
-  scheduled: {
-    background: '#E5E9D8',
-    color: '#536B32'
-  },
-  cancelled: {
-    background: '#FBE8E4',
-    color: '#A13B30'
-  },
-  completed: {
-    background: '#E2E8ED',
-    color: '#425A70'
-  }
+const statusColors: Record<Status, string> = {
+  draft: '#F4E7CD',
+  scheduled: '#E5E9D8',
+  cancelled: '#FBE8E4',
+  completed: '#E1E7ED'
+};
+
+const initialForm: SessionForm = {
+  offer_id: '',
+  starts_at: '',
+  ends_at: '',
+  location: '',
+  max_participants: 1,
+  price_override: '',
+  booking_opens_at: '',
+  booking_closes_at: '',
+  internal_notes: '',
+  status: 'draft'
 };
 
 
 // ============================================
-// HILFSFUNKTIONEN
+// SCHWEIZER ZEITZONE
 // ============================================
 
-function emptyForm(): SessionForm {
-  return {
-    offer_id: '',
-    starts_at: '',
-    ends_at: '',
-    location: '',
-    max_participants: 1,
-    price_override: '',
-    booking_opens_at: '',
-    booking_closes_at: '',
-    internal_notes: '',
-    status: 'draft'
-  };
-}
-
 function toSwissInput(value: string | Date) {
+
+  const date = new Date(value);
 
   const parts = new Intl.DateTimeFormat(
     'en-GB',
     {
-      timeZone: timezone,
+      timeZone: 'Europe/Zurich',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -195,16 +188,18 @@ function toSwissInput(value: string | Date) {
       minute: '2-digit',
       hourCycle: 'h23'
     }
-  ).formatToParts(new Date(value));
+  ).formatToParts(date);
 
   const get = (type: string) =>
-    parts.find(
-      item => item.type === type
-    )?.value || '';
+    parts.find(p => p.type === type)?.value || '';
 
-  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+  return (
+    `${get('year')}-${get('month')}-${get('day')}` +
+    `T${get('hour')}:${get('minute')}`
+  );
 
 }
+
 
 function swissToUtc(value: string): string {
 
@@ -212,47 +207,58 @@ function swissToUtc(value: string): string {
     !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
       .test(value)
   ) {
+
     throw new Error(
-      'Bitte ein gültiges Datum und eine Uhrzeit eingeben.'
+      'Bitte ein gültiges Datum mit Uhrzeit eingeben.'
     );
+
   }
 
   const base = Date.parse(`${value}:00Z`);
 
   if (!Number.isFinite(base)) {
+
     throw new Error('Ungültiges Datum.');
+
   }
 
   const candidates = [60, 120]
+
     .map(offset =>
       new Date(base - offset * 60000)
     )
+
     .filter(date =>
       toSwissInput(date) === value
     );
 
   if (candidates.length === 0) {
+
     throw new Error(
-      'Diese Uhrzeit existiert wegen der Zeitumstellung nicht oder ist ungültig.'
+      'Diese Uhrzeit existiert wegen der Zeitumstellung nicht.'
     );
+
   }
 
   if (candidates.length > 1) {
+
     throw new Error(
-      'Diese Uhrzeit ist wegen der Zeitumstellung doppeldeutig. Bitte eine andere Uhrzeit auswählen.'
+      'Diese Uhrzeit ist wegen der Zeitumstellung mehrdeutig. Bitte eine andere Uhrzeit wählen.'
     );
+
   }
 
   return candidates[0].toISOString();
 
 }
 
+
 function formatDate(value: string) {
 
   return new Intl.DateTimeFormat(
     'de-CH',
     {
-      timeZone: timezone,
+      timeZone: 'Europe/Zurich',
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -262,12 +268,13 @@ function formatDate(value: string) {
 
 }
 
+
 function formatTime(value: string) {
 
   return new Intl.DateTimeFormat(
     'de-CH',
     {
-      timeZone: timezone,
+      timeZone: 'Europe/Zurich',
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23'
@@ -276,38 +283,29 @@ function formatTime(value: string) {
 
 }
 
+
 function formatDateTime(value: string) {
+
   return `${formatDate(value)}, ${formatTime(value)} Uhr`;
+
 }
+
 
 function formatPrice(value: number) {
 
-  return Number(value) === 0
-    ? 'Kostenlos'
-    : new Intl.NumberFormat(
-        'de-CH',
-        {
-          style: 'currency',
-          currency: 'CHF'
-        }
-      ).format(Number(value));
+  if (Number(value) === 0) {
 
-}
+    return 'Kostenlos';
 
-function getError(
-  error: unknown,
-  fallback: string
-) {
-
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'message' in error
-  ) {
-    return String(error.message);
   }
 
-  return fallback;
+  return new Intl.NumberFormat(
+    'de-CH',
+    {
+      style: 'currency',
+      currency: 'CHF'
+    }
+  ).format(Number(value));
 
 }
 
@@ -316,7 +314,7 @@ function getError(
 // HAUPTKOMPONENTE
 // ============================================
 
-export default function SessionsPage() {
+export default function TerminePage() {
 
   const [supabase] = useState(
     () => createClient()
@@ -329,7 +327,7 @@ export default function SessionsPage() {
     useState<Session[]>([]);
 
   const [form, setForm] =
-    useState<SessionForm>(emptyForm);
+    useState<SessionForm>({ ...initialForm });
 
   const [editingId, setEditingId] =
     useState<string | null>(null);
@@ -361,10 +359,10 @@ export default function SessionsPage() {
   const [search, setSearch] =
     useState('');
 
-  const [statusFilter, setStatusFilter] =
+  const [offerFilter, setOfferFilter] =
     useState('all');
 
-  const [offerFilter, setOfferFilter] =
+  const [statusFilter, setStatusFilter] =
     useState('all');
 
   const [periodFilter, setPeriodFilter] =
@@ -379,13 +377,11 @@ export default function SessionsPage() {
   const [visibleCount, setVisibleCount] =
     useState(30);
 
-  const selectedOffer = offers.find(
-    offer => offer.id === form.offer_id
-  );
+  const [contextApplied, setContextApplied] =
+    useState(false);
 
-  const editingSession = sessions.find(
-    session => session.id === editingId
-  );
+  const [returnOffer, setReturnOffer] =
+    useState('');
 
 
 // ============================================
@@ -418,6 +414,7 @@ export default function SessionsPage() {
         data: role,
         error: roleError
       } = await supabase
+
         .from('user_roles')
         .select('role')
         .eq('user_id', user.id)
@@ -433,7 +430,7 @@ export default function SessionsPage() {
         setAuthorized(false);
 
         throw new Error(
-          'Keine Administratorberechtigung.'
+          'Zugriff verweigert.'
         );
 
       }
@@ -441,65 +438,70 @@ export default function SessionsPage() {
       setAuthorized(true);
 
       const allOffers: Offer[] = [];
-      const allSessions: Session[] = [];
 
-      const pageSize = 200;
-
-      let offset = 0;
-
-      while (true) {
+      for (
+        let offset = 0;
+        ;
+        offset += 200
+      ) {
 
         const result = await supabase
+
           .from('offers')
+
           .select(
             'id,title,location,price,duration_minutes,min_participants,max_participants,booking_notice_hours,status'
           )
+
           .order('title')
           .order('id')
-          .range(
-            offset,
-            offset + pageSize - 1
-          );
+
+          .range(offset, offset + 199);
 
         if (result.error) {
+
           throw result.error;
+
         }
 
-        const rows = result.data || [];
+        const items = result.data || [];
 
-        allOffers.push(...rows);
+        allOffers.push(...items);
 
-        if (rows.length < pageSize) break;
-
-        offset += pageSize;
+        if (items.length < 200) break;
 
       }
 
-      offset = 0;
+      const allSessions: Session[] = [];
 
-      while (true) {
+      for (
+        let offset = 0;
+        ;
+        offset += 200
+      ) {
 
         const result = await supabase
+
           .from('offer_sessions')
+
           .select('*')
+
           .order('starts_at')
           .order('id')
-          .range(
-            offset,
-            offset + pageSize - 1
-          );
+
+          .range(offset, offset + 199);
 
         if (result.error) {
+
           throw result.error;
+
         }
 
-        const rows = result.data || [];
+        const items = result.data || [];
 
-        allSessions.push(...rows);
+        allSessions.push(...items);
 
-        if (rows.length < pageSize) break;
-
-        offset += pageSize;
+        if (items.length < 200) break;
 
       }
 
@@ -513,14 +515,13 @@ export default function SessionsPage() {
 
       console.error(error);
 
-      setMessage(
-        getError(
-          error,
-          'Termine konnten nicht geladen werden.'
-        )
-      );
-
       setMessageError(true);
+
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Termine konnten nicht geladen werden.'
+      );
 
       return false;
 
@@ -532,9 +533,147 @@ export default function SessionsPage() {
 
   }
 
+
   useEffect(() => {
+
     void loadData();
+
   }, []);
+
+
+// ============================================
+// AUTOMATISCHE ANGEBOTSAUSWAHL
+// ============================================
+
+  useEffect(() => {
+
+    if (
+      !ready ||
+      loading ||
+      contextApplied
+    ) return;
+
+    setContextApplied(true);
+
+    const query = new URLSearchParams(
+      window.location.search
+    );
+
+    const requestedOffer =
+      query.get('offer');
+
+    if (!requestedOffer) return;
+
+    const offer = offers.find(
+      item => item.id === requestedOffer
+    );
+
+    if (!offer) {
+
+      setMessageError(true);
+
+      setMessage(
+        'Das ausgewählte Angebot wurde nicht gefunden.'
+      );
+
+      return;
+
+    }
+
+    setReturnOffer(offer.id);
+    setOfferFilter(offer.id);
+
+    const editId = query.get('edit');
+
+    if (editId) {
+
+      const session = sessions.find(
+        item =>
+          item.id === editId &&
+          item.offer_id === offer.id
+      );
+
+      if (session) {
+
+        editSession(session);
+
+      } else {
+
+        setMessageError(true);
+
+        setMessage(
+          'Der ausgewählte Termin wurde nicht gefunden.'
+        );
+
+      }
+
+    } else if (
+      query.get('new') === '1'
+    ) {
+
+      if (offer.status !== 'archived') {
+
+        newSession(offer.id);
+
+      }
+
+    }
+
+  }, [
+    ready,
+    loading,
+    contextApplied,
+    offers,
+    sessions
+  ]);
+
+
+// ============================================
+// DIREKT ZU EINEM TERMIN SPRINGEN
+// ============================================
+
+  useEffect(() => {
+
+    if (
+      !ready ||
+      loading ||
+      !contextApplied
+    ) return;
+
+    const hash = window.location.hash;
+
+    if (!hash.startsWith('#termin-')) return;
+
+    const sessionId = hash.slice(8);
+
+    const index = filteredSessions()
+      .findIndex(item => item.id === sessionId);
+
+    if (index < 0) return;
+
+    if (index >= visibleCount) {
+
+      setVisibleCount(index + 1);
+
+      return;
+
+    }
+
+    document
+      .getElementById(`termin-${sessionId}`)
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+
+  }, [
+    ready,
+    loading,
+    contextApplied,
+    offerFilter,
+    visibleCount,
+    sessions
+  ]);
 
 
 // ============================================
@@ -543,7 +682,7 @@ export default function SessionsPage() {
 
   useEffect(() => {
 
-    function beforeUnload(
+    function handleBeforeUnload(
       event: BeforeUnloadEvent
     ) {
 
@@ -556,46 +695,30 @@ export default function SessionsPage() {
 
     window.addEventListener(
       'beforeunload',
-      beforeUnload
+      handleBeforeUnload
     );
 
     return () => {
 
       window.removeEventListener(
         'beforeunload',
-        beforeUnload
+        handleBeforeUnload
       );
 
     };
 
   }, [dirty, busy]);
 
-  useEffect(() => {
 
-    setVisibleCount(30);
-
-  }, [
-    search,
-    statusFilter,
-    offerFilter,
-    periodFilter,
-    typeFilter,
-    sortOrder
-  ]);
-
-  function canNavigate() {
+  function canLeave(): boolean {
 
     if (busy) return false;
 
-    if (dirty) {
+    if (!dirty) return true;
 
-      return window.confirm(
-        'Ungespeicherte Änderungen verwerfen?'
-      );
-
-    }
-
-    return true;
+    return window.confirm(
+      'Ungespeicherte Änderungen verwerfen?'
+    );
 
   }
 
@@ -619,63 +742,55 @@ export default function SessionsPage() {
 
   }
 
-  function calculateTimes(
-    start: string,
-    offer: Offer
-  ) {
 
-    const startUtc = swissToUtc(start);
+// ============================================
+// ANGEBOT AUSWÄHLEN
+// ============================================
 
-    const startMs = Date.parse(startUtc);
-
-    const end = new Date(
-      startMs +
-      offer.duration_minutes * 60000
-    );
-
-    const bookingClose = new Date(
-      startMs -
-      offer.booking_notice_hours * 3600000
-    );
-
-    return {
-      ends_at: toSwissInput(end),
-      booking_closes_at:
-        toSwissInput(bookingClose)
-    };
-
-  }
-
-  function selectOffer(id: string) {
+  function selectOffer(offerId: string) {
 
     const offer = offers.find(
-      item => item.id === id
+      item => item.id === offerId
     );
 
-    if (!offer) {
+    if (
+      !offer ||
+      offer.status === 'archived'
+    ) return;
 
-      update('offer_id', '');
-      return;
+    let endsAt = form.ends_at;
 
-    }
-
-    let times = {
-      ends_at: '',
-      booking_closes_at: ''
-    };
+    let bookingCloses =
+      form.booking_closes_at;
 
     if (form.starts_at) {
 
       try {
 
-        times = calculateTimes(
-          form.starts_at,
-          offer
+        const start = Date.parse(
+          swissToUtc(form.starts_at)
+        );
+
+        endsAt = toSwissInput(
+          new Date(
+            start +
+            offer.duration_minutes * 60000
+          )
+        );
+
+        bookingCloses = toSwissInput(
+          new Date(
+            start -
+            offer.booking_notice_hours *
+            3600000
+          )
         );
 
       } catch {
-        // Ungültige Uhrzeit wird beim
-        // Speichern erneut geprüft.
+
+        endsAt = '';
+        bookingCloses = '';
+
       }
 
     }
@@ -687,7 +802,8 @@ export default function SessionsPage() {
       max_participants:
         offer.max_participants,
       price_override: '',
-      ...times
+      ends_at: endsAt,
+      booking_closes_at: bookingCloses
     }));
 
     setDirty(true);
@@ -695,25 +811,48 @@ export default function SessionsPage() {
 
   }
 
+
+// ============================================
+// BEGINN ÄNDERN
+// ============================================
+
   function changeStart(value: string) {
 
-    let times = {
-      ends_at: '',
-      booking_closes_at: ''
-    };
+    const offer = offers.find(
+      item => item.id === form.offer_id
+    );
 
-    if (selectedOffer && value) {
+    let endsAt = '';
+
+    let bookingCloses = '';
+
+    if (value && offer) {
 
       try {
 
-        times = calculateTimes(
-          value,
-          selectedOffer
+        const start = Date.parse(
+          swissToUtc(value)
+        );
+
+        endsAt = toSwissInput(
+          new Date(
+            start +
+            offer.duration_minutes * 60000
+          )
+        );
+
+        bookingCloses = toSwissInput(
+          new Date(
+            start -
+            offer.booking_notice_hours *
+            3600000
+          )
         );
 
       } catch {
-        // Endzeit bleibt leer, bis eine
-        // gültige Startzeit eingegeben wird.
+
+        // Die Eingabe wird beim Speichern geprüft.
+
       }
 
     }
@@ -721,7 +860,8 @@ export default function SessionsPage() {
     setForm(previous => ({
       ...previous,
       starts_at: value,
-      ...times
+      ends_at: endsAt,
+      booking_closes_at: bookingCloses
     }));
 
     setDirty(true);
@@ -731,38 +871,48 @@ export default function SessionsPage() {
 
 
 // ============================================
-// NEUER TERMIN
+// NEUEN TERMIN ERSTELLEN
 // ============================================
 
-  function newSession() {
+  function newSession(preferredId?: string) {
 
-    if (busy || !canNavigate()) return;
+    if (!canLeave()) return;
 
-    const offer = offers.find(
-      item => item.status !== 'archived'
-    );
+    const offer = preferredId
+
+      ? offers.find(
+          item =>
+            item.id === preferredId &&
+            item.status !== 'archived'
+        )
+
+      : offers.find(
+          item =>
+            item.status !== 'archived'
+        );
 
     if (!offer) {
 
-      setMessage(
-        'Bitte erstelle zuerst ein Angebot.'
-      );
-
       setMessageError(true);
+
+      setMessage(
+        'Bitte zuerst ein verfügbares Angebot erstellen oder auswählen.'
+      );
 
       return;
 
     }
 
+    setEditingId(null);
+
     setForm({
-      ...emptyForm(),
+      ...initialForm,
       offer_id: offer.id,
       location: offer.location || '',
       max_participants:
         offer.max_participants
     });
 
-    setEditingId(null);
     setEditorOpen(true);
     setDirty(false);
     setMessage('');
@@ -781,44 +931,84 @@ export default function SessionsPage() {
 
   function editSession(session: Session) {
 
-    if (busy || !canNavigate()) return;
+    if (!canLeave()) return;
 
     if (
       session.status === 'cancelled' ||
       session.status === 'completed'
-    ) return;
+    ) {
+
+      setMessageError(true);
+
+      setMessage(
+        'Dieser Termin kann momentan nicht bearbeitet werden.'
+      );
+
+      return;
+
+    }
+
+    const offer = offers.find(
+      item => item.id === session.offer_id
+    );
+
+    if (
+      !offer ||
+      offer.status === 'archived'
+    ) {
+
+      setMessageError(true);
+
+      setMessage(
+        'Bitte stelle das Angebot zuerst wieder her.'
+      );
+
+      return;
+
+    }
+
+    setEditingId(session.id);
 
     setForm({
       offer_id: session.offer_id,
+
       starts_at:
         toSwissInput(session.starts_at),
+
       ends_at:
         toSwissInput(session.ends_at),
-      location: session.location || '',
+
+      location:
+        session.location || '',
+
       max_participants:
         session.max_participants,
+
       price_override:
         session.price_override === null
           ? ''
           : String(session.price_override),
+
       booking_opens_at:
         session.booking_opens_at
           ? toSwissInput(
               session.booking_opens_at
             )
           : '',
+
       booking_closes_at:
         session.booking_closes_at
           ? toSwissInput(
               session.booking_closes_at
             )
           : '',
+
       internal_notes:
         session.internal_notes || '',
+
       status: session.status
     });
 
-    setEditingId(session.id);
     setEditorOpen(true);
     setDirty(false);
     setMessage('');
@@ -830,203 +1020,20 @@ export default function SessionsPage() {
 
   }
 
+
+// ============================================
+// EDITOR SCHLIESSEN
+// ============================================
+
   function closeEditor() {
 
-    if (!canNavigate()) return;
+    if (!canLeave()) return;
 
     setEditorOpen(false);
     setEditingId(null);
     setDirty(false);
-    setForm(emptyForm());
-    setMessage('');
 
-  }
-
-
-// ============================================
-// TERMIN VALIDIEREN
-// ============================================
-
-  function validate(
-    status: 'draft' | 'scheduled'
-  ) {
-
-    if (
-      !selectedOffer ||
-      selectedOffer.status === 'archived'
-    ) {
-
-      throw new Error(
-        'Bitte ein gültiges, nicht archiviertes Angebot auswählen.'
-      );
-
-    }
-
-    if (
-      !form.starts_at ||
-      !form.ends_at
-    ) {
-
-      throw new Error(
-        'Bitte Startdatum und Enddatum eingeben.'
-      );
-
-    }
-
-    const startsAt = swissToUtc(
-      form.starts_at
-    );
-
-    const endsAt = swissToUtc(
-      form.ends_at
-    );
-
-    const startMs = Date.parse(startsAt);
-    const endMs = Date.parse(endsAt);
-
-    if (endMs <= startMs) {
-
-      throw new Error(
-        'Das Ende muss nach dem Beginn liegen.'
-      );
-
-    }
-
-    if (status === 'scheduled') {
-
-      if (
-        selectedOffer.status !== 'published'
-      ) {
-
-        throw new Error(
-          'Bitte veröffentliche zuerst das Angebot.'
-        );
-
-      }
-
-      if (startMs <= Date.now()) {
-
-        throw new Error(
-          'Geplante Termine müssen in der Zukunft liegen.'
-        );
-
-      }
-
-    }
-
-    if (
-      !Number.isInteger(
-        form.max_participants
-      ) ||
-      form.max_participants <
-        selectedOffer.min_participants ||
-      form.max_participants >
-        selectedOffer.max_participants ||
-      form.max_participants > 10000
-    ) {
-
-      throw new Error(
-        `Die Teilnehmerzahl muss zwischen ${
-          selectedOffer.min_participants
-        } und ${
-          Math.min(
-            selectedOffer.max_participants,
-            10000
-          )
-        } liegen.`
-      );
-
-    }
-
-    let price: number | null = null;
-
-    if (form.price_override !== '') {
-
-      price = Number(form.price_override);
-
-      if (
-        !Number.isFinite(price) ||
-        price < 0 ||
-        price > 99999999.99 ||
-        Math.abs(
-          price * 100 -
-          Math.round(price * 100)
-        ) > 0.000001
-      ) {
-
-        throw new Error(
-          'Bitte einen gültigen Preis eingeben.'
-        );
-
-      }
-
-    }
-
-    const bookingOpens =
-      form.booking_opens_at
-        ? swissToUtc(
-            form.booking_opens_at
-          )
-        : null;
-
-    const bookingCloses =
-      form.booking_closes_at
-        ? swissToUtc(
-            form.booking_closes_at
-          )
-        : null;
-
-    if (
-      bookingCloses &&
-      Date.parse(bookingCloses) > startMs
-    ) {
-
-      throw new Error(
-        'Der Buchungsschluss darf nicht nach Veranstaltungsbeginn liegen.'
-      );
-
-    }
-
-    if (
-      bookingOpens &&
-      Date.parse(bookingOpens) >= startMs
-    ) {
-
-      throw new Error(
-        'Der Buchungsbeginn muss vor dem Veranstaltungsbeginn liegen.'
-      );
-
-    }
-
-    if (
-      bookingOpens &&
-      bookingCloses &&
-      Date.parse(bookingOpens) >=
-        Date.parse(bookingCloses)
-    ) {
-
-      throw new Error(
-        'Der Buchungsbeginn muss vor dem Buchungsschluss liegen.'
-      );
-
-    }
-
-    return {
-      offer_id: form.offer_id,
-      starts_at: startsAt,
-      ends_at: endsAt,
-      timezone,
-      location:
-        form.location.trim() || null,
-      max_participants:
-        form.max_participants,
-      price_override: price,
-      booking_opens_at: bookingOpens,
-      booking_closes_at: bookingCloses,
-      internal_notes:
-        form.internal_notes.trim() || null,
-      status
-    };
+    setForm({ ...initialForm });
 
   }
 
@@ -1046,95 +1053,320 @@ export default function SessionsPage() {
     ) return;
 
     setMessage('');
-    setMessageError(false);
 
     try {
 
-      const payload = validate(status);
+      const offer = offers.find(
+        item => item.id === form.offer_id
+      );
 
       if (
-        editingSession?.recurrence_id &&
-        !window.confirm(
-          'Nur diesen Einzeltermin der Terminserie ändern? Die übrigen Serientermine bleiben unverändert.'
+        !offer ||
+        offer.status === 'archived'
+      ) {
+
+        throw new Error(
+          'Bitte ein gültiges Angebot auswählen.'
+        );
+
+      }
+
+      if (
+        status === 'scheduled' &&
+        offer.status !== 'published'
+      ) {
+
+        throw new Error(
+          'Das Angebot muss zuerst veröffentlicht werden.'
+        );
+
+      }
+
+      if (
+        !form.starts_at ||
+        !form.ends_at
+      ) {
+
+        throw new Error(
+          'Bitte Beginn und Ende des Termins eingeben.'
+        );
+
+      }
+
+      const startsAt =
+        swissToUtc(form.starts_at);
+
+      const endsAt =
+        swissToUtc(form.ends_at);
+
+      if (
+        Date.parse(endsAt) <=
+        Date.parse(startsAt)
+      ) {
+
+        throw new Error(
+          'Das Ende muss nach dem Beginn liegen.'
+        );
+
+      }
+
+      if (
+        status === 'scheduled' &&
+        Date.parse(startsAt) <= Date.now()
+      ) {
+
+        throw new Error(
+          'Ein geplanter Termin muss in der Zukunft liegen.'
+        );
+
+      }
+
+      if (
+        !Number.isInteger(
+          form.max_participants
+        ) ||
+
+        form.max_participants <
+          offer.min_participants ||
+
+        form.max_participants >
+          offer.max_participants
+      ) {
+
+        throw new Error(
+          `Die Teilnehmerzahl muss zwischen ${offer.min_participants} und ${offer.max_participants} liegen.`
+        );
+
+      }
+
+      const priceOverride =
+        form.price_override.trim() === ''
+          ? null
+          : Number(form.price_override);
+
+      if (
+        priceOverride !== null &&
+        (
+          !Number.isFinite(priceOverride) ||
+          priceOverride < 0 ||
+          priceOverride > 99999999.99 ||
+          Math.abs(
+            priceOverride * 100 -
+            Math.round(priceOverride * 100)
+          ) > 0.000001
         )
-      ) return;
+      ) {
+
+        throw new Error(
+          'Bitte einen gültigen Preis mit maximal zwei Dezimalstellen eingeben.'
+        );
+
+      }
+
+      const bookingOpens =
+        form.booking_opens_at
+
+          ? swissToUtc(
+              form.booking_opens_at
+            )
+
+          : null;
+
+      const bookingCloses =
+        form.booking_closes_at
+
+          ? swissToUtc(
+              form.booking_closes_at
+            )
+
+          : null;
+
+      const effectiveBookingCloses =
+        bookingCloses
+
+          ? Date.parse(bookingCloses)
+
+          : Date.parse(startsAt) -
+            offer.booking_notice_hours *
+            3600000;
+
+      if (
+        effectiveBookingCloses >
+        Date.parse(startsAt)
+      ) {
+
+        throw new Error(
+          'Der Buchungsschluss darf nicht nach dem Veranstaltungsbeginn liegen.'
+        );
+
+      }
+
+      if (
+        bookingOpens &&
+        (
+          Date.parse(bookingOpens) >=
+            Date.parse(startsAt) ||
+
+          Date.parse(bookingOpens) >=
+            effectiveBookingCloses
+        )
+      ) {
+
+        throw new Error(
+          'Der Buchungsbeginn muss vor dem Buchungsschluss und Veranstaltungsbeginn liegen.'
+        );
+
+      }
+
+      const existing = sessions.find(
+        item => item.id === editingId
+      );
+
+      if (
+        existing?.recurrence_id &&
+        !window.confirm(
+          'Nur dieser einzelne Serientermin wird angepasst. Die übrige Terminserie bleibt unverändert. Fortfahren?'
+        )
+      ) {
+
+        return;
+
+      }
 
       if (
         status === 'scheduled' &&
         !window.confirm(
-          'Diesen Termin als geplant speichern?'
+          'Möchtest du diesen Termin planen? Bei einem veröffentlichten Angebot wird er öffentlich angezeigt.'
         )
-      ) return;
+      ) {
+
+        return;
+
+      }
 
       if (
-        editingSession?.status ===
-          'scheduled' &&
         status === 'draft' &&
+        existing?.status === 'scheduled' &&
         !window.confirm(
-          'Diesen geplanten Termin zurück in den Entwurfsstatus setzen?'
+          'Der Termin wird in einen Entwurf zurückgesetzt und nicht mehr öffentlich angezeigt. Fortfahren?'
         )
-      ) return;
+      ) {
+
+        return;
+
+      }
 
       setBusy(true);
 
-      if (editingId) {
+      const payload = {
+        offer_id: form.offer_id,
+        starts_at: startsAt,
+        ends_at: endsAt,
+        timezone: 'Europe/Zurich',
 
-        const result = await supabase
-          .from('offer_sessions')
-          .update(payload)
-          .eq('id', editingId)
-          .in('status', [
-            'draft',
-            'scheduled'
-          ])
-          .select('id')
-          .single();
+        location:
+          form.location.trim() || null,
 
-        if (result.error) {
-          throw result.error;
-        }
+        max_participants:
+          form.max_participants,
 
-      } else {
+        price_override:
+          priceOverride,
 
-        const result = await supabase
-          .from('offer_sessions')
-          .insert(payload)
-          .select('id')
-          .single();
+        booking_opens_at:
+          bookingOpens,
 
-        if (result.error) {
-          throw result.error;
-        }
+        booking_closes_at:
+          bookingCloses,
+
+        internal_notes:
+          form.internal_notes.trim() || null,
+
+        status
+      };
+
+      const result = editingId
+
+        ? await supabase
+
+            .from('offer_sessions')
+
+            .update(payload)
+
+            .eq('id', editingId)
+
+            .in('status', [
+              'draft',
+              'scheduled'
+            ])
+
+            .select('id')
+            .single()
+
+        : await supabase
+
+            .from('offer_sessions')
+
+            .insert(payload)
+
+            .select('id')
+            .single();
+
+      if (result.error) {
+
+        throw result.error;
+
+      }
+
+      if (!result.data?.id) {
+
+        throw new Error(
+          'Der Termin konnte nicht gespeichert werden.'
+        );
 
       }
 
       setDirty(false);
       setEditorOpen(false);
       setEditingId(null);
-      setForm(emptyForm());
+
+      setForm({ ...initialForm });
 
       const refreshed = await loadData();
 
-      setMessage(
-        refreshed
-          ? 'Termin erfolgreich gespeichert.'
-          : 'Termin gespeichert. Bitte lade die Übersicht neu.'
-      );
+      if (refreshed) {
 
-      setMessageError(!refreshed);
+        setMessageError(false);
+
+        setMessage(
+          status === 'scheduled'
+            ? 'Der Termin wurde erfolgreich geplant.'
+            : 'Der Terminentwurf wurde gespeichert.'
+        );
+
+      } else {
+
+        setMessageError(true);
+
+        setMessage(
+          'Der Termin wurde gespeichert, aber die Liste konnte nicht aktualisiert werden.'
+        );
+
+      }
 
     } catch (error) {
 
       console.error(error);
 
-      setMessage(
-        getError(
-          error,
-          'Der Termin konnte nicht gespeichert werden.'
-        )
-      );
-
       setMessageError(true);
+
+      setMessage(
+        error instanceof Error
+
+          ? error.message
+
+          : 'Der Termin konnte nicht gespeichert werden.'
+      );
 
     } finally {
 
@@ -1151,130 +1383,203 @@ export default function SessionsPage() {
 
   async function changeStatus(
     session: Session,
-    nextStatus: SessionStatus
+    status: Status
   ) {
 
     if (
       busy ||
-      editorOpen ||
-      !authorized ||
-      !ready
+      !ready ||
+      !authorized
     ) return;
 
-    const allowed =
-      (
-        ['draft', 'scheduled']
-          .includes(session.status) &&
-        nextStatus === 'cancelled'
-      ) ||
-      (
-        session.status === 'scheduled' &&
-        nextStatus === 'completed'
-      ) ||
-      (
-        session.status === 'cancelled' &&
-        nextStatus === 'draft'
-      );
-
-    if (!allowed) return;
-
     if (
-      nextStatus === 'completed' &&
-      Date.parse(session.ends_at) >
-        Date.now()
+      editorOpen &&
+      dirty
     ) {
 
-      setMessage(
-        'Ein Termin kann erst nach seinem Ende abgeschlossen werden.'
-      );
-
       setMessageError(true);
+
+      setMessage(
+        'Bitte speichere oder schliesse zuerst den geöffneten Termineditor.'
+      );
 
       return;
 
     }
 
-    let cancellationReason:
-      string | null = null;
+    const offer = offers.find(
+      item => item.id === session.offer_id
+    );
 
-    if (nextStatus === 'cancelled') {
+    let reason: string | null = null;
+
+    if (status === 'cancelled') {
+
+      if (
+        !['draft', 'scheduled']
+          .includes(session.status)
+      ) return;
 
       if (
         !window.confirm(
-          'Möchtest du diesen Termin wirklich absagen? Es werden noch keine automatischen Kundenbenachrichtigungen versendet.'
+          'Möchtest du diesen Termin wirklich absagen? Er wird öffentlich ausgeblendet. Automatische Kundenbenachrichtigungen sind noch nicht eingerichtet.'
         )
       ) return;
 
-      const reason = window.prompt(
-        'Optional: Grund für die Absage',
+      const input = window.prompt(
+        'Optionaler interner Absagegrund:',
         ''
       );
 
-      if (reason === null) return;
+      if (input === null) return;
 
-      cancellationReason =
-        reason.trim().slice(0, 1000) ||
-        null;
+      reason = input.trim() || null;
+
+    } else if (status === 'completed') {
+
+      if (
+        session.status !== 'scheduled' ||
+        Date.parse(session.ends_at) >
+          Date.now()
+      ) {
+
+        setMessageError(true);
+
+        setMessage(
+          'Nur bereits beendete geplante Termine können abgeschlossen werden.'
+        );
+
+        return;
+
+      }
+
+      if (
+        !window.confirm(
+          'Diesen Termin als abgeschlossen markieren?'
+        )
+      ) return;
+
+    } else if (status === 'draft') {
+
+      if (
+        session.status !== 'cancelled'
+      ) return;
+
+      if (
+        !offer ||
+        offer.status === 'archived'
+      ) {
+
+        setMessageError(true);
+
+        setMessage(
+          'Bitte stelle zuerst das zugehörige Angebot wieder her.'
+        );
+
+        return;
+
+      }
+
+      if (
+        !window.confirm(
+          'Diesen Termin als Entwurf wiederherstellen?'
+        )
+      ) return;
 
     } else {
 
-      const text =
-        nextStatus === 'completed'
-          ? 'Diesen Termin als abgeschlossen markieren?'
-          : 'Diesen abgesagten Termin als Entwurf wiederherstellen?';
-
-      if (!window.confirm(text)) return;
+      return;
 
     }
 
     setBusy(true);
     setMessage('');
-    setMessageError(false);
 
     try {
 
+      const payload: {
+        status: Status;
+        cancellation_reason?: string | null;
+      } = { status };
+
+      if (status === 'cancelled') {
+
+        payload.cancellation_reason =
+          reason;
+
+      }
+
+      if (status === 'draft') {
+
+        payload.cancellation_reason =
+          null;
+
+      }
+
       const result = await supabase
+
         .from('offer_sessions')
-        .update({
-          status: nextStatus,
-          cancellation_reason:
-            cancellationReason
-        })
+
+        .update(payload)
+
         .eq('id', session.id)
+
         .eq('status', session.status)
+
         .select('id')
         .single();
 
       if (result.error) {
+
         throw result.error;
+
+      }
+
+      if (!result.data?.id) {
+
+        throw new Error(
+          'Der Terminstatus konnte nicht geändert werden.'
+        );
+
+      }
+
+      if (editingId === session.id) {
+
+        setEditorOpen(false);
+        setEditingId(null);
+        setDirty(false);
+
       }
 
       const refreshed = await loadData();
 
-      setMessage(
-        `Terminstatus geändert: ${
-          statusLabels[nextStatus]
-        }.${
-          refreshed
-            ? ''
-            : ' Bitte Übersicht neu laden.'
-        }`
-      );
+      if (refreshed) {
 
-      setMessageError(!refreshed);
+        setMessageError(false);
+
+        setMessage(
+          `Terminstatus: ${statusLabels[status]}.`
+        );
+
+      } else {
+
+        setMessageError(true);
+
+        setMessage(
+          'Der Status wurde gespeichert. Die Liste konnte jedoch nicht aktualisiert werden.'
+        );
+
+      }
 
     } catch (error) {
 
       console.error(error);
 
-      setMessage(
-        getError(
-          error,
-          'Der Terminstatus konnte nicht geändert werden.'
-        )
-      );
-
       setMessageError(true);
+
+      setMessage(
+        'Der Terminstatus konnte nicht geändert werden.'
+      );
 
     } finally {
 
@@ -1286,45 +1591,110 @@ export default function SessionsPage() {
 
 
 // ============================================
-// FILTER UND STATISTIKEN
+// FILTER UND SUCHE
 // ============================================
 
-  const now = Date.now();
+  function filteredSessions() {
 
-  const upcomingCount = sessions.filter(
-    session =>
-      session.status === 'scheduled' &&
-      Date.parse(session.starts_at) > now
-  ).length;
+    const query =
+      search.trim().toLowerCase();
 
-  const draftCount = sessions.filter(
-    session => session.status === 'draft'
-  ).length;
+    const now = Date.now();
 
-  const completedCount = sessions.filter(
-    session =>
-      session.status === 'completed'
-  ).length;
+    return sessions
 
-  const cancelledCount = sessions.filter(
-    session =>
-      session.status === 'cancelled'
-  ).length;
+      .filter(session => {
 
-  const seriesCount = sessions.filter(
-    session =>
-      session.recurrence_id !== null
-  ).length;
+        const offer = offers.find(
+          item => item.id === session.offer_id
+        );
+
+        if (
+          offerFilter !== 'all' &&
+          session.offer_id !== offerFilter
+        ) return false;
+
+        if (
+          statusFilter !== 'all' &&
+          session.status !== statusFilter
+        ) return false;
+
+        if (
+          typeFilter === 'single' &&
+          session.recurrence_id
+        ) return false;
+
+        if (
+          typeFilter === 'series' &&
+          !session.recurrence_id
+        ) return false;
+
+        if (
+          periodFilter === 'future' &&
+          Date.parse(session.starts_at) <= now
+        ) return false;
+
+        if (
+          periodFilter === 'past' &&
+          Date.parse(session.ends_at) > now
+        ) return false;
+
+        if (
+          periodFilter === 'current' &&
+          (
+            Date.parse(session.starts_at) > now ||
+            Date.parse(session.ends_at) <= now
+          )
+        ) return false;
+
+        const searchable = [
+          offer?.title,
+          session.location,
+          offer?.location,
+          formatDate(session.starts_at),
+          session.starts_at,
+          statusLabels[session.status]
+        ]
+
+          .filter(Boolean)
+
+          .join(' ')
+
+          .toLowerCase();
+
+        return searchable.includes(query);
+
+      })
+
+      .sort((a, b) => {
+
+        const difference =
+          Date.parse(a.starts_at) -
+          Date.parse(b.starts_at);
+
+        return sortOrder === 'ascending'
+
+          ? difference
+
+          : -difference;
+
+      });
+
+  }
+
 
   function resetFilters() {
 
     setSearch('');
+    setOfferFilter(returnOffer || 'all');
     setStatusFilter('all');
-    setOfferFilter('all');
     setPeriodFilter('all');
     setTypeFilter('all');
+    setSortOrder('ascending');
+    setVisibleCount(30);
 
   }
+
 
   function applyStatistic(
     status: string,
@@ -1332,112 +1702,95 @@ export default function SessionsPage() {
     type = 'all'
   ) {
 
-    resetFilters();
-
+    setSearch('');
     setStatusFilter(status);
     setPeriodFilter(period);
     setTypeFilter(type);
+    setVisibleCount(30);
 
   }
 
-  const filteredSessions = sessions
-    .filter(session => {
-
-      const offer = offers.find(
-        item => item.id === session.offer_id
-      );
-
-      const text = [
-        offer?.title,
-        session.location,
-        offer?.location,
-        formatDate(session.starts_at),
-        toSwissInput(session.starts_at)
-          .slice(0, 10),
-        statusLabels[session.status]
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      const start =
-        Date.parse(session.starts_at);
-
-      const end =
-        Date.parse(session.ends_at);
-
-      const matchesPeriod =
-        periodFilter === 'all' ||
-        (
-          periodFilter === 'future' &&
-          start > now
-        ) ||
-        (
-          periodFilter === 'current' &&
-          start <= now &&
-          end > now
-        ) ||
-        (
-          periodFilter === 'past' &&
-          end <= now
-        );
-
-      const matchesType =
-        typeFilter === 'all' ||
-        (
-          typeFilter === 'series' &&
-          session.recurrence_id !== null
-        ) ||
-        (
-          typeFilter === 'single' &&
-          session.recurrence_id === null
-        );
-
-      return (
-        text.includes(
-          search.trim().toLowerCase()
-        ) &&
-        (
-          statusFilter === 'all' ||
-          session.status === statusFilter
-        ) &&
-        (
-          offerFilter === 'all' ||
-          session.offer_id === offerFilter
-        ) &&
-        matchesPeriod &&
-        matchesType
-      );
-
-    })
-    .sort((a, b) => {
-
-      const difference =
-        Date.parse(a.starts_at) -
-        Date.parse(b.starts_at);
-
-      return sortOrder === 'ascending'
-        ? difference
-        : -difference;
-
-    });
-
 
 // ============================================
-// LADEANZEIGE UND ZUGRIFF
+// FORMULARFELDER
 // ============================================
 
-  if (loading) {
+  function dateField(
+    label: string,
+    key:
+      | 'starts_at'
+      | 'ends_at'
+      | 'booking_opens_at'
+      | 'booking_closes_at'
+  ) {
 
     return (
-      <section style={panel}>
-        <h2>
-          Terminverwaltung wird geladen ...
-        </h2>
-      </section>
+
+      <label style={{ display: 'block' }}>
+
+        <strong>{label}</strong>
+
+        <input
+
+          type="datetime-local"
+
+          value={form[key]}
+
+          onChange={event => {
+
+            if (key === 'starts_at') {
+
+              changeStart(
+                event.target.value
+              );
+
+            } else {
+
+              update(
+                key,
+                event.target.value
+              );
+
+            }
+
+          }}
+
+          style={{
+            ...field,
+            marginTop: 8
+          }}
+
+        />
+
+      </label>
+
     );
 
   }
+
+
+// ============================================
+// LADEANZEIGE
+// ============================================
+
+  if (loading && !ready) {
+
+    return (
+
+      <section style={panel}>
+
+        <h2>Termine werden geladen ...</h2>
+
+      </section>
+
+    );
+
+  }
+
+
+// ============================================
+// ZUGRIFFSKONTROLLE
+// ============================================
 
   if (!authorized || !ready) {
 
@@ -1446,33 +1799,54 @@ export default function SessionsPage() {
       <section style={panel}>
 
         <h1>
+
           {!authorized
+
             ? 'Zugriff verweigert'
+
             : 'Terminverwaltung nicht verfügbar'}
+
         </h1>
 
         <p>{message}</p>
 
-        {authorized ? (
-
-          <button
-            type="button"
-            onClick={() => void loadData()}
-            style={button}
-          >
-            Erneut versuchen
-          </button>
-
-        ) : (
+        <div style={actions}>
 
           <Link
-            href="/admin/login"
+
+            href={
+              authorized
+                ? '/admin/angebote'
+                : '/admin/login'
+            }
+
             style={button}
+
           >
-            Zur Anmeldung
+
+            Zurück
+
           </Link>
 
-        )}
+          {authorized && (
+
+            <button
+
+              type="button"
+
+              style={secondaryButton}
+
+              onClick={() => void loadData()}
+
+            >
+
+              Erneut versuchen
+
+            </button>
+
+          )}
+
+        </div>
 
       </section>
 
@@ -1482,163 +1856,355 @@ export default function SessionsPage() {
 
 
 // ============================================
-// DARSTELLUNG
+// BERECHNETE DATEN
+// ============================================
+
+  const selectedOffer = offers.find(
+    item => item.id === form.offer_id
+  );
+
+  const linkedOffer = offers.find(
+    item => item.id === returnOffer
+  );
+
+  const editingSession = sessions.find(
+    item => item.id === editingId
+  );
+
+  const filtered = filteredSessions();
+
+  const scopedSessions = sessions.filter(
+    item =>
+      offerFilter === 'all' ||
+      item.offer_id === offerFilter
+  );
+
+  const now = Date.now();
+
+  const upcoming = scopedSessions.filter(
+    item =>
+      item.status === 'scheduled' &&
+      Date.parse(item.starts_at) > now
+  ).length;
+
+  const drafts = scopedSessions.filter(
+    item => item.status === 'draft'
+  ).length;
+
+  const cancelled = scopedSessions.filter(
+    item => item.status === 'cancelled'
+  ).length;
+
+  const completed = scopedSessions.filter(
+    item => item.status === 'completed'
+  ).length;
+
+  const seriesCount = scopedSessions.filter(
+    item => item.recurrence_id
+  ).length;
+
+  const seriesOffer =
+    offerFilter !== 'all'
+      ? offerFilter
+      : returnOffer;
+
+  const seriesHref = seriesOffer
+
+    ? `/admin/termine/serien?offer=${encodeURIComponent(seriesOffer)}`
+
+    : '/admin/termine/serien';
+
+  const backHref = returnOffer
+
+    ? `/admin/angebote/${returnOffer}`
+
+    : '/admin/angebote';
+
+  const statistics = [
+
+    {
+      label: 'Alle Termine',
+      count: scopedSessions.length,
+      status: 'all',
+      period: 'all',
+      type: 'all'
+    },
+
+    {
+      label: 'Bevorstehend',
+      count: upcoming,
+      status: 'scheduled',
+      period: 'future',
+      type: 'all'
+    },
+
+    {
+      label: 'Entwürfe',
+      count: drafts,
+      status: 'draft',
+      period: 'all',
+      type: 'all'
+    },
+
+    {
+      label: 'Abgesagt',
+      count: cancelled,
+      status: 'cancelled',
+      period: 'all',
+      type: 'all'
+    },
+
+    {
+      label: 'Abgeschlossen',
+      count: completed,
+      status: 'completed',
+      period: 'all',
+      type: 'all'
+    },
+
+    {
+      label: 'Serientermine',
+      count: seriesCount,
+      status: 'all',
+      period: 'all',
+      type: 'series'
+    }
+
+  ];
+
+
+// ============================================
+// HAUPTANSICHT
 // ============================================
 
   return (
 
     <section
+
       style={{
-        maxWidth: '1250px',
+        maxWidth: 1250,
         margin: '25px auto',
         color: colors.green
       }}
+
     >
+
 
       {/* KOPFBEREICH */}
 
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '20px',
-          marginBottom: '25px'
-        }}
-      >
+      <div style={{ marginBottom: 25 }}>
 
-        <div>
+        <Link
 
-          <Link
-            href="/admin/angebote"
-            onClick={event => {
-              if (!canNavigate()) {
-                event.preventDefault();
-              }
-            }}
+          href={backHref}
+
+          onClick={event => {
+
+            if (!canLeave()) {
+
+              event.preventDefault();
+
+            }
+
+          }}
+
+          style={{
+            color: colors.olive,
+            fontSize: 14
+          }}
+
+        >
+
+          {returnOffer
+
+            ? '← Zurück zum Angebot'
+
+            : '← Zur Angebotsverwaltung'}
+
+        </Link>
+
+        <h1>Terminverwaltung</h1>
+
+        <p>
+
+          Plane und verwalte deine Coachings,
+          Workshops und Veranstaltungen.
+
+        </p>
+
+        {linkedOffer && (
+
+          <div
+
             style={{
-              color: colors.olive,
-              fontSize: '14px'
+              ...panel,
+              background: colors.light
             }}
-          >
-            ← Zur Angebotsverwaltung
-          </Link>
 
-          <h1
-            style={{
-              fontSize:
-                'clamp(26px,4vw,40px)',
-              marginTop: '15px'
+          >
+
+            <small>Ausgewähltes Angebot</small>
+
+            <h2 style={{ margin: '8px 0' }}>
+
+              {linkedOffer.title}
+
+            </h2>
+
+            <Link
+
+              href={`/admin/angebote/${linkedOffer.id}`}
+
+              style={secondaryButton}
+
+              onClick={event => {
+
+                if (!canLeave()) {
+
+                  event.preventDefault();
+
+                }
+
+              }}
+
+            >
+
+              Angebot bearbeiten →
+
+            </Link>
+
+          </div>
+
+        )}
+
+        <div style={actions}>
+
+          <button
+
+            type="button"
+
+            disabled={busy}
+
+            style={button}
+
+            onClick={() =>
+
+              newSession(
+                offerFilter === 'all'
+                  ? undefined
+                  : offerFilter
+              )
+
+            }
+
+          >
+
+            + Neuer Termin
+
+          </button>
+
+          <button
+
+            type="button"
+
+            disabled={busy || dirty}
+
+            style={secondaryButton}
+
+            onClick={() => {
+
+              setMessage('');
+
+              void loadData();
+
             }}
-          >
-            Terminverwaltung
-          </h1>
 
-          <p>
-            Plane und verwalte deine Coachings,
-            Workshops und Veranstaltungen.
-          </p>
+          >
+
+            ↻ Aktualisieren
+
+          </button>
 
         </div>
-
-        <button
-          type="button"
-          disabled={busy}
-          onClick={newSession}
-          style={button}
-        >
-          + Neuer Termin
-        </button>
 
       </div>
 
 
-      {/* ================================== */}
-      {/* NAVIGATION EINZEL- UND SERIENTERMINE */}
-      {/* ================================== */}
+      {/* NAVIGATION */}
 
       <div
+
         style={{
           ...grid,
-          marginBottom: '30px'
+          marginBottom: 25
         }}
+
       >
 
         <div
-          aria-current="page"
+
           style={{
-            background: colors.olive,
-            color: colors.white,
-            border: '1px solid #536B32',
-            borderRadius: '22px',
-            padding: '25px',
-            textAlign: 'center'
+            ...panel,
+            background: colors.light,
+            marginBottom: 0
           }}
+
         >
 
-          <div style={{ fontSize: '34px' }}>
-            📅
-          </div>
+          <h2>📅 Einzeltermine</h2>
 
-          <strong
-            style={{ fontSize: '18px' }}
-          >
-            Einzeltermine
-          </strong>
+          <p>
 
-          <p
-            style={{
-              fontSize: '13px',
-              marginBottom: 0
-            }}
-          >
-            Termine erstellen und bearbeiten
+            Einzelne Veranstaltungen und
+            Kurstermine verwalten.
+
           </p>
+
+          <strong>Aktueller Bereich</strong>
 
         </div>
 
-        <Link
-          href="/admin/termine/serien"
-          onClick={event => {
+        <div
 
-            if (!canNavigate()) {
-              event.preventDefault();
-            }
-
-          }}
           style={{
-            display: 'block',
-            background: colors.light,
-            color: colors.green,
-            border: '1px solid #B6C0A1',
-            borderRadius: '22px',
-            padding: '25px',
-            textAlign: 'center',
-            textDecoration: 'none'
+            ...panel,
+            marginBottom: 0
           }}
+
         >
 
-          <div style={{ fontSize: '34px' }}>
-            ↻
-          </div>
+          <h2>↻ Wiederkehrende Termine</h2>
 
-          <strong
-            style={{ fontSize: '18px' }}
-          >
-            Wiederkehrende Termine
-          </strong>
+          <p>
 
-          <p
-            style={{
-              fontSize: '13px',
-              marginBottom: 0
-            }}
-          >
-            Terminserien erstellen und verwalten
+            Tägliche, wöchentliche oder
+            monatliche Terminserien erstellen.
+
           </p>
 
-        </Link>
+          <Link
+
+            href={seriesHref}
+
+            style={button}
+
+            onClick={event => {
+
+              if (!canLeave()) {
+
+                event.preventDefault();
+
+              }
+
+            }}
+
+          >
+
+            Terminserien öffnen →
+
+          </Link>
+
+        </div>
 
       </div>
 
@@ -1648,114 +2214,153 @@ export default function SessionsPage() {
       {message && (
 
         <div
-          role={
-            messageError
-              ? 'alert'
-              : 'status'
-          }
+
+          role={messageError ? 'alert' : 'status'}
+
           style={{
             ...panel,
+
             background:
               messageError
                 ? '#FBE8E4'
                 : colors.light,
+
             color:
               messageError
                 ? colors.red
                 : colors.green
           }}
+
         >
+
           {message}
+
         </div>
 
       )}
 
 
-      {/* ================================== */}
       {/* TERMINEDITOR */}
-      {/* ================================== */}
 
       {editorOpen && (
 
         <div style={panel}>
 
           <h2>
+
             {editingId
-              ? 'Termin bearbeiten'
-              : 'Neuen Termin erstellen'}
+
+              ? '📅 Termin bearbeiten'
+
+              : '📅 Neuen Termin erstellen'}
+
           </h2>
+
+          {dirty && (
+
+            <p style={{ color: colors.brown }}>
+
+              Ungespeicherte Änderungen
+
+            </p>
+
+          )}
 
           {editingSession?.recurrence_id && (
 
             <div
+
               style={{
                 background: colors.light,
-                borderRadius: '12px',
-                padding: '15px',
-                marginBottom: '20px'
+                padding: 15,
+                borderRadius: 15,
+                marginBottom: 20
               }}
+
             >
-              ↻ Dieser Termin gehört zu einer
+
+              Dieser Termin gehört zu einer
               Terminserie. Änderungen betreffen
-              ausschliesslich diesen Einzeltermin.
+              nur diesen einzelnen Termin.
+
             </div>
 
           )}
 
           <fieldset
+
             disabled={busy}
+
             style={{
-              border: 'none',
+              border: 0,
               padding: 0,
               margin: 0,
               minWidth: 0
             }}
+
           >
 
-            <h3>🌿 Angebot</h3>
 
-            <label>
+            {/* ANGEBOT */}
+
+            <label
+
+              style={{
+                display: 'block',
+                marginBottom: 22
+              }}
+
+            >
 
               <strong>Angebot auswählen *</strong>
 
               <select
+
                 value={form.offer_id}
-                disabled={editingId !== null}
+
+                disabled={!!editingId || busy}
+
                 onChange={event =>
-                  selectOffer(
-                    event.target.value
-                  )
+
+                  selectOffer(event.target.value)
+
                 }
-                style={field}
+
+                style={{
+                  ...field,
+                  marginTop: 8
+                }}
+
               >
 
                 <option value="">
-                  Bitte auswählen
+
+                  Angebot auswählen
+
                 </option>
 
                 {offers
+
                   .filter(
-                    offer =>
-                      offer.status !==
-                        'archived' ||
-                      offer.id ===
-                        form.offer_id
+                    item =>
+                      item.status !== 'archived' ||
+                      item.id === form.offer_id
                   )
+
                   .map(offer => (
 
                     <option
+
                       key={offer.id}
+
                       value={offer.id}
+
                     >
 
                       {offer.title}
 
                       {offer.status === 'draft'
                         ? ' (Entwurf)'
-                        : ''}
-
-                      {offer.status === 'archived'
-                        ? ' (Archiviert)'
                         : ''}
 
                     </option>
@@ -1769,114 +2374,95 @@ export default function SessionsPage() {
 
             {/* DATUM UND UHRZEIT */}
 
-            <h3
-              style={{ marginTop: '30px' }}
-            >
-              📅 Datum und Uhrzeit
-            </h3>
+            <h3>Datum und Uhrzeit</h3>
+
+            <p style={{ fontSize: 13 }}>
+
+              Alle Uhrzeiten entsprechen der
+              Schweizer Zeitzone (Europe/Zurich).
+
+            </p>
 
             <div style={grid}>
 
-              <label>
+              {dateField(
+                'Beginn *',
+                'starts_at'
+              )}
 
-                <strong>Beginn *</strong>
-
-                <input
-                  type="datetime-local"
-                  value={form.starts_at}
-                  onChange={event =>
-                    changeStart(
-                      event.target.value
-                    )
-                  }
-                  style={field}
-                />
-
-              </label>
-
-              <label>
-
-                <strong>Ende *</strong>
-
-                <input
-                  type="datetime-local"
-                  value={form.ends_at}
-                  onChange={event =>
-                    update(
-                      'ends_at',
-                      event.target.value
-                    )
-                  }
-                  style={field}
-                />
-
-              </label>
+              {dateField(
+                'Ende *',
+                'ends_at'
+              )}
 
             </div>
 
-            <p style={{ fontSize: '13px' }}>
-              Die Endzeit wird anhand der
-              Angebotsdauer vorgeschlagen.
-              Du kannst sie individuell ändern.
-              Zeitzone: Schweiz (Europe/Zurich).
+            <p style={{ fontSize: 13 }}>
+
+              Das Ende wird beim Ändern des
+              Beginns automatisch anhand der
+              Angebotsdauer berechnet und kann
+              individuell angepasst werden.
+
             </p>
 
 
             {/* VERANSTALTUNGSORT */}
 
-            <h3
-              style={{ marginTop: '30px' }}
-            >
-              📍 Veranstaltungsort
-            </h3>
+            <h3>Veranstaltungsort</h3>
 
             <input
+
               type="text"
-              aria-label="Veranstaltungsort"
-              maxLength={250}
+
               value={form.location}
-              placeholder="Ort des Coachings oder Workshops"
+
+              placeholder="z. B. RUNA NATURA Naturatelier"
+
               onChange={event =>
+
                 update(
                   'location',
                   event.target.value
                 )
+
               }
+
               style={field}
+
             />
 
 
-            {/* PREISE UND TEILNEHMER */}
+            {/* TEILNEHMER UND PREIS */}
 
-            <h3
-              style={{ marginTop: '30px' }}
-            >
-              💰 Preise und Teilnehmer
-            </h3>
+            <h3>Teilnehmer und Preis</h3>
 
             <div style={grid}>
 
               <label>
 
                 <strong>
-                  Maximale Teilnehmerzahl
+
+                  Maximale Teilnehmerzahl *
+
                 </strong>
 
                 <input
+
                   type="number"
+
                   min={
-                    selectedOffer
-                      ?.min_participants || 1
+                    selectedOffer?.min_participants
+                    || 1
                   }
+
                   max={
-                    Math.min(
-                      selectedOffer
-                        ?.max_participants ||
-                        10000,
-                      10000
-                    )
+                    selectedOffer?.max_participants
+                    || 10000
                   }
+
                   step={1}
+
                   value={
                     Number.isFinite(
                       form.max_participants
@@ -1884,13 +2470,21 @@ export default function SessionsPage() {
                       ? form.max_participants
                       : ''
                   }
+
                   onChange={event =>
+
                     update(
                       'max_participants',
                       event.target.valueAsNumber
                     )
+
                   }
-                  style={field}
+
+                  style={{
+                    ...field,
+                    marginTop: 8
+                  }}
+
                 />
 
               </label>
@@ -1898,28 +2492,41 @@ export default function SessionsPage() {
               <label>
 
                 <strong>
+
                   Individueller Preis in CHF
+
                 </strong>
 
                 <input
+
                   type="number"
+
                   min={0}
-                  step="0.01"
+
+                  step={0.01}
+
                   value={form.price_override}
+
                   placeholder={
                     selectedOffer
-                      ? String(
-                          selectedOffer.price
-                        )
+                      ? String(selectedOffer.price)
                       : 'Standardpreis'
                   }
+
                   onChange={event =>
+
                     update(
                       'price_override',
                       event.target.value
                     )
+
                   }
-                  style={field}
+
+                  style={{
+                    ...field,
+                    marginTop: 8
+                  }}
+
                 />
 
               </label>
@@ -1928,22 +2535,17 @@ export default function SessionsPage() {
 
             {selectedOffer && (
 
-              <p style={{ fontSize: '13px' }}>
+              <p style={{ fontSize: 13 }}>
 
                 Standardpreis:
+
                 {' '}
 
-                <strong>
-                  {formatPrice(
-                    selectedOffer.price
-                  )}
-                </strong>
+                {formatPrice(selectedOffer.price)}
 
-                {' '}pro Person.
-
-                Ein leeres Preisfeld übernimmt
-                den Standardpreis.
-                CHF 0.00 bedeutet kostenlos.
+                . Bleibt der individuelle Preis
+                leer, wird der Standardpreis
+                verwendet.
 
               </p>
 
@@ -1952,174 +2554,154 @@ export default function SessionsPage() {
 
             {/* BUCHUNGSFRISTEN */}
 
-            <h3
-              style={{ marginTop: '30px' }}
-            >
-              📅 Buchungsfristen
-            </h3>
+            <h3>📅 Buchungszeitraum</h3>
 
             <div style={grid}>
 
-              <label>
+              {dateField(
+                'Buchungsbeginn',
+                'booking_opens_at'
+              )}
 
-                <strong>Buchungsbeginn</strong>
-
-                <input
-                  type="datetime-local"
-                  value={
-                    form.booking_opens_at
-                  }
-                  onChange={event =>
-                    update(
-                      'booking_opens_at',
-                      event.target.value
-                    )
-                  }
-                  style={field}
-                />
-
-              </label>
-
-              <label>
-
-                <strong>Buchungsschluss</strong>
-
-                <input
-                  type="datetime-local"
-                  value={
-                    form.booking_closes_at
-                  }
-                  onChange={event =>
-                    update(
-                      'booking_closes_at',
-                      event.target.value
-                    )
-                  }
-                  style={field}
-                />
-
-              </label>
+              {dateField(
+                'Buchungsschluss',
+                'booking_closes_at'
+              )}
 
             </div>
 
-            <p style={{ fontSize: '13px' }}>
-              Der Buchungsschluss wird anhand
-              der Angebotsvorgaben vorgeschlagen.
-              Leere Felder bedeuten, dass keine
-              zusätzliche Buchungsfrist für
-              diesen Termin gespeichert wird.
+            <p style={{ fontSize: 13 }}>
+
+              Ohne Buchungsbeginn gilt keine
+              zusätzliche zeitliche Einschränkung
+              für die Öffnung der Buchung.
+
+              Ohne Buchungsschluss gilt die
+              Buchungsfrist des Angebots.
+
             </p>
 
 
             {/* INTERNE NOTIZEN */}
 
-            <h3
-              style={{ marginTop: '30px' }}
-            >
-              🔒 Interne Notizen
-            </h3>
+            <h3>🔒 Interne Notizen</h3>
 
             <textarea
-              rows={5}
-              aria-label="Interne Notizen"
-              maxLength={10000}
+
+              rows={4}
+
               value={form.internal_notes}
-              placeholder="Material, Vorbereitung und organisatorische Hinweise ..."
+
+              placeholder="Interne Informationen zum Termin ..."
+
               onChange={event =>
+
                 update(
                   'internal_notes',
                   event.target.value
                 )
+
               }
+
               style={{
                 ...field,
                 resize: 'vertical'
               }}
+
             />
 
-            <p style={{ fontSize: '13px' }}>
-              Diese Notizen sind für die
-              interne Verwaltung bestimmt.
+            <p style={{ fontSize: 13 }}>
+
+              Diese Notizen sind nur für die
+              Administration sichtbar.
+
             </p>
 
 
             {/* SPEICHERN */}
 
             <div
+
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '12px',
-                borderTop:
-                  '1px solid #DDE2D0',
-                paddingTop: '25px',
-                marginTop: '25px'
+                ...actions,
+                marginTop: 25
               }}
+
             >
 
               <button
+
                 type="button"
+
                 disabled={busy}
-                onClick={() =>
-                  void saveSession('draft')
-                }
+
                 style={secondaryButton}
+
+                onClick={() =>
+
+                  void saveSession('draft')
+
+                }
+
               >
-                Als Entwurf speichern
+
+                {form.status === 'scheduled'
+
+                  ? 'In Entwurf zurücksetzen'
+
+                  : 'Entwurf speichern'}
+
               </button>
 
               <button
+
                 type="button"
-                disabled={
-                  busy ||
-                  selectedOffer?.status !==
-                    'published'
-                }
+
+                disabled={busy}
+
+                style={button}
+
                 onClick={() =>
-                  void saveSession(
-                    'scheduled'
-                  )
+
+                  void saveSession('scheduled')
+
                 }
+
+              >
+
+                {busy
+
+                  ? 'Bitte warten ...'
+
+                  : editingId &&
+                    form.status === 'scheduled'
+
+                    ? 'Änderungen speichern'
+
+                    : '✓ Termin planen'}
+
+              </button>
+
+              <button
+
+                type="button"
+
+                disabled={busy}
+
                 style={{
                   ...button,
-                  opacity:
-                    selectedOffer?.status ===
-                      'published'
-                      ? 1
-                      : 0.5
+                  background: colors.brown
                 }}
-              >
-                {busy
-                  ? 'Bitte warten ...'
-                  : '✓ Termin planen'}
-              </button>
 
-              <button
-                type="button"
-                disabled={busy}
                 onClick={closeEditor}
-                style={secondaryButton}
+
               >
+
                 Abbrechen
+
               </button>
 
             </div>
-
-            {selectedOffer?.status !==
-              'published' && (
-
-              <p
-                style={{
-                  color: colors.brown,
-                  fontSize: '13px'
-                }}
-              >
-                Das Angebot muss veröffentlicht
-                sein, bevor der Termin als
-                geplant gespeichert werden kann.
-              </p>
-
-            )}
 
           </fieldset>
 
@@ -2128,181 +2710,168 @@ export default function SessionsPage() {
       )}
 
 
-      {/* ================================== */}
-      {/* STATISTIKEN */}
-      {/* ================================== */}
+      {/* STATISTIK */}
 
       <div
+
         style={{
-          ...grid,
-          marginBottom: '25px'
+          display: 'grid',
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(135px, 1fr))',
+          gap: 15,
+          marginBottom: 25
         }}
+
       >
 
-        {[
-          {
-            icon: '📅',
-            label: 'Alle Termine',
-            value: sessions.length,
-            status: 'all',
-            period: 'all',
-            type: 'all'
-          },
-          {
-            icon: '🌿',
-            label: 'Bevorstehend',
-            value: upcomingCount,
-            status: 'scheduled',
-            period: 'future',
-            type: 'all'
-          },
-          {
-            icon: '📝',
-            label: 'Entwürfe',
-            value: draftCount,
-            status: 'draft',
-            period: 'all',
-            type: 'all'
-          },
-          {
-            icon: '↻',
-            label: 'Serientermine',
-            value: seriesCount,
-            status: 'all',
-            period: 'all',
-            type: 'series'
-          },
-          {
-            icon: '✓',
-            label: 'Abgeschlossen',
-            value: completedCount,
-            status: 'completed',
-            period: 'all',
-            type: 'all'
-          },
-          {
-            icon: '✕',
-            label: 'Abgesagt',
-            value: cancelledCount,
-            status: 'cancelled',
-            period: 'all',
-            type: 'all'
-          }
-        ].map(item => {
+        {statistics.map(item => (
 
-          const active =
-            statusFilter === item.status &&
-            periodFilter === item.period &&
-            typeFilter === item.type &&
-            offerFilter === 'all' &&
-            search === '';
+          <button
 
-          return (
+            key={item.label}
 
-            <button
-              type="button"
-              key={item.label}
-              onClick={() =>
-                applyStatistic(
-                  item.status,
-                  item.period,
-                  item.type
-                )
-              }
-              aria-pressed={active}
+            type="button"
+
+            disabled={busy}
+
+            onClick={() =>
+
+              applyStatistic(
+                item.status,
+                item.period,
+                item.type
+              )
+
+            }
+
+            style={{
+              ...panel,
+              marginBottom: 0,
+              cursor: 'pointer',
+              color: colors.green,
+              fontFamily: 'inherit',
+              textAlign: 'center',
+
+              background:
+
+                statusFilter === item.status &&
+                periodFilter === item.period &&
+                typeFilter === item.type
+
+                  ? colors.light
+
+                  : 'rgba(255,255,255,.75)'
+            }}
+
+          >
+
+            <strong
+
               style={{
-                ...panel,
-                marginBottom: 0,
-                textAlign: 'left',
-                color: colors.green,
-                fontFamily: 'inherit',
-                cursor: 'pointer',
-                background:
-                  active
-                    ? colors.light
-                    : 'rgba(255,255,255,0.75)'
+                display: 'block',
+                fontSize: 30,
+                color: colors.olive
               }}
+
             >
 
-              <div
-                style={{ fontSize: '25px' }}
-              >
-                {item.icon}
-              </div>
+              {item.count}
 
-              <div
-                style={{
-                  fontSize: '32px',
-                  fontWeight: 700
-                }}
-              >
-                {item.value}
-              </div>
+            </strong>
 
-              <div>{item.label}</div>
+            <span style={{ fontSize: 13 }}>
 
-            </button>
+              {item.label}
 
-          );
+            </span>
 
-        })}
+          </button>
+
+        ))}
 
       </div>
 
 
-      {/* ================================== */}
       {/* SUCHE UND FILTER */}
-      {/* ================================== */}
 
       <div style={panel}>
 
-        <h2>Termine suchen und filtern</h2>
+        <h2>🔍 Termine suchen und filtern</h2>
+
+        <input
+
+          type="search"
+
+          value={search}
+
+          placeholder="Angebot, Datum oder Veranstaltungsort suchen ..."
+
+          onChange={event => {
+
+            setSearch(event.target.value);
+            setVisibleCount(30);
+
+          }}
+
+          style={{
+            ...field,
+            marginBottom: 20
+          }}
+
+        />
 
         <div style={grid}>
 
-          <label>
 
-            <strong>Suche</strong>
-
-            <input
-              type="search"
-              value={search}
-              placeholder="Angebot, Ort oder Datum ..."
-              onChange={event =>
-                setSearch(
-                  event.target.value
-                )
-              }
-              style={field}
-            />
-
-          </label>
+          {/* ANGEBOTSFILTER */}
 
           <label>
 
             <strong>Angebot</strong>
 
             <select
+
               value={offerFilter}
-              onChange={event =>
+
+              onChange={event => {
+
                 setOfferFilter(
                   event.target.value
-                )
-              }
-              style={field}
+                );
+
+                setVisibleCount(30);
+
+              }}
+
+              style={{
+                ...field,
+                marginTop: 8
+              }}
+
             >
 
               <option value="all">
+
                 Alle Angebote
+
               </option>
 
               {offers.map(offer => (
 
                 <option
+
                   key={offer.id}
+
                   value={offer.id}
+
                 >
+
                   {offer.title}
+
+                  {offer.status === 'archived'
+                    ? ' (Archiviert)'
+                    : ''}
+
                 </option>
 
               ))}
@@ -2311,128 +2880,212 @@ export default function SessionsPage() {
 
           </label>
 
+
+          {/* STATUSFILTER */}
+
           <label>
 
             <strong>Status</strong>
 
             <select
+
               value={statusFilter}
-              onChange={event =>
+
+              onChange={event => {
+
                 setStatusFilter(
                   event.target.value
-                )
-              }
-              style={field}
+                );
+
+                setVisibleCount(30);
+
+              }}
+
+              style={{
+                ...field,
+                marginTop: 8
+              }}
+
             >
 
               <option value="all">
+
                 Alle Status
+
               </option>
 
               <option value="draft">
-                Entwurf
+
+                Entwürfe
+
               </option>
 
               <option value="scheduled">
-                Geplant
-              </option>
 
-              <option value="completed">
-                Abgeschlossen
+                Geplant
+
               </option>
 
               <option value="cancelled">
+
                 Abgesagt
+
+              </option>
+
+              <option value="completed">
+
+                Abgeschlossen
+
               </option>
 
             </select>
 
           </label>
+
+
+          {/* ZEITRAUM */}
 
           <label>
 
             <strong>Zeitraum</strong>
 
             <select
+
               value={periodFilter}
-              onChange={event =>
+
+              onChange={event => {
+
                 setPeriodFilter(
                   event.target.value
-                )
-              }
-              style={field}
+                );
+
+                setVisibleCount(30);
+
+              }}
+
+              style={{
+                ...field,
+                marginTop: 8
+              }}
+
             >
 
               <option value="all">
+
                 Alle Zeiträume
+
               </option>
 
               <option value="future">
-                Bevorstehende Termine
+
+                Zukünftige Termine
+
               </option>
 
               <option value="current">
+
                 Laufende Termine
+
               </option>
 
               <option value="past">
+
                 Vergangene Termine
+
               </option>
 
             </select>
 
           </label>
+
+
+          {/* TERMINART */}
 
           <label>
 
             <strong>Terminart</strong>
 
             <select
+
               value={typeFilter}
-              onChange={event =>
+
+              onChange={event => {
+
                 setTypeFilter(
                   event.target.value
-                )
-              }
-              style={field}
+                );
+
+                setVisibleCount(30);
+
+              }}
+
+              style={{
+                ...field,
+                marginTop: 8
+              }}
+
             >
 
               <option value="all">
+
                 Alle Terminarten
+
               </option>
 
               <option value="single">
-                Nur Einzeltermine
+
+                Einzeltermine
+
               </option>
 
               <option value="series">
-                Nur Serientermine
+
+                Serientermine
+
               </option>
 
             </select>
 
           </label>
+
+
+          {/* SORTIERUNG */}
 
           <label>
 
             <strong>Sortierung</strong>
 
             <select
+
               value={sortOrder}
-              onChange={event =>
+
+              onChange={event => {
+
                 setSortOrder(
                   event.target.value
-                )
-              }
-              style={field}
+                );
+
+                setVisibleCount(30);
+
+              }}
+
+              style={{
+                ...field,
+                marginTop: 8
+              }}
+
             >
 
               <option value="ascending">
-                Datum aufsteigend
+
+                Früheste Termine zuerst
+
               </option>
 
               <option value="descending">
-                Datum absteigend
+
+                Späteste Termine zuerst
+
               </option>
 
             </select>
@@ -2442,506 +3095,502 @@ export default function SessionsPage() {
         </div>
 
         <div
+
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '12px',
-            marginTop: '20px'
+            ...actions,
+            marginTop: 20
           }}
+
         >
 
           <button
+
             type="button"
+
+            style={secondaryButton}
+
             onClick={resetFilters}
-            style={secondaryButton}
+
           >
+
             Filter zurücksetzen
+
           </button>
 
-          <button
-            type="button"
-            disabled={busy || editorOpen}
-            onClick={() => {
+          <span style={{ fontSize: 14 }}>
 
-              setMessage('');
-              void loadData();
+            {filtered.length} Termine gefunden
 
-            }}
-            style={secondaryButton}
-          >
-            ↻ Aktualisieren
-          </button>
+          </span>
 
         </div>
 
       </div>
 
 
-      {/* ================================== */}
       {/* TERMINLISTE */}
-      {/* ================================== */}
 
-      <h2>
-        Meine Termine ({filteredSessions.length})
-      </h2>
+      <h2>Bestehende Termine</h2>
 
-      {filteredSessions.length === 0 && (
+      {filtered.length === 0 && (
 
         <div
+
           style={{
             ...panel,
-            textAlign: 'center',
-            padding: '40px 20px'
+            textAlign: 'center'
           }}
+
         >
 
-          <div style={{ fontSize: '45px' }}>
-            📅
-          </div>
-
-          <h3>
-
-            {sessions.length === 0
-              ? 'Noch keine Termine vorhanden'
-              : 'Keine passenden Termine gefunden'}
-
-          </h3>
+          <h3>Keine Termine gefunden</h3>
 
           <p>
 
-            {sessions.length === 0
-              ? 'Erstelle einen Einzeltermin oder eine wiederkehrende Terminserie.'
-              : 'Passe deine Filtereinstellungen an.'}
+            Erstelle einen neuen Termin oder
+            ändere die Filtereinstellungen.
 
           </p>
 
-          {sessions.length === 0 && (
+          <button
 
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}
-            >
+            type="button"
 
-              <button
-                type="button"
-                disabled={busy}
-                onClick={newSession}
-                style={button}
-              >
-                + Neuer Termin
-              </button>
+            disabled={busy}
 
-              <Link
-                href="/admin/termine/serien"
-                onClick={event => {
+            style={button}
 
-                  if (!canNavigate()) {
-                    event.preventDefault();
-                  }
+            onClick={() =>
 
-                }}
-                style={secondaryButton}
-              >
-                ↻ Neue Terminserie
-              </Link>
+              newSession(
+                offerFilter === 'all'
+                  ? undefined
+                  : offerFilter
+              )
 
-            </div>
+            }
 
-          )}
+          >
+
+            + Neuer Termin
+
+          </button>
 
         </div>
 
       )}
 
-      {filteredSessions
+      {filtered
+
         .slice(0, visibleCount)
+
         .map(session => {
 
           const offer = offers.find(
-            item =>
-              item.id === session.offer_id
+            item => item.id === session.offer_id
           );
 
-          const status =
-            statusColors[session.status];
+          const start =
+            new Date(session.starts_at);
 
-          const day =
-            new Intl.DateTimeFormat(
-              'de-CH',
-              {
-                timeZone: timezone,
-                day: '2-digit'
-              }
-            ).format(
-              new Date(session.starts_at)
-            );
+          const day = new Intl.DateTimeFormat(
+            'de-CH',
+            {
+              timeZone: 'Europe/Zurich',
+              day: '2-digit'
+            }
+          ).format(start);
 
-          const month =
-            new Intl.DateTimeFormat(
-              'de-CH',
-              {
-                timeZone: timezone,
-                month: 'short'
-              }
-            ).format(
-              new Date(session.starts_at)
-            );
-
-          const year =
-            new Intl.DateTimeFormat(
-              'de-CH',
-              {
-                timeZone: timezone,
-                year: 'numeric'
-              }
-            ).format(
-              new Date(session.starts_at)
-            );
-
-          const sameDay =
-            toSwissInput(session.starts_at)
-              .slice(0, 10) ===
-            toSwissInput(session.ends_at)
-              .slice(0, 10);
+          const month = new Intl.DateTimeFormat(
+            'de-CH',
+            {
+              timeZone: 'Europe/Zurich',
+              month: 'short'
+            }
+          ).format(start);
 
           const price =
             session.price_override ??
             offer?.price;
 
-          const canEdit =
-            session.status === 'draft' ||
-            session.status === 'scheduled';
+          const sameDay =
+            formatDate(session.starts_at) ===
+            formatDate(session.ends_at);
+
+          const archived =
+            offer?.status === 'archived';
 
           return (
 
             <article
+
+              id={`termin-${session.id}`}
+
               key={session.id}
-              style={panel}
+
+              style={{
+                ...panel,
+                scrollMarginTop: 30
+              }}
+
             >
 
-              {/* DATUM UND TITEL */}
-
               <div
+
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
                   flexWrap: 'wrap',
-                  gap: '18px'
+                  alignItems: 'flex-start',
+                  gap: 20
                 }}
+
               >
 
+
+                {/* DATUMSKACHEL */}
+
                 <div
+
                   style={{
-                    width: '85px',
-                    minWidth: '85px',
-                    padding: '12px 8px',
                     background: colors.light,
-                    borderRadius: '18px',
-                    textAlign: 'center',
-                    color: colors.olive
+                    borderRadius: 18,
+                    minWidth: 85,
+                    padding: 15,
+                    textAlign: 'center'
                   }}
+
                 >
 
-                  <div
+                  <strong
+
                     style={{
-                      fontSize: '30px',
-                      fontWeight: 700,
-                      lineHeight: 1.2
+                      display: 'block',
+                      fontSize: 32,
+                      color: colors.olive
                     }}
+
                   >
+
                     {day}
-                  </div>
 
-                  <div
-                    style={{
-                      fontSize: '13px',
-                      textTransform: 'uppercase'
-                    }}
-                  >
-                    {month}
-                  </div>
+                  </strong>
 
-                  <div
-                    style={{
-                      fontSize: '12px'
-                    }}
-                  >
-                    {year}
-                  </div>
+                  <span>{month}</span>
 
                 </div>
 
+
+                {/* TERMININFORMATIONEN */}
+
                 <div
+
                   style={{
-                    flex: '1 1 200px',
+                    flex: '1 1 240px',
                     minWidth: 0
                   }}
+
                 >
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '8px'
-                    }}
-                  >
+                  <div style={actions}>
 
                     <span
+
                       style={{
-                        ...status,
-                        padding: '5px 12px',
-                        borderRadius: '20px',
-                        fontSize: '12px'
+                        background:
+                          statusColors[session.status],
+                        padding: '6px 12px',
+                        borderRadius: 20,
+                        fontSize: 12
                       }}
+
                     >
-                      {statusLabels[
-                        session.status
-                      ]}
+
+                      {statusLabels[session.status]}
+
                     </span>
 
                     {session.recurrence_id && (
 
                       <span
+
                         style={{
-                          background:
-                            colors.light,
-                          color:
-                            colors.olive,
-                          borderRadius: '20px',
-                          padding: '5px 12px',
-                          fontSize: '12px'
+                          background: colors.light,
+                          padding: '6px 12px',
+                          borderRadius: 20,
+                          fontSize: 12
                         }}
+
                       >
+
                         ↻ Serientermin
+
                       </span>
 
                     )}
 
-                    {session.recurrence_id &&
-                      session.is_modified && (
+                    {session.is_modified && (
 
-                        <span
-                          style={{
-                            background:
-                              '#F4E7CD',
-                            color:
-                              colors.brown,
-                            borderRadius:
-                              '20px',
-                            padding:
-                              '5px 12px',
-                            fontSize: '12px'
-                          }}
-                        >
-                          Individuell angepasst
-                        </span>
+                      <span
 
-                      )}
+                        style={{
+                          color: colors.brown,
+                          fontSize: 12
+                        }}
+
+                      >
+
+                        Individuell angepasst
+
+                      </span>
+
+                    )}
+
+                    {archived && (
+
+                      <span
+
+                        style={{
+                          color: colors.brown,
+                          fontSize: 12
+                        }}
+
+                      >
+
+                        Angebot archiviert
+
+                      </span>
+
+                    )}
 
                   </div>
 
                   <h2
+
                     style={{
-                      fontSize: '23px',
-                      margin: '10px 0',
+                      margin: '12px 0',
                       overflowWrap: 'anywhere'
                     }}
+
                   >
+
                     {offer?.title ||
                       'Unbekanntes Angebot'}
+
                   </h2>
 
-                  <p
-                    style={{
-                      margin: '5px 0',
-                      fontSize: '15px'
-                    }}
-                  >
-                    {formatDate(
-                      session.starts_at
-                    )}
+                  <p>
+
+                    <strong>
+
+                      {formatDate(session.starts_at)}
+
+                    </strong>
+
                   </p>
 
-                  <strong>
+                  <p>
 
-                    {formatTime(
-                      session.starts_at
-                    )}
+                    🕒 {formatTime(session.starts_at)}
 
                     {' – '}
 
-                    {!sameDay &&
-                      `${formatDate(
-                        session.ends_at
-                      )}, `}
+                    {!sameDay && (
 
-                    {formatTime(
-                      session.ends_at
+                      <>
+
+                        {formatDate(session.ends_at)}
+
+                        {', '}
+
+                      </>
+
                     )}
+
+                    {formatTime(session.ends_at)}
 
                     {' Uhr'}
 
-                  </strong>
-
-                </div>
-
-              </div>
-
-
-              {/* TERMINDETAILS */}
-
-              <div
-                style={{
-                  ...grid,
-                  marginTop: '25px',
-                  fontSize: '14px'
-                }}
-              >
-
-                <div>
-
-                  <strong>
-                    📍 Veranstaltungsort
-                  </strong>
+                  </p>
 
                   <p>
-                    {session.location ||
+
+                    📍 {
+
+                      session.location ||
+
                       offer?.location ||
-                      'Nicht festgelegt'}
+
+                      'Kein Veranstaltungsort angegeben'
+
+                    }
+
                   </p>
 
-                </div>
-
-                <div>
-
-                  <strong>
-                    👥 Teilnehmer
-                  </strong>
-
                   <p>
-                    Maximal
-                    {' '}
-                    {session.max_participants}
+
+                    👥 Max. {session.max_participants}
+
                     {' '}Personen
+
                   </p>
 
-                </div>
+                  <p
 
-                <div>
+                    style={{
+                      color: colors.olive,
+                      fontWeight: 700
+                    }}
 
-                  <strong>
-                    💰 Preis pro Person
-                  </strong>
-
-                  <p>
+                  >
 
                     {price === undefined
-                      ? 'Nicht verfügbar'
+
+                      ? 'Preis nicht verfügbar'
+
                       : formatPrice(price)}
 
-                    {session.price_override !==
-                      null && (
+                    {session.price_override !== null
 
-                        <small
-                          style={{
-                            display: 'block',
-                            color: colors.brown
-                          }}
-                        >
-                          Individueller Preis
-                        </small>
+                      ? ' · Individueller Terminpreis'
 
-                      )}
-
-                  </p>
-
-                </div>
-
-                <div>
-
-                  <strong>
-                    Buchungsbeginn
-                  </strong>
-
-                  <p>
-
-                    {session.booking_opens_at
-                      ? formatDateTime(
-                          session.booking_opens_at
-                        )
-                      : 'Nicht festgelegt'}
-
-                  </p>
-
-                </div>
-
-                <div>
-
-                  <strong>
-                    Buchungsschluss
-                  </strong>
-
-                  <p>
-
-                    {session.booking_closes_at
-                      ? formatDateTime(
-                          session.booking_closes_at
-                        )
-                      : 'Nicht festgelegt'}
+                      : ' · Standardpreis'}
 
                   </p>
 
                 </div>
 
               </div>
+
+
+              {/* BUCHUNGSZEITRAUM */}
+
+              <div
+
+                style={{
+                  background: colors.cream,
+                  borderRadius: 15,
+                  padding: 15,
+                  marginTop: 15,
+                  fontSize: 13
+                }}
+
+              >
+
+                <strong>Buchungszeitraum</strong>
+
+                <p>
+
+                  Beginn:
+
+                  {' '}
+
+                  {session.booking_opens_at
+
+                    ? formatDateTime(
+                        session.booking_opens_at
+                      )
+
+                    : 'Keine zusätzliche Einschränkung'}
+
+                </p>
+
+                <p>
+
+                  Schluss:
+
+                  {' '}
+
+                  {session.booking_closes_at
+
+                    ? formatDateTime(
+                        session.booking_closes_at
+                      )
+
+                    : 'Gemäss Buchungsfrist des Angebots'}
+
+                </p>
+
+              </div>
+
+
+              {/* URSPRÜNGLICHER SERIENTERMIN */}
+
+              {session.original_starts_at &&
+
+                Date.parse(
+                  session.original_starts_at
+                ) !==
+
+                Date.parse(
+                  session.starts_at
+                ) && (
+
+                <p
+
+                  style={{
+                    fontSize: 13,
+                    color: colors.brown
+                  }}
+
+                >
+
+                  Ursprünglicher Termin:
+
+                  {' '}
+
+                  {formatDateTime(
+                    session.original_starts_at
+                  )}
+
+                </p>
+
+              )}
 
 
               {/* ABSAGEINFORMATIONEN */}
 
-              {session.status ===
-                'cancelled' && (
+              {session.status === 'cancelled' && (
 
                 <div
+
                   style={{
                     background: '#FBE8E4',
-                    color: colors.red,
-                    borderRadius: '12px',
-                    padding: '15px',
-                    marginBottom: '15px',
-                    fontSize: '13px'
+                    padding: 15,
+                    borderRadius: 15,
+                    marginTop: 15,
+                    color: colors.red
                   }}
+
                 >
 
-                  <strong>
-                    Termin abgesagt
-                  </strong>
+                  <strong>Termin abgesagt</strong>
 
                   {session.cancelled_at && (
 
-                    <div>
+                    <p>
+
+                      Abgesagt am:
+
+                      {' '}
+
                       {formatDateTime(
                         session.cancelled_at
                       )}
-                    </div>
+
+                    </p>
 
                   )}
 
                   {session.cancellation_reason && (
 
-                    <p
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        overflowWrap: 'anywhere',
-                        marginBottom: 0
-                      }}
-                    >
+                    <p>
+
                       Grund:
+
                       {' '}
+
                       {session.cancellation_reason}
+
                     </p>
 
                   )}
@@ -2951,67 +3600,43 @@ export default function SessionsPage() {
               )}
 
 
-              {/* URSPRÜNGLICHER SERIENTERMIN */}
-
-              {session.recurrence_id &&
-                session.original_starts_at &&
-                Date.parse(
-                  session.original_starts_at
-                ) !==
-                Date.parse(
-                  session.starts_at
-                ) && (
-
-                  <p
-                    style={{
-                      fontSize: '13px',
-                      color: colors.brown
-                    }}
-                  >
-
-                    Ursprünglicher Termin:
-                    {' '}
-
-                    {formatDateTime(
-                      session.original_starts_at
-                    )}
-
-                  </p>
-
-                )}
-
-
               {/* INTERNE NOTIZEN */}
 
               {session.internal_notes && (
 
                 <details
+
                   style={{
-                    background: colors.cream,
-                    borderRadius: '12px',
-                    padding: '15px',
-                    marginBottom: '15px'
+                    marginTop: 18,
+                    fontSize: 14
                   }}
+
                 >
 
                   <summary
+
                     style={{
                       cursor: 'pointer',
-                      fontWeight: 700,
-                      fontSize: '14px'
+                      color: colors.olive
                     }}
+
                   >
+
                     🔒 Interne Notizen anzeigen
+
                   </summary>
 
                   <p
+
                     style={{
                       whiteSpace: 'pre-wrap',
-                      overflowWrap: 'anywhere',
-                      fontSize: '14px'
+                      overflowWrap: 'anywhere'
                     }}
+
                   >
+
                     {session.internal_notes}
+
                   </p>
 
                 </details>
@@ -3019,133 +3644,189 @@ export default function SessionsPage() {
               )}
 
 
-              {/* ================================== */}
-              {/* AKTIONEN */}
-              {/* ================================== */}
+              {/* TERMINAKTIONEN */}
 
               <div
+
                 style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                  borderTop:
-                    '1px solid #DDE2D0',
-                  paddingTop: '20px',
-                  marginTop: '15px'
+                  ...actions,
+                  marginTop: 22
                 }}
+
               >
 
-                {canEdit && (
+                {!archived &&
+
+                  ['draft', 'scheduled']
+
+                    .includes(session.status) && (
 
                   <button
+
                     type="button"
+
                     disabled={busy}
-                    onClick={() =>
-                      editSession(session)
-                    }
+
                     style={button}
+
+                    onClick={() =>
+
+                      editSession(session)
+
+                    }
+
                   >
+
                     Bearbeiten
+
                   </button>
 
                 )}
 
-                {canEdit && (
+                {['draft', 'scheduled']
+
+                  .includes(session.status) && (
 
                   <button
+
                     type="button"
-                    disabled={
-                      busy || editorOpen
-                    }
+
+                    disabled={busy}
+
+                    style={dangerButton}
+
                     onClick={() =>
+
                       void changeStatus(
                         session,
                         'cancelled'
                       )
+
                     }
-                    style={dangerButton}
+
                   >
+
                     Termin absagen
+
                   </button>
 
                 )}
 
-                {session.status ===
-                  'scheduled' &&
-                  Date.parse(
-                    session.ends_at
-                  ) <= now && (
+                {session.status === 'scheduled' &&
 
-                    <button
-                      type="button"
-                      disabled={
-                        busy || editorOpen
-                      }
-                      onClick={() =>
-                        void changeStatus(
-                          session,
-                          'completed'
-                        )
-                      }
-                      style={secondaryButton}
-                    >
-                      ✓ Abschliessen
-                    </button>
+                  Date.parse(session.ends_at) <=
 
-                  )}
+                    Date.now() && (
 
-                {session.status ===
-                  'cancelled' && (
+                  <button
 
-                    <button
-                      type="button"
-                      disabled={
-                        busy || editorOpen
-                      }
-                      onClick={() =>
-                        void changeStatus(
-                          session,
-                          'draft'
-                        )
-                      }
-                      style={button}
-                    >
-                      Als Entwurf wiederherstellen
-                    </button>
+                    type="button"
 
-                  )}
+                    disabled={busy}
+
+                    style={secondaryButton}
+
+                    onClick={() =>
+
+                      void changeStatus(
+                        session,
+                        'completed'
+                      )
+
+                    }
+
+                  >
+
+                    ✓ Abschliessen
+
+                  </button>
+
+                )}
+
+                {session.status === 'cancelled' &&
+
+                  !archived && (
+
+                  <button
+
+                    type="button"
+
+                    disabled={busy}
+
+                    style={secondaryButton}
+
+                    onClick={() =>
+
+                      void changeStatus(
+                        session,
+                        'draft'
+                      )
+
+                    }
+
+                  >
+
+                    ↻ Wiederherstellen
+
+                  </button>
+
+                )}
 
                 {session.recurrence_id && (
 
                   <Link
-                    href="/admin/termine/serien"
+
+                    href={
+                      `/admin/termine/serien?offer=${encodeURIComponent(session.offer_id)}`
+                    }
+
+                    style={secondaryButton}
+
                     onClick={event => {
 
-                      if (!canNavigate()) {
+                      if (!canLeave()) {
+
                         event.preventDefault();
+
                       }
 
                     }}
-                    style={secondaryButton}
+
                   >
-                    ↻ Terminserien verwalten
+
+                    Terminserien
+
                   </Link>
 
                 )}
 
-                <Link
-                  href={`/admin/angebote/${session.offer_id}`}
-                  onClick={event => {
+                {offer && (
 
-                    if (!canNavigate()) {
-                      event.preventDefault();
+                  <Link
+
+                    href={
+                      `/admin/angebote/${offer.id}`
                     }
 
-                  }}
-                  style={secondaryButton}
-                >
-                  Zum Angebot
-                </Link>
+                    style={secondaryButton}
+
+                    onClick={event => {
+
+                      if (!canLeave()) {
+
+                        event.preventDefault();
+
+                      }
+
+                    }}
+
+                  >
+
+                    Zum Angebot →
+
+                  </Link>
+
+                )}
 
               </div>
 
@@ -3156,55 +3837,72 @@ export default function SessionsPage() {
         })}
 
 
-      {/* WEITERE TERMINE ANZEIGEN */}
+      {/* WEITERE TERMINE */}
 
-      {visibleCount <
-        filteredSessions.length && (
+      {visibleCount < filtered.length && (
 
-          <div
-            style={{
-              textAlign: 'center',
-              margin: '25px 0'
-            }}
+        <div
+
+          style={{
+            textAlign: 'center',
+            margin: '25px 0'
+          }}
+
+        >
+
+          <p>
+
+            {Math.min(
+              visibleCount,
+              filtered.length
+            )}
+
+            {' '}von {filtered.length}
+
+            {' '}Terminen angezeigt
+
+          </p>
+
+          <button
+
+            type="button"
+
+            style={button}
+
+            onClick={() =>
+
+              setVisibleCount(
+                previous => previous + 30
+              )
+
+            }
+
           >
 
-            <p style={{ fontSize: '13px' }}>
+            Weitere Termine anzeigen
 
-              {visibleCount}
-              {' '}von{' '}
-              {filteredSessions.length}
-              {' '}Terminen angezeigt
+          </button>
 
-            </p>
+        </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setVisibleCount(
-                  previous => previous + 30
-                )
-              }
-              style={secondaryButton}
-            >
-              Weitere Termine anzeigen
-            </button>
-
-          </div>
-
-        )}
+      )}
 
 
-      {/* FOOTER */}
+      {/* ABSCHLUSS */}
 
       <p
+
         style={{
           textAlign: 'center',
-          fontSize: '13px',
+          fontSize: 13,
           color: colors.olive,
-          marginTop: '40px'
+          marginTop: 30
         }}
+
       >
+
         RUNA NATURA · Terminverwaltung
+
       </p>
 
     </section>
