@@ -9,6 +9,12 @@ import { createClient } from '@supabase/supabase-js';
 // ÖFFENTLICHE ANGEBOTSDATEN
 // ============================================
 
+export type CancellationPolicy =
+  | 'none'
+  | 'deadline'
+  | 'request';
+
+
 export type PublicSession = {
 
   id: string;
@@ -26,6 +32,7 @@ export type PublicSession = {
 
 };
 
+
 export type PublicCategory = {
 
   name: string;
@@ -34,6 +41,7 @@ export type PublicCategory = {
   sort_order: number;
 
 };
+
 
 export type PublicOffer = {
 
@@ -53,6 +61,10 @@ export type PublicOffer = {
   location_type: string;
   booking_enabled: boolean;
   booking_type: string;
+
+  cancellation_policy: CancellationPolicy;
+  cancellation_notice_hours: number;
+
   requirements: string | null;
   included_services: string | null;
   what_to_bring: string | null;
@@ -181,6 +193,96 @@ export async function getOffersByCategory(
     offer => offer.category.slug === slug
 
   );
+
+}
+
+
+// ============================================
+// STORNIERUNGSBEDINGUNGEN FORMATIEREN
+// ============================================
+
+export function formatCancellationPolicy(
+
+  policy: CancellationPolicy | null | undefined,
+
+  hours: number | null | undefined
+
+): string {
+
+  const legalNotice =
+    ' Zwingende gesetzliche Ansprüche bleiben vorbehalten.';
+
+  switch (policy) {
+
+    case 'none':
+
+      return (
+        'Eine Stornierung durch Kunden ist grundsätzlich ausgeschlossen.' +
+        legalNotice
+      );
+
+    case 'request':
+
+      return (
+        'Eine Stornierung ist nur auf Anfrage und nach individueller Prüfung möglich. Bitte kontaktiere RUNA NATURA.' +
+        legalNotice
+      );
+
+    case 'deadline': {
+
+      if (
+        typeof hours !== 'number' ||
+        !Number.isInteger(hours) ||
+        hours < 0
+      ) {
+
+        return 'Bitte erkundige dich bei RUNA NATURA nach den geltenden Stornierungsbedingungen.';
+
+      }
+
+      if (hours === 0) {
+
+        return (
+          'Eine Stornierung ist bis zum Veranstaltungsbeginn möglich.' +
+          legalNotice
+        );
+
+      }
+
+      if (hours === 1) {
+
+        return (
+          'Eine Stornierung ist bis 1 Stunde vor Veranstaltungsbeginn möglich.' +
+          legalNotice
+        );
+
+      }
+
+      if (hours >= 24 && hours % 24 === 0) {
+
+        const days = hours / 24;
+
+        return (
+          `Eine Stornierung ist bis ${days} ${
+            days === 1 ? 'Tag' : 'Tage'
+          } (${hours} Stunden) vor Veranstaltungsbeginn möglich.` +
+          legalNotice
+        );
+
+      }
+
+      return (
+        `Eine Stornierung ist bis ${hours} Stunden vor Veranstaltungsbeginn möglich.` +
+        legalNotice
+      );
+
+    }
+
+    default:
+
+      return 'Bitte erkundige dich bei RUNA NATURA nach den geltenden Stornierungsbedingungen.';
+
+  }
 
 }
 
