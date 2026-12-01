@@ -3,14 +3,23 @@ import './style.css';
 import Header from './header';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
+import type { CSSProperties, ReactNode } from 'react';
+import {
+  getPublishedDesign,
+  getDesignVariables,
+} from '../lib/design';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'RUNA NATURA – Zurück zu dir.',
-  description:
-    'Naturatelier, Wegbegleitung und Seelenschwestern-Kreis.'
-};
+export async function generateMetadata() {
+  const design = await getPublishedDesign();
+
+  return {
+    title: `${design.site_name} – ${design.site_claim}`,
+    description:
+      'Naturatelier, Wegbegleitung und Seelenschwestern-Kreis.',
+  };
+}
 
 type FooterItem = {
   id: string;
@@ -22,23 +31,23 @@ const defaultFooter: FooterItem[] = [
   {
     id: 'impressum',
     label: 'Impressum',
-    url: '/impressum'
+    url: '/impressum',
   },
   {
     id: 'kontakt',
     label: 'Kontakt',
-    url: '/kontakt'
+    url: '/kontakt',
   },
   {
     id: 'datenschutz',
     label: 'Datenschutz',
-    url: '/datenschutz'
+    url: '/datenschutz',
   },
   {
     id: 'agb',
     label: 'AGB',
-    url: '/agb'
-  }
+    url: '/agb',
+  },
 ];
 
 function validUrl(value: unknown): value is string {
@@ -72,7 +81,9 @@ function validUrl(value: unknown): value is string {
   }
 }
 
-async function getFooterNavigation(): Promise<FooterItem[]> {
+async function getFooterNavigation():
+  Promise<FooterItem[]> {
+
   try {
     const url =
       process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -87,15 +98,16 @@ async function getFooterNavigation(): Promise<FooterItem[]> {
     const supabase = createClient(url, key, {
       auth: {
         persistSession: false,
-        autoRefreshToken: false
+        autoRefreshToken: false,
       },
+
       global: {
         fetch: (input, init) =>
           fetch(input, {
             ...init,
-            cache: 'no-store'
-          })
-      }
+            cache: 'no-store',
+          }),
+      },
     });
 
     const { data, error } = await supabase
@@ -128,7 +140,7 @@ async function getFooterNavigation(): Promise<FooterItem[]> {
       .map((item: any) => ({
         id: String(item.id),
         label: item.label,
-        url: item.url
+        url: item.url,
       }));
 
   } catch (error) {
@@ -142,15 +154,25 @@ async function getFooterNavigation(): Promise<FooterItem[]> {
 }
 
 export default async function Layout({
-  children
+  children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const footerNavigation =
-    await getFooterNavigation();
+
+  const [design, footerNavigation] =
+    await Promise.all([
+      getPublishedDesign(),
+      getFooterNavigation(),
+    ]);
+
+  const designVariables =
+    getDesignVariables(design) as CSSProperties;
 
   return (
-    <html lang="de-CH">
+    <html
+      lang="de-CH"
+      style={designVariables}
+    >
       <body>
 
         <Header />
@@ -162,7 +184,9 @@ export default async function Layout({
         <footer>
 
           <div>
-            RUNA NATURA · Zurück zu dir.
+            {design.site_name}
+            {' · '}
+            {design.site_claim}
           </div>
 
           <div
@@ -173,7 +197,7 @@ export default async function Layout({
               flexWrap: 'wrap',
               gap: '20px',
               marginTop: '15px',
-              marginBottom: '15px'
+              marginBottom: '15px',
             }}
           >
             {footerNavigation.map((item) => (
@@ -187,8 +211,9 @@ export default async function Layout({
           </div>
 
           <small>
-            © {new Date().getFullYear()} RUNA NATURA.
-            Alle Rechte vorbehalten.
+            © {new Date().getFullYear()}{' '}
+            {design.site_name}.
+            {' '}Alle Rechte vorbehalten.
           </small>
 
         </footer>
