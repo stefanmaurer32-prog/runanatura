@@ -3,6 +3,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { createClient } from '../../../lib/supabase/client';
 
 type Category = {
@@ -46,14 +47,14 @@ const colors = {
   white: '#FFFFFF'
 };
 
-const panelStyle: React.CSSProperties = {
+const panelStyle: CSSProperties = {
   background: 'rgba(255,255,255,0.65)',
   border: '1px solid #B6C0A1',
   borderRadius: '22px',
   padding: '22px'
 };
 
-const buttonStyle: React.CSSProperties = {
+const buttonStyle: CSSProperties = {
   display: 'inline-block',
   background: colors.olive,
   color: colors.white,
@@ -67,7 +68,7 @@ const buttonStyle: React.CSSProperties = {
   textAlign: 'center'
 };
 
-const fieldStyle: React.CSSProperties = {
+const fieldStyle: CSSProperties = {
   width: '100%',
   padding: '12px 15px',
   border: '1px solid #B6C0A1',
@@ -86,6 +87,7 @@ const statusLabels = {
 };
 
 function formatPrice(price: number) {
+
   if (Number(price) === 0) {
     return 'Kostenlos';
   }
@@ -94,9 +96,11 @@ function formatPrice(price: number) {
     style: 'currency',
     currency: 'CHF'
   }).format(Number(price));
+
 }
 
 function formatDuration(minutes: number) {
+
   const hours = Math.floor(minutes / 60);
   const remaining = minutes % 60;
 
@@ -109,11 +113,12 @@ function formatDuration(minutes: number) {
   }
 
   return `${hours} Std. ${remaining} Min.`;
+
 }
 
 function statusStyle(
   status: Offer['status']
-): React.CSSProperties {
+): CSSProperties {
 
   if (status === 'published') {
     return {
@@ -133,6 +138,7 @@ function statusStyle(
     background: '#F4E7CE',
     color: '#98603C'
   };
+
 }
 
 export default function OffersPage() {
@@ -156,6 +162,9 @@ export default function OffersPage() {
   const [message, setMessage] =
     useState('');
 
+  const [messageError, setMessageError] =
+    useState(false);
+
   const [search, setSearch] =
     useState('');
 
@@ -176,10 +185,11 @@ export default function OffersPage() {
   // DATEN LADEN
   // ========================================
 
-  async function loadData() {
+  async function loadData(): Promise<boolean> {
 
     setLoading(true);
     setMessage('');
+    setMessageError(false);
 
     try {
 
@@ -189,11 +199,19 @@ export default function OffersPage() {
       } = await supabase.auth.getUser();
 
       if (authError || !user) {
+
         setAuthorized(false);
+        setCategories([]);
+        setOffers([]);
+
         setMessage(
           'Bitte melde dich zuerst an.'
         );
-        return;
+
+        setMessageError(true);
+
+        return false;
+
       }
 
       const {
@@ -211,9 +229,16 @@ export default function OffersPage() {
         !['admin', 'superadmin']
           .includes(role.role)
       ) {
+
         setAuthorized(false);
+        setCategories([]);
+        setOffers([]);
+
         setMessage('Zugriff verweigert.');
-        return;
+        setMessageError(true);
+
+        return false;
+
       }
 
       setAuthorized(true);
@@ -253,6 +278,8 @@ export default function OffersPage() {
         offerResult.data || []
       );
 
+      return true;
+
     } catch (error) {
 
       console.error(error);
@@ -261,11 +288,16 @@ export default function OffersPage() {
         'Die Angebote konnten nicht geladen werden.'
       );
 
+      setMessageError(true);
+
+      return false;
+
     } finally {
 
       setLoading(false);
 
     }
+
   }
 
   useEffect(() => {
@@ -282,13 +314,14 @@ export default function OffersPage() {
     if (busy) return;
 
     const confirmed = window.confirm(
-      `Möchtest du "${offer.title}" archivieren?`
+      `Möchtest du "${offer.title}" archivieren? Das Angebot wird deaktiviert und kann später wiederhergestellt werden.`
     );
 
     if (!confirmed) return;
 
     setBusy(offer.id);
     setMessage('');
+    setMessageError(false);
 
     try {
 
@@ -299,16 +332,31 @@ export default function OffersPage() {
           booking_enabled: false
         })
         .eq('id', offer.id)
+        .neq('status', 'archived')
         .select('id')
         .single();
 
       if (error) throw error;
 
-      await loadData();
+      const refreshed = await loadData();
 
-      setMessage(
-        'Das Angebot wurde archiviert.'
-      );
+      if (refreshed) {
+
+        setMessage(
+          'Das Angebot wurde erfolgreich archiviert.'
+        );
+
+        setMessageError(false);
+
+      } else {
+
+        setMessage(
+          'Das Angebot wurde archiviert, aber die Übersicht konnte nicht aktualisiert werden. Bitte lade die Seite neu.'
+        );
+
+        setMessageError(true);
+
+      }
 
     } catch (error) {
 
@@ -318,11 +366,14 @@ export default function OffersPage() {
         'Das Angebot konnte nicht archiviert werden.'
       );
 
+      setMessageError(true);
+
     } finally {
 
       setBusy(null);
 
     }
+
   }
 
 
@@ -342,6 +393,7 @@ export default function OffersPage() {
 
     setBusy(offer.id);
     setMessage('');
+    setMessageError(false);
 
     try {
 
@@ -353,16 +405,31 @@ export default function OffersPage() {
           booking_enabled: false
         })
         .eq('id', offer.id)
+        .eq('status', 'archived')
         .select('id')
         .single();
 
       if (error) throw error;
 
-      await loadData();
+      const refreshed = await loadData();
 
-      setMessage(
-        'Das Angebot wurde als Entwurf wiederhergestellt.'
-      );
+      if (refreshed) {
+
+        setMessage(
+          'Das Angebot wurde als Entwurf wiederhergestellt.'
+        );
+
+        setMessageError(false);
+
+      } else {
+
+        setMessage(
+          'Das Angebot wurde wiederhergestellt, aber die Übersicht konnte nicht aktualisiert werden. Bitte lade die Seite neu.'
+        );
+
+        setMessageError(true);
+
+      }
 
     } catch (error) {
 
@@ -372,11 +439,14 @@ export default function OffersPage() {
         'Die Wiederherstellung ist fehlgeschlagen.'
       );
 
+      setMessageError(true);
+
     } finally {
 
       setBusy(null);
 
     }
+
   }
 
 
@@ -397,6 +467,7 @@ export default function OffersPage() {
   ).length;
 
   const filteredOffers = offers
+
     .filter(offer => {
 
       const searchText = [
@@ -429,6 +500,7 @@ export default function OffersPage() {
       );
 
     })
+
     .sort((a, b) => {
 
       if (sortBy === 'title') {
@@ -564,18 +636,14 @@ export default function OffersPage() {
 
         </div>
 
-        <button
-          type="button"
-          disabled
-          title="Wird in Schritt 30.4 aktiviert"
-          style={{
-            ...buttonStyle,
-            opacity: 0.55,
-            cursor: 'not-allowed'
-          }}
+        {/* NEUES ANGEBOT ERSTELLEN */}
+
+        <Link
+          href="/admin/angebote/neu"
+          style={buttonStyle}
         >
           + Neues Angebot
-        </button>
+        </Link>
 
       </div>
 
@@ -585,10 +653,17 @@ export default function OffersPage() {
       {message && (
 
         <div
-          role="status"
+          role={messageError ? 'alert' : 'status'}
           style={{
             ...panelStyle,
-            background: colors.light,
+            background:
+              messageError
+                ? '#FBE8E4'
+                : colors.light,
+            color:
+              messageError
+                ? '#A13B30'
+                : colors.green,
             marginBottom: '20px'
           }}
         >
@@ -865,6 +940,7 @@ export default function OffersPage() {
             }
             style={fieldStyle}
           >
+
             <option value="all">
               Alle Status
             </option>
@@ -912,24 +988,49 @@ export default function OffersPage() {
 
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setSearch('');
-            setCategoryFilter('all');
-            setStatusFilter('all');
-            setSortBy('newest');
-          }}
+        <div
           style={{
-            ...buttonStyle,
-            marginTop: '15px',
-            background: 'transparent',
-            border: '1px solid #536B32',
-            color: colors.olive
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginTop: '15px'
           }}
         >
-          Filter zurücksetzen
-        </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setCategoryFilter('all');
+              setStatusFilter('all');
+              setSortBy('newest');
+            }}
+            style={{
+              ...buttonStyle,
+              background: 'transparent',
+              border: '1px solid #536B32',
+              color: colors.olive
+            }}
+          >
+            Filter zurücksetzen
+          </button>
+
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void loadData()}
+            style={{
+              ...buttonStyle,
+              background: 'transparent',
+              border: '1px solid #536B32',
+              color: colors.olive,
+              opacity: busy ? 0.5 : 1
+            }}
+          >
+            ↻ Aktualisieren
+          </button>
+
+        </div>
 
       </div>
 
@@ -968,9 +1069,23 @@ export default function OffersPage() {
 
           <p>
             {offers.length === 0
-              ? 'Hier erscheinen künftig deine Coachings, Workshops und Veranstaltungen.'
+              ? 'Erstelle jetzt dein erstes Coaching, deinen ersten Workshop oder deine erste Veranstaltung.'
               : 'Passe deine Such- oder Filtereinstellungen an.'}
           </p>
+
+          {offers.length === 0 && !messageError && (
+
+            <Link
+              href="/admin/angebote/neu"
+              style={{
+                ...buttonStyle,
+                marginTop: '15px'
+              }}
+            >
+              + Erstes Angebot erstellen
+            </Link>
+
+          )}
 
         </div>
 
@@ -1100,6 +1215,14 @@ export default function OffersPage() {
                   {formatPrice(offer.price)}
                 </div>
 
+                {Number(offer.price) > 0 && (
+
+                  <small>
+                    Preis pro Person
+                  </small>
+
+                )}
+
                 <div
                   style={{
                     display: 'grid',
@@ -1134,16 +1257,19 @@ export default function OffersPage() {
                   <div>
                     {
                       offer.booking_enabled
-                        ? '✓ Buchung aktiviert'
+                        ? '✓ Buchung vorgesehen'
                         : '○ Buchung deaktiviert'
                     }
                   </div>
 
                   {offer.waitlist_enabled && (
-                    <div>✓ Warteliste aktiviert</div>
+                    <div>
+                      ✓ Warteliste vorgesehen
+                    </div>
                   )}
 
                 </div>
+
 
                 {/* AKTIONEN */}
 
@@ -1151,24 +1277,45 @@ export default function OffersPage() {
                   style={{
                     display: 'flex',
                     flexWrap: 'wrap',
-                    gap: '10px',
+                    gap: '12px',
                     marginTop: 'auto',
                     paddingTop: '15px'
                   }}
                 >
 
-                  <button
-                    type="button"
-                    disabled
-                    title="Editor folgt in Schritt 30.4"
-                    style={{
-                      ...buttonStyle,
-                      opacity: 0.55,
-                      cursor: 'not-allowed'
-                    }}
-                  >
-                    Bearbeiten
-                  </button>
+                  {/* ANGEBOT BEARBEITEN */}
+
+                  {busy === null ? (
+
+                    <Link
+                      href={`/admin/angebote/${offer.id}`}
+                      style={buttonStyle}
+                    >
+                      {offer.status === 'archived'
+                        ? 'Ansehen'
+                        : 'Bearbeiten'}
+                    </Link>
+
+                  ) : (
+
+                    <button
+                      type="button"
+                      disabled
+                      style={{
+                        ...buttonStyle,
+                        opacity: 0.5,
+                        cursor: 'not-allowed'
+                      }}
+                    >
+                      {offer.status === 'archived'
+                        ? 'Ansehen'
+                        : 'Bearbeiten'}
+                    </button>
+
+                  )}
+
+
+                  {/* WIEDERHERSTELLEN */}
 
                   {offer.status === 'archived' ? (
 
@@ -1176,11 +1323,12 @@ export default function OffersPage() {
                       type="button"
                       disabled={busy !== null}
                       onClick={() =>
-                        restoreOffer(offer)
+                        void restoreOffer(offer)
                       }
                       style={{
                         ...buttonStyle,
-                        background: colors.brown
+                        background: colors.brown,
+                        opacity: busy ? 0.5 : 1
                       }}
                     >
                       {
@@ -1192,17 +1340,20 @@ export default function OffersPage() {
 
                   ) : (
 
+                    /* ARCHIVIEREN */
+
                     <button
                       type="button"
                       disabled={busy !== null}
                       onClick={() =>
-                        archiveOffer(offer)
+                        void archiveOffer(offer)
                       }
                       style={{
                         ...buttonStyle,
                         background: 'transparent',
                         border: '1px solid #98603C',
-                        color: colors.brown
+                        color: colors.brown,
+                        opacity: busy ? 0.5 : 1
                       }}
                     >
                       {
@@ -1225,6 +1376,7 @@ export default function OffersPage() {
         </div>
 
       )}
+
 
       {/* ABSCHLUSS */}
 
