@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -43,6 +42,11 @@ interface BookingFormProps {
 
   agbVersion: string;
   privacyVersion: string;
+  agbVersionUrl?: string;
+  privacyVersionUrl?: string;
+  agbPublishedDate?: string;
+  privacyPublishedDate?: string;
+  legalDocumentsComplete?: boolean;
 
 }
 
@@ -272,7 +276,8 @@ function isValidVersion(value: string): boolean {
 
     value.length <= 100 &&
 
-    value === value.trim()
+    value === value.trim() &&
+    /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)
 
   );
 
@@ -484,11 +489,16 @@ export default function BookingForm(
   // DOKUMENTVERSIONEN VALIDIEREN
   // ==========================================
 
+  const agbLinkValid = isValidVersion(props.agbVersion) &&
+    props.agbVersionUrl === `/rechtliches/agb/${encodeURIComponent(props.agbVersion)}`;
+  const privacyLinkValid = isValidVersion(props.privacyVersion) &&
+    props.privacyVersionUrl === `/rechtliches/datenschutz/${encodeURIComponent(props.privacyVersion)}`;
+
   const documentsValid =
 
-    isValidVersion(props.agbVersion) &&
-
-    isValidVersion(props.privacyVersion);
+    props.legalDocumentsComplete === true &&
+    agbLinkValid && privacyLinkValid &&
+    Boolean(props.agbPublishedDate && props.privacyPublishedDate);
 
 
   const testDocuments =
@@ -1356,6 +1366,12 @@ export default function BookingForm(
 
         )}
 
+
+        <div style={{ ...noticeStyle, textAlign: 'left' }}>
+          <strong>Bestätigte Dokumentversionen</strong>
+          <p>{agbLinkValid && <Link href={props.agbVersionUrl!} target="_blank" rel="noopener noreferrer">AGB – {props.agbVersion} ↗</Link>}</p>
+          <p>{privacyLinkValid && <Link href={props.privacyVersionUrl!} target="_blank" rel="noopener noreferrer">Datenschutzerklärung – {props.privacyVersion} ↗</Link>}</p>
+        </div>
 
         <p
 
@@ -2240,6 +2256,8 @@ export default function BookingForm(
         </section>
 
 
+      </fieldset>
+
         {/* ==================================
             RECHTLICHE DOKUMENTE
             ================================== */}
@@ -2378,9 +2396,14 @@ export default function BookingForm(
             </p>
 
 
+            <p style={{ fontSize: '12px', color: colors.olive }}>
+              Veröffentlicht am: {props.agbPublishedDate || 'Nicht verfügbar'}
+            </p>
+
+            {agbLinkValid ? (
             <Link
 
-              href="/agb"
+              href={props.agbVersionUrl!}
 
               target="_blank"
 
@@ -2403,6 +2426,9 @@ export default function BookingForm(
               AGB vollständig lesen ↗
 
             </Link>
+            ) : (
+              <p>Archivierte Dokumentversion momentan nicht verfügbar.</p>
+            )}
 
 
             <label style={checkboxStyle}>
@@ -2417,7 +2443,7 @@ export default function BookingForm(
 
                 checked={agbAccepted}
 
-                disabled={!legalReady}
+                disabled={formDisabled || !legalReady}
 
                 onChange={event =>
 
@@ -2509,9 +2535,14 @@ export default function BookingForm(
             </p>
 
 
+            <p style={{ fontSize: '12px', color: colors.olive }}>
+              Veröffentlicht am: {props.privacyPublishedDate || 'Nicht verfügbar'}
+            </p>
+
+            {privacyLinkValid ? (
             <Link
 
-              href="/datenschutz"
+              href={props.privacyVersionUrl!}
 
               target="_blank"
 
@@ -2534,6 +2565,9 @@ export default function BookingForm(
               Datenschutzerklärung vollständig lesen ↗
 
             </Link>
+            ) : (
+              <p>Archivierte Dokumentversion momentan nicht verfügbar.</p>
+            )}
 
 
             <label style={checkboxStyle}>
@@ -2548,7 +2582,7 @@ export default function BookingForm(
 
                 checked={privacyAccepted}
 
-                disabled={!legalReady}
+                disabled={formDisabled || !legalReady}
 
                 onChange={event =>
 
@@ -2612,7 +2646,7 @@ export default function BookingForm(
 
         </section>
 
-      </fieldset>
+
 
 
       {/* ====================================
