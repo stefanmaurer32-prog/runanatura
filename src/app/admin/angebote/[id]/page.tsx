@@ -36,6 +36,7 @@ type OfferForm = {
   waitlist_enabled: boolean;
   booking_notice_hours: number;
   cancellation_notice_hours: number;
+  cancellation_policy: 'none' | 'deadline' | 'request';
   booking_type: string;
   requirements: string;
   included_services: string;
@@ -65,6 +66,7 @@ const initialForm: OfferForm = {
   waitlist_enabled: false,
   booking_notice_hours: 24,
   cancellation_notice_hours: 48,
+  cancellation_policy: 'deadline',
   booking_type: 'fixed_date',
   requirements: '',
   included_services: '',
@@ -381,6 +383,7 @@ export default function OfferEditor() {
 
             cancellation_notice_hours:
               offer.cancellation_notice_hours,
+            cancellation_policy: offer.cancellation_policy === 'none' || offer.cancellation_policy === 'request' ? offer.cancellation_policy : 'deadline',
 
             booking_type:
               offer.booking_type,
@@ -614,11 +617,11 @@ export default function OfferEditor() {
     }
 
     if (
-      !Number.isInteger(
-        form.cancellation_notice_hours
-      ) ||
-      form.cancellation_notice_hours < 0 ||
-      form.cancellation_notice_hours > 8760
+      form.cancellation_policy === 'deadline' && (
+        !Number.isInteger(form.cancellation_notice_hours) ||
+        form.cancellation_notice_hours < 0 ||
+        form.cancellation_notice_hours > 8760
+      )
     ) {
 
       return 'Die Stornierungsfrist ist ungültig.';
@@ -758,6 +761,7 @@ export default function OfferEditor() {
         slug: form.slug.trim(),
 
         currency: 'CHF',
+        cancellation_notice_hours: Number.isInteger(form.cancellation_notice_hours) && form.cancellation_notice_hours >= 0 && form.cancellation_notice_hours <= 8760 ? form.cancellation_notice_hours : 48,
 
         status,
 
@@ -802,6 +806,7 @@ export default function OfferEditor() {
       setForm(previous => ({
 
         ...previous,
+        cancellation_notice_hours: payload.cancellation_notice_hours,
 
         status,
 
@@ -1651,9 +1656,28 @@ export default function OfferEditor() {
               'booking_notice_hours'
             )}
 
-            {numberField(
+            <label style={{ display: 'block' }}>
+              <strong>Stornierungsbedingungen</strong>
+              <select
+                value={form.cancellation_policy}
+                onChange={event => update('cancellation_policy', event.target.value as OfferForm['cancellation_policy'])}
+                style={{ ...field, marginTop: '7px' }}
+              >
+                <option value="none">Keine Stornierung durch Kunden möglich</option>
+                <option value="deadline">Stornierung innerhalb einer Frist</option>
+                <option value="request">Stornierung nur auf Anfrage</option>
+              </select>
+            </label>
+            {form.cancellation_policy === 'deadline' && numberField(
               'Stornierungsfrist in Stunden',
               'cancellation_notice_hours'
+            )}
+            {form.cancellation_policy !== 'deadline' && (
+              <p style={{ fontSize: '13px' }}>
+                {form.cancellation_policy === 'none'
+                  ? 'Kunden können nicht selbst stornieren. Gesetzliche Ansprüche bleiben vorbehalten.'
+                  : 'Stornierungsanfragen werden individuell geprüft.'}
+              </p>
             )}
 
           </div>
