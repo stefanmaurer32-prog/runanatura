@@ -35,6 +35,7 @@ const modules: AdminModule[] = [
     icon: '☰',
     title: 'Menüverwaltung',
     description: 'Menüpunkte erstellen, bearbeiten und sortieren',
+    href: '/admin/menue',
   },
   {
     icon: '📅',
@@ -94,7 +95,7 @@ const modules: AdminModule[] = [
   {
     icon: '🔗',
     title: 'Schnittstellen',
-    description: 'SumUp, Bexio und Brevo verbinden',
+    description: 'Stripe (inkl. TWINT), Bexio und Brevo verbinden',
   },
   {
     icon: '⚙️',
