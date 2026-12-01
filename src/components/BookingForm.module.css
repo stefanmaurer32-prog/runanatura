@@ -1,0 +1,427 @@
+
+/* ==========================================
+   RUNA NATURA
+   BUCHUNGSFORMULAR
+   ========================================== */
+
+.booking {
+
+  --rn-cream: #F6F4E7;
+  --rn-green: #293C20;
+  --rn-olive: #536B32;
+  --rn-sage: #B6C0A1;
+  --rn-light: #E5E9D8;
+  --rn-brown: #98603C;
+  --rn-gold: #B88E4C;
+
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 10px 0 35px;
+  box-sizing: border-box;
+
+  color: var(--rn-green);
+  font-family: 'Comfortaa', inherit;
+  line-height: 1.7;
+
+}
+
+/* ==========================================
+   ÜBERSCHRIFTEN
+   ========================================== */
+
+.booking h1 {
+
+  color: var(--rn-green);
+  font-size: clamp(28px, 5vw, 42px);
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+
+}
+
+.booking h2 {
+
+  color: var(--rn-green);
+  font-size: clamp(19px, 3vw, 24px);
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+
+}
+
+.booking p {
+
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+
+}
+
+.booking header {
+
+  padding: 12px 0 20px;
+
+}
+
+/* ==========================================
+   FORMULARBEREICHE
+   ========================================== */
+
+.booking section {
+
+  box-shadow:
+    0 5px 22px rgba(41, 60, 32, 0.06);
+
+  transition:
+    box-shadow 0.2s ease;
+
+}
+
+.booking section:focus-within {
+
+  box-shadow:
+    0 5px 25px rgba(41, 60, 32, 0.10);
+
+}
+
+.booking fieldset {
+
+  min-width: 0;
+
+}
+
+.booking label {
+
+  font-size: 14px;
+  line-height: 1.7;
+
+}
+
+/* ==========================================
+   EINGABEFELDER
+   ========================================== */
+
+.booking input:not([type='checkbox']),
+.booking textarea,
+.booking select {
+
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+
+}
+
+.booking input:not([type='checkbox']):hover,
+.booking textarea:hover,
+.booking select:hover {
+
+  border-color: var(--rn-olive) !important;
+
+}
+
+.booking input:not([type='checkbox']):focus,
+.booking textarea:focus,
+.booking select:focus {
+
+  outline: 2px solid var(--rn-olive);
+  outline-offset: 2px;
+
+  border-color: var(--rn-olive) !important;
+
+  box-shadow:
+    0 0 0 4px rgba(83, 107, 50, 0.10);
+
+}
+
+.booking input::placeholder,
+.booking textarea::placeholder {
+
+  color: #68735E;
+  opacity: 1;
+
+}
+
+.booking textarea {
+
+  min-height: 110px;
+
+}
+
+/* ==========================================
+   TEILNEHMERZAHL
+   ========================================== */
+
+.booking input[type='number'] {
+
+  max-width: 180px;
+  min-height: 52px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 600;
+
+}
+
+/* ==========================================
+   CHECKBOXEN
+   ========================================== */
+
+.booking input[type='checkbox'] {
+
+  accent-color: var(--rn-olive);
+  width: 21px;
+  height: 21px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  cursor: pointer;
+
+}
+
+.booking input[type='checkbox']:focus-visible {
+
+  outline: 2px solid var(--rn-olive);
+  outline-offset: 4px;
+
+}
+
+/* ==========================================
+   LINKS
+   ========================================== */
+
+.booking a {
+
+  text-underline-offset: 4px;
+  transition: color 0.2s ease;
+  overflow-wrap: anywhere;
+
+}
+
+.booking a:focus-visible {
+
+  outline: 2px solid var(--rn-olive);
+  outline-offset: 4px;
+
+}
+
+/* ==========================================
+   BUCHUNGSBUTTON
+   ========================================== */
+
+.booking button[type='submit'] {
+
+  min-height: 56px;
+
+  background: linear-gradient(
+    135deg,
+    #536B32,
+    #40562A
+  ) !important;
+
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0.15px;
+
+  box-shadow:
+    0 5px 16px rgba(83, 107, 50, 0.18);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+
+}
+
+.booking button[type='submit']:not(:disabled):hover {
+
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 8px 22px rgba(83, 107, 50, 0.25);
+
+  filter: brightness(1.05);
+
+}
+
+.booking button[type='submit']:not(:disabled):active {
+
+  transform: translateY(0);
+
+}
+
+.booking button:focus-visible {
+
+  outline: 3px solid var(--rn-gold);
+  outline-offset: 4px;
+
+}
+
+/* ==========================================
+   DEAKTIVIERTE FELDER
+   ========================================== */
+
+.booking input:disabled,
+.booking textarea:disabled,
+.booking select:disabled {
+
+  background-color: #F0F1EB !important;
+  color: #626A58 !important;
+  cursor: not-allowed;
+  opacity: 1;
+
+}
+
+.booking input[type='checkbox']:disabled {
+
+  cursor: not-allowed;
+
+}
+
+.booking button:disabled {
+
+  background: #A5B098 !important;
+  color: #FFFFFF !important;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+
+}
+
+/* ==========================================
+   FEHLERMELDUNGEN
+   ========================================== */
+
+.booking [role='alert'] {
+
+  border-left: 4px solid #A13B30 !important;
+  overflow-wrap: anywhere;
+
+}
+
+/* ==========================================
+   BUCHUNGSBESTÄTIGUNG
+   ========================================== */
+
+.booking [aria-live='polite'] {
+
+  animation: bookingAppear 0.4s ease-out;
+
+}
+
+@keyframes bookingAppear {
+
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+}
+
+/* ==========================================
+   TABLET
+   ========================================== */
+
+@media (max-width: 900px) {
+
+  .booking {
+
+    max-width: 100%;
+    padding-bottom: 25px;
+
+  }
+
+}
+
+/* ==========================================
+   SMARTPHONE
+   ========================================== */
+
+@media (max-width: 600px) {
+
+  .booking {
+
+    padding: 0 0 20px;
+
+  }
+
+  .booking h1 {
+
+    font-size: 28px;
+
+  }
+
+  .booking h2 {
+
+    font-size: 20px;
+
+  }
+
+  .booking section {
+
+    border-radius: 20px !important;
+    padding: 18px !important;
+    margin-bottom: 18px !important;
+
+  }
+
+  .booking input:not([type='checkbox']),
+  .booking textarea,
+  .booking select {
+
+    min-height: 50px;
+    font-size: 16px;
+
+  }
+
+  .booking input[type='number'] {
+
+    max-width: 100%;
+
+  }
+
+  .booking button[type='submit'] {
+
+    min-height: 58px;
+    font-size: 15px;
+
+  }
+
+  .booking label {
+
+    font-size: 14px;
+
+  }
+
+}
+
+/* ==========================================
+   BARRIEREARMUT
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .booking *,
+  .booking *::before,
+  .booking *::after {
+
+    animation: none !important;
+    transition: none !important;
+
+  }
+
+}
