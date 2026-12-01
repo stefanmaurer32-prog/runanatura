@@ -567,6 +567,21 @@ export default function RecurrencesPage() {
     void loadData();
   }, []);
 
+  const [contextApplied, setContextApplied] = useState(false);
+  const [returnOffer, setReturnOffer] = useState('');
+  useEffect(() => {
+    if (!ready || loading || contextApplied) return;
+    setContextApplied(true);
+    const query = new URLSearchParams(window.location.search);
+    const requested = query.get('offer');
+    const offer = offers.find(item => item.id === requested);
+    if (!offer) return;
+    setReturnOffer(offer.id);
+    setOfferFilter(offer.id);
+    if (query.get('new') === '1' && offer.status !== 'archived') newSeries(offer.id);
+  }, [ready, loading, contextApplied, offers]);
+
+
 
 // ============================================
 // UNGESPEICHERTE ÄNDERUNGEN
@@ -677,7 +692,7 @@ export default function RecurrencesPage() {
 // NEUE TERMINserie
 // ============================================
 
-  function newSeries() {
+  function newSeries(preferredId?: string) {
 
     if (busy) return;
 
@@ -688,9 +703,8 @@ export default function RecurrencesPage() {
       )
     ) return;
 
-    const offer = offers.find(
-      item => item.status !== 'archived'
-    );
+    const offer = offers.find(item => item.id === preferredId && item.status !== 'archived') ||
+      offers.find(item => item.status !== 'archived');
 
     if (!offer) {
 
@@ -1692,7 +1706,7 @@ export default function RecurrencesPage() {
         <div>
 
           <Link
-            href="/admin/termine"
+            href={returnOffer ? `/admin/angebote/${returnOffer}` : "/admin/termine"}
             onClick={event => {
 
               if (
@@ -1713,7 +1727,7 @@ export default function RecurrencesPage() {
               fontSize: '14px'
             }}
           >
-            ← Zur Terminverwaltung
+            {returnOffer ? "← Zum Angebot" : "← Zur Terminverwaltung"}
           </Link>
 
           <h1
@@ -1736,7 +1750,7 @@ export default function RecurrencesPage() {
         <button
           type="button"
           disabled={busy}
-          onClick={newSeries}
+          onClick={() => newSeries(offerFilter === 'all' ? undefined : offerFilter)}
           style={button}
         >
           + Neue Terminserie
@@ -2925,7 +2939,7 @@ export default function RecurrencesPage() {
             <button
               type="button"
               disabled={busy}
-              onClick={newSeries}
+              onClick={() => newSeries(offerFilter === 'all' ? undefined : offerFilter)}
               style={button}
             >
               + Erste Terminserie erstellen
