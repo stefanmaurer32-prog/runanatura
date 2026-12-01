@@ -1,0 +1,1009 @@
+
+/* ============================================
+   RUNA NATURA
+   VERSIONIERTE RECHTLICHE DOKUMENTE
+   ============================================ */
+
+
+/* ============================================
+   GRUNDLAYOUT
+   ============================================ */
+
+.page {
+
+  --rn-green: #293C20;
+  --rn-olive: #536B32;
+  --rn-sage: #B6C0A1;
+  --rn-cream: #F6F4E7;
+  --rn-light: #E5E9D8;
+  --rn-brown: #98603C;
+  --rn-gold: #B88E4C;
+
+  width: 100%;
+
+  max-width: 960px;
+
+  margin: 0 auto;
+
+  padding: 35px 24px 70px;
+
+  box-sizing: border-box;
+
+  color: var(--rn-green);
+
+  font-family: 'Comfortaa', sans-serif;
+
+  line-height: 1.8;
+
+}
+
+.page * {
+
+  box-sizing: border-box;
+
+}
+
+.page a {
+
+  color: var(--rn-olive);
+
+  text-underline-offset: 4px;
+
+}
+
+.page a:focus-visible {
+
+  outline: 3px solid var(--rn-olive);
+
+  outline-offset: 5px;
+
+  border-radius: 4px;
+
+}
+
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+
+.breadcrumb {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  font-size: 12px;
+
+  margin-bottom: 35px;
+
+  color: var(--rn-olive);
+
+}
+
+.breadcrumb a {
+
+  text-decoration: none;
+
+}
+
+.breadcrumb a:hover {
+
+  text-decoration: underline;
+
+}
+
+.breadcrumb span {
+
+  overflow-wrap: anywhere;
+
+}
+
+
+/* ============================================
+   DOKUMENTÜBERSCHRIFT
+   ============================================ */
+
+.hero {
+
+  text-align: center;
+
+  padding: 30px 10px 40px;
+
+}
+
+.eyebrow {
+
+  display: block;
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+  letter-spacing: 3px;
+
+  text-transform: uppercase;
+
+  color: var(--rn-olive);
+
+}
+
+.claim {
+
+  color: var(--rn-brown);
+
+  font-size: 17px;
+
+  margin: 8px 0 20px;
+
+}
+
+.heroLine {
+
+  width: 70px;
+
+  height: 1px;
+
+  margin: 25px auto;
+
+  background: var(--rn-gold);
+
+}
+
+.hero h1 {
+
+  font-size: clamp(25px, 5vw, 43px);
+
+  line-height: 1.4;
+
+  color: var(--rn-green);
+
+  margin: 20px 0;
+
+  overflow-wrap: anywhere;
+
+}
+
+.heroDescription {
+
+  color: var(--rn-olive);
+
+  font-size: 15px;
+
+  max-width: 580px;
+
+  margin: 0 auto 25px;
+
+}
+
+.versionBadge {
+
+  display: inline-block;
+
+  padding: 10px 20px;
+
+  background: var(--rn-light);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 40px;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+
+  max-width: 100%;
+
+}
+
+
+/* ============================================
+   TESTDOKUMENT
+   ============================================ */
+
+.testNotice {
+
+  display: flex;
+
+  align-items: flex-start;
+
+  gap: 16px;
+
+  background: var(--rn-cream);
+
+  border: 1px solid var(--rn-gold);
+
+  border-left: 4px solid var(--rn-brown);
+
+  border-radius: 18px;
+
+  padding: 22px;
+
+  margin-bottom: 25px;
+
+  color: var(--rn-brown);
+
+}
+
+.noticeIcon {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  width: 30px;
+
+  height: 30px;
+
+  flex-shrink: 0;
+
+  border: 1px solid var(--rn-brown);
+
+  border-radius: 50%;
+
+  font-weight: 700;
+
+}
+
+.testNotice strong {
+
+  font-size: 16px;
+
+}
+
+.testNotice p {
+
+  margin: 8px 0 0;
+
+  font-size: 14px;
+
+  line-height: 1.8;
+
+}
+
+
+/* ============================================
+   ARCHIVHINWEIS
+   ============================================ */
+
+.archiveNotice {
+
+  background: var(--rn-light);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 18px;
+
+  padding: 22px;
+
+  margin-bottom: 25px;
+
+}
+
+.archiveNotice p {
+
+  font-size: 14px;
+
+  margin: 8px 0 0;
+
+}
+
+
+/* ============================================
+   DOKUMENTINFORMATIONEN
+   ============================================ */
+
+.infoCard {
+
+  background: rgba(255, 255, 255, 0.88);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 24px;
+
+  padding: clamp(20px, 4vw, 35px);
+
+  margin-bottom: 30px;
+
+  box-shadow: 0 8px 30px rgba(41, 60, 32, 0.05);
+
+}
+
+.infoCard h2 {
+
+  margin: 0 0 20px;
+
+  font-size: 21px;
+
+  color: var(--rn-green);
+
+}
+
+.infoList {
+
+  margin: 0;
+
+}
+
+.infoRow {
+
+  display: grid;
+
+  grid-template-columns: 180px minmax(0, 1fr);
+
+  gap: 20px;
+
+  padding: 14px 0;
+
+  border-bottom: 1px solid var(--rn-light);
+
+  font-size: 14px;
+
+}
+
+.infoRow:last-child {
+
+  border-bottom: none;
+
+}
+
+.infoRow dt {
+
+  color: var(--rn-olive);
+
+}
+
+.infoRow dd {
+
+  margin: 0;
+
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+/* ============================================
+   ARCHIVIERTER DOKUMENTINHALT
+   ============================================ */
+
+.document {
+
+  background: rgba(255, 255, 255, 0.94);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 28px;
+
+  padding: clamp(22px, 5vw, 50px);
+
+  margin-bottom: 30px;
+
+  box-shadow: 0 12px 40px rgba(41, 60, 32, 0.06);
+
+}
+
+.documentHeader {
+
+  margin-bottom: 35px;
+
+}
+
+.documentHeader h2 {
+
+  font-size: clamp(21px, 4vw, 29px);
+
+  line-height: 1.5;
+
+  color: var(--rn-green);
+
+  margin: 15px 0;
+
+  overflow-wrap: anywhere;
+
+}
+
+.documentLine {
+
+  width: 100%;
+
+  height: 1px;
+
+  background: var(--rn-sage);
+
+  margin-top: 25px;
+
+}
+
+
+/* ============================================
+   EINZELNE DOKUMENTABSCHNITTE
+   ============================================ */
+
+.documentSection {
+
+  margin-bottom: 30px;
+
+  overflow-wrap: anywhere;
+
+}
+
+.documentSection:last-of-type {
+
+  margin-bottom: 0;
+
+}
+
+.sectionTitle {
+
+  color: var(--rn-green);
+
+  font-size: 19px;
+
+  line-height: 1.6;
+
+  margin: 0 0 12px;
+
+}
+
+.sectionSubtitle {
+
+  color: var(--rn-olive);
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  margin: 0 0 15px;
+
+  white-space: pre-wrap;
+
+}
+
+.sectionContent {
+
+  color: var(--rn-green);
+
+  font-size: 15px;
+
+  line-height: 1.95;
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+/* ============================================
+   DOKUMENTENDE
+   ============================================ */
+
+.documentFooter {
+
+  border-top: 1px solid var(--rn-sage);
+
+  margin-top: 40px;
+
+  padding-top: 25px;
+
+  text-align: center;
+
+  color: var(--rn-olive);
+
+  font-size: 12px;
+
+}
+
+.archiveLabel {
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  font-weight: 700;
+
+  font-size: 13px;
+
+}
+
+.documentFooter p {
+
+  margin: 8px 0;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+/* ============================================
+   DRUCKHINWEIS
+   ============================================ */
+
+.printHint {
+
+  background: var(--rn-light);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 20px;
+
+  padding: 25px;
+
+  margin-bottom: 30px;
+
+}
+
+.printHint h2 {
+
+  font-size: 18px;
+
+  margin: 0 0 12px;
+
+}
+
+.printHint p {
+
+  font-size: 13px;
+
+  margin: 10px 0;
+
+}
+
+.printHint kbd {
+
+  display: inline-block;
+
+  background: rgba(255, 255, 255, 0.85);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 5px;
+
+  padding: 2px 7px;
+
+  font-size: 12px;
+
+}
+
+
+/* ============================================
+   SCHALTFLÄCHEN
+   ============================================ */
+
+.actions {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 16px;
+
+}
+
+.page .primaryLink,
+
+.page .secondaryLink {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  text-align: center;
+
+  padding: 14px 25px;
+
+  border-radius: 40px;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  text-decoration: none;
+
+  line-height: 1.6;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+
+}
+
+.page .primaryLink {
+
+  background: var(--rn-olive);
+
+  border: 1px solid var(--rn-olive);
+
+  color: #FFFFFF;
+
+}
+
+.page .primaryLink:hover {
+
+  background: var(--rn-green);
+
+  border-color: var(--rn-green);
+
+}
+
+.page .secondaryLink {
+
+  background: transparent;
+
+  border: 1px solid var(--rn-olive);
+
+  color: var(--rn-olive);
+
+}
+
+.page .secondaryLink:hover {
+
+  background: var(--rn-light);
+
+}
+
+
+/* ============================================
+   UNTERE NAVIGATION
+   ============================================ */
+
+.bottomNavigation {
+
+  text-align: center;
+
+  padding: 15px 0;
+
+}
+
+.bottomNavigation p {
+
+  font-size: 13px;
+
+  color: var(--rn-olive);
+
+  margin-top: 25px;
+
+}
+
+
+/* ============================================
+   FEHLERSEITE
+   ============================================ */
+
+.unavailable {
+
+  text-align: center;
+
+  background: rgba(255, 255, 255, 0.9);
+
+  border: 1px solid var(--rn-sage);
+
+  border-radius: 24px;
+
+  padding: 45px 25px;
+
+  margin: 40px 0;
+
+}
+
+.unavailable h1 {
+
+  font-size: clamp(22px, 4vw, 32px);
+
+  line-height: 1.5;
+
+}
+
+.unavailable p {
+
+  max-width: 580px;
+
+  margin: 20px auto 30px;
+
+}
+
+
+/* ============================================
+   MOBILE DARSTELLUNG
+   ============================================ */
+
+@media (max-width: 600px) {
+
+  .page {
+
+    padding: 20px 15px 45px;
+
+  }
+
+  .hero {
+
+    padding: 20px 0 30px;
+
+  }
+
+  .breadcrumb {
+
+    font-size: 11px;
+
+    margin-bottom: 20px;
+
+  }
+
+  .infoRow {
+
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 5px;
+
+  }
+
+  .infoCard,
+
+  .document {
+
+    border-radius: 18px;
+
+  }
+
+  .sectionContent {
+
+    font-size: 14px;
+
+    line-height: 1.9;
+
+  }
+
+  .sectionTitle {
+
+    font-size: 17px;
+
+  }
+
+  .testNotice {
+
+    padding: 16px;
+
+    gap: 12px;
+
+  }
+
+  .actions {
+
+    flex-direction: column;
+
+    align-items: stretch;
+
+  }
+
+  .page .primaryLink,
+
+  .page .secondaryLink {
+
+    width: 100%;
+
+  }
+
+}
+
+
+/* ============================================
+   REDUZIERTE BEWEGUNG
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .page .primaryLink,
+
+  .page .secondaryLink {
+
+    transition: none;
+
+  }
+
+}
+
+
+/* ============================================
+   DRUCKVERSION / PDF
+   ============================================ */
+
+@media print {
+
+  @page {
+
+    size: A4;
+
+    margin: 18mm;
+
+  }
+
+  :global(html),
+
+  :global(body) {
+
+    background: #FFFFFF !important;
+
+    color: #000000 !important;
+
+  }
+
+  :global(body header),
+
+  :global(body footer),
+
+  :global(body nav) {
+
+    display: none !important;
+
+  }
+
+  .page {
+
+    width: 100%;
+
+    max-width: none;
+
+    padding: 0;
+
+    margin: 0;
+
+    color: #000000;
+
+    font-size: 11pt;
+
+  }
+
+  .page .hero {
+
+    display: block !important;
+
+    padding: 0 0 15px;
+
+  }
+
+  .page .documentFooter {
+
+    display: block !important;
+
+  }
+
+  .breadcrumb,
+
+  .printHint,
+
+  .bottomNavigation,
+
+  .actions {
+
+    display: none !important;
+
+  }
+
+  .infoCard,
+
+  .document,
+
+  .testNotice,
+
+  .archiveNotice {
+
+    background: #FFFFFF !important;
+
+    box-shadow: none !important;
+
+    border-radius: 0;
+
+    padding: 12px 0;
+
+    margin: 0 0 20px;
+
+    color: #000000 !important;
+
+  }
+
+  .infoCard,
+
+  .document {
+
+    border: none;
+
+  }
+
+  .infoCard {
+
+    break-inside: avoid;
+
+  }
+
+  .testNotice,
+
+  .archiveNotice {
+
+    border: 1px solid #777777;
+
+    padding: 12px;
+
+    break-inside: avoid;
+
+  }
+
+  .hero h1 {
+
+    font-size: 22pt;
+
+  }
+
+  .versionBadge {
+
+    background: #FFFFFF;
+
+    border: 1px solid #777777;
+
+  }
+
+  .documentHeader {
+
+    display: block !important;
+
+  }
+
+  .documentSection {
+
+    margin-bottom: 20px;
+
+  }
+
+  .sectionTitle,
+
+  .sectionSubtitle,
+
+  .documentHeader h2 {
+
+    break-after: avoid;
+
+    color: #000000;
+
+  }
+
+  .sectionContent {
+
+    color: #000000;
+
+    font-size: 11pt;
+
+    line-height: 1.6;
+
+    orphans: 3;
+
+    widows: 3;
+
+  }
+
+  .documentFooter {
+
+    break-inside: avoid;
+
+  }
+
+}
