@@ -2,178 +2,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 
+// ============================================
+// RUNA NATURA
+// GESCHÜTZTE BUCHUNGS-API
+// MIT VERBINDLICHER PREISPRÜFUNG
+// ============================================
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // ============================================
-// RUNA NATURA
-// BUCHUNGS-API
+// KONFIGURATION
 // ============================================
-
-// Rechtliche Dokumentversionen.
-// Vor der öffentlichen Freischaltung
-// mit den tatsächlichen Versionen abgleichen.
-
-const AGB_VERSION = '2026-12-01';
-const PRIVACY_VERSION = '2026-12-01';
-
-// Öffentliche Buchungen bleiben bis zum
-// abschliessenden Sicherheitstest deaktiviert.
 
 const BOOKING_ENABLED =
   process.env.BOOKING_API_ENABLED === 'true';
 
-// ============================================
-// ANFRAGEBEGRENZUNG
-// ============================================
+const AGB_VERSION = '2026-12-01';
+const PRIVACY_VERSION = '2026-12-01';
 
-const RATE_LIMIT = 5;
-const RATE_WINDOW = 15 * 60 * 1000;
-const MAX_TRACKED_KEYS = 10000;
-const MAX_BODY_SIZE = 16384;
+const MAX_BODY_SIZE = 16 * 1024;
 
-type RateEntry = {
-  count: number;
-  expires: number;
-};
-
-const rateLimits = new Map<string, RateEntry>();
-
-function checkRateLimit(key: string): boolean {
-  const now = Date.now();
-
-  for (const [id, entry] of rateLimits) {
-    if (entry.expires <= now) {
-      rateLimits.delete(id);
-    }
-  }
-
-  const existing = rateLimits.get(key);
-
-  if (!existing) {
-    if (rateLimits.size >= MAX_TRACKED_KEYS) {
-      return false;
-    }
-
-    rateLimits.set(key, {
-      count: 1,
-      expires: now + RATE_WINDOW
-    });
-
-    return true;
-  }
-
-  if (existing.count >= RATE_LIMIT) {
-    return false;
-  }
-
-  existing.count += 1;
-
-  return true;
-}
+const RATE_LIMIT_WINDOW = 15 * 60 * 1000;
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_MAX_ENTRIES = 10000;
 
 // ============================================
-// HILFSFUNKTIONEN
-// ============================================
-
-function respond(
-  data: Record<string, unknown>,
-  status = 200
-) {
-  return NextResponse.json(data, {
-    status,
-    headers: {
-      'Cache-Control': 'no-store'
-    }
-  });
-}
-
-function fail(
-  message: string,
-  status = 400
-) {
-  return respond(
-    {
-      success: false,
-      message
-    },
-    status
-  );
-}
-
-function isUuid(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      value
-    )
-  );
-}
-
-function cleanText(value: unknown): string {
-  return typeof value === 'string'
-    ? value.trim()
-    : '';
-}
-
-function isEmail(value: string): boolean {
-  return (
-    value.length <= 254 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-  );
-}
-
-// ============================================
-// ANFRAGEGRÖSSE BEGRENZEN
-// ============================================
-
-async function readBody(
-  request: NextRequest
-): Promise<unknown> {
-  if (!request.body) {
-    throw new Error('INVALID_BODY');
-  }
-
-  const reader = request.body.getReader();
-
-  const decoder = new TextDecoder();
-
-  let size = 0;
-  let body = '';
-
-  try {
-    while (true) {
-      const { done, value } =
-        await reader.read();
-
-      if (done) {
-        break;
-      }
-
-      size += value.byteLength;
-
-      if (size > MAX_BODY_SIZE) {
-        await reader.cancel();
-
-        throw new Error('BODY_TOO_LARGE');
-      }
-
-      body += decoder.decode(value, {
-        stream: true
-      });
-    }
-
-    body += decoder.decode();
-
-    return JSON.parse(body);
-
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-// ============================================
-// ERLAUBTE WEBSITE-URSPRÜNGE
+// ERLAUBTE WEBSEITEN
 // ============================================
 
 const allowedOrigins = new Set([
@@ -189,445 +44,1036 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 // ============================================
-// ERLAUBTE DATENBANK-FEHLERMELDUNGEN
+// RATE LIMIT
 // ============================================
 
-const bookingErrors: Record<string, number> = {
-  'Ungültige Buchungsanfrage.': 400,
-
-  'Bitte einen gültigen Vornamen eingeben.': 400,
-
-  'Bitte einen gültigen Nachnamen eingeben.': 400,
-
-  'Bitte eine gültige E-Mail-Adresse eingeben.': 400,
-
-  'Ungültige Teilnehmerzahl.': 400,
-
-  'Ungültige Telefonnummer.': 400,
-
-  'Die Anmerkung ist zu lang.': 400,
-
-  'Bitte akzeptiere die AGB.': 400,
-
-  'Diese Buchungsanfrage wurde bereits verwendet.': 409,
-
-  'Dieser Termin wurde nicht gefunden.': 404,
-
-  'Dieses Angebot wurde nicht gefunden.': 404,
-
-  'Dieses Angebot ist nicht buchbar.': 409,
-
-  'Dieser Termin ist nicht mehr buchbar.': 409,
-
-  'Die Online-Buchung ist deaktiviert.': 409,
-
-  'Der Buchungszeitraum hat noch nicht begonnen.': 409,
-
-  'Die Buchungsfrist ist abgelaufen.': 409,
-
-  'Die gewünschte Teilnehmerzahl ist zu hoch.': 400,
-
-  'Es sind nicht genügend freie Plätze verfügbar.': 409
+type RateLimitEntry = {
+  count: number;
+  expiresAt: number;
 };
 
-// ============================================
-// API-STATUS
-// ============================================
+const rateLimits =
+  new Map<string, RateLimitEntry>();
 
-export async function GET() {
-  return respond({
-    success: true,
-    service: 'RUNA NATURA Booking API',
-    booking_enabled: BOOKING_ENABLED,
-    status: 'online'
-  });
+function checkRateLimit(email: string): boolean {
+
+  const now = Date.now();
+
+  for (const [key, entry] of rateLimits) {
+
+    if (entry.expiresAt <= now) {
+      rateLimits.delete(key);
+    }
+
+  }
+
+  const current = rateLimits.get(email);
+
+  if (!current) {
+
+    if (rateLimits.size >= RATE_LIMIT_MAX_ENTRIES) {
+      return false;
+    }
+
+    rateLimits.set(email, {
+      count: 1,
+      expiresAt: now + RATE_LIMIT_WINDOW
+    });
+
+    return true;
+
+  }
+
+  if (current.count >= RATE_LIMIT_MAX) {
+    return false;
+  }
+
+  current.count += 1;
+
+  return true;
+
 }
 
 // ============================================
-// BUCHUNG VERARBEITEN
+// JSON-ANTWORT
+// ============================================
+
+function jsonResponse(
+  data: Record<string, unknown>,
+  status = 200
+) {
+
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      'Cache-Control': 'no-store'
+    }
+  });
+
+}
+
+function errorResponse(
+  message: string,
+  status = 400,
+  code?: string
+) {
+
+  return jsonResponse(
+    {
+      success: false,
+      ...(code ? { code } : {}),
+      message
+    },
+    status
+  );
+
+}
+
+// ============================================
+// UUID PRÜFEN
+// ============================================
+
+function isUuid(value: unknown): value is string {
+
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value
+    )
+  );
+
+}
+
+// ============================================
+// TEXTE BEREINIGEN
+// ============================================
+
+function cleanText(value: unknown): string {
+
+  return typeof value === 'string'
+    ? value.trim()
+    : '';
+
+}
+
+// ============================================
+// E-MAIL PRÜFEN
+// ============================================
+
+function isValidEmail(email: string): boolean {
+
+  return (
+    email.length <= 254 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  );
+
+}
+
+// ============================================
+// PREIS PRÜFEN
+// ============================================
+
+function isValidPrice(
+  value: unknown
+): value is number {
+
+  return (
+
+    typeof value === 'number' &&
+
+    Number.isFinite(value) &&
+
+    value >= 0 &&
+
+    value <= 99999999.99 &&
+
+    Number(value.toFixed(2)) === value
+
+  );
+
+}
+
+// ============================================
+// ANFRAGEGRÖSSE BEGRENZEN
+// ============================================
+
+class BodyTooLargeError extends Error {}
+
+async function readJsonBody(
+  request: NextRequest
+): Promise<unknown> {
+
+  const contentLength =
+    request.headers.get('content-length');
+
+  if (
+    contentLength !== null &&
+    Number(contentLength) > MAX_BODY_SIZE
+  ) {
+
+    throw new BodyTooLargeError();
+
+  }
+
+  if (!request.body) {
+
+    throw new Error('Empty request body');
+
+  }
+
+  const reader = request.body.getReader();
+
+  const chunks: Uint8Array[] = [];
+
+  let totalBytes = 0;
+
+  try {
+
+    while (true) {
+
+      const { done, value } =
+        await reader.read();
+
+      if (done) {
+        break;
+      }
+
+      if (!value) {
+        continue;
+      }
+
+      totalBytes += value.byteLength;
+
+      if (totalBytes > MAX_BODY_SIZE) {
+
+        await reader.cancel().catch(() => {});
+
+        throw new BodyTooLargeError();
+
+      }
+
+      chunks.push(value);
+
+    }
+
+  } finally {
+
+    reader.releaseLock();
+
+  }
+
+  const combined =
+    new Uint8Array(totalBytes);
+
+  let offset = 0;
+
+  for (const chunk of chunks) {
+
+    combined.set(chunk, offset);
+
+    offset += chunk.byteLength;
+
+  }
+
+  const text =
+    new TextDecoder('utf-8', {
+      fatal: true
+    }).decode(combined);
+
+  return JSON.parse(text);
+
+}
+
+// ============================================
+// ERLAUBTE DATENBANK-FEHLERMELDUNGEN
+// ============================================
+
+const validationErrors = new Set([
+
+  'Ungültige Buchungsanfrage.',
+
+  'Bitte einen gültigen Vornamen eingeben.',
+
+  'Bitte einen gültigen Nachnamen eingeben.',
+
+  'Bitte eine gültige E-Mail-Adresse eingeben.',
+
+  'Ungültige Teilnehmerzahl.',
+
+  'Ungültige Telefonnummer.',
+
+  'Die Anmerkung ist zu lang.',
+
+  'Bitte akzeptiere die AGB.',
+
+  'Die rechtlichen Dokumentversionen fehlen oder sind ungültig.',
+
+  'Die gewünschte Teilnehmerzahl ist zu hoch.'
+
+]);
+
+const notFoundErrors = new Set([
+
+  'Dieser Termin wurde nicht gefunden.',
+
+  'Dieses Angebot wurde nicht gefunden.',
+
+  'Dieses Angebot ist nicht buchbar.'
+
+]);
+
+const conflictErrors = new Set([
+
+  'Diese Buchungsanfrage wurde bereits verwendet.',
+
+  'Dieser Termin ist nicht mehr buchbar.',
+
+  'Die Online-Buchung ist deaktiviert.',
+
+  'Der Buchungszeitraum hat noch nicht begonnen.',
+
+  'Die Buchungsfrist ist abgelaufen.',
+
+  'Es sind nicht genügend freie Plätze verfügbar.'
+
+]);
+
+// ============================================
+// GET
+// API-STATUS ABRUFEN
+// ============================================
+
+export async function GET() {
+
+  return jsonResponse({
+
+    success: true,
+
+    service: 'RUNA NATURA Booking API',
+
+    booking_enabled: BOOKING_ENABLED,
+
+    status: 'online'
+
+  });
+
+}
+
+// ============================================
+// POST
+// BUCHUNG ERSTELLEN
 // ============================================
 
 export async function POST(
   request: NextRequest
 ) {
+
+  // ==========================================
+  // BUCHUNGSFUNKTION AKTIV?
+  // ==========================================
+
+  if (!BOOKING_ENABLED) {
+
+    return errorResponse(
+
+      'Die Online-Buchung ist momentan noch nicht freigeschaltet.',
+
+      503,
+
+      'BOOKING_DISABLED'
+
+    );
+
+  }
+
+  // ==========================================
+  // HERKUNFT DER ANFRAGE PRÜFEN
+  // ==========================================
+
+  const origin =
+    request.headers.get('origin');
+
+  if (
+    !origin ||
+    !allowedOrigins.has(origin)
+  ) {
+
+    return errorResponse(
+
+      'Diese Buchungsanfrage ist nicht erlaubt.',
+
+      403,
+
+      'INVALID_ORIGIN'
+
+    );
+
+  }
+
+  // ==========================================
+  // CONTENT TYPE PRÜFEN
+  // ==========================================
+
+  const contentType =
+    request.headers
+      .get('content-type')
+      ?.split(';')[0]
+      .trim()
+      .toLowerCase();
+
+  if (contentType !== 'application/json') {
+
+    return errorResponse(
+
+      'Ungültiges Anfrageformat.',
+
+      415,
+
+      'INVALID_CONTENT_TYPE'
+
+    );
+
+  }
+
+  // ==========================================
+  // JSON EINLESEN
+  // ==========================================
+
+  let rawBody: unknown;
+
   try {
 
-    // ========================================
-    // FREISCHALTUNG PRÜFEN
-    // ========================================
+    rawBody =
+      await readJsonBody(request);
 
-    if (!BOOKING_ENABLED) {
-      return fail(
-        'Die Online-Buchung ist noch nicht freigeschaltet.',
-        503
+  } catch (error) {
+
+    if (error instanceof BodyTooLargeError) {
+
+      return errorResponse(
+
+        'Die Buchungsanfrage ist zu gross.',
+
+        413,
+
+        'REQUEST_TOO_LARGE'
+
       );
+
     }
 
-    // ========================================
-    // WEBSITE-URSPRUNG PRÜFEN
-    // ========================================
+    return errorResponse(
 
-    const origin = request.headers.get('origin');
+      'Die Buchungsanfrage konnte nicht gelesen werden.',
 
-    if (
-      !origin ||
-      !allowedOrigins.has(origin)
-    ) {
-      return fail(
-        'Diese Anfrage ist nicht erlaubt.',
-        403
-      );
-    }
+      400,
 
-    // ========================================
-    // CONTENT-TYPE PRÜFEN
-    // ========================================
+      'INVALID_JSON'
 
-    const contentType =
-      request.headers
-        .get('content-type')
-        ?.split(';')[0]
-        .trim()
-        .toLowerCase();
+    );
 
-    if (contentType !== 'application/json') {
-      return fail(
-        'Ungültiges Anfrageformat.',
-        415
-      );
-    }
+  }
 
-    // ========================================
-    // FORMULARDATEN LESEN
-    // ========================================
+  if (
+    !rawBody ||
+    typeof rawBody !== 'object' ||
+    Array.isArray(rawBody)
+  ) {
 
-    let parsed: unknown;
+    return errorResponse(
 
-    try {
-      parsed = await readBody(request);
+      'Ungültige Buchungsanfrage.',
 
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message === 'BODY_TOO_LARGE'
-      ) {
-        return fail(
-          'Die Anfrage ist zu gross.',
-          413
-        );
-      }
+      400
 
-      return fail(
-        'Die Formulardaten sind ungültig.'
-      );
-    }
+    );
 
-    if (
-      !parsed ||
-      typeof parsed !== 'object' ||
-      Array.isArray(parsed)
-    ) {
-      return fail(
-        'Die Formulardaten sind ungültig.'
-      );
-    }
+  }
 
-    const body =
-      parsed as Record<string, unknown>;
+  const body =
+    rawBody as Record<string, unknown>;
 
-    // ========================================
-    // DATEN AUFBEREITEN
-    // ========================================
+  // ==========================================
+  // HONEYPOT SPAM-SCHUTZ
+  // ==========================================
 
-    const requestId = body.request_id;
-    const sessionId = body.session_id;
+  if (
+    body.website !== undefined &&
+    body.website !== ''
+  ) {
 
-    const firstName =
-      cleanText(body.first_name);
+    return errorResponse(
 
-    const lastName =
-      cleanText(body.last_name);
+      'Die Buchungsanfrage ist ungültig.',
 
-    const email =
-      cleanText(body.email).toLowerCase();
+      400
 
-    const phone =
-      cleanText(body.phone);
+    );
 
-    const customerNotes =
-      cleanText(body.customer_notes);
+  }
 
-    const participants =
-      body.participants;
+  // ==========================================
+  // BUCHUNGSDATEN EINLESEN
+  // ==========================================
 
-    const agbAccepted =
-      body.agb_accepted === true;
+  const requestId = body.request_id;
 
-    const privacyAccepted =
-      body.privacy_accepted === true;
+  const sessionId = body.session_id;
 
-    const joinWaitlist =
-      body.join_waitlist === true;
+  const firstName =
+    cleanText(body.first_name);
 
-    // ========================================
-    // BOT-SCHUTZ: HONEYPOT
-    // ========================================
+  const lastName =
+    cleanText(body.last_name);
 
-    if (
-      body.website !== undefined &&
-      body.website !== ''
-    ) {
-      return fail(
-        'Die Anfrage konnte nicht verarbeitet werden.'
-      );
-    }
+  const email =
+    cleanText(body.email).toLowerCase();
 
-    // ========================================
-    // BUCHUNGSDATEN PRÜFEN
-    // ========================================
+  const phone =
+    cleanText(body.phone);
 
-    if (!isUuid(requestId)) {
-      return fail(
-        'Ungültige Buchungsanfrage.'
-      );
-    }
+  const customerNotes =
+    cleanText(body.customer_notes);
 
-    if (!isUuid(sessionId)) {
-      return fail(
-        'Ungültiger Veranstaltungstermin.'
-      );
-    }
+  const participants =
+    body.participants;
 
-    if (
-      firstName.length < 1 ||
-      firstName.length > 100
-    ) {
-      return fail(
-        'Bitte gib deinen Vornamen ein.'
-      );
-    }
+  const expectedUnitPrice =
+    body.expected_unit_price;
 
-    if (
-      lastName.length < 1 ||
-      lastName.length > 100
-    ) {
-      return fail(
-        'Bitte gib deinen Nachnamen ein.'
-      );
-    }
+  const agbAccepted =
+    body.agb_accepted === true;
 
-    if (!isEmail(email)) {
-      return fail(
-        'Bitte gib eine gültige E-Mail-Adresse ein.'
-      );
-    }
+  const privacyAccepted =
+    body.privacy_accepted === true;
 
-    if (phone.length > 50) {
-      return fail(
-        'Die Telefonnummer ist ungültig.'
-      );
-    }
+  const agbVersion =
+    cleanText(body.agb_version);
 
-    if (customerNotes.length > 2000) {
-      return fail(
-        'Deine Mitteilung ist zu lang.'
-      );
-    }
+  const privacyVersion =
+    cleanText(body.privacy_notice_version);
 
-    if (
-      typeof participants !== 'number' ||
-      !Number.isInteger(participants) ||
-      participants < 1 ||
-      participants > 10000
-    ) {
-      return fail(
-        'Bitte wähle eine gültige Teilnehmerzahl.'
-      );
-    }
+  const joinWaitlist =
+    body.join_waitlist === true;
 
-    if (!agbAccepted) {
-      return fail(
-        'Bitte akzeptiere die AGB.'
-      );
-    }
+  // ==========================================
+  // ANFRAGE-ID UND TERMIN-ID PRÜFEN
+  // ==========================================
 
-    if (!privacyAccepted) {
-      return fail(
-        'Bitte bestätige die Kenntnisnahme der Datenschutzerklärung.'
-      );
-    }
+  if (
+    !isUuid(requestId) ||
+    !isUuid(sessionId)
+  ) {
 
-    // ========================================
-    // DOKUMENTVERSIONEN PRÜFEN
-    // ========================================
+    return errorResponse(
 
-    if (
-      body.agb_version !== AGB_VERSION ||
-      body.privacy_notice_version !== PRIVACY_VERSION
-    ) {
-      return fail(
-        'Die rechtlichen Dokumente wurden aktualisiert. Bitte lade die Seite neu.',
-        409
-      );
-    }
+      'Ungültige Buchungsanfrage.',
 
-    // ========================================
-    // ANFRAGEBEGRENZUNG
-    // ========================================
+      400
 
-    if (!checkRateLimit(email)) {
-      return fail(
-        'Zu viele Buchungsanfragen. Bitte versuche es in 15 Minuten erneut.',
-        429
-      );
-    }
+    );
 
-    // ========================================
-    // SUPABASE SERVERVERBINDUNG
-    // ========================================
+  }
 
-    const supabase = createAdminClient();
+  // ==========================================
+  // VORNAME PRÜFEN
+  // ==========================================
 
-    // ========================================
-    // GESCHÜTZTE BUCHUNGSFUNKTION AUFRUFEN
-    // ========================================
+  if (
+    firstName.length < 1 ||
+    firstName.length > 100
+  ) {
+
+    return errorResponse(
+
+      'Bitte einen gültigen Vornamen eingeben.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // NACHNAME PRÜFEN
+  // ==========================================
+
+  if (
+    lastName.length < 1 ||
+    lastName.length > 100
+  ) {
+
+    return errorResponse(
+
+      'Bitte einen gültigen Nachnamen eingeben.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // E-MAIL PRÜFEN
+  // ==========================================
+
+  if (!isValidEmail(email)) {
+
+    return errorResponse(
+
+      'Bitte eine gültige E-Mail-Adresse eingeben.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // TELEFONNUMMER PRÜFEN
+  // ==========================================
+
+  if (phone.length > 50) {
+
+    return errorResponse(
+
+      'Ungültige Telefonnummer.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // MITTEILUNG PRÜFEN
+  // ==========================================
+
+  if (customerNotes.length > 2000) {
+
+    return errorResponse(
+
+      'Die Anmerkung ist zu lang.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // TEILNEHMERZAHL PRÜFEN
+  // ==========================================
+
+  if (
+
+    typeof participants !== 'number' ||
+
+    !Number.isInteger(participants) ||
+
+    participants < 1 ||
+
+    participants > 10000
+
+  ) {
+
+    return errorResponse(
+
+      'Ungültige Teilnehmerzahl.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // NEU: VERBINDLICHEN PREIS PRÜFEN
+  // ==========================================
+
+  if (!isValidPrice(expectedUnitPrice)) {
+
+    return errorResponse(
+
+      'Ungültiger Buchungspreis.',
+
+      400,
+
+      'INVALID_PRICE'
+
+    );
+
+  }
+
+  // ==========================================
+  // AGB PRÜFEN
+  // ==========================================
+
+  if (!agbAccepted) {
+
+    return errorResponse(
+
+      'Bitte akzeptiere die AGB.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // DATENSCHUTZ PRÜFEN
+  // ==========================================
+
+  if (!privacyAccepted) {
+
+    return errorResponse(
+
+      'Bitte bestätige die Kenntnisnahme der Datenschutzerklärung.',
+
+      400
+
+    );
+
+  }
+
+  // ==========================================
+  // RECHTLICHE DOKUMENTVERSIONEN
+  // ==========================================
+
+  if (
+
+    agbVersion !== AGB_VERSION ||
+
+    privacyVersion !== PRIVACY_VERSION
+
+  ) {
+
+    return errorResponse(
+
+      'Die rechtlichen Dokumente wurden aktualisiert. Bitte lade die Buchungsseite neu.',
+
+      409,
+
+      'LEGAL_VERSION_CHANGED'
+
+    );
+
+  }
+
+  // ==========================================
+  // ANFRAGEBEGRENZUNG
+  // ==========================================
+
+  if (!checkRateLimit(email)) {
+
+    return errorResponse(
+
+      'Zu viele Buchungsanfragen. Bitte versuche es später erneut.',
+
+      429,
+
+      'RATE_LIMIT_EXCEEDED'
+
+    );
+
+  }
+
+  // ==========================================
+  // BUCHUNG IN SUPABASE ERSTELLEN
+  // ==========================================
+
+  try {
+
+    const supabase =
+      createAdminClient();
 
     const { data, error } =
-      await supabase.rpc('create_booking', {
+      await supabase.rpc(
 
-        p_request_id: requestId,
+        'create_booking',
 
-        p_session_id: sessionId,
+        {
 
-        p_first_name: firstName,
+          p_request_id: requestId,
 
-        p_last_name: lastName,
+          p_session_id: sessionId,
 
-        p_email: email,
+          p_first_name: firstName,
 
-        p_phone: phone || null,
+          p_last_name: lastName,
 
-        p_participants: participants,
+          p_email: email,
 
-        p_customer_notes:
-          customerNotes || null,
+          p_phone: phone || null,
 
-        p_agb_accepted: agbAccepted,
+          p_participants: participants,
 
-        p_agb_version: AGB_VERSION,
+          p_customer_notes:
+            customerNotes || null,
 
-        p_privacy_notice_version:
-          PRIVACY_VERSION,
+          p_agb_accepted: agbAccepted,
 
-        p_join_waitlist: joinWaitlist
+          p_agb_version: AGB_VERSION,
 
-      });
+          p_privacy_notice_version:
+            PRIVACY_VERSION,
+
+          p_join_waitlist: joinWaitlist,
+
+          // NEU: VERBINDLICHE PREISPRÜFUNG
+
+          p_expected_unit_price:
+            expectedUnitPrice
+
+        }
+
+      );
 
     // ========================================
     // DATENBANKFEHLER VERARBEITEN
     // ========================================
 
     if (error) {
-      const knownError =
-        Object.prototype.hasOwnProperty.call(
-          bookingErrors,
-          error.message
+
+      const message =
+        error.message || '';
+
+      // ======================================
+      // NEU: PREIS HAT SICH GEÄNDERT
+      // ======================================
+
+      if (
+
+        message ===
+
+        'Der Veranstaltungspreis hat sich geändert. Bitte lade die Buchungsseite neu.'
+
+      ) {
+
+        return errorResponse(
+
+          'Der Veranstaltungspreis hat sich geändert. Bitte lade die Buchungsseite neu und überprüfe den aktuellen Preis.',
+
+          409,
+
+          'PRICE_CHANGED'
+
         );
 
-      if (knownError) {
-        return fail(
-          error.message,
-          bookingErrors[error.message]
-        );
       }
 
+      // ======================================
+      // NEU: UNGÜLTIGER PREIS
+      // ======================================
+
+      if (
+        message === 'Ungültiger Buchungspreis.'
+      ) {
+
+        return errorResponse(
+
+          message,
+
+          400,
+
+          'INVALID_PRICE'
+
+        );
+
+      }
+
+      // ======================================
+      // BEKANNTE VALIDIERUNGSFEHLER
+      // ======================================
+
+      if (validationErrors.has(message)) {
+
+        return errorResponse(
+          message,
+          400
+        );
+
+      }
+
+      // ======================================
+      // TERMIN NICHT GEFUNDEN
+      // ======================================
+
+      if (notFoundErrors.has(message)) {
+
+        return errorResponse(
+          message,
+          404
+        );
+
+      }
+
+      // ======================================
+      // BUCHUNGSKONFLIKTE
+      // ======================================
+
+      if (conflictErrors.has(message)) {
+
+        return errorResponse(
+          message,
+          409
+        );
+
+      }
+
+      // ======================================
+      // UNBEKANNTE DATENBANKFEHLER
+      // ======================================
+
       console.error(
-        'RUNA NATURA booking error:',
-        error.code
+
+        'RUNA NATURA booking database error:',
+
+        error.code || 'UNKNOWN'
+
       );
 
-      return fail(
-        'Deine Buchung konnte momentan nicht verarbeitet werden. Bitte versuche es später erneut.',
-        500
+      return errorResponse(
+
+        'Die Buchung konnte momentan nicht abgeschlossen werden. Bitte versuche es erneut.',
+
+        500,
+
+        'BOOKING_ERROR'
+
       );
+
     }
 
     // ========================================
-    // ERGEBNIS PRÜFEN
+    // BUCHUNGSERGEBNIS PRÜFEN
     // ========================================
 
     if (
+
       !data ||
-      data.success !== true
+
+      typeof data !== 'object' ||
+
+      data.success !== true ||
+
+      !['confirmed', 'waitlisted'].includes(
+        data.status
+      ) ||
+
+      !['unpaid', 'not_required'].includes(
+        data.payment_status
+      ) ||
+
+      !Number.isSafeInteger(
+        data.booking_number
+      ) ||
+
+      data.booking_number < 1 ||
+
+      typeof data.total_price !== 'number' ||
+
+      !Number.isFinite(data.total_price) ||
+
+      data.total_price < 0 ||
+
+      data.currency !== 'CHF'
+
     ) {
-      return fail(
-        'Die Buchung konnte nicht bestätigt werden.',
-        500
+
+      console.error(
+        'RUNA NATURA invalid booking response'
       );
+
+      return errorResponse(
+
+        'Das Buchungsergebnis konnte nicht bestätigt werden. Bitte wiederhole dieselbe Buchungsanfrage.',
+
+        500,
+
+        'INVALID_BOOKING_RESPONSE'
+
+      );
+
     }
 
     // ========================================
-    // ERFOLGREICHE BUCHUNG
+    // ERFOLGSMELDUNG
     // ========================================
+
+    const duplicate =
+      data.duplicate === true;
 
     const waitlisted =
       data.status === 'waitlisted';
 
-    const confirmed =
-      data.status === 'confirmed';
+    const message = waitlisted
 
-    let message =
-      'Deine bestehende Buchung wurde gefunden.';
+      ? 'Du wurdest erfolgreich auf die Warteliste gesetzt.'
 
-    if (waitlisted) {
-      message =
-        'Du wurdest erfolgreich auf die Warteliste gesetzt.';
-    } else if (confirmed) {
-      message =
-        'Deine Buchung war erfolgreich.';
-    }
+      : 'Deine Buchung wurde erfolgreich erstellt.';
 
-    return respond({
+    // ========================================
+    // BUCHUNGSBESTÄTIGUNG ZURÜCKGEBEN
+    // ========================================
 
-      success: true,
+    return jsonResponse(
 
-      duplicate:
-        data.duplicate === true,
+      {
 
-      booking_number:
-        data.booking_number,
+        success: true,
 
-      status:
-        data.status,
+        duplicate,
 
-      payment_status:
-        data.payment_status,
+        booking_number:
+          data.booking_number,
 
-      participants:
-        data.participants ?? participants,
+        status:
+          data.status,
 
-      total_price:
-        data.total_price,
+        payment_status:
+          data.payment_status,
 
-      currency:
-        data.currency,
+        participants:
+          data.participants ?? participants,
 
-      message
+        total_price:
+          data.total_price,
 
-    }, data.duplicate ? 200 : 201);
+        currency:
+          data.currency,
+
+        message
+
+      },
+
+      duplicate ? 200 : 201
+
+    );
 
   } catch (error) {
 
     console.error(
-      'RUNA NATURA booking API:',
+
+      'RUNA NATURA booking API error:',
+
       error instanceof Error
         ? error.name
-        : 'Unknown error'
+        : 'UNKNOWN'
+
     );
 
-    return fail(
-      'Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es später erneut.',
-      500
+    return errorResponse(
+
+      'Die Buchung konnte momentan nicht abgeschlossen werden. Bitte versuche es später erneut.',
+
+      500,
+
+      'INTERNAL_ERROR'
+
     );
+
   }
+
 }
