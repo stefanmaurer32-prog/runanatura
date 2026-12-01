@@ -1,0 +1,1246 @@
+
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { createClient } from '../../../lib/supabase/client';
+
+type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  image_url: string | null;
+  active: boolean;
+  sort_order: number;
+};
+
+type Offer = {
+  id: string;
+  category_id: string;
+  title: string;
+  slug: string;
+  subtitle: string | null;
+  short_description: string | null;
+  image_url: string | null;
+  price: number;
+  currency: string;
+  duration_minutes: number;
+  max_participants: number;
+  location: string | null;
+  location_type: string;
+  booking_enabled: boolean;
+  waitlist_enabled: boolean;
+  featured: boolean;
+  status: 'draft' | 'published' | 'archived';
+  created_at: string;
+};
+
+const colors = {
+  green: '#293C20',
+  olive: '#536B32',
+  cream: '#F6F4E7',
+  sage: '#B6C0A1',
+  light: '#E5E9D8',
+  brown: '#98603C',
+  white: '#FFFFFF'
+};
+
+const panelStyle: React.CSSProperties = {
+  background: 'rgba(255,255,255,0.65)',
+  border: '1px solid #B6C0A1',
+  borderRadius: '22px',
+  padding: '22px'
+};
+
+const buttonStyle: React.CSSProperties = {
+  display: 'inline-block',
+  background: colors.olive,
+  color: colors.white,
+  border: 'none',
+  borderRadius: '25px',
+  padding: '12px 22px',
+  textDecoration: 'none',
+  fontFamily: 'inherit',
+  fontSize: '14px',
+  cursor: 'pointer',
+  textAlign: 'center'
+};
+
+const fieldStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '12px 15px',
+  border: '1px solid #B6C0A1',
+  borderRadius: '15px',
+  background: '#FFFFFF',
+  color: colors.green,
+  fontFamily: 'inherit',
+  fontSize: '14px',
+  boxSizing: 'border-box'
+};
+
+const statusLabels = {
+  draft: 'Entwurf',
+  published: 'Veröffentlicht',
+  archived: 'Archiviert'
+};
+
+function formatPrice(price: number) {
+  if (Number(price) === 0) {
+    return 'Kostenlos';
+  }
+
+  return new Intl.NumberFormat('de-CH', {
+    style: 'currency',
+    currency: 'CHF'
+  }).format(Number(price));
+}
+
+function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+
+  if (hours === 0) {
+    return `${remaining} Min.`;
+  }
+
+  if (remaining === 0) {
+    return `${hours} Std.`;
+  }
+
+  return `${hours} Std. ${remaining} Min.`;
+}
+
+function statusStyle(
+  status: Offer['status']
+): React.CSSProperties {
+
+  if (status === 'published') {
+    return {
+      background: '#E5E9D8',
+      color: '#536B32'
+    };
+  }
+
+  if (status === 'archived') {
+    return {
+      background: '#E8E8E8',
+      color: '#666666'
+    };
+  }
+
+  return {
+    background: '#F4E7CE',
+    color: '#98603C'
+  };
+}
+
+export default function OffersPage() {
+
+  const [supabase] = useState(
+    () => createClient()
+  );
+
+  const [categories, setCategories] =
+    useState<Category[]>([]);
+
+  const [offers, setOffers] =
+    useState<Offer[]>([]);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [authorized, setAuthorized] =
+    useState(false);
+
+  const [message, setMessage] =
+    useState('');
+
+  const [search, setSearch] =
+    useState('');
+
+  const [categoryFilter, setCategoryFilter] =
+    useState('all');
+
+  const [statusFilter, setStatusFilter] =
+    useState('all');
+
+  const [busy, setBusy] =
+    useState<string | null>(null);
+
+  const [sortBy, setSortBy] =
+    useState('newest');
+
+
+  // ========================================
+  // DATEN LADEN
+  // ========================================
+
+  async function loadData() {
+
+    setLoading(true);
+    setMessage('');
+
+    try {
+
+      const {
+        data: { user },
+        error: authError
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        setAuthorized(false);
+        setMessage(
+          'Bitte melde dich zuerst an.'
+        );
+        return;
+      }
+
+      const {
+        data: role,
+        error: roleError
+      } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+
+      if (
+        roleError ||
+        !role ||
+        !['admin', 'superadmin']
+          .includes(role.role)
+      ) {
+        setAuthorized(false);
+        setMessage('Zugriff verweigert.');
+        return;
+      }
+
+      setAuthorized(true);
+
+      const [
+        categoryResult,
+        offerResult
+      ] = await Promise.all([
+
+        supabase
+          .from('offer_categories')
+          .select('*')
+          .order('sort_order'),
+
+        supabase
+          .from('offers')
+          .select('*')
+          .order('created_at', {
+            ascending: false
+          })
+
+      ]);
+
+      if (categoryResult.error) {
+        throw categoryResult.error;
+      }
+
+      if (offerResult.error) {
+        throw offerResult.error;
+      }
+
+      setCategories(
+        categoryResult.data || []
+      );
+
+      setOffers(
+        offerResult.data || []
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      setMessage(
+        'Die Angebote konnten nicht geladen werden.'
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
+  }
+
+  useEffect(() => {
+    void loadData();
+  }, []);
+
+
+  // ========================================
+  // ANGEBOT ARCHIVIEREN
+  // ========================================
+
+  async function archiveOffer(offer: Offer) {
+
+    if (busy) return;
+
+    const confirmed = window.confirm(
+      `Möchtest du "${offer.title}" archivieren?`
+    );
+
+    if (!confirmed) return;
+
+    setBusy(offer.id);
+    setMessage('');
+
+    try {
+
+      const { error } = await supabase
+        .from('offers')
+        .update({
+          status: 'archived',
+          booking_enabled: false
+        })
+        .eq('id', offer.id)
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      await loadData();
+
+      setMessage(
+        'Das Angebot wurde archiviert.'
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      setMessage(
+        'Das Angebot konnte nicht archiviert werden.'
+      );
+
+    } finally {
+
+      setBusy(null);
+
+    }
+  }
+
+
+  // ========================================
+  // ANGEBOT WIEDERHERSTELLEN
+  // ========================================
+
+  async function restoreOffer(offer: Offer) {
+
+    if (busy) return;
+
+    const confirmed = window.confirm(
+      `Möchtest du "${offer.title}" als Entwurf wiederherstellen?`
+    );
+
+    if (!confirmed) return;
+
+    setBusy(offer.id);
+    setMessage('');
+
+    try {
+
+      const { error } = await supabase
+        .from('offers')
+        .update({
+          status: 'draft',
+          published_at: null,
+          booking_enabled: false
+        })
+        .eq('id', offer.id)
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      await loadData();
+
+      setMessage(
+        'Das Angebot wurde als Entwurf wiederhergestellt.'
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      setMessage(
+        'Die Wiederherstellung ist fehlgeschlagen.'
+      );
+
+    } finally {
+
+      setBusy(null);
+
+    }
+  }
+
+
+  // ========================================
+  // FILTER UND STATISTIKEN
+  // ========================================
+
+  const publishedCount = offers.filter(
+    offer => offer.status === 'published'
+  ).length;
+
+  const draftCount = offers.filter(
+    offer => offer.status === 'draft'
+  ).length;
+
+  const archivedCount = offers.filter(
+    offer => offer.status === 'archived'
+  ).length;
+
+  const filteredOffers = offers
+    .filter(offer => {
+
+      const searchText = [
+        offer.title,
+        offer.subtitle,
+        offer.short_description,
+        offer.location
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      const matchesSearch =
+        searchText.includes(
+          search.trim().toLowerCase()
+        );
+
+      const matchesCategory =
+        categoryFilter === 'all' ||
+        offer.category_id === categoryFilter;
+
+      const matchesStatus =
+        statusFilter === 'all' ||
+        offer.status === statusFilter;
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesStatus
+      );
+
+    })
+    .sort((a, b) => {
+
+      if (sortBy === 'title') {
+        return a.title.localeCompare(
+          b.title,
+          'de-CH'
+        );
+      }
+
+      if (sortBy === 'price-asc') {
+        return Number(a.price) -
+          Number(b.price);
+      }
+
+      if (sortBy === 'price-desc') {
+        return Number(b.price) -
+          Number(a.price);
+      }
+
+      return (
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime()
+      );
+
+    });
+
+
+  // ========================================
+  // LADEANZEIGE
+  // ========================================
+
+  if (loading) {
+
+    return (
+      <section
+        style={{
+          ...panelStyle,
+          textAlign: 'center',
+          margin: '30px auto'
+        }}
+      >
+        <h2>Angebote werden geladen ...</h2>
+        <p>Bitte einen Moment warten.</p>
+      </section>
+    );
+
+  }
+
+
+  // ========================================
+  // ZUGRIFFSKONTROLLE
+  // ========================================
+
+  if (!authorized) {
+
+    return (
+      <section
+        style={{
+          ...panelStyle,
+          textAlign: 'center'
+        }}
+      >
+
+        <h1>Zugriff verweigert</h1>
+
+        <p>{message}</p>
+
+        <Link
+          href="/admin/login"
+          style={buttonStyle}
+        >
+          Zur Anmeldung
+        </Link>
+
+      </section>
+    );
+
+  }
+
+
+  // ========================================
+  // ANGEBOTSÜBERSICHT
+  // ========================================
+
+  return (
+
+    <section
+      style={{
+        maxWidth: '1400px',
+        margin: '25px auto',
+        color: colors.green
+      }}
+    >
+
+      {/* KOPFBEREICH */}
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '20px',
+          marginBottom: '25px'
+        }}
+      >
+
+        <div>
+
+          <Link
+            href="/admin"
+            style={{
+              color: colors.olive,
+              fontSize: '14px'
+            }}
+          >
+            ← Zur Administration
+          </Link>
+
+          <h1
+            style={{
+              fontSize: 'clamp(26px, 4vw, 40px)',
+              marginTop: '15px'
+            }}
+          >
+            Coaching & Workshops
+          </h1>
+
+          <p>
+            Verwalte deine Angebote,
+            Coachings und Naturworkshops.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          disabled
+          title="Wird in Schritt 30.4 aktiviert"
+          style={{
+            ...buttonStyle,
+            opacity: 0.55,
+            cursor: 'not-allowed'
+          }}
+        >
+          + Neues Angebot
+        </button>
+
+      </div>
+
+
+      {/* STATUSMELDUNG */}
+
+      {message && (
+
+        <div
+          role="status"
+          style={{
+            ...panelStyle,
+            background: colors.light,
+            marginBottom: '20px'
+          }}
+        >
+          {message}
+        </div>
+
+      )}
+
+
+      {/* STATISTIKEN */}
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(150px, 1fr))',
+          gap: '15px',
+          marginBottom: '30px'
+        }}
+      >
+
+        {[
+          {
+            label: 'Alle Angebote',
+            value: offers.length,
+            filter: 'all',
+            icon: '🌿'
+          },
+          {
+            label: 'Veröffentlicht',
+            value: publishedCount,
+            filter: 'published',
+            icon: '✓'
+          },
+          {
+            label: 'Entwürfe',
+            value: draftCount,
+            filter: 'draft',
+            icon: '✏️'
+          },
+          {
+            label: 'Archiviert',
+            value: archivedCount,
+            filter: 'archived',
+            icon: '📦'
+          }
+        ].map(item => (
+
+          <button
+            type="button"
+            key={item.filter}
+            onClick={() => {
+              setStatusFilter(item.filter);
+              setCategoryFilter('all');
+              setSearch('');
+            }}
+            style={{
+              ...panelStyle,
+              color: colors.green,
+              textAlign: 'left',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              background:
+                statusFilter === item.filter
+                  ? colors.light
+                  : 'rgba(255,255,255,0.65)'
+            }}
+          >
+
+            <div style={{ fontSize: '25px' }}>
+              {item.icon}
+            </div>
+
+            <div
+              style={{
+                fontSize: '30px',
+                fontWeight: 700,
+                margin: '8px 0'
+              }}
+            >
+              {item.value}
+            </div>
+
+            <div style={{ fontSize: '14px' }}>
+              {item.label}
+            </div>
+
+          </button>
+
+        ))}
+
+      </div>
+
+
+      {/* KATEGORIEN */}
+
+      <h2 style={{ marginBottom: '20px' }}>
+        Angebotskategorien
+      </h2>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: '15px',
+          marginBottom: '30px'
+        }}
+      >
+
+        {categories.map(category => {
+
+          const count = offers.filter(
+            offer =>
+              offer.category_id === category.id &&
+              offer.status !== 'archived'
+          ).length;
+
+          return (
+
+            <button
+              type="button"
+              key={category.id}
+              onClick={() => {
+                setCategoryFilter(
+                  categoryFilter === category.id
+                    ? 'all'
+                    : category.id
+                );
+                setStatusFilter('all');
+              }}
+              style={{
+                ...panelStyle,
+                color: colors.green,
+                textAlign: 'center',
+                fontFamily: 'inherit',
+                cursor: 'pointer',
+                background:
+                  categoryFilter === category.id
+                    ? colors.light
+                    : 'rgba(255,255,255,0.65)'
+              }}
+            >
+
+              {category.image_url ? (
+
+                <img
+                  src={category.image_url}
+                  alt={category.name}
+                  style={{
+                    width: '110px',
+                    height: '110px',
+                    objectFit: 'contain',
+                    marginBottom: '10px'
+                  }}
+                />
+
+              ) : (
+
+                <div
+                  style={{
+                    height: '120px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '48px'
+                  }}
+                >
+                  {category.icon || '🌿'}
+                </div>
+
+              )}
+
+              <h3
+                style={{
+                  fontSize: '17px',
+                  margin: '5px 0'
+                }}
+              >
+                {category.name}
+              </h3>
+
+              <p
+                style={{
+                  fontSize: '13px',
+                  margin: '8px 0'
+                }}
+              >
+                {count} Angebote
+              </p>
+
+              {!category.active && (
+                <small>Deaktiviert</small>
+              )}
+
+            </button>
+
+          );
+
+        })}
+
+      </div>
+
+
+      {/* SUCHEN UND FILTERN */}
+
+      <div
+        style={{
+          ...panelStyle,
+          marginBottom: '25px'
+        }}
+      >
+
+        <h2
+          style={{
+            fontSize: '22px',
+            marginTop: 0
+          }}
+        >
+          Angebote suchen und filtern
+        </h2>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '12px'
+          }}
+        >
+
+          <input
+            type="search"
+            aria-label="Angebote suchen"
+            placeholder="Angebot suchen ..."
+            value={search}
+            onChange={event =>
+              setSearch(event.target.value)
+            }
+            style={fieldStyle}
+          />
+
+          <select
+            aria-label="Kategorie filtern"
+            value={categoryFilter}
+            onChange={event =>
+              setCategoryFilter(event.target.value)
+            }
+            style={fieldStyle}
+          >
+
+            <option value="all">
+              Alle Kategorien
+            </option>
+
+            {categories.map(category => (
+
+              <option
+                key={category.id}
+                value={category.id}
+              >
+                {category.name}
+              </option>
+
+            ))}
+
+          </select>
+
+          <select
+            aria-label="Status filtern"
+            value={statusFilter}
+            onChange={event =>
+              setStatusFilter(event.target.value)
+            }
+            style={fieldStyle}
+          >
+            <option value="all">
+              Alle Status
+            </option>
+
+            <option value="published">
+              Veröffentlicht
+            </option>
+
+            <option value="draft">
+              Entwürfe
+            </option>
+
+            <option value="archived">
+              Archiviert
+            </option>
+
+          </select>
+
+          <select
+            aria-label="Sortierung"
+            value={sortBy}
+            onChange={event =>
+              setSortBy(event.target.value)
+            }
+            style={fieldStyle}
+          >
+
+            <option value="newest">
+              Neueste zuerst
+            </option>
+
+            <option value="title">
+              Name A–Z
+            </option>
+
+            <option value="price-asc">
+              Preis aufsteigend
+            </option>
+
+            <option value="price-desc">
+              Preis absteigend
+            </option>
+
+          </select>
+
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSearch('');
+            setCategoryFilter('all');
+            setStatusFilter('all');
+            setSortBy('newest');
+          }}
+          style={{
+            ...buttonStyle,
+            marginTop: '15px',
+            background: 'transparent',
+            border: '1px solid #536B32',
+            color: colors.olive
+          }}
+        >
+          Filter zurücksetzen
+        </button>
+
+      </div>
+
+
+      {/* ANGEBOTSLISTE */}
+
+      <h2>
+        Meine Angebote ({filteredOffers.length})
+      </h2>
+
+      {filteredOffers.length === 0 ? (
+
+        <div
+          style={{
+            ...panelStyle,
+            textAlign: 'center',
+            padding: '45px 20px',
+            marginTop: '20px'
+          }}
+        >
+
+          <div
+            style={{
+              fontSize: '55px',
+              marginBottom: '15px'
+            }}
+          >
+            🌿
+          </div>
+
+          <h2>
+            {offers.length === 0
+              ? 'Noch keine Angebote vorhanden'
+              : 'Keine passenden Angebote gefunden'}
+          </h2>
+
+          <p>
+            {offers.length === 0
+              ? 'Hier erscheinen künftig deine Coachings, Workshops und Veranstaltungen.'
+              : 'Passe deine Such- oder Filtereinstellungen an.'}
+          </p>
+
+        </div>
+
+      ) : (
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
+            gap: '20px',
+            marginTop: '20px'
+          }}
+        >
+
+          {filteredOffers.map(offer => {
+
+            const category = categories.find(
+              item => item.id === offer.category_id
+            );
+
+            return (
+
+              <article
+                key={offer.id}
+                style={{
+                  ...panelStyle,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}
+              >
+
+                {/* ANGEBOTSBILD */}
+
+                {offer.image_url && (
+
+                  <img
+                    src={offer.image_url}
+                    alt={offer.title}
+                    style={{
+                      width: '100%',
+                      height: '200px',
+                      objectFit: 'contain',
+                      borderRadius: '15px'
+                    }}
+                  />
+
+                )}
+
+                {/* STATUS */}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '8px'
+                  }}
+                >
+
+                  <span
+                    style={{
+                      ...statusStyle(offer.status),
+                      padding: '6px 12px',
+                      borderRadius: '20px',
+                      fontSize: '12px'
+                    }}
+                  >
+                    {statusLabels[offer.status]}
+                  </span>
+
+                  {offer.featured && (
+
+                    <span
+                      style={{
+                        background: '#F4E7CE',
+                        color: colors.brown,
+                        padding: '6px 12px',
+                        borderRadius: '20px',
+                        fontSize: '12px'
+                      }}
+                    >
+                      ★ Empfohlen
+                    </span>
+
+                  )}
+
+                </div>
+
+                <small>
+                  {category?.name ||
+                    'Keine Kategorie'}
+                </small>
+
+                <h2
+                  style={{
+                    fontSize: '22px',
+                    margin: 0
+                  }}
+                >
+                  {offer.title}
+                </h2>
+
+                {offer.subtitle && (
+                  <p>{offer.subtitle}</p>
+                )}
+
+                {offer.short_description && (
+
+                  <p
+                    style={{
+                      fontSize: '14px'
+                    }}
+                  >
+                    {offer.short_description}
+                  </p>
+
+                )}
+
+                <div
+                  style={{
+                    fontSize: '23px',
+                    fontWeight: 700,
+                    color: colors.olive
+                  }}
+                >
+                  {formatPrice(offer.price)}
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gap: '8px',
+                    fontSize: '14px'
+                  }}
+                >
+
+                  <div>
+                    🕒 {formatDuration(
+                      offer.duration_minutes
+                    )}
+                  </div>
+
+                  <div>
+                    👥 Max. {offer.max_participants}
+                    {' '}
+                    {offer.max_participants === 1
+                      ? 'Person'
+                      : 'Personen'}
+                  </div>
+
+                  <div>
+                    📍 {
+                      offer.location_type === 'online'
+                        ? 'Online'
+                        : offer.location ||
+                          'Ort noch nicht festgelegt'
+                    }
+                  </div>
+
+                  <div>
+                    {
+                      offer.booking_enabled
+                        ? '✓ Buchung aktiviert'
+                        : '○ Buchung deaktiviert'
+                    }
+                  </div>
+
+                  {offer.waitlist_enabled && (
+                    <div>✓ Warteliste aktiviert</div>
+                  )}
+
+                </div>
+
+                {/* AKTIONEN */}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                    marginTop: 'auto',
+                    paddingTop: '15px'
+                  }}
+                >
+
+                  <button
+                    type="button"
+                    disabled
+                    title="Editor folgt in Schritt 30.4"
+                    style={{
+                      ...buttonStyle,
+                      opacity: 0.55,
+                      cursor: 'not-allowed'
+                    }}
+                  >
+                    Bearbeiten
+                  </button>
+
+                  {offer.status === 'archived' ? (
+
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        restoreOffer(offer)
+                      }
+                      style={{
+                        ...buttonStyle,
+                        background: colors.brown
+                      }}
+                    >
+                      {
+                        busy === offer.id
+                          ? 'Bitte warten ...'
+                          : 'Wiederherstellen'
+                      }
+                    </button>
+
+                  ) : (
+
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        archiveOffer(offer)
+                      }
+                      style={{
+                        ...buttonStyle,
+                        background: 'transparent',
+                        border: '1px solid #98603C',
+                        color: colors.brown
+                      }}
+                    >
+                      {
+                        busy === offer.id
+                          ? 'Bitte warten ...'
+                          : 'Archivieren'
+                      }
+                    </button>
+
+                  )}
+
+                </div>
+
+              </article>
+
+            );
+
+          })}
+
+        </div>
+
+      )}
+
+      {/* ABSCHLUSS */}
+
+      <div
+        style={{
+          textAlign: 'center',
+          margin: '40px 0 20px',
+          fontSize: '13px',
+          color: colors.olive
+        }}
+      >
+        RUNA NATURA · Coaching & Workshopverwaltung
+      </div>
+
+    </section>
+
+  );
+
+}
