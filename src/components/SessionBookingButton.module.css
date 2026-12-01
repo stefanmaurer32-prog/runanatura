@@ -1,0 +1,235 @@
+
+/* ==========================================
+   RUNA NATURA
+   BUCHUNGSBUTTONS UND VERFÜGBARKEIT
+   ========================================== */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+
+  font-family: inherit;
+  text-align: center;
+}
+
+/* FREIE PLÄTZE */
+
+.available {
+  display: block;
+
+  background: #E5E9D8;
+  color: #40562A;
+
+  padding: 9px 14px;
+  border-radius: 20px;
+
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* WENIGE FREIE PLÄTZE */
+
+.fewPlaces {
+  display: block;
+
+  background: #F4E8D7;
+  color: #80502F;
+
+  padding: 9px 14px;
+  border-radius: 20px;
+
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* AUSGEBUCHT */
+
+.soldOut {
+  display: block;
+
+  background: #F3E2DE;
+  color: #923E34;
+
+  padding: 9px 14px;
+  border-radius: 20px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* GESCHLOSSENE BUCHUNG */
+
+.neutral {
+  display: block;
+
+  background: #E9EBE4;
+  color: #626A58;
+
+  padding: 9px 14px;
+  border-radius: 20px;
+
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* BUCHUNGSBUTTON */
+
+.bookingButton,
+.waitlistButton,
+.disabledButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 48px;
+
+  padding: 13px 22px;
+  box-sizing: border-box;
+
+  border-radius: 30px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+
+  text-align: center;
+  text-decoration: none;
+
+  overflow-wrap: anywhere;
+}
+
+/* AKTIVER BUCHUNGSBUTTON */
+
+.bookingButton {
+  background: linear-gradient(
+    135deg,
+    #536B32,
+    #40562A
+  );
+
+  color: #FFFFFF;
+
+  box-shadow:
+    0 4px 12px rgba(83, 107, 50, 0.15);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.bookingButton:hover {
+  color: #FFFFFF;
+
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 7px 18px rgba(83, 107, 50, 0.22);
+}
+
+/* WARTELISTE */
+
+.waitlistButton {
+  background: #98603C;
+  color: #FFFFFF;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.waitlistButton:hover {
+  background: #805033;
+  color: #FFFFFF;
+
+  transform: translateY(-2px);
+}
+
+.waitlistNotice {
+  color: #80502F;
+
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* DEAKTIVIERTER BUTTON */
+
+.disabledButton {
+  background: #E0E4DA;
+  color: #626A58;
+
+  cursor: not-allowed;
+}
+
+/* VORSCHAUHINWEIS */
+
+.previewNotice {
+  color: #68735E;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* KONTAKTLINK */
+
+.contact {
+  color: #536B32;
+
+  font-size: 14px;
+  line-height: 1.6;
+
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* TASTATURNAVIGATION */
+
+.bookingButton:focus-visible,
+.waitlistButton:focus-visible,
+.contact:focus-visible {
+  outline: 3px solid #B88E4C;
+  outline-offset: 4px;
+}
+
+/* SMARTPHONE */
+
+@media (max-width: 650px) {
+
+  .wrapper {
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  .bookingButton,
+  .waitlistButton,
+  .disabledButton {
+    min-height: 52px;
+    font-size: 15px;
+  }
+
+}
+
+/* REDUZIERTE BEWEGUNG */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .bookingButton,
+  .waitlistButton {
+    transition: none;
+  }
+
+  .bookingButton:hover,
+  .waitlistButton:hover {
+    transform: none;
+  }
+
+}
