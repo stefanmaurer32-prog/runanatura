@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createClient } from '../../../../lib/supabase/client';
+import MediaPicker from '../../../../components/MediaPicker';
 
 type Category = {
   id: string;
@@ -126,6 +127,7 @@ const grid: CSSProperties = {
 };
 
 function createSlug(value: string) {
+
   return value
     .toLowerCase()
     .replace(/ä/g, 'ae')
@@ -136,9 +138,11 @@ function createSlug(value: string) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
 }
 
 function validImage(value: string) {
+
   if (!value) return true;
 
   if (
@@ -156,6 +160,7 @@ function validImage(value: string) {
   }
 
   try {
+
     const url = new URL(value);
 
     return (
@@ -163,9 +168,13 @@ function validImage(value: string) {
       !url.username &&
       !url.password
     );
+
   } catch {
+
     return false;
+
   }
+
 }
 
 export default function OfferEditor() {
@@ -238,28 +247,33 @@ export default function OfferEditor() {
         } = await supabase.auth.getUser();
 
         if (authError || !user) {
+
           throw new Error(
             'Bitte melde dich zuerst an.'
           );
+
         }
 
-        const { data: role, error: roleError } =
-          await supabase
-            .from('user_roles')
-            .select('role')
-            .eq('user_id', user.id)
-            .single();
+        const {
+          data: role,
+          error: roleError
+        } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
 
         if (
           roleError ||
           !role ||
-          !['admin', 'superadmin'].includes(
-            role.role
-          )
+          !['admin', 'superadmin']
+            .includes(role.role)
         ) {
+
           throw new Error(
             'Zugriff verweigert.'
           );
+
         }
 
         if (!active) return;
@@ -309,51 +323,91 @@ export default function OfferEditor() {
             .single();
 
           if (offerError || !offer) {
+
             throw new Error(
               'Das Angebot wurde nicht gefunden.'
             );
+
           }
 
           if (!active) return;
 
           setForm({
+
             category_id: offer.category_id,
+
             title: offer.title || '',
+
             slug: offer.slug || '',
+
             subtitle: offer.subtitle || '',
+
             short_description:
               offer.short_description || '',
-            description: offer.description || '',
-            image_url: offer.image_url || '',
-            location: offer.location || '',
-            location_type: offer.location_type,
-            price: Number(offer.price),
+
+            description:
+              offer.description || '',
+
+            image_url:
+              offer.image_url || '',
+
+            location:
+              offer.location || '',
+
+            location_type:
+              offer.location_type,
+
+            price:
+              Number(offer.price),
+
             duration_minutes:
               offer.duration_minutes,
+
             min_participants:
               offer.min_participants,
+
             max_participants:
               offer.max_participants,
+
             booking_enabled:
               offer.booking_enabled,
+
             waitlist_enabled:
               offer.waitlist_enabled,
+
             booking_notice_hours:
               offer.booking_notice_hours,
+
             cancellation_notice_hours:
               offer.cancellation_notice_hours,
-            booking_type: offer.booking_type,
-            requirements: offer.requirements || '',
+
+            booking_type:
+              offer.booking_type,
+
+            requirements:
+              offer.requirements || '',
+
             included_services:
               offer.included_services || '',
+
             what_to_bring:
               offer.what_to_bring || '',
-            seo_title: offer.seo_title || '',
+
+            seo_title:
+              offer.seo_title || '',
+
             seo_description:
               offer.seo_description || '',
-            featured: offer.featured,
-            sort_order: offer.sort_order,
-            status: offer.status
+
+            featured:
+              offer.featured,
+
+            sort_order:
+              offer.sort_order,
+
+            status:
+              offer.status
+
           });
 
           setPublishedAt(
@@ -369,6 +423,7 @@ export default function OfferEditor() {
         console.error(error);
 
         if (active) {
+
           setMessage(
             error instanceof Error
               ? error.message
@@ -376,6 +431,7 @@ export default function OfferEditor() {
           );
 
           setMessageError(true);
+
         }
 
       } finally {
@@ -406,10 +462,12 @@ export default function OfferEditor() {
     function handleBeforeUnload(
       event: BeforeUnloadEvent
     ) {
+
       if (!dirty) return;
 
       event.preventDefault();
       event.returnValue = '';
+
     }
 
     window.addEventListener(
@@ -418,10 +476,12 @@ export default function OfferEditor() {
     );
 
     return () => {
+
       window.removeEventListener(
         'beforeunload',
         handleBeforeUnload
       );
+
     };
 
   }, [dirty]);
@@ -444,7 +504,10 @@ export default function OfferEditor() {
       };
 
       if (key === 'title' && isNew) {
-        next.slug = createSlug(String(value));
+
+        next.slug =
+          createSlug(String(value));
+
       }
 
       return next;
@@ -453,6 +516,7 @@ export default function OfferEditor() {
 
     setDirty(true);
     setMessage('');
+
   }
 
 
@@ -463,11 +527,15 @@ export default function OfferEditor() {
   function validate(status: OfferStatus) {
 
     if (!form.title.trim()) {
+
       return 'Bitte einen Angebotstitel eingeben.';
+
     }
 
     if (!form.category_id) {
+
       return 'Bitte eine Kategorie auswählen.';
+
     }
 
     if (
@@ -475,14 +543,18 @@ export default function OfferEditor() {
         item => item.id === form.category_id
       )
     ) {
+
       return 'Die ausgewählte Kategorie ist ungültig.';
+
     }
 
     if (
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/
         .test(form.slug)
     ) {
+
       return 'Bitte eine gültige URL-Bezeichnung eingeben.';
+
     }
 
     if (
@@ -494,26 +566,38 @@ export default function OfferEditor() {
         Math.round(form.price * 100)
       ) > 0.000001
     ) {
+
       return 'Bitte einen gültigen Preis mit maximal zwei Dezimalstellen eingeben.';
+
     }
 
     if (
-      !Number.isInteger(form.duration_minutes) ||
+      !Number.isInteger(
+        form.duration_minutes
+      ) ||
       form.duration_minutes < 1 ||
       form.duration_minutes > 10080
     ) {
+
       return 'Bitte eine gültige Dauer eingeben.';
+
     }
 
     if (
-      !Number.isInteger(form.min_participants) ||
-      !Number.isInteger(form.max_participants) ||
+      !Number.isInteger(
+        form.min_participants
+      ) ||
+      !Number.isInteger(
+        form.max_participants
+      ) ||
       form.min_participants < 1 ||
       form.max_participants <
         form.min_participants ||
       form.max_participants > 10000
     ) {
+
       return 'Bitte die Teilnehmerzahlen überprüfen.';
+
     }
 
     if (
@@ -523,7 +607,9 @@ export default function OfferEditor() {
       form.booking_notice_hours < 0 ||
       form.booking_notice_hours > 8760
     ) {
+
       return 'Die Buchungsfrist ist ungültig.';
+
     }
 
     if (
@@ -533,7 +619,9 @@ export default function OfferEditor() {
       form.cancellation_notice_hours < 0 ||
       form.cancellation_notice_hours > 8760
     ) {
+
       return 'Die Stornierungsfrist ist ungültig.';
+
     }
 
     if (
@@ -541,17 +629,23 @@ export default function OfferEditor() {
       form.sort_order < 0 ||
       form.sort_order > 1000000
     ) {
+
       return 'Die Sortierreihenfolge ist ungültig.';
+
     }
 
     if (!validImage(form.image_url)) {
+
       return 'Die Bildadresse ist ungültig.';
+
     }
 
     if (status === 'published') {
 
       if (!form.description.trim()) {
+
         return 'Für die Veröffentlichung ist eine Beschreibung erforderlich.';
+
       }
 
       if (
@@ -561,14 +655,18 @@ export default function OfferEditor() {
             item.active
         )
       ) {
+
         return 'Bitte eine aktive Kategorie auswählen.';
+
       }
 
       if (
         form.location_type !== 'online' &&
         !form.location.trim()
       ) {
+
         return 'Bitte einen Veranstaltungsort eingeben.';
+
       }
 
     }
@@ -586,9 +684,14 @@ export default function OfferEditor() {
     status: OfferStatus
   ) {
 
-    if (busy || !authorized || !ready) return;
+    if (
+      busy ||
+      !authorized ||
+      !ready
+    ) return;
 
-    const validationError = validate(status);
+    const validationError =
+      validate(status);
 
     if (validationError) {
 
@@ -605,7 +708,9 @@ export default function OfferEditor() {
         'Möchtest du dieses Angebot veröffentlichen?'
       )
     ) {
+
       return;
+
     }
 
     if (
@@ -615,15 +720,21 @@ export default function OfferEditor() {
         'Das veröffentlichte Angebot wird in einen Entwurf zurückgesetzt und später nicht mehr öffentlich angezeigt. Fortfahren?'
       )
     ) {
+
       return;
+
     }
 
     if (form.status === 'archived') {
+
       setMessage(
         'Bitte stelle das archivierte Angebot zuerst in der Übersicht wieder her.'
       );
+
       setMessageError(true);
+
       return;
+
     }
 
     setBusy(true);
@@ -638,16 +749,25 @@ export default function OfferEditor() {
           : null;
 
       const payload = {
+
         ...form,
+
         title: form.title.trim(),
+
         slug: form.slug.trim(),
+
         currency: 'CHF',
+
         status,
+
         booking_enabled:
           status === 'published'
             ? form.booking_enabled
             : false,
-        published_at: nextPublishedAt
+
+        published_at:
+          nextPublishedAt
+
       };
 
       const result = isNew
@@ -671,16 +791,22 @@ export default function OfferEditor() {
       }
 
       if (!result.data?.id) {
+
         throw new Error(
           'Das Angebot konnte nicht gespeichert werden.'
         );
+
       }
 
       setForm(previous => ({
+
         ...previous,
+
         status,
+
         booking_enabled:
           payload.booking_enabled
+
       }));
 
       setPublishedAt(nextPublishedAt);
@@ -688,15 +814,21 @@ export default function OfferEditor() {
       setMessageError(false);
 
       setMessage(
+
         status === 'published'
+
           ? 'Das Angebot wurde veröffentlicht.'
+
           : 'Der Entwurf wurde gespeichert.'
+
       );
 
       if (isNew) {
+
         router.replace(
           `/admin/angebote/${result.data.id}`
         );
+
       }
 
     } catch (error: any) {
@@ -729,7 +861,7 @@ export default function OfferEditor() {
 
 
   // ========================================
-  // FORMULARFELDER
+  // TEXTFELDER
   // ========================================
 
   function textField(
@@ -740,12 +872,14 @@ export default function OfferEditor() {
   ) {
 
     return (
+
       <label
         style={{
           display: 'block',
           marginBottom: '16px'
         }}
       >
+
         <span
           style={{
             display: 'block',
@@ -771,9 +905,15 @@ export default function OfferEditor() {
         />
 
       </label>
+
     );
 
   }
+
+
+  // ========================================
+  // TEXTBEREICHE
+  // ========================================
 
   function textArea(
     label: string,
@@ -783,6 +923,7 @@ export default function OfferEditor() {
   ) {
 
     return (
+
       <label
         style={{
           display: 'block',
@@ -817,9 +958,15 @@ export default function OfferEditor() {
         />
 
       </label>
+
     );
 
   }
+
+
+  // ========================================
+  // ZAHLENFELDER
+  // ========================================
 
   function numberField(
     label: string,
@@ -829,6 +976,7 @@ export default function OfferEditor() {
   ) {
 
     return (
+
       <label style={{ display: 'block' }}>
 
         <span
@@ -860,9 +1008,15 @@ export default function OfferEditor() {
         />
 
       </label>
+
     );
 
   }
+
+
+  // ========================================
+  // CHECKBOXEN
+  // ========================================
 
   function toggle(
     label: string,
@@ -873,6 +1027,7 @@ export default function OfferEditor() {
   ) {
 
     return (
+
       <label
         style={{
           display: 'flex',
@@ -902,34 +1057,49 @@ export default function OfferEditor() {
         />
 
       </label>
+
     );
 
   }
 
 
   // ========================================
-  // LADEANZEIGE UND ZUGRIFF
+  // LADEANZEIGE
   // ========================================
 
   if (loading) {
 
     return (
+
       <section style={panel}>
+
         <h2>Angebot wird geladen ...</h2>
+
       </section>
+
     );
 
   }
 
+
+  // ========================================
+  // ZUGRIFFSKONTROLLE
+  // ========================================
+
   if (!authorized || !ready) {
 
     return (
+
       <section style={panel}>
 
         <h1>
+
           {!authorized
+
             ? 'Zugriff verweigert'
+
             : 'Angebot nicht verfügbar'}
+
         </h1>
 
         <p>{message}</p>
@@ -946,6 +1116,7 @@ export default function OfferEditor() {
         </Link>
 
       </section>
+
     );
 
   }
@@ -973,6 +1144,7 @@ export default function OfferEditor() {
       }}
     >
 
+
       {/* KOPFBEREICH */}
 
       <div style={{ marginBottom: '25px' }}>
@@ -980,14 +1152,21 @@ export default function OfferEditor() {
         <Link
           href="/admin/angebote"
           onClick={event => {
+
             if (
-              dirty &&
-              !window.confirm(
-                'Ungespeicherte Änderungen verwerfen?'
+              busy ||
+              (
+                dirty &&
+                !window.confirm(
+                  'Ungespeicherte Änderungen verwerfen?'
+                )
               )
             ) {
+
               event.preventDefault();
+
             }
+
           }}
           style={{
             color: colors.olive,
@@ -1003,14 +1182,20 @@ export default function OfferEditor() {
             marginTop: '15px'
           }}
         >
+
           {isNew
+
             ? 'Neues Angebot erstellen'
+
             : 'Angebot bearbeiten'}
+
         </h1>
 
         <p>
+
           Erstelle und verwalte deine Coachings,
           Naturworkshops und Veranstaltungen.
+
         </p>
 
         <div
@@ -1029,16 +1214,23 @@ export default function OfferEditor() {
               fontSize: '13px'
             }}
           >
+
             {
               form.status === 'published'
+
                 ? 'Veröffentlicht'
+
                 : form.status === 'archived'
+
                   ? 'Archiviert'
+
                   : 'Entwurf'
             }
+
           </span>
 
           {dirty && (
+
             <span
               style={{
                 color: colors.brown,
@@ -1048,6 +1240,7 @@ export default function OfferEditor() {
             >
               Ungespeicherte Änderungen
             </span>
+
           )}
 
         </div>
@@ -1079,11 +1272,15 @@ export default function OfferEditor() {
       )}
 
       {readOnly && (
+
         <div style={panel}>
+
           Dieses Angebot ist archiviert.
           Bitte stelle es zuerst über die
           Angebotsübersicht wieder her.
+
         </div>
+
       )}
 
 
@@ -1147,10 +1344,13 @@ export default function OfferEditor() {
                     category.id !== form.category_id
                   }
                 >
+
                   {category.name}
+
                   {!category.active
                     ? ' (deaktiviert)'
                     : ''}
+
                 </option>
 
               ))}
@@ -1162,12 +1362,14 @@ export default function OfferEditor() {
           {textField(
             'URL-Bezeichnung *',
             'slug',
-            'blueten zauber'.replace(' ', '-')
+            'bluetenzauber-workshop'
           )}
 
           <small>
+
             Diese Bezeichnung wird später für
             die öffentliche Angebotsadresse verwendet.
+
           </small>
 
           <div style={{ marginTop: '20px' }}>
@@ -1196,52 +1398,88 @@ export default function OfferEditor() {
         </div>
 
 
-        {/* ANGEBOTSBILD */}
+        {/* ANGEBOTSBILD UND MEDIENBIBLIOTHEK */}
 
         <div style={panel}>
 
           <h2>🖼️ Angebotsbild</h2>
 
-          {textField(
-            'Bildadresse',
-            'image_url',
-            '/images/bluten.png',
-            2000
-          )}
-
-          <Link
-            href="/admin/medien"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={button}
-          >
-            Medienbibliothek öffnen
-          </Link>
-
-          <p style={{ fontSize: '13px' }}>
-            Kopiere vorerst die Bildadresse aus
-            der öffentlichen Medienbibliothek.
-            Die direkte Bildauswahl folgt im
-            nächsten Schritt.
-          </p>
+          <MediaPicker
+            value={form.image_url}
+            onChange={url =>
+              update('image_url', url)
+            }
+            disabled={busy || readOnly}
+          />
 
           {form.image_url &&
             validImage(form.image_url) && (
 
-            <img
-              src={form.image_url}
-              alt={form.title || 'Angebotsbild'}
+            <div
               style={{
-                display: 'block',
-                width: '100%',
-                maxWidth: '350px',
-                maxHeight: '280px',
-                objectFit: 'contain',
-                margin: '20px auto'
+                textAlign: 'center',
+                background: colors.cream,
+                borderRadius: '20px',
+                padding: '20px',
+                margin: '20px 0'
               }}
-            />
+            >
+
+              <img
+                src={form.image_url}
+                alt={form.title || 'Angebotsbild'}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  maxWidth: '350px',
+                  maxHeight: '280px',
+                  objectFit: 'contain',
+                  margin: '0 auto'
+                }}
+              />
+
+              <p
+                style={{
+                  fontSize: '13px',
+                  color: colors.olive,
+                  marginTop: '15px'
+                }}
+              >
+                Aktuelles Angebotsbild
+              </p>
+
+            </div>
 
           )}
+
+          <details
+            style={{
+              marginTop: '20px'
+            }}
+          >
+
+            <summary
+              style={{
+                cursor: 'pointer',
+                fontSize: '13px',
+                color: colors.olive
+              }}
+            >
+              Bildadresse manuell eingeben
+            </summary>
+
+            <div style={{ marginTop: '15px' }}>
+
+              {textField(
+                'Bildadresse',
+                'image_url',
+                '/images/bluten.png',
+                2000
+              )}
+
+            </div>
+
+          </details>
 
         </div>
 
@@ -1282,8 +1520,10 @@ export default function OfferEditor() {
           </div>
 
           <p style={{ fontSize: '13px' }}>
+
             Ein Preis von CHF 0.00 bedeutet,
             dass das Angebot kostenlos ist.
+
           </p>
 
         </div>
@@ -1418,9 +1658,11 @@ export default function OfferEditor() {
           </div>
 
           <p style={{ fontSize: '13px' }}>
+
             Die Einstellungen werden gespeichert.
             Das eigentliche Buchungssystem wird
             in Schritt 31 verbunden.
+
           </p>
 
         </div>
@@ -1474,14 +1716,16 @@ export default function OfferEditor() {
           </div>
 
           <p style={{ fontSize: '13px' }}>
+
             Angebote mit einer kleineren Zahl
             werden später zuerst angezeigt.
+
           </p>
 
         </div>
 
 
-        {/* SEO */}
+        {/* SUCHMASCHINENOPTIMIERUNG */}
 
         <div style={panel}>
 
@@ -1502,8 +1746,10 @@ export default function OfferEditor() {
           )}
 
           <small>
+
             Wird später für die öffentliche
             Angebotsseite verwendet.
+
           </small>
 
         </div>
@@ -1511,7 +1757,7 @@ export default function OfferEditor() {
       </fieldset>
 
 
-      {/* VORSCHAU */}
+      {/* ANGEBOTSVORSCHAU */}
 
       <div style={panel}>
 
@@ -1524,9 +1770,13 @@ export default function OfferEditor() {
           }
           style={button}
         >
+
           {preview
+
             ? 'Vorschau schliessen'
+
             : 'Vorschau anzeigen'}
+
         </button>
 
         {preview && (
@@ -1558,11 +1808,15 @@ export default function OfferEditor() {
             )}
 
             <p style={{ color: colors.brown }}>
+
               {categoryName}
+
             </p>
 
             <h2>
+
               {form.title || 'Dein Angebotstitel'}
+
             </h2>
 
             <p>{form.subtitle}</p>
@@ -1581,8 +1835,11 @@ export default function OfferEditor() {
             <h2 style={{ color: colors.olive }}>
 
               {form.price === 0
+
                 ? 'Kostenlos'
+
                 : Number.isFinite(form.price)
+
                   ? new Intl.NumberFormat(
                       'de-CH',
                       {
@@ -1590,26 +1847,37 @@ export default function OfferEditor() {
                         currency: 'CHF'
                       }
                     ).format(form.price)
+
                   : 'Preis noch offen'}
 
             </h2>
 
             <p>
+
               🕒 {form.duration_minutes} Minuten
+
             </p>
 
             <p>
+
               👥 Max. {form.max_participants}
               {' '}Personen
+
             </p>
 
             <p>
+
               📍 {
+
                 form.location_type === 'online'
+
                   ? 'Online'
+
                   : form.location ||
                     'Veranstaltungsort noch offen'
+
               }
+
             </p>
 
             <button
@@ -1621,14 +1889,20 @@ export default function OfferEditor() {
                 cursor: 'default'
               }}
             >
+
               {form.booking_type === 'request'
+
                 ? 'Anfrage senden'
+
                 : 'Jetzt buchen'}
+
             </button>
 
             <p style={{ fontSize: '12px' }}>
+
               Unverbindliche Vorschau –
               noch keine echte Buchung möglich.
+
             </p>
 
           </article>
@@ -1676,11 +1950,17 @@ export default function OfferEditor() {
                 busy || readOnly ? 0.5 : 1
             }}
           >
+
             {busy
+
               ? 'Bitte warten ...'
+
               : form.status === 'published'
+
                 ? 'In Entwurf zurücksetzen'
+
                 : 'Entwurf speichern'}
+
           </button>
 
           <button
@@ -1695,16 +1975,23 @@ export default function OfferEditor() {
                 busy || readOnly ? 0.5 : 1
             }}
           >
+
             {busy
+
               ? 'Bitte warten ...'
+
               : form.status === 'published'
+
                 ? 'Änderungen veröffentlichen'
+
                 : 'Angebot veröffentlichen'}
+
           </button>
 
           <Link
             href="/admin/angebote"
             onClick={event => {
+
               if (
                 busy ||
                 (
@@ -1714,8 +2001,11 @@ export default function OfferEditor() {
                   )
                 )
               ) {
+
                 event.preventDefault();
+
               }
+
             }}
             style={{
               ...button,
@@ -1728,6 +2018,9 @@ export default function OfferEditor() {
         </div>
 
       </div>
+
+
+      {/* ABSCHLUSS */}
 
       <p
         style={{
