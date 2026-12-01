@@ -6,7 +6,12 @@ import { createClient } from '@supabase/supabase-js';
 
 // ============================================
 // RUNA NATURA
-// RECHTLICHE DOKUMENTE
+// RECHTLICHE DOKUMENTVERWALTUNG
+// ============================================
+
+
+// ============================================
+// DOKUMENTTYPEN
 // ============================================
 
 export type LegalDocumentType =
@@ -32,10 +37,10 @@ export interface LegalDocumentSection {
 
 
 // ============================================
-// RECHTLICHES DOKUMENT
+// BASIS-DOKUMENT
 // ============================================
 
-export interface LegalDocument {
+export interface LegalDocumentBase {
 
   document_id: string;
 
@@ -47,9 +52,9 @@ export interface LegalDocument {
 
   published_at: string;
 
-  activated_at: string;
-
   url: string;
+
+  version_url: string;
 
   is_test: boolean;
 
@@ -59,7 +64,31 @@ export interface LegalDocument {
 
 
 // ============================================
-// DOKUMENTSTATUS
+// AKTUELLES DOKUMENT
+// ============================================
+
+export interface LegalDocument
+  extends LegalDocumentBase {
+
+  activated_at: string;
+
+}
+
+
+// ============================================
+// ARCHIVIERTES DOKUMENT
+// ============================================
+
+export interface ArchivedLegalDocument
+  extends LegalDocumentBase {
+
+  is_current: boolean;
+
+}
+
+
+// ============================================
+// AKTUELLE DOKUMENTE
 // ============================================
 
 export interface LegalDocumentsResult {
@@ -80,10 +109,26 @@ export interface LegalDocumentsResult {
 
 
 // ============================================
-// SICHERER STANDARDWERT
+// ARCHIVABRUF
 // ============================================
 
-function unavailableDocuments(): LegalDocumentsResult {
+export interface ArchivedLegalDocumentResult {
+
+  success: boolean;
+
+  found: boolean;
+
+  document: ArchivedLegalDocument | null;
+
+}
+
+
+// ============================================
+// SICHERE STANDARDWERTE
+// ============================================
+
+function unavailableDocuments():
+  LegalDocumentsResult {
 
   return {
 
@@ -104,8 +149,40 @@ function unavailableDocuments(): LegalDocumentsResult {
 }
 
 
+function unavailableArchivedDocument():
+  ArchivedLegalDocumentResult {
+
+  return {
+
+    success: false,
+
+    found: false,
+
+    document: null
+
+  };
+
+}
+
+
+function archivedDocumentNotFound():
+  ArchivedLegalDocumentResult {
+
+  return {
+
+    success: true,
+
+    found: false,
+
+    document: null
+
+  };
+
+}
+
+
 // ============================================
-// HILFSFUNKTIONEN
+// ALLGEMEINE VALIDIERUNG
 // ============================================
 
 function isRecord(
@@ -127,7 +204,11 @@ function isRecord(
 }
 
 
-function isUuid(value: unknown): value is string {
+function isUuid(
+
+  value: unknown
+
+): value is string {
 
   return (
 
@@ -141,7 +222,11 @@ function isUuid(value: unknown): value is string {
 }
 
 
-function isValidDate(value: unknown): value is string {
+function isValidDate(
+
+  value: unknown
+
+): value is string {
 
   return (
 
@@ -166,6 +251,147 @@ function cleanText(value: unknown): string {
 
 
 // ============================================
+// DOKUMENTTYP VALIDIEREN
+// ============================================
+
+export function isLegalDocumentType(
+
+  value: unknown
+
+): value is LegalDocumentType {
+
+  return (
+
+    value === 'agb' ||
+
+    value === 'datenschutz'
+
+  );
+
+}
+
+
+// ============================================
+// DOKUMENTVERSION VALIDIEREN
+// ============================================
+
+export function isValidLegalDocumentVersion(
+
+  value: unknown
+
+): value is string {
+
+  return (
+
+    typeof value === 'string' &&
+
+    value.length >= 1 &&
+
+    value.length <= 100 &&
+
+    value === value.trim() &&
+
+    /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+      .test(value)
+
+  );
+
+}
+
+
+// ============================================
+// VERSIONIERTE URL ERSTELLEN
+// ============================================
+
+export function getLegalDocumentVersionUrl(
+
+  documentType: LegalDocumentType,
+
+  version: string
+
+): string {
+
+  if (!isLegalDocumentType(documentType)) {
+
+    throw new Error(
+
+      'Invalid legal document type'
+
+    );
+
+  }
+
+  if (!isValidLegalDocumentVersion(version)) {
+
+    throw new Error(
+
+      'Invalid legal document version'
+
+    );
+
+  }
+
+  return (
+
+    `/rechtliches/${documentType}/` +
+
+    encodeURIComponent(version)
+
+  );
+
+}
+
+
+// ============================================
+// NORMALEN DOKUMENTLINK ERSTELLEN
+// ============================================
+
+export function getLegalDocumentUrl(
+
+  documentType: LegalDocumentType
+
+): string {
+
+  if (!isLegalDocumentType(documentType)) {
+
+    throw new Error(
+
+      'Invalid legal document type'
+
+    );
+
+  }
+
+  return documentType === 'agb'
+
+    ? '/agb'
+
+    : '/datenschutz';
+
+}
+
+
+// ============================================
+// DOKUMENTTITEL
+// ============================================
+
+export function getLegalDocumentTitle(
+
+  documentType: LegalDocumentType
+
+): string {
+
+  return documentType === 'agb'
+
+    ? 'Allgemeine Geschäftsbedingungen'
+
+    : 'Datenschutzerklärung';
+
+}
+
+
+// ============================================
 // DOKUMENTABSCHNITTE VALIDIEREN
 // ============================================
 
@@ -182,6 +408,7 @@ function parseSections(
   }
 
   const sections: LegalDocumentSection[] = [];
+
 
   for (const section of value) {
 
@@ -214,11 +441,15 @@ function parseSections(
       content: cleanText(section.content),
 
       section_type:
-        cleanText(section.section_type) || 'text'
+
+        cleanText(section.section_type) ||
+
+        'text'
 
     });
 
   }
+
 
   const hasContent = sections.some(
 
@@ -226,11 +457,13 @@ function parseSections(
 
   );
 
+
   if (!hasContent) {
 
     return null;
 
   }
+
 
   return sections;
 
@@ -238,16 +471,16 @@ function parseSections(
 
 
 // ============================================
-// EINZELNES DOKUMENT VALIDIEREN
+// GEMEINSAME DOKUMENTVALIDIERUNG
 // ============================================
 
-function parseDocument(
+function parseDocumentBase(
 
   value: unknown,
 
   expectedType: LegalDocumentType
 
-): LegalDocument | null {
+): LegalDocumentBase | null {
 
   if (!isRecord(value)) {
 
@@ -295,13 +528,11 @@ function parseDocument(
 
   if (
 
-    typeof value.version !== 'string' ||
+    !isValidLegalDocumentVersion(
 
-    value.version.trim().length === 0 ||
+      value.version
 
-    value.version.length > 100 ||
-
-    value.version !== value.version.trim()
+    )
 
   ) {
 
@@ -319,24 +550,13 @@ function parseDocument(
   }
 
 
-  // Aktivierungsdatum prüfen
-
-  if (!isValidDate(value.activated_at)) {
-
-    return null;
-
-  }
-
-
-  // Zukünftige Dokumente nicht zulassen
-
-  const now = Date.now();
+  // Zukünftige Veröffentlichungen ablehnen
 
   if (
 
-    Date.parse(value.published_at) > now ||
+    Date.parse(value.published_at) >
 
-    Date.parse(value.activated_at) > now
+    Date.now()
 
   ) {
 
@@ -345,7 +565,7 @@ function parseDocument(
   }
 
 
-  // Testdokumente eindeutig erkennen
+  // Testdokument eindeutig erkennen
 
   if (typeof value.is_test !== 'boolean') {
 
@@ -353,8 +573,11 @@ function parseDocument(
 
   }
 
+
   const isTestVersion =
+
     value.version.startsWith('TEST-');
+
 
   if (value.is_test !== isTestVersion) {
 
@@ -365,7 +588,12 @@ function parseDocument(
 
   // Dokumentinhalt prüfen
 
-  const sections = parseSections(value.sections);
+  const sections = parseSections(
+
+    value.sections
+
+  );
+
 
   if (!sections) {
 
@@ -374,14 +602,7 @@ function parseDocument(
   }
 
 
-  // Sichere interne URL verwenden
-
-  const url = expectedType === 'agb'
-
-    ? '/agb'
-
-    : '/datenschutz';
-
+  // Dokumentinformationen zurückgeben
 
   return {
 
@@ -395,13 +616,157 @@ function parseDocument(
 
     published_at: value.published_at,
 
-    activated_at: value.activated_at,
+    url: getLegalDocumentUrl(
 
-    url,
+      expectedType
+
+    ),
+
+    version_url: getLegalDocumentVersionUrl(
+
+      expectedType,
+
+      value.version
+
+    ),
 
     is_test: value.is_test,
 
     sections
+
+  };
+
+}
+
+
+// ============================================
+// AKTUELLES DOKUMENT VALIDIEREN
+// ============================================
+
+function parseDocument(
+
+  value: unknown,
+
+  expectedType: LegalDocumentType
+
+): LegalDocument | null {
+
+  if (!isRecord(value)) {
+
+    return null;
+
+  }
+
+
+  const document = parseDocumentBase(
+
+    value,
+
+    expectedType
+
+  );
+
+
+  if (!document) {
+
+    return null;
+
+  }
+
+
+  // Aktivierungsdatum prüfen
+
+  if (!isValidDate(value.activated_at)) {
+
+    return null;
+
+  }
+
+
+  if (
+
+    Date.parse(value.activated_at) >
+
+    Date.now()
+
+  ) {
+
+    return null;
+
+  }
+
+
+  return {
+
+    ...document,
+
+    activated_at: value.activated_at
+
+  };
+
+}
+
+
+// ============================================
+// ARCHIVIERTES DOKUMENT VALIDIEREN
+// ============================================
+
+function parseArchivedDocument(
+
+  value: unknown,
+
+  expectedType: LegalDocumentType,
+
+  expectedVersion: string
+
+): ArchivedLegalDocument | null {
+
+  if (!isRecord(value)) {
+
+    return null;
+
+  }
+
+
+  const document = parseDocumentBase(
+
+    value,
+
+    expectedType
+
+  );
+
+
+  if (!document) {
+
+    return null;
+
+  }
+
+
+  // Exakt angeforderte Version prüfen
+
+  if (document.version !== expectedVersion) {
+
+    return null;
+
+  }
+
+
+  // Aktuellen Dokumentstatus prüfen
+
+  if (typeof value.is_current !== 'boolean') {
+
+    return null;
+
+  }
+
+
+  return {
+
+    ...document,
+
+    is_current: value.is_current
 
   };
 
@@ -415,18 +780,25 @@ function parseDocument(
 function createLegalDocumentsClient() {
 
   const url =
+
     process.env.NEXT_PUBLIC_SUPABASE_URL;
 
+
   const key =
+
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
 
   if (!url || !key) {
 
     throw new Error(
+
       'Supabase configuration missing'
+
     );
 
   }
+
 
   return createClient(url, key, {
 
@@ -470,6 +842,7 @@ export async function getCurrentLegalDocuments():
   try {
 
     const supabase =
+
       createLegalDocumentsClient();
 
 
@@ -486,7 +859,11 @@ export async function getCurrentLegalDocuments():
 
         '[RUNA NATURA] Legal documents RPC failed',
 
-        { code: error.code }
+        {
+
+          code: error.code
+
+        }
 
       );
 
@@ -591,7 +968,197 @@ export async function getCurrentLegalDocuments():
 
     );
 
+
     return unavailableDocuments();
+
+  }
+
+}
+
+
+// ============================================
+// EINZELNE ARCHIVIERTE VERSION LADEN
+// ============================================
+
+export async function getLegalDocumentVersion(
+
+  documentType: LegalDocumentType,
+
+  version: string
+
+): Promise<ArchivedLegalDocumentResult> {
+
+
+  // ==========================================
+  // 01: EINGABEN VALIDIEREN
+  // ==========================================
+
+  if (!isLegalDocumentType(documentType)) {
+
+    return archivedDocumentNotFound();
+
+  }
+
+
+  if (!isValidLegalDocumentVersion(version)) {
+
+    return archivedDocumentNotFound();
+
+  }
+
+
+  try {
+
+    // ========================================
+    // 02: SUPABASE VERBINDUNG
+    // ========================================
+
+    const supabase =
+
+      createLegalDocumentsClient();
+
+
+    // ========================================
+    // 03: ARCHIVIERTE VERSION ABRUFEN
+    // ========================================
+
+    const { data, error } = await supabase.rpc(
+
+      'get_legal_document_version',
+
+      {
+
+        p_document_type: documentType,
+
+        p_version: version
+
+      }
+
+    );
+
+
+    // ========================================
+    // 04: DATENBANKFEHLER
+    // ========================================
+
+    if (error) {
+
+      console.error(
+
+        '[RUNA NATURA] Archived document RPC failed',
+
+        {
+
+          code: error.code
+
+        }
+
+      );
+
+      return unavailableArchivedDocument();
+
+    }
+
+
+    // ========================================
+    // 05: API-ANTWORT PRÜFEN
+    // ========================================
+
+    if (!isRecord(data)) {
+
+      return unavailableArchivedDocument();
+
+    }
+
+
+    if (data.success !== true) {
+
+      return unavailableArchivedDocument();
+
+    }
+
+
+    // ========================================
+    // 06: DOKUMENT NICHT GEFUNDEN
+    // ========================================
+
+    if (data.found === false) {
+
+      return archivedDocumentNotFound();
+
+    }
+
+
+    if (data.found !== true) {
+
+      return unavailableArchivedDocument();
+
+    }
+
+
+    // ========================================
+    // 07: DOKUMENT VALIDIEREN
+    // ========================================
+
+    const document = parseArchivedDocument(
+
+      data.document,
+
+      documentType,
+
+      version
+
+    );
+
+
+    if (!document) {
+
+      console.error(
+
+        '[RUNA NATURA] Invalid archived legal document'
+
+      );
+
+      return unavailableArchivedDocument();
+
+    }
+
+
+    // ========================================
+    // 08: DOKUMENT ZURÜCKGEBEN
+    // ========================================
+
+    return {
+
+      success: true,
+
+      found: true,
+
+      document
+
+    };
+
+
+  } catch (error) {
+
+    console.error(
+
+      '[RUNA NATURA] Archived document unavailable',
+
+      {
+
+        type: error instanceof Error
+
+          ? error.name
+
+          : 'UnknownError'
+
+      }
+
+    );
+
+
+    return unavailableArchivedDocument();
 
   }
 
@@ -610,11 +1177,13 @@ export function formatLegalDocumentDate(
 
   const date = new Date(value);
 
+
   if (!Number.isFinite(date.getTime())) {
 
     return '';
 
   }
+
 
   return new Intl.DateTimeFormat('de-CH', {
 
@@ -627,6 +1196,36 @@ export function formatLegalDocumentDate(
     timeZone: 'Europe/Zurich'
 
   }).format(date);
+
+}
+
+
+// ============================================
+// DOKUMENTSTATUS FORMATIEREN
+// ============================================
+
+export function formatLegalDocumentStatus(
+
+  document: ArchivedLegalDocument
+
+): string {
+
+  if (document.is_test) {
+
+    return document.is_current
+
+      ? 'Aktuelle Testversion'
+
+      : 'Archivierte Testversion';
+
+  }
+
+
+  return document.is_current
+
+    ? 'Aktuell veröffentlichte Version'
+
+    : 'Archivierte Version';
 
 }
 
