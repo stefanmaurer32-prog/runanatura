@@ -1010,3 +1010,296 @@ select:focus-visible {
   }
 
 }
+
+/* ========================================
+   RUNA NATURA – DYNAMISCHE DESIGNVERWALTUNG
+   SCHRITT 29.5.4
+======================================== */
+
+/* HINTERGRUND UND TYPOGRAFIE */
+
+html {
+  background-color:
+    var(--background-color, #F6F4E7);
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--font-size-desktop, 17px);
+  font-weight: var(--font-weight, 400);
+  line-height: var(--line-height, 1.7);
+
+  color: var(--text-color, #293C20);
+
+  background-color:
+    var(--background-color, #F6F4E7);
+
+  background-image:
+    var(--background-image, url('/images/background.webp'));
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font);
+  color: var(--heading-color, #293C20);
+}
+
+p {
+  font-family: var(--font);
+  line-height: var(--line-height, 1.7);
+}
+
+/* ========================================
+   DYNAMISCHE LOGOGRÖSSE
+======================================== */
+
+.logo {
+  width: min(
+    var(--logo-width-desktop, 27.5%),
+    var(--logo-max-width, 370px)
+  );
+
+  height: auto;
+}
+
+/* ========================================
+   DYNAMISCHE DEKORATION
+======================================== */
+
+html::before,
+html::after,
+body::before,
+body::after {
+  content: '' !important;
+
+  position: fixed;
+
+  width: var(--branch-width-desktop, 22vw);
+
+  max-width:
+    var(--branch-max-width-desktop, 340px);
+
+  aspect-ratio: 1 / 1;
+
+  background-image:
+    var(--branch-image, url('/images/branch.png')) !important;
+
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: top left;
+
+  opacity: var(--branch-opacity, 0.75);
+
+  filter: saturate(
+    var(--branch-saturation, 0.65)
+  );
+
+  pointer-events: none;
+
+  z-index: 1;
+}
+
+/* OBEN LINKS */
+
+html::before {
+  display:
+    var(--branch-top-left, block) !important;
+
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+
+  transform: none;
+}
+
+/* OBEN RECHTS */
+
+html::after {
+  display:
+    var(--branch-top-right, block) !important;
+
+  top: 0;
+  right: 0;
+  left: auto;
+  bottom: auto;
+
+  transform: scaleX(-1);
+}
+
+/* UNTEN LINKS */
+
+body::before {
+  display:
+    var(--branch-bottom-left, none) !important;
+
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: auto;
+
+  transform: scaleY(-1);
+}
+
+/* UNTEN RECHTS */
+
+body::after {
+  display:
+    var(--branch-bottom-right, none) !important;
+
+  top: auto;
+  bottom: 0;
+  right: 0;
+  left: auto;
+
+  transform: scale(-1);
+}
+
+/* ========================================
+   DYNAMISCHE BUTTONS
+======================================== */
+
+.btn {
+  font-family: var(--font);
+
+  font-size:
+    var(--button-font-size, 15px);
+
+  color:
+    var(--button-text-color, #FFFFFF);
+
+  background: linear-gradient(
+    135deg,
+    var(--button-color-start, #647545),
+    var(--button-color-end, #344B25)
+  );
+
+  border-radius:
+    var(--button-radius, 40px);
+}
+
+.btn:hover,
+.legal-page .btn,
+.legal-page .btn:hover {
+  color:
+    var(--button-text-color, #FFFFFF);
+}
+
+/* ========================================
+   DYNAMISCHER NEWSLETTER
+======================================== */
+
+.newsletter {
+  border-radius:
+    var(--newsletter-radius-desktop, 100px);
+}
+
+/* ========================================
+   DYNAMISCHES SEITENMENÜ
+======================================== */
+
+aside:not(.rn-admin-sidebar) {
+  background-color:
+    var(--background-color, #F6F4E7);
+
+  background-image:
+    var(--background-image, url('/images/background.webp'));
+
+  font-family: var(--font);
+}
+
+/* ========================================
+   TABLETS
+======================================== */
+
+@media (max-width: 1100px) {
+
+  .offers .btn {
+    font-size: calc(
+      var(--button-font-size, 15px) * 0.8
+    );
+  }
+
+}
+
+/* ========================================
+   SMARTPHONES
+======================================== */
+
+@media (max-width: 760px) {
+
+  body {
+    font-size:
+      var(--font-size-mobile, 16px);
+
+    background-attachment: scroll;
+    background-size: cover;
+    background-position: center top;
+  }
+
+  .logo {
+    width:
+      var(--logo-width-mobile, 44%);
+
+    height: auto;
+  }
+
+  html::before,
+  html::after,
+  body::before,
+  body::after {
+    width:
+      var(--branch-width-mobile, 27vw);
+
+    max-width:
+      var(--branch-max-width-mobile, 150px);
+
+    opacity:
+      var(--branch-opacity, 0.75);
+
+    filter: saturate(
+      var(--branch-saturation, 0.65)
+    );
+  }
+
+  html::before {
+    display:
+      var(--branch-top-left, block) !important;
+  }
+
+  html::after {
+    display:
+      var(--branch-top-right, block) !important;
+  }
+
+  body::before {
+    display:
+      var(--branch-bottom-left, none) !important;
+  }
+
+  body::after {
+    display:
+      var(--branch-bottom-right, none) !important;
+  }
+
+  .newsletter {
+    border-radius:
+      var(--newsletter-radius-mobile, 30px);
+  }
+
+  .offers .btn {
+    font-size: calc(
+      var(--button-font-size, 15px) - 1px
+    );
+  }
+
+}
+
+/* ========================================
+   ENDE DYNAMISCHE DESIGNVERWALTUNG
+======================================== */
+
