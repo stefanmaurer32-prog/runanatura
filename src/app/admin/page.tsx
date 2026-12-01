@@ -18,90 +18,91 @@ const modules: AdminModule[] = [
     icon: '🌐',
     title: 'Webseitenverwaltung',
     description: 'Seiten, Texte und Inhalte bearbeiten',
-    href: '/admin/webseiten',
+    href: '/admin/webseiten'
   },
   {
     icon: '🖼️',
     title: 'Medienbibliothek',
     description: 'Bilder, Videos und Dokumente verwalten',
-    href: '/admin/medien',
+    href: '/admin/medien'
   },
   {
     icon: '🎨',
     title: 'Designverwaltung',
     description: 'Logo, Hintergrund, Farben und Schriften bearbeiten',
+    href: '/admin/design'
   },
   {
     icon: '☰',
     title: 'Menüverwaltung',
     description: 'Menüpunkte erstellen, bearbeiten und sortieren',
-    href: '/admin/menue',
+    href: '/admin/menue'
   },
   {
     icon: '📅',
     title: 'Kalender & Buchungen',
-    description: 'Termine und Buchungen verwalten',
+    description: 'Termine und Buchungen verwalten'
   },
   {
     icon: '👥',
     title: 'Kundenverwaltung',
-    description: 'Kunden und Kontakte verwalten',
+    description: 'Kunden und Kontakte verwalten'
   },
   {
     icon: '🌿',
     title: 'Coaching & Workshops',
-    description: 'Angebote und Veranstaltungen erstellen',
+    description: 'Angebote und Veranstaltungen erstellen'
   },
   {
     icon: '🛍️',
     title: 'Onlineshop',
-    description: 'Digitale und physische Produkte verwalten',
+    description: 'Digitale und physische Produkte verwalten'
   },
   {
     icon: '📦',
     title: 'Bestellungen',
-    description: 'Bestellungen und Versand bearbeiten',
+    description: 'Bestellungen und Versand bearbeiten'
   },
   {
     icon: '🧾',
     title: 'Rechnungen & Finanzen',
-    description: 'Rechnungen und Zahlungen verwalten',
+    description: 'Rechnungen und Zahlungen verwalten'
   },
   {
     icon: '🎧',
     title: 'Meditationsbibliothek',
-    description: 'Meditationen und Audiodateien verwalten',
+    description: 'Meditationen und Audiodateien verwalten'
   },
   {
     icon: '💚',
     title: 'Mitgliederbereich',
-    description: 'Mitglieder und Zugänge verwalten',
+    description: 'Mitglieder und Zugänge verwalten'
   },
   {
     icon: '💬',
     title: 'Community',
-    description: 'Beiträge und Diskussionen verwalten',
+    description: 'Beiträge und Diskussionen verwalten'
   },
   {
     icon: '✉️',
     title: 'Newsletter',
-    description: 'Newsletter und Abonnenten verwalten',
+    description: 'Newsletter und Abonnenten verwalten'
   },
   {
     icon: '📊',
     title: 'Statistiken',
-    description: 'Besucher, Umsatz und Buchungen auswerten',
+    description: 'Besucher, Umsatz und Buchungen auswerten'
   },
   {
     icon: '🔗',
     title: 'Schnittstellen',
-    description: 'Stripe (inkl. TWINT), Bexio und Brevo verbinden',
+    description: 'Stripe (inkl. TWINT), Bexio und Brevo verbinden'
   },
   {
     icon: '⚙️',
     title: 'Einstellungen',
-    description: 'Allgemeine Systemeinstellungen',
-  },
+    description: 'Allgemeine Systemeinstellungen'
+  }
 ];
 
 export default async function AdminPage() {
@@ -109,14 +110,14 @@ export default async function AdminPage() {
 
   const {
     data: { user },
-    error: authError,
+    error
   } = await supabase.auth.getUser();
 
-  if (authError || !user) {
+  if (error || !user) {
     redirect('/admin/login');
   }
 
-  const { data: roleData, error: roleError } =
+  const { data: role, error: roleError } =
     await supabase
       .from('user_roles')
       .select('role')
@@ -125,11 +126,12 @@ export default async function AdminPage() {
 
   if (
     roleError ||
-    !roleData ||
-    !['admin', 'superadmin'].includes(roleData.role)
+    !role ||
+    !['admin', 'superadmin'].includes(role.role)
   ) {
     return (
       <section className="rn-admin-denied">
+
         <h1>Zugriff verweigert</h1>
 
         <p>
@@ -138,16 +140,20 @@ export default async function AdminPage() {
         </p>
 
         <form action={logout}>
-          <button className="rn-admin-button">
+          <button
+            type="submit"
+            className="rn-admin-button"
+          >
             Abmelden
           </button>
         </form>
+
       </section>
     );
   }
 
   const isSuperadmin =
-    roleData.role === 'superadmin';
+    role.role === 'superadmin';
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -162,20 +168,23 @@ export default async function AdminPage() {
 
   const visibleModules: AdminModule[] = [
     ...modules,
+
     ...(isSuperadmin
       ? [
           {
             icon: '🔐',
             title: 'Benutzer & Zugriffsrechte',
             description:
-              'Administratoren und Berechtigungen verwalten',
-          },
+              'Administratoren und Berechtigungen verwalten'
+          }
         ]
-      : []),
+      : [])
   ];
 
   return (
     <div className="rn-admin">
+
+      {/* SEITLICHES ADMINISTRATIONSMENÜ */}
 
       <aside className="rn-admin-sidebar">
 
@@ -197,17 +206,19 @@ export default async function AdminPage() {
         </Link>
 
         {visibleModules.map((module) =>
+
           module.href ? (
+
             <Link
+              key={module.title}
               href={module.href}
               className="rn-admin-nav-item"
-              key={module.title}
               style={{
                 textDecoration: 'none',
                 cursor: 'pointer',
                 display: 'block',
                 color: '#293C20',
-                fontWeight: 600,
+                fontWeight: 600
               }}
             >
               {module.icon} {module.title}
@@ -215,24 +226,29 @@ export default async function AdminPage() {
               <span
                 style={{
                   color: '#536B32',
-                  marginLeft: '6px',
+                  marginLeft: '6px'
                 }}
               >
                 ✓
               </span>
+
             </Link>
+
           ) : (
+
             <span
-              className="rn-admin-nav-item"
               key={module.title}
+              className="rn-admin-nav-item"
               style={{
                 opacity: 0.65,
-                cursor: 'default',
+                cursor: 'default'
               }}
             >
               {module.icon} {module.title}
             </span>
+
           )
+
         )}
 
         <div className="rn-admin-sidebar-bottom">
@@ -242,7 +258,10 @@ export default async function AdminPage() {
           </Link>
 
           <form action={logout}>
-            <button className="rn-admin-button">
+            <button
+              type="submit"
+              className="rn-admin-button"
+            >
               Abmelden
             </button>
           </form>
@@ -251,16 +270,24 @@ export default async function AdminPage() {
 
       </aside>
 
+      {/* HAUPTBEREICH */}
+
       <section className="rn-admin-content">
+
+        {/* BEGRÜSSUNG */}
 
         <div className="rn-admin-top">
 
           <div>
-            <h1>Willkommen, {name}!</h1>
+
+            <h1>
+              Willkommen, {name}!
+            </h1>
 
             <p>
               Dein RUNA NATURA Verwaltungsbereich.
             </p>
+
           </div>
 
           <span className="rn-admin-role">
@@ -271,10 +298,14 @@ export default async function AdminPage() {
 
         </div>
 
+        {/* DATENBANKVERBINDUNG */}
+
         <div className="rn-admin-connected">
           ✓ Supabase verbunden – Anmeldung und
           Benutzerrolle erfolgreich geprüft.
         </div>
+
+        {/* STATISTIKEN */}
 
         <div className="rn-admin-stats">
 
@@ -300,32 +331,40 @@ export default async function AdminPage() {
 
         </div>
 
+        {/* VERWALTUNGSBEREICHE */}
+
         <h2>Verwaltungsbereiche</h2>
 
         <div className="rn-admin-grid">
 
           {visibleModules.map((module) => (
+
             <article
-              className="rn-admin-card"
               key={module.title}
+              className="rn-admin-card"
             >
 
               <div className="rn-admin-icon">
                 {module.icon}
               </div>
 
-              <h3>{module.title}</h3>
+              <h3>
+                {module.title}
+              </h3>
 
-              <p>{module.description}</p>
+              <p>
+                {module.description}
+              </p>
 
               {module.href ? (
+
                 <>
 
                   <span
                     className="rn-admin-status"
                     style={{
                       background: '#E5E9D8',
-                      color: '#536B32',
+                      color: '#536B32'
                     }}
                   >
                     ✓ Verfügbar
@@ -342,23 +381,29 @@ export default async function AdminPage() {
                       padding: '12px 18px',
                       borderRadius: '25px',
                       background: '#536B32',
-                      color: '#FFFFFF',
+                      color: '#FFFFFF'
                     }}
                   >
                     Öffnen →
                   </Link>
 
                 </>
+
               ) : (
+
                 <span className="rn-admin-status">
                   In Vorbereitung
                 </span>
+
               )}
 
             </article>
+
           ))}
 
         </div>
+
+        {/* ADMIN FOOTER */}
 
         <div className="rn-admin-footer">
           RUNA NATURA · Zurück zu dir.
@@ -369,6 +414,8 @@ export default async function AdminPage() {
     </div>
   );
 }
+
+/* ABMELDEN */
 
 async function logout() {
   'use server';
