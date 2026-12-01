@@ -1,4 +1,199 @@
+
 import './style.css';
 import Header from './header';
-export const metadata={title:'RUNA NATURA – Zurück zu dir.',description:'Naturatelier, Wegbegleitung und Seelenschwestern-Kreis.'};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="de-CH"><body><Header/><main>{children}</main><footer>RUNA NATURA · Zurück zu dir. <a href="/kontakt">Kontakt</a><small>Entwicklungsversion – rechtliche Angaben vor Veröffentlichung ergänzen.</small></footer></body></html>}
+import Link from 'next/link';
+import { createClient } from '@supabase/supabase-js';
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = {
+  title: 'RUNA NATURA – Zurück zu dir.',
+  description:
+    'Naturatelier, Wegbegleitung und Seelenschwestern-Kreis.'
+};
+
+type FooterItem = {
+  id: string;
+  label: string;
+  url: string;
+};
+
+const defaultFooter: FooterItem[] = [
+  {
+    id: 'impressum',
+    label: 'Impressum',
+    url: '/impressum'
+  },
+  {
+    id: 'kontakt',
+    label: 'Kontakt',
+    url: '/kontakt'
+  },
+  {
+    id: 'datenschutz',
+    label: 'Datenschutz',
+    url: '/datenschutz'
+  },
+  {
+    id: 'agb',
+    label: 'AGB',
+    url: '/agb'
+  }
+];
+
+function validUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+
+  if (
+    !value ||
+    value !== value.trim() ||
+    /[\u0000-\u001f\u007f\\]/.test(value)
+  ) {
+    return false;
+  }
+
+  if (
+    value.startsWith('/') &&
+    !value.startsWith('//')
+  ) {
+    return true;
+  }
+
+  try {
+    const url = new URL(value);
+
+    return (
+      ['http:', 'https:'].includes(url.protocol) &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function getFooterNavigation(): Promise<FooterItem[]> {
+  try {
+    const url =
+      process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    const key =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!url || !key) {
+      return defaultFooter;
+    }
+
+    const supabase = createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      },
+      global: {
+        fetch: (input, init) =>
+          fetch(input, {
+            ...init,
+            cache: 'no-store'
+          })
+      }
+    });
+
+    const { data, error } = await supabase
+      .from('cms_published_navigation')
+      .select('items')
+      .eq('location', 'footer')
+      .maybeSingle();
+
+    if (
+      error ||
+      !data ||
+      !Array.isArray(data.items)
+    ) {
+      return defaultFooter;
+    }
+
+    return data.items
+      .filter(
+        (item: any) =>
+          item &&
+          typeof item.label === 'string' &&
+          item.label.trim() !== '' &&
+          validUrl(item.url)
+      )
+      .sort(
+        (a: any, b: any) =>
+          (a.sort_order || 0) -
+          (b.sort_order || 0)
+      )
+      .map((item: any) => ({
+        id: String(item.id),
+        label: item.label,
+        url: item.url
+      }));
+
+  } catch (error) {
+    console.error(
+      'Footer konnte nicht geladen werden:',
+      error
+    );
+
+    return defaultFooter;
+  }
+}
+
+export default async function Layout({
+  children
+}: {
+  children: React.ReactNode;
+}) {
+  const footerNavigation =
+    await getFooterNavigation();
+
+  return (
+    <html lang="de-CH">
+      <body>
+
+        <Header />
+
+        <main>
+          {children}
+        </main>
+
+        <footer>
+
+          <div>
+            RUNA NATURA · Zurück zu dir.
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '20px',
+              marginTop: '15px',
+              marginBottom: '15px'
+            }}
+          >
+            {footerNavigation.map((item) => (
+              <Link
+                key={item.id}
+                href={item.url}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
+          <small>
+            © {new Date().getFullYear()} RUNA NATURA.
+            Alle Rechte vorbehalten.
+          </small>
+
+        </footer>
+
+      </body>
+    </html>
+  );
+}
