@@ -12,6 +12,12 @@ type NavigationItem = {
   href: string;
 };
 
+type HeaderProps = {
+  logoUrl?: string;
+  siteName?: string;
+  siteClaim?: string;
+};
+
 const defaultNavigation: NavigationItem[] = [
   {
     id: 'start',
@@ -76,13 +82,22 @@ function validUrl(value: unknown): value is string {
   }
 }
 
-export default function Header() {
+export default function Header({
+  logoUrl = '/images/logo.png',
+  siteName = 'RUNA NATURA',
+  siteClaim = 'Zurück zu dir.'
+}: HeaderProps) {
+
   const [open, setOpen] = useState(false);
 
   const [navigation, setNavigation] =
     useState<NavigationItem[]>(defaultNavigation);
 
   const pathname = usePathname();
+
+  const logoAlt = [siteName, siteClaim]
+    .filter(Boolean)
+    .join(' – ');
 
   useEffect(() => {
     let active = true;
@@ -164,14 +179,24 @@ export default function Header() {
 
   return (
     <>
-      {/* LOGO OBERHALB DER NAVIGATION */}
+      {/* DYNAMISCHES LOGO OBERHALB DER NAVIGATION */}
 
       <div className="brand">
         <Link href="/">
           <img
             className="logo"
-            src="/images/logo.png"
-            alt="RUNA NATURA – Zurück zu dir."
+            src={logoUrl}
+            alt={logoAlt}
+            onError={(event) => {
+              const image = event.currentTarget;
+
+              if (
+                image.getAttribute('src') !==
+                '/images/logo.png'
+              ) {
+                image.src = '/images/logo.png';
+              }
+            }}
           />
         </Link>
       </div>
@@ -236,8 +261,18 @@ export default function Header() {
               onClick={() => setOpen(false)}
             >
               <img
-                src="/images/logo.png"
-                alt="RUNA NATURA"
+                src={logoUrl}
+                alt={logoAlt}
+                onError={(event) => {
+                  const image = event.currentTarget;
+
+                  if (
+                    image.getAttribute('src') !==
+                    '/images/logo.png'
+                  ) {
+                    image.src = '/images/logo.png';
+                  }
+                }}
               />
             </Link>
 
