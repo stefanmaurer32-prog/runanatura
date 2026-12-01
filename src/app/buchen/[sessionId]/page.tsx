@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import BookingForm from '../../../components/BookingForm';
+import styles from '../../../components/BookingForm.module.css';
 
 import {
   getPublicOffers,
@@ -400,9 +401,9 @@ export default async function BookingPage({
   // BUCHUNGSFORMULAR ANZEIGEN
   // ==========================================
 
-  return (
+return (
 
-    <main>
+    <main className={styles.booking}>
 
       <BookingForm
 
