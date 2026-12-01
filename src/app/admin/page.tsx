@@ -39,19 +39,32 @@ const modules: AdminModule[] = [
     href: '/admin/menue'
   },
   {
+    icon: '🌿',
+    title: 'Coaching & Workshops',
+    description: 'Angebote, Preise und Buchungseinstellungen verwalten',
+    href: '/admin/angebote'
+  },
+  {
     icon: '📅',
+    title: 'Terminverwaltung',
+    description: 'Einzeltermine und Veranstaltungen planen und verwalten',
+    href: '/admin/termine'
+  },
+  {
+    icon: '🔁',
+    title: 'Terminserien',
+    description: 'Wiederkehrende Coachings und Workshops erstellen',
+    href: '/admin/termine/serien'
+  },
+  {
+    icon: '🗓️',
     title: 'Kalender & Buchungen',
-    description: 'Termine und Buchungen verwalten'
+    description: 'Kalender, Kundenbuchungen und Wartelisten verwalten'
   },
   {
     icon: '👥',
     title: 'Kundenverwaltung',
     description: 'Kunden und Kontakte verwalten'
-  },
-  {
-    icon: '🌿',
-    title: 'Coaching & Workshops',
-    description: 'Angebote und Veranstaltungen erstellen'
   },
   {
     icon: '🛍️',
