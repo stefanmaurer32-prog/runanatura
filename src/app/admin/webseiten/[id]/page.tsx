@@ -29,7 +29,7 @@ type Page = {
   published_at: string | null;
 };
 
-type Revision = { id: string; version_number: number; description: string | null; created_at: string };
+type Revision = { id: string; version_number: number; description: string | null; created_at: string; snapshot: { sections?: Section[]; title?: string }; created_by: string | null };
 
 type Media = {
   id: string;
@@ -96,6 +96,8 @@ export default function ContentEditor() {
   const [ready, setReady] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [revisions, setRevisions] = useState<Revision[]>([]);
+
+  const [selectedRevision, setSelectedRevision] = useState<string | null>(null);
 
   useEffect(() => {
     async function init() {
@@ -378,7 +380,7 @@ export default function ContentEditor() {
   async function loadHistory() {
     const { data, error: historyError } = await supabase
       .from('cms_revisions')
-      .select('id, version_number, description, created_at')
+      .select('id, version_number, description, created_at, snapshot, created_by')
       .eq('page_id', pageId)
       .order('version_number', { ascending: false });
     if (historyError) throw new Error(historyError.message);
@@ -395,6 +397,38 @@ export default function ContentEditor() {
       setHistoryOpen(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Versionsverlauf konnte nicht geladen werden.');
+    } finally { setBusy(false); }
+  }
+
+  async function restoreRevision(revision: Revision) {
+    if (busy || dirty || !ready || !page || page.status === 'archived') return;
+    if (!window.confirm(`Version ${revision.version_number} als Entwurf wiederherstellen? Der bisherige Entwurf wird ersetzt. Die öffentliche Webseite bleibt unverändert.`)) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const { error: restoreError } = await supabase.rpc('cms_restore_revision', {
+        p_page_id: pageId, p_version_number: revision.version_number,
+      });
+      if (restoreError) throw new Error(restoreError.message);
+      setReady(false);
+      const [pageResult, sectionResult] = await Promise.all([
+        supabase.from('cms_pages').select('id, title, slug, status, published_at').eq('id', pageId).single(),
+        supabase.from('cms_sections').select('*').eq('page_id', pageId).order('sort_order'),
+      ]);
+      if (pageResult.error || sectionResult.error || !pageResult.data) {
+        setError('Version wiederhergestellt. Bitte Editor neu laden, bevor du weiterarbeitest.');
+        return;
+      }
+      setPage(pageResult.data);
+      setSections(sectionResult.data || []);
+      setDirty(false);
+      setReady(true);
+      setPreview(false);
+      setSelectedRevision(null);
+      setMessage(`Version ${revision.version_number} als Entwurf wiederhergestellt. Noch nicht veröffentlicht.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Wiederherstellung fehlgeschlagen.');
     } finally { setBusy(false); }
   }
 
@@ -547,7 +581,7 @@ export default function ContentEditor() {
         </button>
 
         <button className="btn" type="button" onClick={publishPage}
-          disabled={busy || dirty || page.status === 'archived'}>
+          disabled={busy || !ready || dirty || page.status === 'archived'}>
           🌐 Webseite veröffentlichen
         </button>
         <button style={smallButton} type="button" onClick={toggleHistory} disabled={busy}>
@@ -570,6 +604,30 @@ export default function ContentEditor() {
               <strong>Version {revision.version_number}</strong>
               <p>{new Date(revision.created_at).toLocaleString('de-CH', { timeZone: 'Europe/Zurich' })}</p>
               <p>{revision.description}</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                <button type="button" style={smallButton} disabled={busy} onClick={() => setSelectedRevision(selectedRevision === revision.id ? null : revision.id)}>
+                  {selectedRevision === revision.id ? 'Vorschau schliessen' : 'Ansehen'}
+                </button>
+                <button type="button" className="btn" disabled={busy || dirty || !ready || page.status === 'archived'} onClick={() => restoreRevision(revision)}>
+                  Als Entwurf wiederherstellen
+                </button>
+              </div>
+              {dirty && <p>Bitte zuerst den aktuellen Entwurf speichern.</p>}
+              {selectedRevision === revision.id && (
+                <div style={{ ...cardStyle, marginTop: '15px' }}>
+                  <p>Historische Inhaltsvorschau – Version {revision.version_number}</p>
+                  <h2>{revision.snapshot?.title}</h2>
+                  {(revision.snapshot?.sections || []).map((section, index) => (
+                    <div key={index} style={{ padding: '15px 0', borderBottom: '1px solid #E5E9D8' }}>
+                      <h3>{section.title}</h3>
+                      <p>{section.subtitle}</p>
+                      {section.image_url && /^(\/(?!\/)|https?:\/\/)/i.test(section.image_url) && <img src={section.image_url} alt={section.title || ''} style={{ maxWidth: '100%', maxHeight: '300px', objectFit: 'contain' }} />}
+                      <p style={{ whiteSpace: 'pre-wrap' }}>{section.content}</p>
+                      {section.button_text && <p>{section.button_text} · {section.button_url}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </article>
           ))}
         </div>
