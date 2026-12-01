@@ -1,741 +1,128 @@
 
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
-import Newsletter from '../newsletter';
-
-export const dynamic = 'force-dynamic';
-
-type Section = {
-  id?: string;
-  section_key: string;
-  section_type?: string;
-  title?: string | null;
-  subtitle?: string | null;
-  content?: string | null;
-  image_url?: string | null;
-  button_text?: string | null;
-  button_url?: string | null;
-  sort_order?: number;
-  visible?: boolean;
-};
-
-const workshops = [
-  ['Blütenzauber Workshop', 'bluten'],
-  ['Waldzauber Workshop', 'wald'],
-  ['Naturkraft Workshop', 'kraft'],
-  ['Offenes Naturatelier', 'atelier'],
-  ['Sommerzauber Workshop', 'bluten']
-];
-
-/* =====================================
-   STANDARDINHALTE
-===================================== */
-
-const defaults: Record<string, Section[]> = {
-  naturatelier: [
-    {
-      section_key: 'heading',
-      title: 'Naturatelier',
-      subtitle: 'Zurück zu dir durch Natur, Sinne & Erleben.'
-    },
-    {
-      section_key: 'atelier-room',
-      image_url: '/images/atelier-room.png'
-    },
-    {
-      section_key: 'intro',
-      content: 'Das Naturatelier ist ein liebevoll gestalteter Raum für Naturworkshops. Hier darfst du ankommen, entdecken und die Natur mit allen Sinnen erleben.'
-    },
-    ...workshops.map(([name, img], i) => ({
-      section_key: 'workshop-' + i,
-      title: name,
-      image_url: '/images/' + img + '.png',
-      button_url: '/workshop-' + i
-    }))
-  ],
-
-  wegbegleitung: [
-    {
-      section_key: 'heading',
-      title: 'Wegbegleitung',
-      subtitle: 'Zurück zu dir auf deinem Weg.'
-    },
-    {
-      section_key: 'vorstellung',
-      title: 'Stell dir vor …',
-      content: 'Du wachst morgens auf und freust dich auf dein Leben. Du triffst Entscheidungen, weil sie sich für dich richtig anfühlen. Du nimmst deine Wünsche ernst.'
-    },
-    {
-      section_key: 'lebensgefuehl',
-      title: 'Ein Lebensgefühl, nach dem du dich sehnst?',
-      content: 'Du möchtest dich frei fühlen. Du möchtest mehr Leichtigkeit, Freude und Lebendigkeit in deinem Alltag.'
-    },
-    {
-      section_key: 'begleitung',
-      title: 'Wie ich dich begleite',
-      content: 'Ich bin an deiner Seite, wenn du dir mehr Klarheit, Verbundenheit und innere Stärke wünschst. In einem geschützten, achtsamen Rahmen schauen wir gemeinsam hin.'
-    },
-    {
-      section_key: 'philosophie',
-      title: 'Meine Philosophie',
-      content: 'Ich glaube daran, dass in jeder Frau bereits alles da ist, was sie für ihren Weg braucht. In deinem Tempo und auf deine Weise.'
-    },
-    {
-      section_key: 'methode',
-      title: 'Meine Methode – dein Weg zurück zu dir',
-      image_url: '/images/method.png'
-    },
-    {
-      section_key: 'wegbegleiter',
-      title: 'Was dich auf deinem Weg begleitet',
-      image_url: '/images/flower.png'
-    },
-    {
-      section_key: 'begleitungsraum',
-      title: 'Ein Raum für dich.',
-      content: 'Vor Ort in Lostorf oder online.',
-      image_url: '/images/room.png'
-    },
-    {
-      section_key: 'kennenlernen',
-      title: 'Vielleicht beginnt genau hier dein Weg zurück zu dir.',
-      content: 'Kostenlos und unverbindlich.',
-      button_text: 'Kennenlerngespräch vereinbaren →',
-      button_url: '/kontakt'
-    }
-  ],
-
-  'seelenschwestern-kreis': [
-    {
-      section_key: 'heading',
-      title: 'Seelenschwestern-Kreis',
-      subtitle: 'Gemeinsam verbunden. Jede auf ihrem eigenen Weg.'
-    },
-    {
-      section_key: 'circle-room',
-      image_url: '/images/circle-room.png'
-    },
-    {
-      section_key: 'offenheit',
-      title: 'Offenheit, die verbindet.',
-      content: 'Im Seelenschwestern-Kreis begegnen sich Frauen, die sich nach echter Verbindung, Offenheit und einem Ort sehnen, an dem sie ganz sie selbst sein können.\n\nEin vertrauensvoller Raum für ehrlichen Austausch, wohltuende Begegnungen und gemeinsame Erfahrungen.'
-    },
-    {
-      section_key: 'stimme',
-      title: 'Hier hat deine Stimme Raum. Und auch deine Stille.',
-      image_url: '/images/symbol.png'
-    },
-    {
-      section_key: 'interesse',
-      content: 'Coming soon – Termine folgen.',
-      button_text: 'Interesse anmelden →',
-      button_url: '/kontakt'
-    }
-  ],
-
-  'ueber-runa-natura': [
-    {
-      section_key: 'heading',
-      title: 'Über Runa Natura',
-      subtitle: 'Zurück zu dir.'
-    },
-    {
-      section_key: 'vorstellung',
-      title: 'Natur, Sinne und Erleben.',
-      content: 'Drei Wege – ein Herzensraum.\n\nDie persönliche Vorstellung, Entstehungsgeschichte und Qualifikationen werden mit den Originaltexten ergänzt.'
-    }
-  ],
-
-  kontakt: [
-    {
-      section_key: 'heading',
-      title: 'Kontakt',
-      subtitle: 'Ein Raum für deine Fragen.'
-    },
-    {
-      section_key: 'kontaktinformationen',
-      content: 'Wegbegleitung vor Ort in Lostorf oder online.\n\nKontaktdaten und das geschützte Anfrageformular werden vor Veröffentlichung eingerichtet.'
-    }
-  ],
-
-  newsletter: [
-    {
-      section_key: 'heading',
-      title: 'Newsletter',
-      subtitle: 'Mein Geschenk für dich'
-    }
-  ]
-};
-
-/* =====================================
-   SICHERE URLS
-===================================== */
-
-function safeUrl(value?: string | null): string | null {
-  if (!value) return null;
-
-  const url = value.trim();
-
-  if (/[\u0000-\u001F\u007F\\]/.test(url)) {
-    return null;
-  }
-
-  if (url.startsWith('/') && !url.startsWith('//')) {
-    return url;
-  }
-
-  try {
-    const parsed = new URL(url);
-
-    if (
-      parsed.protocol === 'https:' ||
-      parsed.protocol === 'http:'
-    ) {
-      return url;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-/* =====================================
-   CMS INHALTE LADEN
-===================================== */
-
-async function getPublishedPage(slug: string) {
-  try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
-    if (!url || !key) return null;
-
-    const supabase = createClient(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false
-      },
-      global: {
-        fetch: (input, init) =>
-          fetch(input, {
-            ...init,
-            cache: 'no-store'
-          })
-      }
-    });
-
-    const { data, error } = await supabase
-      .from('cms_published_pages')
-      .select('snapshot')
-      .eq('slug', slug)
-      .maybeSingle();
-
-    if (error) {
-      console.error('CMS:', error.message);
-      return null;
-    }
-
-    if (!data || !Array.isArray(data.snapshot?.sections)) {
-      return null;
-    }
-
-    return {
-      title: data.snapshot.title as string,
-      sections: (data.snapshot.sections as Section[])
-        .filter(s => s.visible !== false)
-        .sort(
-          (a, b) =>
-            (a.sort_order ?? 0) - (b.sort_order ?? 0)
-        )
-    };
-
-  } catch (error) {
-    console.error('CMS Fehler:', error);
-    return null;
-  }
-}
-
-/* =====================================
-   SEO
-===================================== */
-
-export async function generateMetadata({
-  params
-}: {
-  params: Promise<{ slug: string }>
-}) {
-  const { slug } = await params;
-
-  const page = await getPublishedPage(slug);
-
-  const title =
-    page?.title ||
-    defaults[slug]?.[0]?.title ||
-    (/^workshop-[0-4]$/.test(slug)
-      ? workshops[Number(slug.slice(-1))][0]
-      : slug);
-
-  return {
-    title: `${title} | RUNA NATURA`
-  };
-}
-
-/* =====================================
-   DARSTELLUNG
-===================================== */
-
-function Heading({ section }: { section?: Section }) {
-  if (!section) return null;
-
-  return (
-    <div className="heading">
-      <h1>{section.title}</h1>
-      <p>{section.subtitle}</p>
-      <span>──── ♡ ────</span>
-    </div>
-  );
-}
-
-function Paragraphs({
-  content
-}: {
-  content?: string | null
-}) {
-  if (!content) return null;
-
-  return (
-    <>
-      {content.split(/\n\s*\n/).map((text, i) => (
-        <p key={i} style={{ whiteSpace: 'pre-line' }}>
-          {text}
-        </p>
-      ))}
-    </>
-  );
-}
-
-function Photo({
-  section,
-  className,
-  alt
-}: {
-  section?: Section;
-  className: string;
-  alt?: string;
-}) {
-  const src = safeUrl(section?.image_url);
-
-  if (!src) return null;
-
-  return (
-    <img
-      className={className}
-      src={src}
-      alt={section?.title || alt || ''}
-    />
-  );
-}
-
-function Action({ section }: { section?: Section }) {
-  const href = safeUrl(section?.button_url);
-
-  if (!href || !section?.button_text) return null;
-
-  return (
-    <Link className="btn" href={href}>
-      {section.button_text}
-    </Link>
-  );
-}
-
-function GenericSection({ section }: { section: Section }) {
-  if (section.section_type === 'hero') {
-    return (
-      <>
-        <Heading section={section} />
-        <Photo section={section} className="widephoto" />
-        <Paragraphs content={section.content} />
-        <Action section={section} />
-      </>
-    );
-  }
-
-  return (
-    <section className="intro">
-      {section.title && <h2>{section.title}</h2>}
-      {section.subtitle && <p>{section.subtitle}</p>}
-
-      <Photo section={section} className="feature" />
-
-      <Paragraphs content={section.content} />
-
-      <Action section={section} />
-    </section>
-  );
-}
-
-/* =====================================
-   ÖFFENTLICHE UNTERSEITEN
-===================================== */
-
-export default async function Page({
-  params
-}: {
-  params: Promise<{ slug: string }>
-}) {
-  const { slug } = await params;
-
-  const published = await getPublishedPage(slug);
-
-  const sections =
-    published?.sections || defaults[slug] || [];
-
-  const get = (key: string) =>
-    sections.find(s => s.section_key === key);
-
-  const extras = (keys: string[]) =>
-    sections
-      .filter(s => !keys.includes(s.section_key))
-      .map(s => (
-        <GenericSection
-          key={s.id || s.section_key}
-          section={s}
-        />
-      ));
-
-  /* =====================================
-     NATURATELIER
-  ===================================== */
-
-  if (slug === 'naturatelier') {
-    return (
-      <>
-        <Heading section={get('heading')} />
-
-        <Photo
-          section={get('atelier-room')}
-          className="widephoto"
-          alt="Naturatelier"
-        />
-
-        {get('intro') && (
-          <div className="intro">
-            <Paragraphs content={get('intro')?.content} />
-          </div>
-        )}
-
-        <section className="workshops">
-          {sections
-            .filter(s => /^workshop-[0-4]$/.test(s.section_key))
-            .map(s => {
-              const href = safeUrl(s.button_url);
-
-              const card = (
-                <>
-                  <Photo section={s} className="" />
-                  <h2>{s.title}</h2>
-                </>
-              );
-
-              return href ? (
-                <Link
-                  className="workshop"
-                  key={s.section_key}
-                  href={href}
-                >
-                  {card}
-                </Link>
-              ) : (
-                <article
-                  className="workshop"
-                  key={s.section_key}
-                >
-                  {card}
-                </article>
-              );
-            })}
-        </section>
-
-        {extras([
-          'heading',
-          'atelier-room',
-          'intro',
-          'workshop-0',
-          'workshop-1',
-          'workshop-2',
-          'workshop-3',
-          'workshop-4'
-        ])}
-      </>
-    );
-  }
-
-  /* =====================================
-     WEGBEGLEITUNG
-  ===================================== */
-
-  if (slug === 'wegbegleitung') {
-    const textKeys = [
-      'vorstellung',
-      'lebensgefuehl',
-      'begleitung',
-      'philosophie'
-    ];
-
-    const methode = get('methode');
-    const begleiter = get('wegbegleiter');
-    const raum = get('begleitungsraum');
-    const kennenlernen = get('kennenlernen');
-
-    return (
-      <>
-        <Heading section={get('heading')} />
-
-        <section className="two">
-          {sections
-            .filter(s => textKeys.includes(s.section_key))
-            .map(s => (
-              <article key={s.section_key}>
-                <h2>{s.title}</h2>
-                <Paragraphs content={s.content} />
-              </article>
-            ))}
-        </section>
-
-        {methode && (
-          <>
-            <h2 className="center">
-              {methode.title}
-            </h2>
-
-            <Photo
-              section={methode}
-              className="widephoto method"
-              alt="Wieder spüren, Entwirrung und Klarheit, Vertrauen und Hingabe, Grenzen wahren, den eigenen Weg gehen, in deine Blüte kommen"
-            />
-          </>
-        )}
-
-        <section className="two">
-
-          {begleiter && (
-            <article>
-              <h2>{begleiter.title}</h2>
-              <Photo
-                section={begleiter}
-                className="feature"
-              />
-              <Paragraphs content={begleiter.content} />
-            </article>
-          )}
-
-          {raum && (
-            <article>
-              <Photo
-                section={raum}
-                className="feature"
-              />
-              <h2>{raum.title}</h2>
-              <Paragraphs content={raum.content} />
-            </article>
-          )}
-
-        </section>
-
-        {kennenlernen && (
-          <div className="center">
-            <h2>{kennenlernen.title}</h2>
-            <Action section={kennenlernen} />
-            <Paragraphs content={kennenlernen.content} />
-          </div>
-        )}
-
-        {extras([
-          'heading',
-          ...textKeys,
-          'methode',
-          'wegbegleiter',
-          'begleitungsraum',
-          'kennenlernen'
-        ])}
-      </>
-    );
-  }
-
-  /* =====================================
-     SEELENSCHWESTERN-KREIS
-  ===================================== */
-
-  if (slug === 'seelenschwestern-kreis') {
-    const offenheit = get('offenheit');
-    const stimme = get('stimme');
-    const interesse = get('interesse');
-
-    return (
-      <>
-        <Heading section={get('heading')} />
-
-        <section className="two">
-
-          <Photo
-            section={get('circle-room')}
-            className="feature"
-            alt="Frauenkreis im Naturatelier"
-          />
-
-          <article>
-
-            {offenheit && (
-              <>
-                <h2>{offenheit.title}</h2>
-                <Paragraphs content={offenheit.content} />
-              </>
-            )}
-
-            {stimme && (
-              <>
-                <h3>{stimme.title}</h3>
-                <Photo
-                  section={stimme}
-                  className="symbol"
-                />
-                <Paragraphs content={stimme.content} />
-              </>
-            )}
-
-            {interesse && (
-              <>
-                <Paragraphs content={interesse.content} />
-                <Action section={interesse} />
-              </>
-            )}
-
-          </article>
-
-        </section>
-
-        {extras([
-          'heading',
-          'circle-room',
-          'offenheit',
-          'stimme',
-          'interesse'
-        ])}
-      </>
-    );
-  }
-
-  /* =====================================
-     ÜBER RUNA NATURA UND KONTAKT
-  ===================================== */
-
-  if (
-    slug === 'ueber-runa-natura' ||
-    slug === 'kontakt'
-  ) {
-    return (
-      <>
-        <Heading section={get('heading')} />
-
-        {sections
-          .filter(s => s.section_key !== 'heading')
-          .map(s => (
-            <GenericSection
-              key={s.id || s.section_key}
-              section={s}
-            />
-          ))}
-      </>
-    );
-  }
-
-  /* =====================================
-     NEWSLETTER
-  ===================================== */
-
-  if (slug === 'newsletter') {
-    return (
-      <>
-        <Heading section={get('heading')} />
-
-        {extras(['heading'])}
-
-        <Newsletter />
-      </>
-    );
-  }
-
-  /* =====================================
-     NEUE CMS WEBSEITEN
-  ===================================== */
-
-  if (published) {
-    return (
-      <>
-        {!sections.some(s => s.section_type === 'hero') && (
-          <Heading
-            section={{
-              section_key: 'page-title',
-              title: published.title
-            }}
-          />
-        )}
-
-        {sections.map(s => (
-          <GenericSection
-            key={s.id || s.section_key}
-            section={s}
-          />
-        ))}
-      </>
-    );
-  }
-
-  /* =====================================
-     WORKSHOP DETAILSEITEN
-  ===================================== */
-
-  if (/^workshop-[0-4]$/.test(slug)) {
-    const [name, img] =
-      workshops[Number(slug.slice(-1))];
-
-    return (
-      <>
-        <Heading
-          section={{
-            section_key: 'heading',
-            title: name,
-            subtitle: 'Natur mit allen Sinnen erleben.'
+      </div>
+
+
+      {/* SPEICHERN UND VERÖFFENTLICHEN */}
+
+      <div
+        style={{
+          ...panel,
+          position: 'sticky',
+          bottom: '10px',
+          zIndex: 10,
+          background: colors.cream,
+          boxShadow:
+            '0 4px 20px rgba(0,0,0,0.10)'
+        }}
+      >
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: '15px'
           }}
-        />
+        >
 
-        <img
-          className="detail"
-          src={'/images/' + img + '.png'}
-          alt={name}
-        />
+          <button
+            type="button"
+            disabled={busy || readOnly}
+            onClick={() =>
+              void saveOffer('draft')
+            }
+            style={{
+              ...button,
+              background: 'transparent',
+              border: '1px solid #536B32',
+              color: colors.olive,
+              opacity:
+                busy || readOnly ? 0.5 : 1
+            }}
+          >
 
-        <section className="intro">
+            {busy
 
-          <p>
-            Beschreibung, Datum, Uhrzeit,
-            Ort, Preis und verfügbare
-            Plätze folgen.
-          </p>
+              ? 'Bitte warten ...'
+
+              : form.status === 'published'
+
+                ? 'In Entwurf zurücksetzen'
+
+                : 'Entwurf speichern'}
+
+          </button>
+
+          <button
+            type="button"
+            disabled={busy || readOnly}
+            onClick={() =>
+              void saveOffer('published')
+            }
+            style={{
+              ...button,
+              opacity:
+                busy || readOnly ? 0.5 : 1
+            }}
+          >
+
+            {busy
+
+              ? 'Bitte warten ...'
+
+              : form.status === 'published'
+
+                ? 'Änderungen veröffentlichen'
+
+                : 'Angebot veröffentlichen'}
+
+          </button>
 
           <Link
-            className="btn"
-            href="/naturatelier"
+            href="/admin/angebote"
+            onClick={event => {
+
+              if (
+                busy ||
+                (
+                  dirty &&
+                  !window.confirm(
+                    'Ungespeicherte Änderungen verwerfen?'
+                  )
+                )
+              ) {
+
+                event.preventDefault();
+
+              }
+
+            }}
+            style={{
+              ...button,
+              background: colors.brown
+            }}
           >
-            Zurück zu den Workshops
+            Zurück zur Übersicht
           </Link>
 
-        </section>
-      </>
-    );
-  }
+        </div>
 
-  notFound();
-}
+      </div>
+
+
+      {/* ABSCHLUSS */}
+
+      <p
+        style={{
+          textAlign: 'center',
+          fontSize: '13px',
+          color: colors.olive
+        }}
+      >
+        RUNA NATURA · Angebotsverwaltung
+      </p>
+
+    </section>
+
+  );
+
