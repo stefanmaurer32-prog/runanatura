@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 import type {
   LegalDocumentDraft,
@@ -118,6 +118,13 @@ export default function LegalDocumentEditor({
   const [showPreview, setShowPreview] =
     useState(false);
 
+  const previewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previewButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (showPreview) previewHeadingRef.current?.focus();
+  }, [showPreview]);
+
   const [notice, setNotice] =
     useState<Notice | null>(null);
 
@@ -172,6 +179,10 @@ export default function LegalDocumentEditor({
     section => section.visible
   );
 
+
+  const hasVisibleText = visibleSections.some(
+    section => section.content.trim().length > 0
+  );
 
   const totalCharacters = sections.reduce(
 
@@ -1735,6 +1746,7 @@ export default function LegalDocumentEditor({
 
         <section
 
+          id="legal-document-preview"
           className={styles.preview}
 
           aria-labelledby="preview-heading"
@@ -1749,7 +1761,7 @@ export default function LegalDocumentEditor({
 
             </span>
 
-            <h2 id="preview-heading">
+            <h2 id="preview-heading" ref={previewHeadingRef} tabIndex={-1}>
 
               {title.trim() || documentLabel}
 
@@ -1757,21 +1769,19 @@ export default function LegalDocumentEditor({
 
             <p>
 
-              Diese Vorschau ist nicht veröffentlicht.
+              {conflict || uncertain || accessDenied
+                ? 'Der Speicherstand kann derzeit nicht bestätigt werden.'
+                : hasChanges
+                  ? 'Vorschau mit ungespeicherten Änderungen'
+                  : 'Vorschau des gespeicherten Entwurfs'}
 
             </p>
 
           </div>
 
 
-          {visibleSections.length === 0 && (
-
-            <p>
-
-              Keine sichtbaren Abschnitte vorhanden.
-
-            </p>
-
+          {!hasVisibleText && (
+            <p>Für die Veröffentlichung braucht das Dokument mindestens einen sichtbaren Abschnitt mit Text.</p>
           )}
 
 
@@ -1793,15 +1803,26 @@ export default function LegalDocumentEditor({
 
               {section.subtitle && (
 
-                <h4>{section.subtitle}</h4>
+                <p className={styles.previewSubtitle}>{section.subtitle}</p>
 
               )}
 
-              <p>{section.content}</p>
+              {section.content && <p>{section.content}</p>}
 
             </div>
 
           ))}
+
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => {
+              setShowPreview(false);
+              previewButtonRef.current?.focus();
+            }}
+          >
+            Zurück zur Bearbeitung
+          </button>
 
         </section>
 
@@ -1861,7 +1882,9 @@ export default function LegalDocumentEditor({
               setShowPreview(current => !current)
             }
 
+            ref={previewButtonRef}
             aria-expanded={showPreview}
+            aria-controls={showPreview ? 'legal-document-preview' : undefined}
 
           >
 
