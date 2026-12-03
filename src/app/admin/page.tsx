@@ -18,12 +18,6 @@ const modules: AdminModule[] = [
   websiteAdmin,
   offerAdmin,
   {
-    icon: '§',
-    title: 'Rechtliche Dokumente',
-    description: 'AGB, Datenschutz und Versionshistorie verwalten',
-    href: '/admin/rechtliches'
-  },
-  {
     icon: '👥',
     title: 'Kundenverwaltung',
     description: 'Kunden und Kontakte verwalten'
