@@ -30,6 +30,11 @@ export default async function MembersPage() {
           <p>Eine kurze Übung für deinen nächsten Moment draussen.</p>
           <a href="/mitglieder/naturimpuls">Naturimpuls lesen</a>
         </section>
+        <section className={styles.card}>
+          <h2>Community</h2>
+          <p>Tausche dich in Themengruppen aus und teile deine Beobachtungen.</p>
+          <a href="/mitglieder/community">Community öffnen</a>
+        </section>
       </div>
       <form action={memberLogout} className={styles.materialActions}>
         <button type="submit" className={styles.secondary}>Abmelden</button>
