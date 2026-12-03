@@ -1,0 +1,382 @@
+.textEditor {
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  width: 100%;
+  min-width: 0;
+
+  color: #293c20;
+
+  box-sizing: border-box;
+
+}
+
+
+.textEditor * {
+
+  box-sizing: border-box;
+
+}
+
+
+.toolbar {
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px;
+
+  background: #e5e9d8;
+
+  border: 1px solid #b6c0a1;
+  border-radius: 14px;
+
+}
+
+
+.toolbar button,
+.previewButton {
+
+  display: inline-flex;
+
+  justify-content: center;
+  align-items: center;
+
+  min-height: 44px;
+
+  padding: 10px 14px;
+
+  border: 1px solid #b6c0a1;
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  color: #293c20;
+
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+
+  line-height: 1.5;
+
+  cursor: pointer;
+
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+
+}
+
+
+.toolbar button:not(:disabled):hover,
+.previewButton:hover {
+
+  background: #f6f4e7;
+
+  border-color: #536b32;
+
+}
+
+
+.toolbar button:disabled {
+
+  opacity: 0.45;
+
+  cursor: not-allowed;
+
+}
+
+
+.templateBar {
+
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+}
+
+
+.templateBar label {
+
+  font-size: 12px;
+  font-weight: 700;
+
+}
+
+
+.templateBar select {
+
+  flex: 1;
+
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+
+  padding: 10px 14px;
+
+  border: 1px solid #b6c0a1;
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  color: #293c20;
+
+  font: inherit;
+  font-size: 13px;
+
+}
+
+
+.textarea {
+
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 240px;
+
+  padding: 18px;
+
+  resize: vertical;
+
+  background: #fdfcf8;
+
+  border: 1px solid #b6c0a1;
+  border-radius: 14px;
+
+  color: #293c20;
+
+  font: inherit;
+  font-size: 14px;
+
+  line-height: 1.9;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+.textarea:focus,
+.templateBar select:focus-visible,
+.toolbar button:focus-visible,
+.previewButton:focus-visible {
+
+  outline: 2px solid #536b32;
+
+  outline-offset: 3px;
+
+}
+
+
+.statistics {
+
+  display: flex;
+  flex-wrap: wrap;
+
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 8px 14px;
+
+  color: #68715e;
+
+  font-size: 11px;
+
+}
+
+
+.help {
+
+  margin: 0;
+
+  color: #68715e;
+
+  font-size: 12px;
+
+  line-height: 1.7;
+
+}
+
+
+.notice {
+
+  margin: 0;
+
+  padding: 12px;
+
+  border: 1px solid #dfc7a6;
+  border-radius: 10px;
+
+  background: #fff5e5;
+
+  color: #76502e;
+
+  font-size: 13px;
+
+}
+
+
+.previewButton {
+
+  align-self: flex-start;
+
+  color: #536b32;
+
+}
+
+
+.preview {
+
+  min-width: 0;
+
+  padding: 24px;
+
+  border: 1px solid #b6c0a1;
+  border-radius: 16px;
+
+  background: #ffffff;
+
+}
+
+
+.previewLabel {
+
+  display: block;
+
+  margin-bottom: 18px;
+
+  padding-bottom: 12px;
+
+  border-bottom: 1px solid #e5e9d8;
+
+  color: #536b32;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  letter-spacing: 1.3px;
+
+}
+
+
+.previewContent {
+
+  color: #293c20;
+
+  font-size: 14px;
+
+  line-height: 1.9;
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+/* ========================================
+   MOBILE DARSTELLUNG
+======================================== */
+
+@media (max-width: 767px) {
+
+  .toolbar {
+
+    padding: 10px;
+
+    gap: 6px;
+
+  }
+
+  .toolbar button {
+
+    flex: 1 1 auto;
+
+    padding: 10px;
+
+  }
+
+  .templateBar {
+
+    flex-direction: column;
+
+    align-items: stretch;
+
+  }
+
+  .templateBar select,
+  .textarea {
+
+    font-size: 16px;
+
+  }
+
+  .textarea {
+
+    min-height: 220px;
+
+    padding: 14px;
+
+  }
+
+  .preview {
+
+    padding: 16px;
+
+  }
+
+}
+
+
+@media (max-width: 479px) {
+
+  .toolbar {
+
+    display: grid;
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+  }
+
+  .toolbar button {
+
+    width: 100%;
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+
+  }
+
+  .statistics {
+
+    font-size: 10px;
+
+  }
+
+  .previewButton {
+
+    width: 100%;
+
+  }
+
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+  .toolbar button,
+  .previewButton {
+
+    transition: none;
+
+  }
+
+}
