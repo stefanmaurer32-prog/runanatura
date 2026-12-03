@@ -1,11 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-
-import {
-  useState,
-  useRef
-} from 'react';
+import { useState, useRef } from 'react';
 
 import type {
   LegalDocumentDraft,
@@ -13,19 +9,18 @@ import type {
 } from '../../../../lib/admin-legal-drafts';
 
 import {
+  useUnsavedChanges
+} from '../../../../hooks/useUnsavedChanges';
+
+import {
   saveLegalDraftAction
 } from './actions';
 
 import LegalTextEditor from './LegalTextEditor';
 
+import UnsavedChangesStatus from './UnsavedChangesStatus';
+
 import styles from './editor.module.css';
-
-
-// ============================================
-// RUNA NATURA
-// RECHTLICHER DOKUMENTEDITOR
-// MIT GESCHÜTZTER SPEICHERFUNKTION
-// ============================================
 
 
 // ============================================
@@ -53,7 +48,7 @@ type Notice = {
 
 
 // ============================================
-// ABSCHNITTE VORBEREITEN
+// HILFSFUNKTIONEN
 // ============================================
 
 function prepareSections(
@@ -75,17 +70,11 @@ function prepareSections(
 }
 
 
-// ============================================
-// DATUM FORMATIEREN
-// ============================================
-
 function formatDate(
   value: string | null
 ): string {
 
-  if (!value) {
-    return 'Nicht verfügbar';
-  }
+  if (!value) return 'Nicht verfügbar';
 
   const date = new Date(value);
 
@@ -115,13 +104,8 @@ export default function LegalDocumentEditor({
 
 }: Props) {
 
-  // Zuletzt bestätigter Datenbankstand.
-
   const [savedDraft, setSavedDraft] =
     useState(initialDraft);
-
-
-  // Lokaler Bearbeitungsstand.
 
   const [title, setTitle] =
     useState(initialDraft.title);
@@ -131,9 +115,6 @@ export default function LegalDocumentEditor({
       () => prepareSections(initialDraft)
     );
 
-
-  // Oberflächenstatus.
-
   const [showPreview, setShowPreview] =
     useState(false);
 
@@ -142,9 +123,6 @@ export default function LegalDocumentEditor({
 
   const [collapsedSections, setCollapsedSections] =
     useState<string[]>([]);
-
-
-  // Speicherstatus.
 
   const [saving, setSaving] =
     useState(false);
@@ -158,22 +136,19 @@ export default function LegalDocumentEditor({
   const [accessDenied, setAccessDenied] =
     useState(false);
 
-
-  // Verhindert doppelte Speichervorgänge.
-
   const savingRef = useRef(false);
 
   const nextKey = useRef(1);
 
 
   const documentLabel =
-    initialDraft.document_type === 'agb'
+    savedDraft.document_type === 'agb'
       ? 'Allgemeine Geschäftsbedingungen'
       : 'Datenschutzerklärung';
 
 
   const publicUrl =
-    initialDraft.document_type === 'agb'
+    savedDraft.document_type === 'agb'
       ? '/agb'
       : '/datenschutz';
 
@@ -222,6 +197,23 @@ export default function LegalDocumentEditor({
 
 
 // ============================================
+// NAVIGATIONSSCHUTZ AKTIVIEREN
+// ============================================
+
+  const { shouldProtect } = useUnsavedChanges({
+
+    hasChanges,
+
+    saving,
+
+    uncertain,
+
+    conflict
+
+  });
+
+
+// ============================================
 // STATUSMELDUNGEN
 // ============================================
 
@@ -262,17 +254,13 @@ export default function LegalDocumentEditor({
 
     if (savingRef.current) return;
 
-
     setSections(current =>
 
       current.map(section =>
 
         section.localKey === localKey
 
-          ? {
-              ...section,
-              ...changes
-            }
+          ? { ...section, ...changes }
 
           : section
 
@@ -293,29 +281,20 @@ export default function LegalDocumentEditor({
 
     if (savingRef.current) return;
 
-
     if (sections.length >= 100) {
 
       setNotice({
-
         type: 'error',
-
         text: 'Maximal 100 Abschnitte sind erlaubt.'
-
       });
 
       return;
 
     }
 
-
-    const localKey =
-      `new-section-${nextKey.current++}`;
-
-
     const newSection: EditorSection = {
 
-      localKey,
+      localKey: `new-section-${nextKey.current++}`,
 
       id: null,
 
@@ -331,24 +310,16 @@ export default function LegalDocumentEditor({
 
     };
 
-
     setSections(current => [
-
       ...current,
-
       newSection
-
     ]);
-
 
     if (!conflict && !uncertain && !accessDenied) {
 
       setNotice({
-
         type: 'info',
-
         text: 'Ein neuer Abschnitt wurde hinzugefügt.'
-
       });
 
     }
@@ -360,59 +331,41 @@ export default function LegalDocumentEditor({
 // ABSCHNITT ENTFERNEN
 // ============================================
 
-  function removeSection(
-    localKey: string
-  ) {
+  function removeSection(localKey: string) {
 
     if (savingRef.current) return;
-
 
     if (sections.length <= 1) {
 
       setNotice({
-
         type: 'error',
-
         text: 'Mindestens ein Abschnitt muss erhalten bleiben.'
-
       });
 
       return;
 
     }
 
-
-    const confirmed = window.confirm(
+    if (!window.confirm(
 
       'Möchtest du diesen Abschnitt aus dem Entwurf entfernen? Die veröffentlichte Version bleibt unverändert.'
 
-    );
-
-
-    if (!confirmed) return;
+    )) return;
 
 
     setSections(current =>
 
       current.filter(section =>
-
         section.localKey !== localKey
-
       )
 
     );
-
 
     setCollapsedSections(current =>
 
-      current.filter(key =>
-
-        key !== localKey
-
-      )
+      current.filter(key => key !== localKey)
 
     );
-
 
     clearNotice();
 
@@ -433,11 +386,9 @@ export default function LegalDocumentEditor({
 
     if (savingRef.current) return;
 
-
     setSections(current => {
 
       const target = index + direction;
-
 
       if (
         target < 0
@@ -448,9 +399,7 @@ export default function LegalDocumentEditor({
 
       }
 
-
       const updated = [...current];
-
 
       [
         updated[index],
@@ -460,11 +409,9 @@ export default function LegalDocumentEditor({
         updated[index]
       ];
 
-
       return updated;
 
     });
-
 
     clearNotice();
 
@@ -475,17 +422,13 @@ export default function LegalDocumentEditor({
 // ABSCHNITT EIN- UND AUSKLAPPEN
 // ============================================
 
-  function toggleSection(
-    localKey: string
-  ) {
+  function toggleSection(localKey: string) {
 
     setCollapsedSections(current =>
 
       current.includes(localKey)
 
-        ? current.filter(key =>
-            key !== localKey
-          )
+        ? current.filter(key => key !== localKey)
 
         : [...current, localKey]
 
@@ -495,30 +438,20 @@ export default function LegalDocumentEditor({
 
 
 // ============================================
-// LOKALE ÄNDERUNGEN VERWERFEN
+// ÄNDERUNGEN VERWERFEN
 // ============================================
 
   function resetEditor() {
 
-    if (
-      savingRef.current
-      || !hasChanges
-    ) {
-
+    if (savingRef.current || !hasChanges) {
       return;
-
     }
 
-
-    const confirmed = window.confirm(
+    if (!window.confirm(
 
       'Möchtest du alle ungespeicherten Änderungen verwerfen und zum zuletzt bestätigten Speicherstand zurückkehren?'
 
-    );
-
-
-    if (!confirmed) return;
-
+    )) return;
 
     setTitle(savedDraft.title);
 
@@ -527,7 +460,6 @@ export default function LegalDocumentEditor({
     );
 
     setCollapsedSections([]);
-
 
     if (!conflict && !uncertain && !accessDenied) {
 
@@ -552,13 +484,11 @@ export default function LegalDocumentEditor({
 
     const backup = {
 
-      document_type:
-        savedDraft.document_type,
+      document_type: savedDraft.document_type,
 
       title,
 
-      created_at:
-        new Date().toISOString(),
+      created_at: new Date().toISOString(),
 
       sections: sections.map(section => ({
 
@@ -576,7 +506,6 @@ export default function LegalDocumentEditor({
 
     };
 
-
     const blob = new Blob(
 
       [JSON.stringify(backup, null, 2)],
@@ -587,25 +516,20 @@ export default function LegalDocumentEditor({
 
     );
 
-
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement('a');
 
-
     link.href = url;
 
     link.download =
-
       `runa-natura-${savedDraft.document_type}-entwurf.json`;
-
 
     document.body.appendChild(link);
 
     link.click();
 
     link.remove();
-
 
     window.setTimeout(() => {
 
@@ -617,27 +541,16 @@ export default function LegalDocumentEditor({
 
 
 // ============================================
-// AKTUELLEN ENTWURF NEU LADEN
+// ENTWURF NEU LADEN
 // ============================================
 
   function reloadDraft() {
 
     if (savingRef.current) return;
 
-
-    if (hasChanges) {
-
-      const confirmed = window.confirm(
-
-        'Ungespeicherte Änderungen können verloren gehen. Sichere deine Eingaben zuerst. Möchtest du den aktuellen Entwurf trotzdem neu laden?'
-
-      );
-
-
-      if (!confirmed) return;
-
-    }
-
+    // Der Browser zeigt bei ungespeicherten
+    // Änderungen die beforeunload-Warnung.
+    // Dadurch keine doppelte Sicherheitsabfrage.
 
     window.location.reload();
 
@@ -661,7 +574,6 @@ export default function LegalDocumentEditor({
 
     }
 
-
     if (
       input.sections.length < 1
       || input.sections.length > 100
@@ -671,7 +583,6 @@ export default function LegalDocumentEditor({
 
     }
 
-
     for (const section of input.sections) {
 
       if (section.title.length > 280) {
@@ -680,13 +591,11 @@ export default function LegalDocumentEditor({
 
       }
 
-
       if (section.subtitle.length > 500) {
 
         return 'Ein Untertitel darf maximal 500 Zeichen enthalten.';
 
       }
-
 
       if (section.content.length > 50000) {
 
@@ -696,13 +605,11 @@ export default function LegalDocumentEditor({
 
     }
 
-
     const payloadSize = new TextEncoder().encode(
 
       JSON.stringify(input.sections)
 
     ).length;
-
 
     if (payloadSize > 1000000) {
 
@@ -710,38 +617,28 @@ export default function LegalDocumentEditor({
 
     }
 
-
     return null;
 
   }
 
 
 // ============================================
-// ENTWURF DAUERHAFT SPEICHERN
+// ENTWURF SPEICHERN
 // ============================================
 
   async function saveDraft() {
 
-    if (
-      savingRef.current
-      || !canSave
-    ) {
-
+    if (savingRef.current || !canSave) {
       return;
-
     }
-
 
     const input: LegalDraftSaveInput = {
 
-      document_type:
-        savedDraft.document_type,
+      document_type: savedDraft.document_type,
 
-      revision_token:
-        savedDraft.revision_token,
+      revision_token: savedDraft.revision_token,
 
-      title:
-        title.trim(),
+      title: title.trim(),
 
       sections: sections.map(section => ({
 
@@ -759,27 +656,18 @@ export default function LegalDocumentEditor({
 
     };
 
-
-    const validationError =
-      validateInput(input);
-
+    const validationError = validateInput(input);
 
     if (validationError) {
 
       setNotice({
-
         type: 'error',
-
         text: validationError
-
       });
 
       return;
 
     }
-
-
-    // Sofortige Sperre gegen Doppelklicks.
 
     savingRef.current = true;
 
@@ -793,14 +681,10 @@ export default function LegalDocumentEditor({
 
     });
 
-
     try {
 
       const result =
         await saveLegalDraftAction(input);
-
-
-      // Fehler der geschützten Server Action.
 
       if (!result.success) {
 
@@ -810,20 +694,17 @@ export default function LegalDocumentEditor({
 
         }
 
-
         if (result.code === 'UNAUTHORISED') {
 
           setAccessDenied(true);
 
         }
 
-
         if (result.code === 'SAVE_FAILED') {
 
           setUncertain(true);
 
         }
-
 
         setNotice({
 
@@ -833,16 +714,11 @@ export default function LegalDocumentEditor({
 
         });
 
-
         return;
 
       }
 
-
-      // Rückgabe zusätzlich kontrollieren.
-
       const updatedDraft = result.draft;
-
 
       if (
 
@@ -871,23 +747,13 @@ export default function LegalDocumentEditor({
 
       }
 
-
-      // Neuen bestätigten Datenbankstand übernehmen.
-
       setSavedDraft(updatedDraft);
-
-
-      // Neue Abschnitts-IDs übernehmen.
 
       setSections(
         prepareSections(updatedDraft)
       );
 
-
-      // Gespeicherten Titel übernehmen.
-
       setTitle(updatedDraft.title);
-
 
       setCollapsedSections([]);
 
@@ -895,6 +761,7 @@ export default function LegalDocumentEditor({
 
       setUncertain(false);
 
+      setAccessDenied(false);
 
       setNotice({
 
@@ -904,15 +771,9 @@ export default function LegalDocumentEditor({
 
       });
 
-
     } catch {
 
-      // Bei einem Netzwerkfehler ist möglicherweise
-      // bereits eine Speicherung erfolgt.
-      // Deshalb nicht automatisch erneut speichern.
-
       setUncertain(true);
-
 
       setNotice({
 
@@ -921,7 +782,6 @@ export default function LegalDocumentEditor({
         text: 'Die Speicherung konnte nicht bestätigt werden. Bitte sichere deine Eingaben und lade den aktuellen Entwurf neu.'
 
       });
-
 
     } finally {
 
@@ -935,28 +795,32 @@ export default function LegalDocumentEditor({
 
 
 // ============================================
-// NAVIGATION KONTROLLIEREN
+// EDITOR-NAVIGATION
 // ============================================
 
   function allowNavigation(): boolean {
 
     if (savingRef.current) {
 
+      window.alert(
+
+        'Bitte warte, bis die Speicherung abgeschlossen ist.'
+
+      );
+
       return false;
 
     }
 
-
-    if (!hasChanges) {
-
-      return true;
-
-    }
-
+    if (!shouldProtect) return true;
 
     return window.confirm(
 
-      'Ungespeicherte Änderungen gehen verloren. Möchtest du trotzdem wechseln?'
+      conflict || uncertain
+
+        ? 'Der Speicherstand muss überprüft werden. Möchtest du trotzdem wechseln?'
+
+        : 'Ungespeicherte Änderungen gehen verloren. Möchtest du trotzdem wechseln?'
 
     );
 
@@ -1006,7 +870,6 @@ export default function LegalDocumentEditor({
 
     >
 
-
       {/* KOPFBEREICH */}
 
       <header className={styles.editorHeader}>
@@ -1029,7 +892,6 @@ export default function LegalDocumentEditor({
           </p>
 
         </div>
-
 
         <span
 
@@ -1059,6 +921,8 @@ export default function LegalDocumentEditor({
         <Link
 
           href="/admin/rechtliches/agb"
+
+          data-unsaved-guard="manual"
 
           className={
 
@@ -1106,6 +970,8 @@ export default function LegalDocumentEditor({
         <Link
 
           href="/admin/rechtliches/datenschutz"
+
+          data-unsaved-guard="manual"
 
           className={
 
@@ -1176,7 +1042,7 @@ export default function LegalDocumentEditor({
       </div>
 
 
-      {/* KONFLIKT ODER UNKLARER SPEICHERSTATUS */}
+      {/* KONFLIKT UND SPEICHERFEHLER */}
 
       {(conflict || uncertain || accessDenied) && (
 
@@ -1202,7 +1068,6 @@ export default function LegalDocumentEditor({
 
           </strong>
 
-
           <p>
 
             {accessDenied
@@ -1217,7 +1082,6 @@ export default function LegalDocumentEditor({
 
           </p>
 
-
           <p>
 
             Sichere deine lokalen Eingaben,
@@ -1226,7 +1090,6 @@ export default function LegalDocumentEditor({
             Ein erneutes Speichern ist vorerst gesperrt.
 
           </p>
-
 
           <div className={styles.actionGrid}>
 
@@ -1245,7 +1108,6 @@ export default function LegalDocumentEditor({
               Lokale Eingaben sichern
 
             </button>
-
 
             <button
 
@@ -1282,7 +1144,6 @@ export default function LegalDocumentEditor({
 
         </div>
 
-
         <div className={styles.statCard}>
 
           <span>Sichtbare Abschnitte</span>
@@ -1290,7 +1151,6 @@ export default function LegalDocumentEditor({
           <strong>{visibleSections.length}</strong>
 
         </div>
-
 
         <div className={styles.statCard}>
 
@@ -1303,7 +1163,6 @@ export default function LegalDocumentEditor({
           </strong>
 
         </div>
-
 
         <div className={styles.statCard}>
 
@@ -1326,7 +1185,6 @@ export default function LegalDocumentEditor({
 
         <h2>Dokumentinformationen</h2>
 
-
         <label
 
           className={styles.fieldLabel}
@@ -1338,7 +1196,6 @@ export default function LegalDocumentEditor({
           Dokumenttitel
 
         </label>
-
 
         <input
 
@@ -1365,7 +1222,6 @@ export default function LegalDocumentEditor({
           }}
 
         />
-
 
         <span className={styles.fieldHint}>
 
@@ -1405,7 +1261,6 @@ export default function LegalDocumentEditor({
 
           </div>
 
-
           <button
 
             type="button"
@@ -1414,9 +1269,7 @@ export default function LegalDocumentEditor({
 
             onClick={addSection}
 
-            disabled={
-              saving || sections.length >= 100
-            }
+            disabled={saving || sections.length >= 100}
 
           >
 
@@ -1426,8 +1279,6 @@ export default function LegalDocumentEditor({
 
         </div>
 
-
-        {/* LEERER ENTWURF */}
 
         {sections.length === 0 && (
 
@@ -1445,8 +1296,6 @@ export default function LegalDocumentEditor({
         )}
 
 
-        {/* ALLE ABSCHNITTE */}
-
         {sections.map((section, index) => {
 
           const collapsed =
@@ -1455,11 +1304,9 @@ export default function LegalDocumentEditor({
               section.localKey
             );
 
-
           const fieldId =
 
             `section-${section.localKey}`;
-
 
           return (
 
@@ -1471,9 +1318,6 @@ export default function LegalDocumentEditor({
 
             >
 
-
-              {/* ABSCHNITTSKOPF */}
-
               <div className={styles.sectionHeader}>
 
                 <div className={styles.sectionIdentity}>
@@ -1484,7 +1328,6 @@ export default function LegalDocumentEditor({
 
                   </span>
 
-
                   <div>
 
                     <h3>
@@ -1494,7 +1337,6 @@ export default function LegalDocumentEditor({
                         || `Abschnitt ${index + 1}`}
 
                     </h3>
-
 
                     <span className={styles.sectionMeta}>
 
@@ -1519,10 +1361,7 @@ export default function LegalDocumentEditor({
                 </div>
 
 
-                {/* ABSCHNITTSAKTIONEN */}
-
                 <div className={styles.sectionActions}>
-
 
                   <button
 
@@ -1615,11 +1454,7 @@ export default function LegalDocumentEditor({
 
                     className={styles.deleteButton}
 
-                    disabled={
-
-                      saving || sections.length <= 1
-
-                    }
+                    disabled={saving || sections.length <= 1}
 
                     onClick={() =>
                       removeSection(section.localKey)
@@ -1636,8 +1471,6 @@ export default function LegalDocumentEditor({
               </div>
 
 
-              {/* ABSCHNITTSINHALT */}
-
               {!collapsed && (
 
                 <div
@@ -1647,9 +1480,6 @@ export default function LegalDocumentEditor({
                   className={styles.sectionBody}
 
                 >
-
-
-                  {/* ÜBERSCHRIFT */}
 
                   <div className={styles.fieldGroup}>
 
@@ -1664,7 +1494,6 @@ export default function LegalDocumentEditor({
                       Überschrift
 
                     </label>
-
 
                     <input
 
@@ -1699,8 +1528,6 @@ export default function LegalDocumentEditor({
                   </div>
 
 
-                  {/* UNTERTITEL */}
-
                   <div className={styles.fieldGroup}>
 
                     <label
@@ -1714,7 +1541,6 @@ export default function LegalDocumentEditor({
                       Untertitel
 
                     </label>
-
 
                     <input
 
@@ -1751,8 +1577,6 @@ export default function LegalDocumentEditor({
                   </div>
 
 
-                  {/* TEXTEDITOR */}
-
                   <div className={styles.fieldGroup}>
 
                     <label
@@ -1766,7 +1590,6 @@ export default function LegalDocumentEditor({
                       Dokumententext
 
                     </label>
-
 
                     <LegalTextEditor
 
@@ -1796,8 +1619,6 @@ export default function LegalDocumentEditor({
 
                   </div>
 
-
-                  {/* SICHTBARKEIT */}
 
                   <label className={styles.checkboxLabel}>
 
@@ -1840,8 +1661,6 @@ export default function LegalDocumentEditor({
         })}
 
 
-        {/* WEITEREN ABSCHNITT HINZUFÜGEN */}
-
         <button
 
           type="button"
@@ -1850,11 +1669,7 @@ export default function LegalDocumentEditor({
 
           onClick={addSection}
 
-          disabled={
-
-            saving || sections.length >= 100
-
-          }
+          disabled={saving || sections.length >= 100}
 
         >
 
@@ -1907,7 +1722,6 @@ export default function LegalDocumentEditor({
 
           </strong>
 
-
           <p>{notice.text}</p>
 
         </div>
@@ -1935,13 +1749,11 @@ export default function LegalDocumentEditor({
 
             </span>
 
-
             <h2 id="preview-heading">
 
               {title.trim() || documentLabel}
 
             </h2>
-
 
             <p>
 
@@ -1979,13 +1791,11 @@ export default function LegalDocumentEditor({
 
               )}
 
-
               {section.subtitle && (
 
                 <h4>{section.subtitle}</h4>
 
               )}
-
 
               <p>{section.content}</p>
 
@@ -2020,9 +1830,6 @@ export default function LegalDocumentEditor({
 
         <div className={styles.actionGrid}>
 
-
-          {/* ENTWURF SPEICHERN */}
-
           <button
 
             type="button"
@@ -2043,8 +1850,6 @@ export default function LegalDocumentEditor({
 
           </button>
 
-
-          {/* VORSCHAU */}
 
           <button
 
@@ -2069,8 +1874,6 @@ export default function LegalDocumentEditor({
           </button>
 
 
-          {/* ÄNDERUNGEN VERWERFEN */}
-
           <button
 
             type="button"
@@ -2087,8 +1890,6 @@ export default function LegalDocumentEditor({
 
           </button>
 
-
-          {/* VERÖFFENTLICHTE VERSION */}
 
           <Link
 
@@ -2107,8 +1908,6 @@ export default function LegalDocumentEditor({
           </Link>
 
 
-          {/* LOKALE SICHERUNG */}
-
           <button
 
             type="button"
@@ -2125,8 +1924,6 @@ export default function LegalDocumentEditor({
 
           </button>
 
-
-          {/* NEU LADEN */}
 
           <button
 
@@ -2147,9 +1944,9 @@ export default function LegalDocumentEditor({
         </div>
 
 
-        {/* VERÖFFENTLICHUNGSHINWEIS */}
+        <div
 
-        <div className={styles.securityNotice}
+          className={styles.securityNotice}
 
           style={{ marginTop: 20 }}
 
@@ -2187,6 +1984,8 @@ export default function LegalDocumentEditor({
 
           href="/admin/rechtliches"
 
+          data-unsaved-guard="manual"
+
           className={styles.secondaryButton}
 
           onClick={event => {
@@ -2206,6 +2005,27 @@ export default function LegalDocumentEditor({
         </Link>
 
       </footer>
+
+
+      {/* NEUE SPEICHERSTATUSANZEIGE */}
+
+      <UnsavedChangesStatus
+
+        hasChanges={hasChanges}
+
+        saving={saving}
+
+        conflict={conflict}
+
+        uncertain={uncertain}
+
+        accessDenied={accessDenied}
+
+        canSave={canSave}
+
+        onSave={saveDraft}
+
+      />
 
     </div>
 
