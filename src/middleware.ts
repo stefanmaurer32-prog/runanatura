@@ -41,5 +41,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/mitglieder/:path*'],
+  // The audio upload handler authenticates directly and bounds the upload stream itself.
+  matcher: ['/admin', '/admin/((?!audio/hochladen(?:/|$)).*)', '/mitglieder/:path*'],
 };

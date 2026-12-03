@@ -104,6 +104,8 @@
   margin-top: 0.8rem;
 }
 
+audio.audioPlayer { display: block; }
+
 .audioEntries {
   display: grid;
   gap: 0.9rem;

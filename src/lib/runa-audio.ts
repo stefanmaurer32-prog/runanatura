@@ -1,0 +1,183 @@
+import 'server-only';
+
+import { redirect } from 'next/navigation';
+import { getRunaMember, requireRunaMember } from './runa-member';
+
+export const AUDIO_TITLE_LIMIT = 140;
+export const AUDIO_AUTHOR_LIMIT = 100;
+export const AUDIO_DESCRIPTION_LIMIT = 700;
+export const INSIGHT_EMBED_LIMIT = 4500;
+export const AUDIO_UPLOAD_LIMIT = 20 * 1024 * 1024;
+export const AUDIO_BUCKET = 'meditations';
+
+export type AudioEntry = {
+  id: string;
+  kind: 'insight' | 'mp3';
+  title: string;
+  author: string;
+  description: string;
+  source_url: string | null;
+  widget_url: string | null;
+  audio_key: string | null;
+  visible: boolean;
+  uploaded_at: string | null;
+  revision: number;
+};
+
+type AudioMetadata = Pick<AudioEntry, 'title' | 'author' | 'description'>;
+type Member = Awaited<ReturnType<typeof requireRunaMember>>;
+type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: 'mp3'; audioKey: string };
+const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision';
+const entries = 'runa_audio_entries';
+
+export function isAudioAdmin(member: Awaited<ReturnType<typeof getRunaMember>>): member is Member & { role: 'admin' | 'superadmin' } {
+  return member?.role === 'admin' || member?.role === 'superadmin';
+}
+
+export async function requireAudioAdmin() {
+  const member = await getRunaMember();
+  if (!member) redirect('/admin/login');
+  if (!isAudioAdmin(member)) redirect('/mitglieder/audiothek');
+  return member;
+}
+
+export function isAudioId(value: unknown): value is string {
+  return typeof value === 'string' && (
+    ['waldspaziergang-schweizerdeutsch', 'achtsamkeit-auf-schweizerdeutsch'].includes(value) ||
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value)
+  );
+}
+
+function readText(value: FormDataEntryValue | null, limit: number) {
+  if (value === null) return '';
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length <= limit ? trimmed : null;
+}
+
+export function readAudioMetadata(form: FormData, suggestedTitle = ''): AudioMetadata | null {
+  const title = readText(form.get('title'), AUDIO_TITLE_LIMIT);
+  const author = readText(form.get('author'), AUDIO_AUTHOR_LIMIT);
+  const description = readText(form.get('description'), AUDIO_DESCRIPTION_LIMIT);
+  if (title === null || author === null || description === null) return null;
+
+  const resolvedTitle = title || suggestedTitle.trim();
+  if (!resolvedTitle || resolvedTitle.length > AUDIO_TITLE_LIMIT) return null;
+  return { title: resolvedTitle, author, description };
+}
+
+function readHttpsUrl(value: string, allowedHosts: string[]) {
+  if (!value || value.length > 1600 || /[\s\\\u0000-\u001f]/u.test(value)) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || !allowedHosts.includes(url.hostname)) return null;
+    url.hash = '';
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+export function readInsightEmbed(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string' || value.length > INSIGHT_EMBED_LIMIT) return null;
+  const input = value.trim();
+  let source = input;
+  let suggestedTitle = '';
+
+  if (input.startsWith('<')) {
+    const frame = input.match(/^<iframe\s+([^<>]+)>\s*<\/iframe\s*>$/i);
+    if (!frame) return null;
+    const attributes = frame[1];
+    const sources = [...attributes.matchAll(/(?:^|\s)src\s*=\s*(["'])([^"'<>]+)\1/gi)];
+    if (sources.length !== 1) return null;
+    source = sources[0][2].replace(/&amp;/gi, '&');
+    suggestedTitle = attributes.match(/(?:^|\s)title\s*=\s*(["'])([^"'<>]*)\1/i)?.[2]
+      .replace(/^Insight Timer Embed:\s*/i, '').replace(/&amp;/gi, '&') ?? '';
+  }
+
+  const url = readHttpsUrl(source, ['widgets.insighttimer.com']);
+  if (!url || !/^\/(publisher|track|playlist|course|retreat)\/[a-zA-Z0-9_.-]{1,180}\/?$/.test(url.pathname)) return null;
+  url.searchParams.set('track-event', 'false');
+  if (url.href.length > 1800) return null;
+  return { widgetUrl: url.toString(), suggestedTitle };
+}
+
+export function readInsightSource(value: FormDataEntryValue | null, widgetUrl: string) {
+  const [, widgetKind, widgetId] = new URL(widgetUrl).pathname.split('/');
+  if (value === null || (typeof value === 'string' && !value.trim())) {
+    return widgetKind === 'playlist' ? `https://insighttimer.com/playlists/${widgetId}` : null;
+  }
+  if (typeof value !== 'string') return undefined;
+
+  const url = readHttpsUrl(value.trim(), ['insighttimer.com', 'www.insighttimer.com']);
+  if (!url) return undefined;
+  const path = url.pathname.replace(/^\/[a-z]{2}(?=\/)/i, '').replace(/\/$/, '');
+  const matchingPaths: Record<string, boolean> = {
+    track: /^\/[\w.-]+\/(guided-meditations|gefuehrte-meditation)\/[\w.-]+$/i.test(path)
+      && path.split('/').at(-1) === widgetId,
+    playlist: path === `/playlists/${widgetId}`,
+    publisher: /^\/(?:meditationslehrer\/)?[\w.-]+$/i.test(path),
+    course: /^\/meditation-courses\/[\w.-]+$/i.test(path),
+    retreat: /^\/retreat\/[\w.-]+$/i.test(path)
+  };
+  return matchingPaths[widgetKind] ? url.toString() : undefined;
+}
+
+export function needsTrackLink(widgetUrl: string | null, sourceUrl: string | null) {
+  return Boolean(widgetUrl?.startsWith('https://widgets.insighttimer.com/track/') && !readInsightSource(sourceUrl, widgetUrl));
+}
+
+export async function listAudioEntries({ supabase }: Member, allowDrafts = false) {
+  let query = supabase.from(entries).select(entryFields).order('created_at', { ascending: false }).order('id', { ascending: false });
+  if (!allowDrafts) query = query.eq('visible', true);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as AudioEntry[];
+}
+
+export async function getAudioEntry({ supabase }: Member, id: string, allowDraft = false) {
+  let query = supabase.from(entries).select(entryFields).eq('id', id);
+  if (!allowDraft) query = query.eq('visible', true);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  return data as AudioEntry | null;
+}
+
+export async function createAudioEntry(member: Member, id: string, metadata: AudioMetadata, source: AudioSource) {
+  const fields = {
+    ...metadata,
+    kind: source.kind,
+    source_url: source.kind === 'insight' ? source.sourceUrl : null,
+    widget_url: source.kind === 'insight' ? source.widgetUrl : null,
+    audio_key: source.kind === 'mp3' ? source.audioKey : null
+  };
+  const { error } = await member.supabase.from(entries).insert({ id, ...fields });
+  if (!error) return true;
+  if (error.code !== '23505') throw error;
+
+  const existing = await getAudioEntry(member, id, true);
+  return existing !== null && existing.kind === fields.kind && existing.title === fields.title
+    && existing.author === fields.author && existing.description === fields.description
+    && existing.source_url === fields.source_url && existing.widget_url === fields.widget_url && existing.audio_key === fields.audio_key;
+}
+
+export async function confirmAudioUpload({ supabase }: Member, id: string, key: string) {
+  const { data, error } = await supabase.rpc('runa_confirm_audio_upload', { p_id: id, p_key: key });
+  if (error) throw error;
+  return data === true;
+}
+
+export async function editAudioEntry({ supabase }: Member, id: string, revision: number, metadata: AudioMetadata, sourceUrl?: string | null) {
+  const { data, error } = await supabase.from(entries).update({
+    ...metadata, ...(sourceUrl === undefined ? {} : { source_url: sourceUrl }), revision: revision + 1
+  }).eq('id', id).eq('revision', revision).select('id').maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+export async function setAudioVisibility({ supabase }: Member, id: string, revision: number, visible: boolean) {
+  const { data, error } = await supabase.from(entries).update({ visible, revision: revision + 1 })
+    .eq('id', id).eq('revision', revision).neq('visible', visible).select('id').maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}

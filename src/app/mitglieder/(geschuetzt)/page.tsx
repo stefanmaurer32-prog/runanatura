@@ -22,7 +22,7 @@ export default async function MembersPage() {
         </section>
         <section className={styles.card}>
           <h2>Audiothek</h2>
-          <p>Geführte Meditationen auf Schweizerdeutsch.</p>
+          <p>Geführte Meditationen und Hörimpulse.</p>
           <a href="/mitglieder/audiothek">Audiothek öffnen</a>
         </section>
         <section className={styles.card}>

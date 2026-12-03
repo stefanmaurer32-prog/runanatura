@@ -90,7 +90,8 @@ const modules: AdminModule[] = [
   {
     icon: '🎧',
     title: 'Meditationsbibliothek',
-    description: 'Meditationen und Audiodateien verwalten'
+    description: 'Aufnahmen und Insight-Timer-Hörproben verwalten',
+    href: '/admin/audio'
   },
   {
     icon: '💚',
