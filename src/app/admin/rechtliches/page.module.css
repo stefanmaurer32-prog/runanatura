@@ -1,0 +1,663 @@
+/* ==========================================
+   RUNA NATURA
+   RECHTLICHE DOKUMENTVERWALTUNG
+   ========================================== */
+
+.dashboard,
+.messagePage {
+  --legal-green: #293c20;
+  --legal-olive: #536b32;
+  --legal-cream: #f6f4e7;
+  --legal-sage: #b6c0a1;
+  --legal-light-green: #e5e9d8;
+  --legal-brown: #98603c;
+  --legal-white: #ffffff;
+  --legal-warning: #fff4de;
+  --legal-warning-text: #80551e;
+  --legal-error: #fcece8;
+  --legal-error-text: #8a3930;
+
+  font-family: inherit;
+  color: var(--legal-green);
+  box-sizing: border-box;
+}
+
+.dashboard *,
+.messagePage * {
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   HAUPTBEREICH
+   ========================================== */
+
+.dashboard {
+  width: calc(100% - 32px);
+  max-width: 1250px;
+  min-width: 0;
+  margin: 32px auto;
+  padding: 30px;
+  background: var(--legal-cream);
+  border: 1px solid var(--legal-sage);
+  border-radius: 22px;
+  display: grid;
+  gap: 28px;
+}
+
+/* ==========================================
+   NAVIGATION
+   ========================================== */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.breadcrumb a {
+  color: var(--legal-olive);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ==========================================
+   SEITENKOPF
+   ========================================== */
+
+.pageHeader {
+  display: grid;
+  gap: 12px;
+}
+
+.eyebrow {
+  color: var(--legal-brown);
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.pageHeader h1 {
+  margin: 0;
+  font-size: clamp(25px, 4vw, 36px);
+  line-height: 1.4;
+  color: var(--legal-green);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  max-width: 800px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.description {
+  margin: 0;
+  color: var(--legal-olive);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* ==========================================
+   STATUSMELDUNGEN
+   ========================================== */
+
+.notice {
+  padding: 20px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.notice strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.notice p {
+  margin: 6px 0 0;
+}
+
+.success {
+  background: var(--legal-light-green);
+  color: var(--legal-green);
+}
+
+.warning {
+  background: var(--legal-warning);
+  color: var(--legal-warning-text);
+}
+
+.error {
+  background: var(--legal-error);
+  color: var(--legal-error-text);
+}
+
+.neutral {
+  background: var(--legal-cream);
+  color: var(--legal-olive);
+}
+
+/* ==========================================
+   KENNZAHLEN
+   ========================================== */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.statCard {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--legal-sage);
+  border-radius: 15px;
+  background: var(--legal-white);
+  display: grid;
+  gap: 12px;
+}
+
+.statLabel {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--legal-olive);
+}
+
+.statValue {
+  font-size: clamp(19px, 2vw, 25px);
+  line-height: 1.4;
+  color: var(--legal-green);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   DOKUMENTKARTEN
+   ========================================== */
+
+.documentsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 24px;
+}
+
+.documentCard {
+  min-width: 0;
+  padding: 26px;
+  background: var(--legal-white);
+  border: 1px solid var(--legal-sage);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  box-shadow: 0 5px 20px rgba(41, 60, 32, 0.04);
+}
+
+.documentHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.documentHeading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.documentIcon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  background: var(--legal-light-green);
+  color: var(--legal-olive);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.documentIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.documentTitle {
+  min-width: 0;
+}
+
+.documentTitle h2 {
+  margin: 0 0 7px;
+  color: var(--legal-green);
+  font-size: 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.documentPath {
+  font-size: 12px;
+  color: var(--legal-olive);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   STATUSLABEL
+   ========================================== */
+
+.statusLabel {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   AKTIVE VERSION
+   ========================================== */
+
+.versionBox {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--legal-cream);
+}
+
+.versionLabel {
+  color: var(--legal-olive);
+  font-size: 12px;
+}
+
+.versionNumber {
+  color: var(--legal-green);
+  font-size: 18px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.versionTitle {
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   DOKUMENTINFORMATIONEN
+   ========================================== */
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.infoItem {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+
+.infoLabel {
+  color: var(--legal-olive);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.infoValue {
+  color: var(--legal-green);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   BUTTONS UND LINKS
+   ========================================== */
+
+.actionsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.manageGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.actionLink,
+.pendingButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 13px 14px;
+  border: 1px solid var(--legal-sage);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.actionLink {
+  background: var(--legal-white);
+  color: var(--legal-green);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.actionLink:hover {
+  background: var(--legal-light-green);
+  border-color: var(--legal-olive);
+}
+
+.actionLink:focus-visible,
+.breadcrumb a:focus-visible {
+  outline: 3px solid var(--legal-olive);
+  outline-offset: 3px;
+}
+
+.pendingButton {
+  flex-direction: column;
+  background: var(--legal-cream);
+  color: #59624f;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.pendingText {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.externalArrow {
+  font-size: 14px;
+}
+
+/* ==========================================
+   DOKUMENTVERWALTUNG
+   ========================================== */
+
+.manageSection {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid var(--legal-sage);
+  display: grid;
+  gap: 12px;
+}
+
+.manageTitle {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ==========================================
+   BUCHUNGSSICHERHEIT
+   ========================================== */
+
+.securityPanel {
+  min-width: 0;
+  padding: 24px;
+  background: var(--legal-white);
+  border: 1px solid var(--legal-sage);
+  border-radius: 18px;
+  display: grid;
+  gap: 22px;
+}
+
+.securityPanel h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.securityGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.securityNote {
+  margin: 0;
+  color: var(--legal-olive);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* ==========================================
+   ENTWICKLUNGSHINWEIS
+   ========================================== */
+
+.developmentNote {
+  padding: 20px;
+  border: 1px dashed var(--legal-sage);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.developmentNote p {
+  margin: 8px 0 0;
+}
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+
+.pageFooter {
+  padding-top: 22px;
+  border-top: 1px solid var(--legal-sage);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.footerText {
+  font-size: 12px;
+  color: var(--legal-olive);
+}
+
+.pageFooter .actionLink {
+  width: auto;
+}
+
+/* ==========================================
+   FEHLER UND ZUGRIFFSSCHUTZ
+   ========================================== */
+
+.messagePage {
+  width: calc(100% - 32px);
+  max-width: 750px;
+  margin: 40px auto;
+  padding: 30px;
+  background: var(--legal-cream);
+  border: 1px solid var(--legal-sage);
+  border-radius: 20px;
+  display: grid;
+  gap: 20px;
+}
+
+.messagePage h1 {
+  margin: 0;
+  font-size: clamp(23px, 4vw, 30px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.messagePage p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* ==========================================
+   TABLETS UND KLEINERE COMPUTER
+   ========================================== */
+
+@media (max-width: 1099px) {
+  .dashboard {
+    padding: 24px;
+    gap: 24px;
+  }
+
+  .documentsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statsGrid,
+  .securityGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================
+   SMARTPHONES UND KLEINE TABLETS
+   ========================================== */
+
+@media (max-width: 767px) {
+  .dashboard {
+    width: calc(100% - 20px);
+    margin: 20px auto;
+    padding: 16px;
+    gap: 20px;
+    border-radius: 16px;
+  }
+
+  .documentCard {
+    padding: 18px;
+    gap: 18px;
+    border-radius: 15px;
+  }
+
+  .documentTitle h2 {
+    font-size: 18px;
+  }
+
+  .statsGrid,
+  .documentsGrid,
+  .securityGrid {
+    gap: 12px;
+  }
+
+  .statCard {
+    padding: 15px;
+  }
+
+  .notice,
+  .securityPanel,
+  .developmentNote {
+    padding: 16px;
+  }
+
+  .manageGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pageFooter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pageFooter .actionLink {
+    width: 100%;
+  }
+
+  .messagePage {
+    width: calc(100% - 20px);
+    margin: 20px auto;
+    padding: 20px;
+  }
+}
+
+/* ==========================================
+   KLEINE SMARTPHONES
+   ========================================== */
+
+@media (max-width: 479px) {
+  .dashboard {
+    padding: 12px;
+  }
+
+  .statsGrid,
+  .infoGrid,
+  .securityGrid,
+  .actionsGrid,
+  .manageGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documentCard {
+    padding: 15px;
+  }
+
+  .documentHeading {
+    flex-basis: 100%;
+  }
+
+  .documentHeader {
+    gap: 12px;
+  }
+
+  .documentIcon {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+  }
+
+  .versionNumber {
+    font-size: 16px;
+  }
+
+  .statValue {
+    font-size: 22px;
+  }
+
+  .actionLink,
+  .pendingButton {
+    min-height: 48px;
+  }
+
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.4px;
+  }
+}
+
+/* ==========================================
+   BARRIEREARMUT
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .actionLink {
+    transition: none;
+  }
+}
