@@ -1,0 +1,39 @@
+import type { Metadata } from 'next';
+
+import { requireRunaMember } from '../../../lib/runa-member';
+import { memberLogout } from '../actions';
+import styles from '../members.module.css';
+
+export const metadata: Metadata = { title: 'Mitgliederbereich | RUNA NATURA', robots: { index: false, follow: false } };
+
+export default async function MembersPage() {
+  const { supabase, user } = await requireRunaMember();
+  const { data: profile } = await supabase.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
+
+  return (
+    <section className={styles.members}>
+      <h1>Mitgliederbereich</h1>
+      {profile?.first_name && <p>Willkommen, {profile.first_name}.</p>}
+      <div className={styles.cards}>
+        <section className={styles.card}>
+          <h2>Runa Natur Kompass</h2>
+          <p>Sechs Fragen und ein Impuls zu dem, was dir gerade guttun könnte.</p>
+          <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
+        </section>
+        <section className={styles.card}>
+          <h2>Audiothek</h2>
+          <p>Geführte Meditationen auf Schweizerdeutsch.</p>
+          <a href="/mitglieder/audiothek">Audiothek öffnen</a>
+        </section>
+        <section className={styles.card}>
+          <h2>Naturimpuls</h2>
+          <p>Eine kurze Übung für deinen nächsten Moment draussen.</p>
+          <a href="/mitglieder/naturimpuls">Naturimpuls lesen</a>
+        </section>
+      </div>
+      <form action={memberLogout} className={styles.materialActions}>
+        <button type="submit" className={styles.secondary}>Abmelden</button>
+      </form>
+    </section>
+  );
+}

@@ -447,11 +447,20 @@ function DocumentCard({
 
         <div className={styles.manageGrid}>
 
-          <PendingButton label="Bearbeiten" />
+          <DocumentLink
+            href={`/admin/rechtliches/${document.document_type}`}
+            label="Entwurf bearbeiten"
+          />
 
-          <PendingButton label="Vorschau" />
+          <DocumentLink
+            href={`/admin/rechtliches/${document.document_type}?vorschau=1`}
+            label="Entwurf ansehen"
+          />
 
-          <PendingButton label="Versionshistorie" />
+          <DocumentLink
+            href={`/admin/rechtliches/${document.document_type}/historie`}
+            label="Versionshistorie"
+          />
 
         </div>
 

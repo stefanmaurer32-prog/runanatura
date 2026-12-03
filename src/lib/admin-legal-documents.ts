@@ -1380,6 +1380,59 @@ export async function getLegalAdminDocument(
 }
 
 
+const HISTORY_PAGE_SIZE = 20;
+
+type LegalVersionHistoryResult =
+  | { status: 'ok'; versions: LegalAdminVersion[]; hasNextPage: boolean }
+  | { status: 'unauthorised' | 'unavailable' };
+
+export async function getLegalVersionHistory(
+  documentType: LegalDocumentType,
+  page: number
+): Promise<LegalVersionHistoryResult> {
+  if (!await getLegalAdminUser()) {
+    return { status: 'unauthorised' };
+  }
+
+  try {
+    const supabase = await createClient();
+    const start = (page - 1) * HISTORY_PAGE_SIZE;
+    const [current, history] = await Promise.all([
+      supabase
+        .from('legal_document_current')
+        .select('version_id')
+        .eq('document_type', documentType)
+        .maybeSingle(),
+      supabase
+        .from('legal_document_versions')
+        .select('id, document_type, version, title, published_at, published_by')
+        .eq('document_type', documentType)
+        .order('published_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(start, start + HISTORY_PAGE_SIZE)
+    ]);
+
+    if (current.error || history.error) {
+      return { status: 'unavailable' };
+    }
+
+    const versions = history.data.slice(0, HISTORY_PAGE_SIZE).map(
+      version => parseVersion(version, documentType, current.data?.version_id ?? null)
+    );
+    if (versions.some(version => version === null)) {
+      return { status: 'unavailable' };
+    }
+
+    return {
+      status: 'ok',
+      versions: versions.filter(version => version !== null),
+      hasNextPage: history.data.length > HISTORY_PAGE_SIZE
+    };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
 // ============================================
 // DATUM FORMATIEREN
 // ============================================

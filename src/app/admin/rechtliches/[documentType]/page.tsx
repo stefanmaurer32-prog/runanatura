@@ -43,16 +43,19 @@ type PageProps = {
 
   }>;
 
+  searchParams: Promise<{ vorschau?: string | string[] }>;
+
 };
 
 
 export default async function LegalDocumentEditorPage({
 
-  params
+  params,
+  searchParams
 
 }: PageProps) {
 
-  const { documentType } = await params;
+  const [{ documentType }, { vorschau }] = await Promise.all([params, searchParams]);
 
 
   if (!isLegalDocumentType(documentType)) {
@@ -162,9 +165,10 @@ export default async function LegalDocumentEditorPage({
 
       <LegalDocumentEditor
 
-        key={draft.page_id}
+        key={`${draft.page_id}:${vorschau === '1'}`}
 
         initialDraft={draft}
+        initialPreviewOpen={vorschau === '1'}
 
       />
 

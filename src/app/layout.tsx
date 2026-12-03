@@ -199,6 +199,8 @@ export default async function Layout({
             {design.site_claim}
           </div>
 
+          <Link href="/mitglieder">Mitgliederbereich</Link>
+
           <div
             style={{
               display: 'flex',

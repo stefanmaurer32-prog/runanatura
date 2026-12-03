@@ -57,6 +57,12 @@ const modules: AdminModule[] = [
     href: '/admin/termine/serien'
   },
   {
+    icon: '§',
+    title: 'Rechtliche Dokumente',
+    description: 'AGB, Datenschutz und Versionshistorie verwalten',
+    href: '/admin/rechtliches'
+  },
+  {
     icon: '🗓️',
     title: 'Kalender & Buchungen',
     description: 'Kalender, Kundenbuchungen und Wartelisten verwalten'
@@ -89,7 +95,8 @@ const modules: AdminModule[] = [
   {
     icon: '💚',
     title: 'Mitgliederbereich',
-    description: 'Mitglieder und Zugänge verwalten'
+    description: 'Natur-Kompass, Audiothek und Naturimpuls öffnen',
+    href: '/mitglieder'
   },
   {
     icon: '💬',

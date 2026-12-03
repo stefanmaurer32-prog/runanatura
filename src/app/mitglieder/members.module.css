@@ -1,0 +1,184 @@
+.members {
+  --forest: #293c20;
+  --olive: #465d34;
+  --sage: #c8d4bd;
+  --paper: #fcfbf7;
+
+  max-width: 57rem;
+  margin-inline: auto;
+  padding: 2rem clamp(1rem, 5vw, 2.5rem) 4rem;
+  color: var(--forest);
+}
+
+.members h1 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: clamp(1.85rem, 5vw, 2.75rem);
+}
+
+.members h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+.members a { color: var(--olive); text-decoration: underline; text-underline-offset: 0.2em; }
+
+.members :is(a, input, textarea, button, summary):focus-visible {
+  outline: 3px solid var(--olive);
+  outline-offset: 3px;
+}
+
+.view,
+.card,
+.profile,
+.notice {
+  padding: clamp(0.9rem, 3vw, 1.4rem);
+  border: 1px solid var(--sage);
+  border-radius: 0.85rem;
+  background: var(--paper);
+}
+
+.view { margin-block: 1.3rem; }
+.view p { margin: 0.35rem 0 0.95rem; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+
+.profile { margin-top: 0.95rem; }
+
+.profile form,
+.profile label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.profile form { justify-items: start; }
+.profile label { width: min(100%, 25rem); }
+
+.profile input,
+.profile textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.55rem;
+  font: inherit;
+}
+
+.primary {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--olive);
+  border-radius: 0.6rem;
+  color: white;
+  background: var(--olive);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notice { background: #edf2e7; }
+
+.secondary {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--sage);
+  border-radius: 0.55rem;
+  color: var(--forest);
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile textarea { resize: vertical; }
+.materialActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.9rem;
+  margin-top: 0.85rem;
+}
+
+.audioPlayer {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  width: 100%;
+  margin-top: 0.8rem;
+}
+
+.audioEntries {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.1rem;
+}
+
+.members ol.card { padding-inline-start: 2.5rem; }
+.members ol.card li + li { margin-top: 0.55rem; }
+
+.insightFrame {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  border-radius: 0.65rem;
+}
+
+.compassProgress {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1.15rem;
+}
+
+.compassProgress progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--olive);
+}
+
+.compassChoices {
+  display: grid;
+  gap: 0.55rem;
+  border: 0;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  min-inline-size: 0;
+}
+
+.compassChoices label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.compassChoices label:has(input:checked) {
+  border-color: var(--olive);
+  background: #edf2e7;
+}
+
+.compassChoices input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--olive);
+}
+
+.compassResults {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+
+.compassResults article {
+  padding: 0.85rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.6rem;
+  background: #edf2e7;
+}
+
+.compassResults :is(h3, h4) { margin: 0 0 0.35rem; }
+.compassResults p { line-height: 1.55; }
+.primary:disabled { opacity: 0.65; cursor: default; }

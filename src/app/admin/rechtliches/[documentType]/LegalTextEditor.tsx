@@ -1,5 +1,7 @@
 'use client';
 
+import { formatSwissInteger } from '../../../../lib/format-swiss-integer';
+
 import {
   useRef,
   useState
@@ -166,7 +168,7 @@ export default function LegalTextEditor({
 
       setNotice(
 
-        `Maximal ${maxLength.toLocaleString('de-CH')} Zeichen sind erlaubt.`
+        `Maximal ${formatSwissInteger(maxLength)} Zeichen sind erlaubt.`
 
       );
 
@@ -676,7 +678,7 @@ export default function LegalTextEditor({
 
         <span>
 
-          {wordCount.toLocaleString('de-CH')}
+          {formatSwissInteger(wordCount)}
 
           {' Wörter'}
 
@@ -692,11 +694,11 @@ export default function LegalTextEditor({
 
         <span>
 
-          {value.length.toLocaleString('de-CH')}
+          {formatSwissInteger(value.length)}
 
           {' / '}
 
-          {maxLength.toLocaleString('de-CH')}
+          {formatSwissInteger(maxLength)}
 
           {' Zeichen'}
 

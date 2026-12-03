@@ -1,5 +1,7 @@
 'use client';
 
+import { formatSwissInteger } from '../../../../lib/format-swiss-integer';
+
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
 
@@ -29,6 +31,7 @@ import styles from './editor.module.css';
 
 type Props = {
   initialDraft: LegalDocumentDraft;
+  initialPreviewOpen?: boolean;
 };
 
 type EditorSection = {
@@ -82,14 +85,19 @@ function formatDate(
     return 'Nicht verfügbar';
   }
 
-  return new Intl.DateTimeFormat(
-    'de-CH',
-    {
-      dateStyle: 'medium',
-      timeStyle: 'short',
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('de-CH', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
       timeZone: 'Europe/Zurich'
-    }
-  ).format(date);
+    }).formatToParts(date).map(({ type, value }) => [type, value])
+  );
+
+  return `${parts.day}.${parts.month}.${parts.year}, ${parts.hour}:${parts.minute}`;
 
 }
 
@@ -100,7 +108,8 @@ function formatDate(
 
 export default function LegalDocumentEditor({
 
-  initialDraft
+  initialDraft,
+  initialPreviewOpen = false
 
 }: Props) {
 
@@ -116,7 +125,7 @@ export default function LegalDocumentEditor({
     );
 
   const [showPreview, setShowPreview] =
-    useState(false);
+    useState(initialPreviewOpen);
 
   const previewHeadingRef = useRef<HTMLHeadingElement>(null);
   const previewButtonRef = useRef<HTMLButtonElement>(null);
@@ -1169,7 +1178,7 @@ export default function LegalDocumentEditor({
 
           <strong>
 
-            {totalCharacters.toLocaleString('de-CH')}
+            {formatSwissInteger(totalCharacters)}
 
           </strong>
 

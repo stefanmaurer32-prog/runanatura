@@ -1,0 +1,64 @@
+.history {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem);
+  color: #304132;
+}
+
+.history h1 {
+  margin: 1rem 0 0.5rem;
+}
+
+.history a {
+  color: #33543c;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.versions {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+}
+
+.versions li {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: #fcfbf7;
+  border: 1px solid #d7dece;
+  border-radius: 0.85rem;
+}
+
+.versions h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+
+.status,
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.status span {
+  font-size: 0.875rem;
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin: 1rem 0;
+}
+
+.metadata dd {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.metadata div {
+  min-width: 0;
+}
