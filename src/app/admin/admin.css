@@ -130,7 +130,7 @@
 
 .rn-admin-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 15px;
   margin-bottom: 35px;
 }
@@ -151,14 +151,6 @@
   display: block;
   margin-top: 12px;
   font-size: 28px;
-}
-
-.rn-admin-shortcut {
-  display: inline-block;
-  color: var(--admin-green);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 .rn-admin-grid {

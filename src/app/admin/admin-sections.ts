@@ -1,12 +1,6 @@
 type AdminSection = { title: string; href: string; description: string };
 type AdminSectionGroup = AdminSection & { icon: string; sections: AdminSection[] };
 
-export const bookingCalendar = {
-  title: 'Kalender & Buchungen',
-  href: '/admin/buchungen',
-  description: 'Termine, Teilnehmende und Wartelisten nach Woche ansehen'
-};
-
 export const websiteAdmin: AdminSectionGroup = {
   title: 'Webseitenverwaltung',
   href: '/admin/webseitenverwaltung',
@@ -29,7 +23,7 @@ export const offerAdmin: AdminSectionGroup = {
   description: 'Angebote und Termine pflegen sowie Buchungen einsehen',
   sections: [
     { title: 'Coaching & Workshops', href: '/admin/angebote', description: 'Angebote, Preise und Buchungseinstellungen verwalten' },
-    bookingCalendar,
+    { title: 'Kalender & Buchungen', href: '/admin/buchungen', description: 'Termine, Teilnehmende und Wartelisten nach Woche ansehen' },
     { title: 'Terminverwaltung', href: '/admin/termine', description: 'Einzeltermine planen und bearbeiten' },
     { title: 'Terminserien', href: '/admin/termine/serien', description: 'Wiederkehrende Termine planen und bearbeiten' }
   ]

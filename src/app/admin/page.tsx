@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/supabase/server';
-import { bookingCalendar, offerAdmin, websiteAdmin } from './admin-sections';
+import { offerAdmin, websiteAdmin } from './admin-sections';
 import './admin.css';
 
 export const dynamic = 'force-dynamic';
@@ -286,10 +286,6 @@ export default async function AdminPage() {
         {/* STATISTIKEN */}
 
         <div className="rn-admin-stats">
-
-          <article>
-            <Link href={bookingCalendar.href} className="rn-admin-shortcut">{bookingCalendar.title}</Link>
-          </article>
 
           <article>
             <span>👥 Kunden</span>
