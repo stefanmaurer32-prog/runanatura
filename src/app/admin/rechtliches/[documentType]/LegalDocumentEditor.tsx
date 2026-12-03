@@ -3,20 +3,23 @@
 import Link from 'next/link';
 
 import {
-
   useState,
-
   useRef
-
 } from 'react';
 
 import type {
-
   LegalDocumentDraft
-
 } from '../../../../lib/admin-legal-drafts';
 
+import LegalTextEditor from './LegalTextEditor';
+
 import styles from './editor.module.css';
+
+
+// ============================================
+// RUNA NATURA
+// RECHTLICHER DOKUMENTEDITOR
+// ============================================
 
 
 // ============================================
@@ -24,28 +27,18 @@ import styles from './editor.module.css';
 // ============================================
 
 type Props = {
-
   initialDraft: LegalDocumentDraft;
-
 };
 
 
 type EditorSection = {
-
   localKey: string;
-
   id: string | null;
-
   title: string;
-
   subtitle: string;
-
   content: string;
-
   visible: boolean;
-
   sectionType: string | null;
-
 };
 
 
@@ -54,9 +47,7 @@ type EditorSection = {
 // ============================================
 
 function prepareSections(
-
   draft: LegalDocumentDraft
-
 ): EditorSection[] {
 
   return draft.sections.map(section => ({
@@ -80,43 +71,31 @@ function prepareSections(
 }
 
 
+// ============================================
+// DATUM FORMATIEREN
+// ============================================
+
 function formatDate(
-
   value: string | null
-
 ): string {
 
   if (!value) {
-
     return 'Nicht verfügbar';
-
   }
-
 
   const date = new Date(value);
 
-
   if (!Number.isFinite(date.getTime())) {
-
     return 'Nicht verfügbar';
-
   }
 
-
   return new Intl.DateTimeFormat(
-
     'de-CH',
-
     {
-
       dateStyle: 'medium',
-
       timeStyle: 'short',
-
       timeZone: 'Europe/Zurich'
-
     }
-
   ).format(date);
 
 }
@@ -132,138 +111,93 @@ export default function LegalDocumentEditor({
 
 }: Props) {
 
-
   const [title, setTitle] = useState(
-
     initialDraft.title
-
   );
-
 
   const [sections, setSections] = useState<
-
     EditorSection[]
-
   >(
-
     () => prepareSections(initialDraft)
-
   );
 
-
   const [showPreview, setShowPreview] =
-
     useState(false);
 
-
   const [notice, setNotice] =
-
     useState('');
 
-
   const [collapsedSections, setCollapsedSections] =
-
     useState<string[]>([]);
-
 
   const nextKey = useRef(1);
 
 
   const documentLabel =
-
     initialDraft.document_type === 'agb'
-
       ? 'Allgemeine Geschäftsbedingungen'
-
       : 'Datenschutzerklärung';
 
 
   const publicUrl =
-
     initialDraft.document_type === 'agb'
-
       ? '/agb'
-
       : '/datenschutz';
 
 
+  // ========================================
+  // ÄNDERUNGEN ERKENNEN
+  // ========================================
+
   const hasChanges =
-
     title !== initialDraft.title
-
     || JSON.stringify(sections) !==
-
        JSON.stringify(
-
          prepareSections(initialDraft)
-
        );
 
 
   const visibleSections = sections.filter(
-
     section => section.visible
-
   );
 
 
   const totalCharacters = sections.reduce(
-
     (sum, section) =>
-
       sum + section.content.length,
-
     0
-
   );
 
 
-// ============================================
-// ABSCHNITT BEARBEITEN
-// ============================================
+  // ========================================
+  // ABSCHNITT BEARBEITEN
+  // ========================================
 
   function updateSection(
 
     localKey: string,
 
     changes: Partial<
-
       Pick<
-
         EditorSection,
-
         'title' |
-
         'subtitle' |
-
         'content' |
-
         'visible'
-
       >
-
     >
 
   ) {
 
     setSections(current =>
-
       current.map(section =>
-
         section.localKey === localKey
-
           ? {
-
               ...section,
-
               ...changes
-
             }
-
           : section
-
       )
-
     );
 
     setNotice('');
@@ -271,29 +205,24 @@ export default function LegalDocumentEditor({
   }
 
 
-// ============================================
-// ABSCHNITT HINZUFÜGEN
-// ============================================
+  // ========================================
+  // ABSCHNITT HINZUFÜGEN
+  // ========================================
 
   function addSection() {
 
     if (sections.length >= 100) {
 
       setNotice(
-
         'Maximal 100 Abschnitte sind erlaubt.'
-
       );
 
       return;
 
     }
 
-
     const localKey =
-
       `new-section-${nextKey.current++}`;
-
 
     const newSection: EditorSection = {
 
@@ -313,7 +242,6 @@ export default function LegalDocumentEditor({
 
     };
 
-
     setSections(current => [
 
       ...current,
@@ -322,38 +250,30 @@ export default function LegalDocumentEditor({
 
     ]);
 
-
     setNotice(
-
       'Ein neuer Abschnitt wurde hinzugefügt.'
-
     );
 
   }
 
 
-// ============================================
-// ABSCHNITT ENTFERNEN
-// ============================================
+  // ========================================
+  // ABSCHNITT ENTFERNEN
+  // ========================================
 
   function removeSection(
-
     localKey: string
-
   ) {
 
     if (sections.length <= 1) {
 
       setNotice(
-
         'Mindestens ein Abschnitt muss erhalten bleiben.'
-
       );
 
       return;
 
     }
-
 
     const confirmed = window.confirm(
 
@@ -361,48 +281,32 @@ export default function LegalDocumentEditor({
 
     );
 
-
     if (!confirmed) {
-
       return;
-
     }
 
-
     setSections(current =>
-
       current.filter(section =>
-
         section.localKey !== localKey
-
       )
-
     );
-
 
     setCollapsedSections(current =>
-
       current.filter(key =>
-
         key !== localKey
-
       )
-
     );
 
-
     setNotice(
-
       'Abschnitt aus dem lokalen Entwurf entfernt.'
-
     );
 
   }
 
 
-// ============================================
-// REIHENFOLGE ÄNDERN
-// ============================================
+  // ========================================
+  // REIHENFOLGE ÄNDERN
+  // ========================================
 
   function moveSection(
 
@@ -416,37 +320,22 @@ export default function LegalDocumentEditor({
 
       const target = index + direction;
 
-
       if (
-
         target < 0
-
         || target >= current.length
-
       ) {
-
         return current;
-
       }
-
 
       const updated = [...current];
 
-
       [
-
         updated[index],
-
         updated[target]
-
       ] = [
-
         updated[target],
-
         updated[index]
-
       ];
-
 
       return updated;
 
@@ -457,14 +346,12 @@ export default function LegalDocumentEditor({
   }
 
 
-// ============================================
-// ABSCHNITT EIN- UND AUSKLAPPEN
-// ============================================
+  // ========================================
+  // ABSCHNITT EIN- UND AUSKLAPPEN
+  // ========================================
 
   function toggleSection(
-
     localKey: string
-
   ) {
 
     setCollapsedSections(current =>
@@ -472,9 +359,7 @@ export default function LegalDocumentEditor({
       current.includes(localKey)
 
         ? current.filter(key =>
-
             key !== localKey
-
           )
 
         : [...current, localKey]
@@ -484,18 +369,15 @@ export default function LegalDocumentEditor({
   }
 
 
-// ============================================
-// LOKALE ÄNDERUNGEN VERWERFEN
-// ============================================
+  // ========================================
+  // LOKALE ÄNDERUNGEN VERWERFEN
+  // ========================================
 
   function resetEditor() {
 
     if (!hasChanges) {
-
       return;
-
     }
-
 
     const confirmed = window.confirm(
 
@@ -503,46 +385,37 @@ export default function LegalDocumentEditor({
 
     );
 
-
     if (!confirmed) {
-
       return;
-
     }
-
 
     setTitle(initialDraft.title);
 
-
     setSections(
-
       prepareSections(initialDraft)
-
     );
-
 
     setCollapsedSections([]);
 
-
     setNotice(
-
       'Alle lokalen Änderungen wurden verworfen.'
-
     );
 
   }
 
 
-// ============================================
-// DARSTELLUNG
-// ============================================
+  // ========================================
+  // DARSTELLUNG
+  // ========================================
 
   return (
 
     <div className={styles.editor}>
 
 
-      {/* KOPFBEREICH */}
+      {/* ===================================
+          KOPFBEREICH
+      =================================== */}
 
       <header className={styles.editorHeader}>
 
@@ -554,20 +427,16 @@ export default function LegalDocumentEditor({
 
           </span>
 
-
           <h1>{documentLabel}</h1>
-
 
           <p>
 
             Bearbeite die Inhalte deines
-
             rechtlichen Dokuments.
 
           </p>
 
         </div>
-
 
         <span className={styles.statusBadge}>
 
@@ -582,7 +451,9 @@ export default function LegalDocumentEditor({
       </header>
 
 
-      {/* DOKUMENTNAVIGATION */}
+      {/* ===================================
+          DOKUMENTNAVIGATION
+      =================================== */}
 
       <nav
 
@@ -700,7 +571,9 @@ export default function LegalDocumentEditor({
       </nav>
 
 
-      {/* SICHERHEITSHINWEIS */}
+      {/* ===================================
+          SICHERHEITSHINWEIS
+      =================================== */}
 
       <div className={styles.securityNotice}>
 
@@ -713,11 +586,8 @@ export default function LegalDocumentEditor({
         <p>
 
           Deine Änderungen werden nicht
-
           automatisch veröffentlicht.
-
           Die aktuell gültige Dokumentversion
-
           bleibt unverändert.
 
         </p>
@@ -725,16 +595,21 @@ export default function LegalDocumentEditor({
       </div>
 
 
-      {/* STATISTIKEN */}
+      {/* ===================================
+          DOKUMENTSTATISTIKEN
+      =================================== */}
 
       <div className={styles.statsGrid}>
-
 
         <div className={styles.statCard}>
 
           <span>Abschnitte</span>
 
-          <strong>{sections.length}</strong>
+          <strong>
+
+            {sections.length}
+
+          </strong>
 
         </div>
 
@@ -777,16 +652,16 @@ export default function LegalDocumentEditor({
 
         </div>
 
-
       </div>
 
 
-      {/* DOKUMENTTITEL */}
+      {/* ===================================
+          DOKUMENTINFORMATIONEN
+      =================================== */}
 
       <section className={styles.panel}>
 
         <h2>Dokumentinformationen</h2>
-
 
         <label
 
@@ -833,7 +708,9 @@ export default function LegalDocumentEditor({
       </section>
 
 
-      {/* DOKUMENTABSCHNITTE */}
+      {/* ===================================
+          DOKUMENTABSCHNITTE
+      =================================== */}
 
       <section
 
@@ -855,8 +732,7 @@ export default function LegalDocumentEditor({
 
             <p>
 
-              Bearbeite und sortiere
-
+              Bearbeite, formatiere und sortiere
               die einzelnen Inhaltsbereiche.
 
             </p>
@@ -883,6 +759,8 @@ export default function LegalDocumentEditor({
         </div>
 
 
+        {/* LEERER ENTWURF */}
+
         {sections.length === 0 && (
 
           <div className={styles.panel}>
@@ -890,7 +768,6 @@ export default function LegalDocumentEditor({
             <p>
 
               Dieses Dokument enthält
-
               noch keine Abschnitte.
 
             </p>
@@ -900,20 +777,16 @@ export default function LegalDocumentEditor({
         )}
 
 
+        {/* ALLE ABSCHNITTE */}
+
         {sections.map((section, index) => {
 
-
           const collapsed =
-
             collapsedSections.includes(
-
               section.localKey
-
             );
 
-
           const fieldId =
-
             `section-${section.localKey}`;
 
 
@@ -928,8 +801,9 @@ export default function LegalDocumentEditor({
             >
 
 
-              <div className={styles.sectionHeader}>
+              {/* ABSCHNITTSKOPF */}
 
+              <div className={styles.sectionHeader}>
 
                 <div className={styles.sectionIdentity}>
 
@@ -974,8 +848,12 @@ export default function LegalDocumentEditor({
                 </div>
 
 
+                {/* ABSCHNITTSAKTIONEN */}
+
                 <div className={styles.sectionActions}>
 
+
+                  {/* NACH OBEN */}
 
                   <button
 
@@ -986,9 +864,7 @@ export default function LegalDocumentEditor({
                     disabled={index === 0}
 
                     onClick={() =>
-
                       moveSection(index, -1)
-
                     }
 
                     aria-label="Abschnitt nach oben verschieben"
@@ -1002,6 +878,8 @@ export default function LegalDocumentEditor({
                   </button>
 
 
+                  {/* NACH UNTEN */}
+
                   <button
 
                     type="button"
@@ -1009,15 +887,11 @@ export default function LegalDocumentEditor({
                     className={styles.iconButton}
 
                     disabled={
-
                       index === sections.length - 1
-
                     }
 
                     onClick={() =>
-
                       moveSection(index, 1)
-
                     }
 
                     aria-label="Abschnitt nach unten verschieben"
@@ -1031,6 +905,8 @@ export default function LegalDocumentEditor({
                   </button>
 
 
+                  {/* EIN- UND AUSKLAPPEN */}
+
                   <button
 
                     type="button"
@@ -1038,9 +914,7 @@ export default function LegalDocumentEditor({
                     className={styles.iconButton}
 
                     onClick={() =>
-
                       toggleSection(section.localKey)
-
                     }
 
                     aria-expanded={!collapsed}
@@ -1064,6 +938,8 @@ export default function LegalDocumentEditor({
                   </button>
 
 
+                  {/* ENTFERNEN */}
+
                   <button
 
                     type="button"
@@ -1073,9 +949,7 @@ export default function LegalDocumentEditor({
                     disabled={sections.length <= 1}
 
                     onClick={() =>
-
                       removeSection(section.localKey)
-
                     }
 
                   >
@@ -1084,11 +958,12 @@ export default function LegalDocumentEditor({
 
                   </button>
 
-
                 </div>
 
               </div>
 
+
+              {/* ABSCHNITTSINHALT */}
 
               {!collapsed && (
 
@@ -1100,6 +975,8 @@ export default function LegalDocumentEditor({
 
                 >
 
+
+                  {/* ÜBERSCHRIFT */}
 
                   <div className={styles.fieldGroup}>
 
@@ -1135,9 +1012,7 @@ export default function LegalDocumentEditor({
                           section.localKey,
 
                           {
-
                             title: event.target.value
-
                           }
 
                         )
@@ -1148,6 +1023,8 @@ export default function LegalDocumentEditor({
 
                   </div>
 
+
+                  {/* UNTERTITEL */}
 
                   <div className={styles.fieldGroup}>
 
@@ -1185,9 +1062,7 @@ export default function LegalDocumentEditor({
                           section.localKey,
 
                           {
-
                             subtitle: event.target.value
-
                           }
 
                         )
@@ -1198,6 +1073,21 @@ export default function LegalDocumentEditor({
 
                   </div>
 
+
+                  {/* =================================
+                      NEUER TEXTEDITOR
+
+                      Absätze
+                      Zwischenüberschriften
+                      Aufzählungen
+                      Nummerierungen
+                      Einzüge
+                      Textbausteine
+                      Wortzähler
+                      Absatzzähler
+                      Zeichenzähler
+                      Textvorschau
+                  ================================= */}
 
                   <div className={styles.fieldGroup}>
 
@@ -1214,28 +1104,22 @@ export default function LegalDocumentEditor({
                     </label>
 
 
-                    <textarea
+                    <LegalTextEditor
 
                       id={`${fieldId}-content`}
-
-                      className={styles.textarea}
-
-                      rows={8}
 
                       value={section.content}
 
                       maxLength={50000}
 
-                      onChange={event =>
+                      onChange={value =>
 
                         updateSection(
 
                           section.localKey,
 
                           {
-
-                            content: event.target.value
-
+                            content: value
                           }
 
                         )
@@ -1244,17 +1128,10 @@ export default function LegalDocumentEditor({
 
                     />
 
-
-                    <span className={styles.fieldHint}>
-
-                      {section.content.length.toLocaleString('de-CH')}
-
-                      {' / 50’000 Zeichen'}
-
-                    </span>
-
                   </div>
 
+
+                  {/* SICHTBARKEIT */}
 
                   <label className={styles.checkboxLabel}>
 
@@ -1271,9 +1148,7 @@ export default function LegalDocumentEditor({
                           section.localKey,
 
                           {
-
                             visible: event.target.checked
-
                           }
 
                         )
@@ -1286,11 +1161,9 @@ export default function LegalDocumentEditor({
 
                   </label>
 
-
                 </div>
 
               )}
-
 
             </article>
 
@@ -1298,6 +1171,8 @@ export default function LegalDocumentEditor({
 
         })}
 
+
+        {/* WEITEREN ABSCHNITT HINZUFÜGEN */}
 
         <button
 
@@ -1318,7 +1193,9 @@ export default function LegalDocumentEditor({
       </section>
 
 
-      {/* STATUSMELDUNGEN */}
+      {/* ===================================
+          STATUSMELDUNGEN
+      =================================== */}
 
       {notice && (
 
@@ -1337,7 +1214,9 @@ export default function LegalDocumentEditor({
       )}
 
 
-      {/* VORSCHAU */}
+      {/* ===================================
+          GESAMTE DOKUMENTVORSCHAU
+      =================================== */}
 
       {showPreview && (
 
@@ -1357,11 +1236,13 @@ export default function LegalDocumentEditor({
 
             </span>
 
+
             <h2 id="preview-heading">
 
               {title.trim() || documentLabel}
 
             </h2>
+
 
             <p>
 
@@ -1393,6 +1274,7 @@ export default function LegalDocumentEditor({
 
             >
 
+
               {section.title && (
 
                 <h3>{section.title}</h3>
@@ -1418,7 +1300,9 @@ export default function LegalDocumentEditor({
       )}
 
 
-      {/* AKTIONEN */}
+      {/* ===================================
+          DOKUMENTAKTIONEN
+      =================================== */}
 
       <section className={styles.actionPanel}>
 
@@ -1429,9 +1313,7 @@ export default function LegalDocumentEditor({
           <p>
 
             Die Speicherfunktion wird
-
             im nächsten Entwicklungsschritt
-
             freigeschaltet.
 
           </p>
@@ -1441,6 +1323,8 @@ export default function LegalDocumentEditor({
 
         <div className={styles.actionGrid}>
 
+
+          {/* ENTWURF SPEICHERN */}
 
           <button
 
@@ -1457,6 +1341,8 @@ export default function LegalDocumentEditor({
           </button>
 
 
+          {/* VORSCHAU */}
+
           <button
 
             type="button"
@@ -1464,9 +1350,7 @@ export default function LegalDocumentEditor({
             className={styles.secondaryButton}
 
             onClick={() =>
-
               setShowPreview(current => !current)
-
             }
 
             aria-expanded={showPreview}
@@ -1481,6 +1365,8 @@ export default function LegalDocumentEditor({
 
           </button>
 
+
+          {/* ÄNDERUNGEN VERWERFEN */}
 
           <button
 
@@ -1499,6 +1385,8 @@ export default function LegalDocumentEditor({
           </button>
 
 
+          {/* VERÖFFENTLICHTE VERSION */}
+
           <Link
 
             href={publicUrl}
@@ -1515,9 +1403,10 @@ export default function LegalDocumentEditor({
 
           </Link>
 
-
         </div>
 
+
+        {/* ENTWICKLUNGSHINWEIS */}
 
         <div className={styles.developmentNotice}>
 
@@ -1526,9 +1415,7 @@ export default function LegalDocumentEditor({
           <p>
 
             Änderungen bleiben momentan
-
             ausschliesslich in diesem Browserfenster.
-
             Beim Neuladen der Seite gehen sie verloren.
 
           </p>
@@ -1537,6 +1424,10 @@ export default function LegalDocumentEditor({
 
       </section>
 
+
+      {/* ===================================
+          FOOTER
+      =================================== */}
 
       <footer className={styles.editorFooter}>
 
@@ -1573,7 +1464,6 @@ export default function LegalDocumentEditor({
         </Link>
 
       </footer>
-
 
     </div>
 
