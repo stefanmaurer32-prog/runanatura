@@ -343,8 +343,7 @@
   gap: 12px;
 }
 
-.actionLink,
-.pendingButton {
+.actionLink {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -382,19 +381,6 @@
 .breadcrumb a:focus-visible {
   outline: 3px solid var(--legal-olive);
   outline-offset: 3px;
-}
-
-.pendingButton {
-  flex-direction: column;
-  background: var(--legal-cream);
-  color: #59624f;
-  cursor: not-allowed;
-  opacity: 1;
-}
-
-.pendingText {
-  font-size: 10px;
-  line-height: 1.5;
 }
 
 .externalArrow {
@@ -641,8 +627,7 @@
     font-size: 22px;
   }
 
-  .actionLink,
-  .pendingButton {
+  .actionLink {
     min-height: 48px;
   }
 

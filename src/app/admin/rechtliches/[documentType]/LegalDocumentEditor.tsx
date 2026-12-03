@@ -1822,6 +1822,15 @@ export default function LegalDocumentEditor({
 
           ))}
 
+          {!hasChanges && hasVisibleText && !saving && !conflict && !uncertain && !accessDenied && (
+            <Link
+              href={`/admin/rechtliches/${savedDraft.document_type}/freigabe`}
+              className={styles.primaryButton}
+            >
+              Testversion freigeben
+            </Link>
+          )}
+
           <button
             type="button"
             className={styles.secondaryButton}

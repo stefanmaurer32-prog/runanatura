@@ -207,38 +207,6 @@ function DocumentLink({
 
 
 // ============================================
-// NOCH NICHT VERFÜGBARE FUNKTION
-// ============================================
-
-function PendingButton({
-  label
-}: {
-  label: string;
-}) {
-
-  return (
-
-    <button
-      type="button"
-      disabled
-      className={styles.pendingButton}
-      title="Diese Funktion wird in einem der nächsten Entwicklungsschritte freigeschaltet."
-    >
-
-      <span>{label}</span>
-
-      <span className={styles.pendingText}>
-        In Vorbereitung
-      </span>
-
-    </button>
-
-  );
-
-}
-
-
-// ============================================
 // DOKUMENTKARTE
 // ============================================
 
@@ -464,8 +432,9 @@ function DocumentCard({
 
         </div>
 
-        <PendingButton
-          label="Neue Version veröffentlichen"
+        <DocumentLink
+          href={`/admin/rechtliches/${document.document_type}/freigabe`}
+          label="Testversion freigeben"
         />
 
       </div>
