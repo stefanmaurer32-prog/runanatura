@@ -1,0 +1,1227 @@
+.editorPage,
+.messagePage {
+
+  --editor-green: #293c20;
+
+  --editor-olive: #536b32;
+
+  --editor-sage: #b6c0a1;
+
+  --editor-cream: #f6f4e7;
+
+  --editor-light: #e5e9d8;
+
+  --editor-brown: #98603c;
+
+  --editor-white: #ffffff;
+
+  --editor-muted: #68715e;
+
+  --editor-danger: #963f36;
+
+  width: calc(100% - 32px);
+
+  max-width: 1200px;
+
+  margin: 32px auto;
+
+  padding: 30px;
+
+  color: var(--editor-green);
+
+  background: var(--editor-cream);
+
+  border: 1px solid var(--editor-sage);
+
+  border-radius: 28px;
+
+  box-sizing: border-box;
+
+  overflow-wrap: anywhere;
+
+}
+
+
+.editorPage *,
+.messagePage * {
+
+  box-sizing: border-box;
+
+}
+
+
+.editorPage button,
+.editorPage input,
+.editorPage textarea,
+.messagePage button {
+
+  font: inherit;
+
+}
+
+
+.editorPage h1,
+.editorPage h2,
+.editorPage h3,
+.editorPage h4,
+.messagePage h1 {
+
+  color: var(--editor-green);
+
+  line-height: 1.45;
+
+  margin-top: 0;
+
+}
+
+
+.editorPage p,
+.messagePage p {
+
+  line-height: 1.8;
+
+}
+
+
+.editor {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 26px;
+
+}
+
+
+/* =========================================
+   NAVIGATION
+========================================= */
+
+.breadcrumb {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  align-items: center;
+
+  gap: 10px;
+
+  font-size: 12px;
+
+  margin-bottom: 26px;
+
+}
+
+
+.breadcrumb a {
+
+  color: var(--editor-olive);
+
+  text-decoration: none;
+
+}
+
+
+.breadcrumb a:hover {
+
+  text-decoration: underline;
+
+}
+
+
+.documentNavigation {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+}
+
+
+.activeTab,
+.inactiveTab {
+
+  display: inline-flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  min-height: 46px;
+
+  padding: 12px 24px;
+
+  border-radius: 14px;
+
+  text-decoration: none;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+}
+
+
+.activeTab {
+
+  color: var(--editor-white);
+
+  background: var(--editor-olive);
+
+  border: 1px solid var(--editor-olive);
+
+}
+
+
+.inactiveTab {
+
+  color: var(--editor-green);
+
+  background: var(--editor-white);
+
+  border: 1px solid var(--editor-sage);
+
+}
+
+
+/* =========================================
+   KOPFBEREICH
+========================================= */
+
+.editorHeader {
+
+  display: flex;
+
+  align-items: flex-start;
+
+  justify-content: space-between;
+
+  gap: 20px;
+
+}
+
+
+.editorHeader h1 {
+
+  font-size: clamp(24px, 4vw, 38px);
+
+  margin: 12px 0;
+
+}
+
+
+.editorHeader p {
+
+  margin: 0;
+
+  color: var(--editor-muted);
+
+}
+
+
+.eyebrow {
+
+  display: block;
+
+  color: var(--editor-olive);
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  letter-spacing: 1.5px;
+
+}
+
+
+.statusBadge {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  background: var(--editor-light);
+
+  color: var(--editor-green);
+
+  border: 1px solid var(--editor-sage);
+
+  padding: 10px 15px;
+
+  border-radius: 30px;
+
+  font-size: 12px;
+
+  font-weight: 700;
+
+}
+
+
+/* =========================================
+   SICHERHEITSHINWEISE
+========================================= */
+
+.securityNotice {
+
+  background: var(--editor-light);
+
+  border: 1px solid var(--editor-sage);
+
+  padding: 20px;
+
+  border-radius: 18px;
+
+}
+
+
+.securityNotice p {
+
+  margin: 8px 0 0;
+
+  font-size: 13px;
+
+}
+
+
+.notice {
+
+  padding: 16px;
+
+  background: var(--editor-light);
+
+  border: 1px solid var(--editor-sage);
+
+  border-radius: 14px;
+
+  font-size: 14px;
+
+}
+
+
+.developmentNotice {
+
+  padding: 18px;
+
+  margin-top: 20px;
+
+  border-radius: 14px;
+
+  border: 1px solid #dfc7a6;
+
+  background: #fff5e5;
+
+  color: #76502e;
+
+}
+
+
+.developmentNotice p {
+
+  margin: 6px 0 0;
+
+  font-size: 13px;
+
+}
+
+
+/* =========================================
+   STATISTIKEN
+========================================= */
+
+.statsGrid {
+
+  display: grid;
+
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  gap: 14px;
+
+}
+
+
+.statCard {
+
+  min-width: 0;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 12px;
+
+  padding: 20px;
+
+  border: 1px solid var(--editor-sage);
+
+  background: var(--editor-white);
+
+  border-radius: 18px;
+
+}
+
+
+.statCard span {
+
+  font-size: 12px;
+
+  color: var(--editor-muted);
+
+}
+
+
+.statCard strong {
+
+  font-size: 25px;
+
+  color: var(--editor-olive);
+
+}
+
+
+.statCard .dateValue {
+
+  font-size: 14px;
+
+  line-height: 1.7;
+
+}
+
+
+/* =========================================
+   PANELS
+========================================= */
+
+.panel,
+.actionPanel {
+
+  background: var(--editor-white);
+
+  border: 1px solid var(--editor-sage);
+
+  padding: 24px;
+
+  border-radius: 22px;
+
+}
+
+
+.panel h2,
+.actionPanel h2,
+.sectionHeading h2 {
+
+  font-size: 21px;
+
+  margin-bottom: 16px;
+
+}
+
+
+.actionPanel p {
+
+  color: var(--editor-muted);
+
+  font-size: 14px;
+
+}
+
+
+/* =========================================
+   FORMULARFELDER
+========================================= */
+
+.fieldGroup {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 8px;
+
+}
+
+
+.fieldLabel {
+
+  display: block;
+
+  margin-bottom: 8px;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  color: var(--editor-green);
+
+}
+
+
+.input,
+.textarea {
+
+  display: block;
+
+  width: 100%;
+
+  min-width: 0;
+
+  border: 1px solid var(--editor-sage);
+
+  border-radius: 12px;
+
+  padding: 13px 15px;
+
+  background: #fdfcf8;
+
+  color: var(--editor-green);
+
+  font-size: 14px;
+
+  line-height: 1.8;
+
+}
+
+
+.input {
+
+  min-height: 48px;
+
+}
+
+
+.textarea {
+
+  resize: vertical;
+
+  min-height: 180px;
+
+}
+
+
+.input:focus,
+.textarea:focus {
+
+  outline: 2px solid var(--editor-olive);
+
+  outline-offset: 2px;
+
+}
+
+
+.fieldHint {
+
+  display: block;
+
+  margin-top: 6px;
+
+  color: var(--editor-muted);
+
+  font-size: 11px;
+
+  text-align: right;
+
+}
+
+
+.checkboxLabel {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  font-size: 13px;
+
+  cursor: pointer;
+
+  min-height: 44px;
+
+}
+
+
+.checkboxLabel input {
+
+  width: 20px;
+
+  height: 20px;
+
+  accent-color: var(--editor-olive);
+
+}
+
+
+/* =========================================
+   ABSCHNITTE
+========================================= */
+
+.sectionsArea {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+
+}
+
+
+.sectionHeading {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 20px;
+
+}
+
+
+.sectionHeading h2 {
+
+  margin-bottom: 5px;
+
+}
+
+
+.sectionHeading p {
+
+  margin: 0;
+
+  color: var(--editor-muted);
+
+  font-size: 13px;
+
+}
+
+
+.sectionCard {
+
+  background: var(--editor-white);
+
+  border: 1px solid var(--editor-sage);
+
+  border-radius: 22px;
+
+  overflow: hidden;
+
+}
+
+
+.sectionHeader {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 16px;
+
+  background: var(--editor-light);
+
+  padding: 18px 20px;
+
+}
+
+
+.sectionIdentity {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 14px;
+
+  min-width: 0;
+
+}
+
+
+.sectionIdentity > div {
+
+  min-width: 0;
+
+}
+
+
+.sectionIdentity h3 {
+
+  margin: 0 0 5px;
+
+  font-size: 16px;
+
+}
+
+
+.sectionNumber {
+
+  display: inline-flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  flex-shrink: 0;
+
+  width: 40px;
+
+  height: 40px;
+
+  background: var(--editor-olive);
+
+  color: var(--editor-white);
+
+  border-radius: 50%;
+
+  font-weight: 700;
+
+}
+
+
+.sectionMeta {
+
+  color: var(--editor-muted);
+
+  font-size: 11px;
+
+}
+
+
+.sectionActions {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  align-items: center;
+
+  gap: 8px;
+
+  flex-shrink: 0;
+
+}
+
+
+.sectionBody {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 20px;
+
+  padding: 24px;
+
+}
+
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.primaryButton,
+.secondaryButton,
+.addSectionButton,
+.iconButton,
+.deleteButton {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  min-height: 48px;
+
+  padding: 12px 18px;
+
+  border-radius: 12px;
+
+  font-size: 13px;
+
+  font-weight: 700;
+
+  line-height: 1.5;
+
+  text-align: center;
+
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition:
+
+    background-color 160ms ease,
+
+    border-color 160ms ease;
+
+}
+
+
+.primaryButton {
+
+  background: var(--editor-olive);
+
+  color: var(--editor-white);
+
+  border: 1px solid var(--editor-olive);
+
+}
+
+
+.primaryButton:not(:disabled):hover {
+
+  background: var(--editor-green);
+
+}
+
+
+.secondaryButton,
+.iconButton {
+
+  color: var(--editor-green);
+
+  background: var(--editor-white);
+
+  border: 1px solid var(--editor-sage);
+
+}
+
+
+.secondaryButton:not(:disabled):hover,
+.iconButton:not(:disabled):hover {
+
+  background: var(--editor-light);
+
+}
+
+
+.iconButton {
+
+  width: 44px;
+
+  min-height: 44px;
+
+  padding: 8px;
+
+  font-size: 19px;
+
+}
+
+
+.deleteButton {
+
+  min-height: 44px;
+
+  padding: 8px 12px;
+
+  background: var(--editor-white);
+
+  border: 1px solid #d9b7af;
+
+  color: var(--editor-danger);
+
+  font-size: 12px;
+
+}
+
+
+.deleteButton:not(:disabled):hover {
+
+  background: #fbece8;
+
+}
+
+
+.addSectionButton {
+
+  width: 100%;
+
+  border: 2px dashed var(--editor-sage);
+
+  background: transparent;
+
+  color: var(--editor-olive);
+
+  padding: 18px;
+
+}
+
+
+.addSectionButton:not(:disabled):hover {
+
+  background: var(--editor-light);
+
+}
+
+
+.editorPage button:disabled {
+
+  opacity: 0.45;
+
+  cursor: not-allowed;
+
+}
+
+
+.editorPage button:focus-visible,
+.editorPage a:focus-visible,
+.messagePage a:focus-visible,
+.checkboxLabel input:focus-visible {
+
+  outline: 3px solid var(--editor-olive);
+
+  outline-offset: 3px;
+
+}
+
+
+/* =========================================
+   VORSCHAU
+========================================= */
+
+.preview {
+
+  background: var(--editor-white);
+
+  border: 1px solid var(--editor-sage);
+
+  border-radius: 24px;
+
+  padding: 32px;
+
+}
+
+
+.previewHeader {
+
+  padding-bottom: 24px;
+
+  margin-bottom: 24px;
+
+  border-bottom: 1px solid var(--editor-sage);
+
+}
+
+
+.previewHeader h2 {
+
+  margin: 14px 0;
+
+  font-size: 28px;
+
+}
+
+
+.previewHeader p {
+
+  color: var(--editor-muted);
+
+  font-size: 12px;
+
+}
+
+
+.previewSection {
+
+  margin-bottom: 28px;
+
+}
+
+
+.previewSection:last-child {
+
+  margin-bottom: 0;
+
+}
+
+
+.previewSection h3 {
+
+  font-size: 19px;
+
+  margin-bottom: 12px;
+
+  color: var(--editor-olive);
+
+}
+
+
+.previewSection h4 {
+
+  font-size: 15px;
+
+}
+
+
+.previewSection p {
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+
+  font-size: 14px;
+
+  line-height: 1.9;
+
+}
+
+
+/* =========================================
+   AKTIONEN UND FOOTER
+========================================= */
+
+.actionGrid {
+
+  display: grid;
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 14px;
+
+  margin-top: 20px;
+
+}
+
+
+.editorFooter {
+
+  padding-top: 20px;
+
+  border-top: 1px solid var(--editor-sage);
+
+}
+
+
+/* =========================================
+   FEHLERSEITE
+========================================= */
+
+.messagePage {
+
+  max-width: 760px;
+
+}
+
+
+.messageCard {
+
+  padding: 25px;
+
+  background: var(--editor-white);
+
+  border: 1px solid var(--editor-sage);
+
+  border-radius: 22px;
+
+  text-align: center;
+
+}
+
+
+.messageCard h1 {
+
+  margin-top: 18px;
+
+}
+
+
+.messageCard a {
+
+  margin-top: 15px;
+
+}
+
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1000px) {
+
+  .statsGrid {
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+}
+
+
+@media (max-width: 850px) {
+
+  .sectionHeader {
+
+    align-items: flex-start;
+
+    flex-direction: column;
+
+  }
+
+  .sectionActions {
+
+    width: 100%;
+
+  }
+
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 767px) {
+
+  .editorPage,
+  .messagePage {
+
+    width: calc(100% - 20px);
+
+    margin: 16px auto;
+
+    padding: 16px;
+
+    border-radius: 20px;
+
+  }
+
+  .editor {
+
+    gap: 20px;
+
+  }
+
+  .editorHeader,
+  .sectionHeading {
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+  }
+
+  .sectionHeading .secondaryButton {
+
+    width: 100%;
+
+  }
+
+  .statusBadge {
+
+    max-width: 100%;
+
+  }
+
+  .panel,
+  .actionPanel,
+  .sectionBody,
+  .preview {
+
+    padding: 18px;
+
+  }
+
+  .sectionHeader {
+
+    padding: 15px;
+
+  }
+
+  .statCard {
+
+    padding: 15px;
+
+  }
+
+  .input,
+  .textarea {
+
+    font-size: 16px;
+
+  }
+
+  .previewHeader h2 {
+
+    font-size: 23px;
+
+  }
+
+}
+
+
+@media (max-width: 479px) {
+
+  .editorPage,
+  .messagePage {
+
+    padding: 12px;
+
+  }
+
+  .statsGrid,
+  .actionGrid {
+
+    grid-template-columns: minmax(0, 1fr);
+
+  }
+
+  .documentNavigation {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  }
+
+  .activeTab,
+  .inactiveTab {
+
+    padding: 12px 8px;
+
+  }
+
+  .sectionActions {
+
+    gap: 6px;
+
+  }
+
+  .sectionBody,
+  .panel,
+  .actionPanel,
+  .preview {
+
+    padding: 14px;
+
+  }
+
+  .editorFooter a {
+
+    width: 100%;
+
+  }
+
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+  .editorPage button,
+  .editorPage a {
+
+    transition: none;
+
+  }
+
+}
