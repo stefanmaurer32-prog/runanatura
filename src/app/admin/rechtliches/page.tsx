@@ -8,7 +8,7 @@ import {
   type LegalAdminDocument
 } from '../../../lib/admin-legal-documents';
 
-import '../admin.css';
+import styles from './page.module.css';
 
 
 // ============================================
@@ -30,76 +30,32 @@ export const metadata: Metadata = {
 
 
 // ============================================
-// GEMEINSAME GESTALTUNG
-// ============================================
-
-const colors = {
-  green: '#293C20',
-  olive: '#536B32',
-  cream: '#F6F4E7',
-  sage: '#B6C0A1',
-  lightGreen: '#E5E9D8',
-  brown: '#98603C',
-  white: '#FFFFFF',
-  warning: '#FFF4DE',
-  warningText: '#80551E',
-  error: '#FCECE8',
-  errorText: '#8A3930'
-};
-
-
-// ============================================
 // STATUSANZEIGE
 // ============================================
+
+type StatusTone =
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'neutral';
+
 
 function StatusLabel({
   text,
   tone = 'neutral'
 }: {
   text: string;
-  tone?: 'success' | 'warning' | 'error' | 'neutral';
+  tone?: StatusTone;
 }) {
 
-  const palette = {
-
-    success: {
-      background: colors.lightGreen,
-      color: colors.green
-    },
-
-    warning: {
-      background: colors.warning,
-      color: colors.warningText
-    },
-
-    error: {
-      background: colors.error,
-      color: colors.errorText
-    },
-
-    neutral: {
-      background: colors.cream,
-      color: colors.olive
-    }
-
-  };
-
   return (
-
     <span
-      style={{
-        display: 'inline-block',
-        padding: '7px 12px',
-        borderRadius: '20px',
-        fontSize: '12px',
-        fontWeight: 700,
-        overflowWrap: 'anywhere',
-        ...palette[tone]
-      }}
+      className={
+        `${styles.statusLabel} ${styles[tone]}`
+      }
     >
       {text}
     </span>
-
   );
 
 }
@@ -119,34 +75,79 @@ function InfoItem({
 
   return (
 
-    <div
-      style={{
-        minWidth: 0,
-        display: 'grid',
-        gap: '7px'
-      }}
-    >
+    <div className={styles.infoItem}>
 
-      <span
-        style={{
-          color: colors.olive,
-          fontSize: '12px'
-        }}
-      >
+      <span className={styles.infoLabel}>
         {label}
       </span>
 
-      <strong
-        style={{
-          fontSize: '14px',
-          lineHeight: 1.6,
-          overflowWrap: 'anywhere'
-        }}
-      >
+      <strong className={styles.infoValue}>
         {value}
       </strong>
 
     </div>
+
+  );
+
+}
+
+
+// ============================================
+// DOKUMENTSYMBOL
+// ============================================
+
+function DocumentIcon({
+  type
+}: {
+  type: 'agb' | 'datenschutz';
+}) {
+
+  return (
+
+    <span
+      className={styles.documentIcon}
+      aria-hidden="true"
+    >
+
+      {type === 'agb' ? (
+
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6" />
+          <path d="M8 13h8M8 17h8" />
+        </svg>
+
+      ) : (
+
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect
+            x="4"
+            y="11"
+            width="16"
+            height="11"
+            rx="2"
+          />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          <path d="M12 15v3" />
+        </svg>
+
+      )}
+
+    </span>
 
   );
 
@@ -171,27 +172,18 @@ function DocumentLink({
 
     <Link
       href={href}
+      className={styles.actionLink}
       target={external ? '_blank' : undefined}
       rel={
         external
           ? 'noopener noreferrer'
           : undefined
       }
-      style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        textAlign: 'center',
-        padding: '13px 15px',
-        minHeight: '46px',
-        border: `1px solid ${colors.sage}`,
-        borderRadius: '12px',
-        color: colors.green,
-        background: colors.white,
-        textDecoration: 'none',
-        fontSize: '13px',
-        lineHeight: 1.5
-      }}
+      aria-label={
+        external
+          ? `${label} (öffnet in einem neuen Tab)`
+          : undefined
+      }
     >
 
       {label}
@@ -199,8 +191,8 @@ function DocumentLink({
       {external && (
 
         <span
+          className={styles.externalArrow}
           aria-hidden="true"
-          style={{ marginLeft: '7px' }}
         >
           ↗
         </span>
@@ -229,33 +221,13 @@ function PendingButton({
     <button
       type="button"
       disabled
+      className={styles.pendingButton}
       title="Diese Funktion wird in einem der nächsten Entwicklungsschritte freigeschaltet."
-      style={{
-        display: 'block',
-        width: '100%',
-        minHeight: '46px',
-        padding: '13px 15px',
-        border: `1px solid ${colors.sage}`,
-        borderRadius: '12px',
-        background: colors.cream,
-        color: '#59624F',
-        fontFamily: 'inherit',
-        fontSize: '13px',
-        lineHeight: 1.5,
-        cursor: 'not-allowed',
-        textAlign: 'center'
-      }}
     >
 
-      {label}
+      <span>{label}</span>
 
-      <span
-        style={{
-          display: 'block',
-          marginTop: '5px',
-          fontSize: '10px'
-        }}
-      >
+      <span className={styles.pendingText}>
         In Vorbereitung
       </span>
 
@@ -280,90 +252,33 @@ function DocumentCard({
     document.active_version;
 
   const pageStatus =
-
     document.page?.status === 'published'
-
       ? 'Veröffentlicht'
-
       : document.page?.status === 'draft'
-
         ? 'Entwurf'
-
         : document.page?.status === 'archived'
-
           ? 'Archiviert'
-
           : 'Nicht verfügbar';
-
 
   return (
 
-    <article
-      style={{
-        minWidth: 0,
-        background: colors.white,
-        border: `1px solid ${colors.sage}`,
-        borderRadius: '20px',
-        padding: 'clamp(18px, 3vw, 28px)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '22px',
-        boxShadow: '0 5px 20px rgba(41,60,32,0.04)'
-      }}
-    >
+    <article className={styles.documentCard}>
 
       {/* DOKUMENTKOPF */}
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '15px'
-        }}
-      >
+      <div className={styles.documentHeader}>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '12px',
-            minWidth: 0
-          }}
-        >
+        <div className={styles.documentHeading}>
 
-          <span
-            aria-hidden="true"
-            style={{
-              fontSize: '30px'
-            }}
-          >
-            {document.document_type === 'agb'
-              ? '📄'
-              : '🔐'}
-          </span>
+          <DocumentIcon
+            type={document.document_type}
+          />
 
-          <div style={{ minWidth: 0 }}>
+          <div className={styles.documentTitle}>
 
-            <h2
-              style={{
-                margin: '0 0 8px',
-                color: colors.green,
-                fontSize: '21px',
-                lineHeight: 1.5,
-                overflowWrap: 'anywhere'
-              }}
-            >
-              {document.title}
-            </h2>
+            <h2>{document.title}</h2>
 
-            <span
-              style={{
-                fontSize: '12px',
-                color: colors.olive
-              }}
-            >
+            <span className={styles.documentPath}>
               {document.public_url}
             </span>
 
@@ -374,24 +289,16 @@ function DocumentCard({
         <StatusLabel
           text={
             !activeVersion
-
               ? 'Keine aktive Version'
-
               : document.is_test
-
                 ? 'Testversion'
-
                 : 'Aktive Version'
           }
           tone={
             !activeVersion
-
               ? 'error'
-
               : document.is_test
-
                 ? 'warning'
-
                 : 'success'
           }
         />
@@ -399,44 +306,20 @@ function DocumentCard({
       </div>
 
 
-      {/* DOKUMENTVERSION */}
+      {/* AKTIVE VERSION */}
 
-      <div
-        style={{
-          background: colors.cream,
-          padding: '18px',
-          borderRadius: '14px',
-          display: 'grid',
-          gap: '10px'
-        }}
-      >
+      <div className={styles.versionBox}>
 
-        <span
-          style={{
-            fontSize: '12px',
-            color: colors.olive
-          }}
-        >
+        <span className={styles.versionLabel}>
           Aktive Dokumentversion
         </span>
 
-        <strong
-          style={{
-            fontSize: '18px',
-            color: colors.green,
-            overflowWrap: 'anywhere'
-          }}
-        >
+        <strong className={styles.versionNumber}>
           {activeVersion?.version
             ?? 'Nicht verfügbar'}
         </strong>
 
-        <span
-          style={{
-            fontSize: '13px',
-            lineHeight: 1.6
-          }}
-        >
+        <span className={styles.versionTitle}>
           {activeVersion?.title
             ?? 'Noch keine aktive Dokumentversion vorhanden.'}
         </span>
@@ -446,14 +329,7 @@ function DocumentCard({
 
       {/* DOKUMENTINFORMATIONEN */}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(100%, 155px), 1fr))',
-          gap: '20px'
-        }}
-      >
+      <div className={styles.infoGrid}>
 
         <InfoItem
           label="Veröffentlicht am"
@@ -487,9 +363,7 @@ function DocumentCard({
           label="Veröffentlichende Person"
           value={
             activeVersion?.published_by
-
               ? 'Benutzer-ID erfasst'
-
               : 'Nicht erfasst'
           }
         />
@@ -498,9 +372,7 @@ function DocumentCard({
           label="Aktivierende Person"
           value={
             document.current?.activated_by
-
               ? 'Benutzer-ID erfasst'
-
               : 'Nicht erfasst'
           }
         />
@@ -508,62 +380,36 @@ function DocumentCard({
       </div>
 
 
-      {/* SYNCHRONISATIONSSTATUS */}
+      {/* SYNCHRONISATION */}
 
       <div
-        style={{
-          padding: '15px',
-          borderRadius: '12px',
-          background: document.cms_synchronised
-
-            ? colors.lightGreen
-
-            : colors.error,
-
-          color: document.cms_synchronised
-
-            ? colors.green
-
-            : colors.errorText,
-
-          fontSize: '13px',
-          lineHeight: 1.7
-        }}
+        className={
+          `${styles.notice} ${
+            document.cms_synchronised
+              ? styles.success
+              : styles.error
+          }`
+        }
       >
 
         <strong>
-
           {document.cms_synchronised
-
             ? '✓ CMS und Archiv synchronisiert'
-
-            : '⚠ Abweichung oder fehlende Dokumentdaten'}
-
+            : 'Abweichung oder fehlende Dokumentdaten'}
         </strong>
 
-        <div>
-
+        <p>
           {document.cms_synchronised
-
             ? 'Die veröffentlichten CMS-Daten stimmen mit der aktiven Archivversion überein.'
-
             : 'Der veröffentlichte Dokumentstand muss überprüft werden.'}
-
-        </div>
+        </p>
 
       </div>
 
 
       {/* ÖFFENTLICHE DOKUMENTE */}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(100%, 160px), 1fr))',
-          gap: '12px'
-        }}
-      >
+      <div className={styles.actionsGrid}>
 
         <DocumentLink
           href={document.public_url}
@@ -591,45 +437,21 @@ function DocumentCard({
       </div>
 
 
-      {/* ZUKÜNFTIGE VERWALTUNGSFUNKTIONEN */}
+      {/* DOKUMENTVERWALTUNG */}
 
-      <div
-        style={{
-          borderTop: `1px solid ${colors.sage}`,
-          paddingTop: '20px',
-          display: 'grid',
-          gap: '12px'
-        }}
-      >
+      <div className={styles.manageSection}>
 
-        <strong
-          style={{
-            fontSize: '14px'
-          }}
-        >
+        <strong className={styles.manageTitle}>
           Dokument verwalten
         </strong>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns:
-              'repeat(auto-fit, minmax(min(100%, 145px), 1fr))',
-            gap: '12px'
-          }}
-        >
+        <div className={styles.manageGrid}>
 
-          <PendingButton
-            label="✎ Bearbeiten"
-          />
+          <PendingButton label="Bearbeiten" />
 
-          <PendingButton
-            label="Vorschau"
-          />
+          <PendingButton label="Vorschau" />
 
-          <PendingButton
-            label="Versionshistorie"
-          />
+          <PendingButton label="Versionshistorie" />
 
         </div>
 
@@ -664,26 +486,11 @@ export default async function LegalAdminPage() {
 
     return (
 
-      <section
-        style={{
-          maxWidth: '700px',
-          margin: '40px auto',
-          padding: '30px',
-          background: colors.cream,
-          border: `1px solid ${colors.sage}`,
-          borderRadius: '20px',
-          color: colors.green,
-          textAlign: 'center'
-        }}
-      >
+      <section className={styles.messagePage}>
 
         <h1>Zugriff nicht möglich</h1>
 
-        <p
-          style={{
-            lineHeight: 1.8
-          }}
-        >
+        <p>
           {dashboard.error
             ?? 'Dieser Bereich ist nur für Administratoren verfügbar.'}
         </p>
@@ -701,37 +508,22 @@ export default async function LegalAdminPage() {
 
 
   // ==========================================
-  // FEHLER BEIM LADEN DER DOKUMENTE
+  // FEHLERBEHANDLUNG
   // ==========================================
 
   if (!dashboard.success) {
 
     return (
 
-      <section
-        style={{
-          maxWidth: '800px',
-          margin: '40px auto',
-          padding: '30px',
-          background: colors.cream,
-          border: `1px solid ${colors.sage}`,
-          borderRadius: '20px',
-          color: colors.green
-        }}
-      >
+      <section className={styles.messagePage}>
 
         <h1>Rechtliche Dokumente</h1>
 
         <div
           role="alert"
-          style={{
-            padding: '20px',
-            margin: '20px 0',
-            background: colors.error,
-            color: colors.errorText,
-            borderRadius: '12px',
-            lineHeight: 1.8
-          }}
+          className={
+            `${styles.notice} ${styles.error}`
+          }
         >
 
           {dashboard.error
@@ -739,12 +531,7 @@ export default async function LegalAdminPage() {
 
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gap: '12px'
-          }}
-        >
+        <div className={styles.actionsGrid}>
 
           <DocumentLink
             href="/admin/rechtliches"
@@ -779,9 +566,7 @@ export default async function LegalAdminPage() {
   const synchronisedDocuments =
 
     dashboard.documents.filter(
-
       document => document.cms_synchronised
-
     ).length;
 
 
@@ -790,12 +575,38 @@ export default async function LegalAdminPage() {
     dashboard.documents.reduce(
 
       (total, document) =>
-
         total + document.version_count,
 
       0
 
     );
+
+
+  const statistics = [
+
+    {
+      label: 'Rechtliche Dokumente',
+      value: String(dashboard.documents.length)
+    },
+
+    {
+      label: 'Archivierte Versionen',
+      value: String(versionCount)
+    },
+
+    {
+      label: 'Synchronisierte Dokumente',
+      value: `${synchronisedDocuments} / 2`
+    },
+
+    {
+      label: 'Buchungsmodus',
+      value: formatBookingSecurityMode(
+        dashboard.booking_mode
+      )
+    }
+
+  ];
 
 
   // ==========================================
@@ -804,41 +615,16 @@ export default async function LegalAdminPage() {
 
   return (
 
-    <main
-      style={{
-        maxWidth: '1250px',
-        margin: '30px auto',
-        padding: 'clamp(16px, 3vw, 32px)',
-        background: colors.cream,
-        color: colors.green,
-        border: `1px solid ${colors.sage}`,
-        borderRadius: '22px',
-        display: 'grid',
-        gap: '28px',
-        minWidth: 0
-      }}
-    >
+    <main className={styles.dashboard}>
 
       {/* NAVIGATION */}
 
       <nav
+        className={styles.breadcrumb}
         aria-label="Adminnavigation"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: '10px',
-          fontSize: '13px'
-        }}
       >
 
-        <Link
-          href="/admin"
-          style={{
-            color: colors.olive,
-            textDecoration: 'underline'
-          }}
-        >
+        <Link href="/admin">
           Adminübersicht
         </Link>
 
@@ -853,55 +639,21 @@ export default async function LegalAdminPage() {
 
       {/* SEITENKOPF */}
 
-      <header
-        style={{
-          display: 'grid',
-          gap: '12px'
-        }}
-      >
+      <header className={styles.pageHeader}>
 
-        <span
-          style={{
-            fontSize: '12px',
-            letterSpacing: '2px',
-            color: colors.brown
-          }}
-        >
+        <span className={styles.eyebrow}>
           RUNA NATURA · VERWALTUNG
         </span>
 
-        <h1
-          style={{
-            fontSize: 'clamp(25px, 4vw, 36px)',
-            margin: 0,
-            lineHeight: 1.4,
-            color: colors.green
-          }}
-        >
-          Rechtliche Dokumente
-        </h1>
+        <h1>Rechtliche Dokumente</h1>
 
-        <p
-          style={{
-            margin: 0,
-            fontSize: '15px',
-            lineHeight: 1.9,
-            maxWidth: '800px'
-          }}
-        >
+        <p className={styles.intro}>
           Verwalte deine Allgemeinen Geschäftsbedingungen
           und deine Datenschutzerklärung an einem
           zentralen Ort.
         </p>
 
-        <p
-          style={{
-            fontSize: '13px',
-            lineHeight: 1.7,
-            margin: 0,
-            color: colors.olive
-          }}
-        >
+        <p className={styles.description}>
           Hier findest du die aktiven Dokumentversionen,
           Veröffentlichungsinformationen und den
           aktuellen Sicherheitsstatus.
@@ -914,48 +666,26 @@ export default async function LegalAdminPage() {
 
       <section
         aria-label="Dokumentenstatus"
-        style={{
-          background: dashboard.documents_complete
-
-            ? colors.lightGreen
-
-            : colors.warning,
-
-          padding: '22px',
-          borderRadius: '16px',
-          display: 'grid',
-          gap: '10px',
-          lineHeight: 1.8
-        }}
+        className={
+          `${styles.notice} ${
+            dashboard.documents_complete
+              ? styles.success
+              : styles.warning
+          }`
+        }
       >
 
-        <strong
-          style={{
-            fontSize: '16px'
-          }}
-        >
-
+        <strong>
           {dashboard.documents_complete
-
-            ? '🛡️ Aktuelle Dokumente vollständig'
-
-            : '⚠ Dokumente müssen überprüft werden'}
-
+            ? '✓ Aktuelle Dokumente vollständig'
+            : 'Dokumente müssen überprüft werden'}
         </strong>
 
-        <span
-          style={{
-            fontSize: '13px'
-          }}
-        >
-
+        <p>
           {dashboard.documents_complete
-
             ? 'Beide aktiven Dokumentversionen sind vorhanden und mit dem veröffentlichten CMS-Stand synchronisiert.'
-
             : 'Mindestens ein Dokument fehlt oder weist eine Abweichung auf.'}
-
-        </span>
+        </p>
 
       </section>
 
@@ -966,25 +696,16 @@ export default async function LegalAdminPage() {
 
         <section
           role="status"
-          style={{
-            background: colors.warning,
-            color: colors.warningText,
-            borderRadius: '14px',
-            padding: '20px',
-            fontSize: '13px',
-            lineHeight: 1.8
-          }}
+          className={
+            `${styles.notice} ${styles.warning}`
+          }
         >
 
           <strong>
-            ⚠ Rechtliche Testversionen aktiv
+            Rechtliche Testversionen aktiv
           </strong>
 
-          <p
-            style={{
-              margin: '8px 0 0'
-            }}
-          >
+          <p>
             Die aktuell verwendeten Dokumentversionen
             dienen der Entwicklung und den Funktionstests.
             Sie sind noch nicht für den produktiven
@@ -999,69 +720,22 @@ export default async function LegalAdminPage() {
       {/* KENNZAHLEN */}
 
       <section
+        className={styles.statsGrid}
         aria-label="Dokumentenübersicht"
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
-          gap: '15px'
-        }}
       >
 
-        {[
-
-          {
-            label: 'Rechtliche Dokumente',
-            value: String(dashboard.documents.length)
-          },
-
-          {
-            label: 'Archivierte Versionen',
-            value: String(versionCount)
-          },
-
-          {
-            label: 'Synchronisierte Dokumente',
-            value: `${synchronisedDocuments} / 2`
-          },
-
-          {
-            label: 'Buchungsmodus',
-            value: formatBookingSecurityMode(
-              dashboard.booking_mode
-            )
-          }
-
-        ].map(item => (
+        {statistics.map(item => (
 
           <div
             key={item.label}
-            style={{
-              padding: '20px',
-              borderRadius: '15px',
-              background: colors.white,
-              border: `1px solid ${colors.sage}`,
-              display: 'grid',
-              gap: '10px',
-              minWidth: 0
-            }}
+            className={styles.statCard}
           >
 
-            <span
-              style={{
-                fontSize: '12px',
-                color: colors.olive
-              }}
-            >
+            <span className={styles.statLabel}>
               {item.label}
             </span>
 
-            <strong
-              style={{
-                fontSize: '23px',
-                overflowWrap: 'anywhere'
-              }}
-            >
+            <strong className={styles.statValue}>
               {item.value}
             </strong>
 
@@ -1075,14 +749,8 @@ export default async function LegalAdminPage() {
       {/* DOKUMENTKARTEN */}
 
       <section
+        className={styles.documentsGrid}
         aria-label="Rechtliche Dokumente"
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(100%, 390px), 1fr))',
-          gap: '22px',
-          alignItems: 'stretch'
-        }}
       >
 
         {dashboard.documents.map(document => (
@@ -1099,34 +767,11 @@ export default async function LegalAdminPage() {
 
       {/* BUCHUNGSSICHERHEIT */}
 
-      <section
-        style={{
-          background: colors.white,
-          border: `1px solid ${colors.sage}`,
-          borderRadius: '18px',
-          padding: '24px',
-          display: 'grid',
-          gap: '20px'
-        }}
-      >
+      <section className={styles.securityPanel}>
 
-        <h2
-          style={{
-            margin: 0,
-            fontSize: '20px'
-          }}
-        >
-          🔒 Buchungssicherheit
-        </h2>
+        <h2>Buchungssicherheit</h2>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns:
-              'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
-            gap: '18px'
-          }}
-        >
+        <div className={styles.securityGrid}>
 
           <InfoItem
             label="Datenbank-Buchungsmodus"
@@ -1141,9 +786,7 @@ export default async function LegalAdminPage() {
             label="Buchungs-API konfiguriert"
             value={
               dashboard.booking_api_enabled
-
                 ? 'Aktiviert'
-
                 : 'Deaktiviert'
             }
           />
@@ -1152,9 +795,7 @@ export default async function LegalAdminPage() {
             label="Rechtliche Dokumente"
             value={
               dashboard.documents_complete
-
                 ? 'Vollständig'
-
                 : 'Unvollständig'
             }
           />
@@ -1163,9 +804,7 @@ export default async function LegalAdminPage() {
             label="Rechtlicher Produktionsstatus"
             value={
               dashboard.production_ready
-
                 ? 'Bereit'
-
                 : 'Nicht freigegeben'
             }
           />
@@ -1174,42 +813,24 @@ export default async function LegalAdminPage() {
 
         <div
           role="status"
-          style={{
-            padding: '15px',
-            borderRadius: '12px',
-            background: bookingsDisabled
-
-              ? colors.lightGreen
-
-              : colors.warning,
-
-            color: bookingsDisabled
-
-              ? colors.green
-
-              : colors.warningText,
-
-            fontSize: '13px',
-            lineHeight: 1.8
-          }}
+          className={
+            `${styles.notice} ${
+              bookingsDisabled
+                ? styles.success
+                : styles.warning
+            }`
+          }
         >
 
           {bookingsDisabled
 
             ? '✓ Online-Buchungen sind in der Datenbank und in der API-Konfiguration deaktiviert.'
 
-            : '⚠ Die Buchungseinstellungen müssen überprüft werden. Mindestens eine Einstellung ist nicht deaktiviert.'}
+            : 'Die Buchungseinstellungen müssen überprüft werden. Mindestens eine Einstellung ist nicht deaktiviert.'}
 
         </div>
 
-        <p
-          style={{
-            fontSize: '12px',
-            lineHeight: 1.8,
-            margin: 0,
-            color: colors.olive
-          }}
-        >
+        <p className={styles.securityNote}>
           Diese Übersicht zeigt den aktuellen
           Konfigurations- und Dokumentstatus an.
           Sie verändert keine Buchungseinstellungen
@@ -1219,27 +840,15 @@ export default async function LegalAdminPage() {
       </section>
 
 
-      {/* INFORMATION ZUR WEITERENTWICKLUNG */}
+      {/* WEITERENTWICKLUNG */}
 
-      <section
-        style={{
-          padding: '20px',
-          borderRadius: '14px',
-          border: `1px dashed ${colors.sage}`,
-          fontSize: '13px',
-          lineHeight: 1.8
-        }}
-      >
+      <section className={styles.developmentNote}>
 
         <strong>
           Dokumentverwaltung im Aufbau
         </strong>
 
-        <p
-          style={{
-            margin: '8px 0 0'
-          }}
-        >
+        <p>
           Die Funktionen zum Bearbeiten, Speichern,
           Anzeigen von Entwürfen und Veröffentlichen
           neuer Dokumentversionen werden in den
@@ -1251,24 +860,9 @@ export default async function LegalAdminPage() {
 
       {/* SEITENENDE */}
 
-      <footer
-        style={{
-          borderTop: `1px solid ${colors.sage}`,
-          paddingTop: '22px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '15px'
-        }}
-      >
+      <footer className={styles.pageFooter}>
 
-        <span
-          style={{
-            fontSize: '12px',
-            color: colors.olive
-          }}
-        >
+        <span className={styles.footerText}>
           RUNA NATURA – Zurück zu dir.
         </span>
 
