@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/supabase/server';
+import { bookingCalendar, offerAdmin, websiteAdmin } from './admin-sections';
 import './admin.css';
 
 export const dynamic = 'force-dynamic';
@@ -14,58 +15,13 @@ type AdminModule = {
 };
 
 const modules: AdminModule[] = [
-  {
-    icon: '🌐',
-    title: 'Webseitenverwaltung',
-    description: 'Seiten, Texte und Inhalte bearbeiten',
-    href: '/admin/webseiten'
-  },
-  {
-    icon: '🖼️',
-    title: 'Medienbibliothek',
-    description: 'Bilder, Videos und Dokumente verwalten',
-    href: '/admin/medien'
-  },
-  {
-    icon: '🎨',
-    title: 'Designverwaltung',
-    description: 'Logo, Hintergrund, Farben und Schriften bearbeiten',
-    href: '/admin/design'
-  },
-  {
-    icon: '☰',
-    title: 'Menüverwaltung',
-    description: 'Menüpunkte erstellen, bearbeiten und sortieren',
-    href: '/admin/menue'
-  },
-  {
-    icon: '🌿',
-    title: 'Coaching & Workshops',
-    description: 'Angebote, Preise und Buchungseinstellungen verwalten',
-    href: '/admin/angebote'
-  },
-  {
-    icon: '📅',
-    title: 'Terminverwaltung',
-    description: 'Einzeltermine und Veranstaltungen planen und verwalten',
-    href: '/admin/termine'
-  },
-  {
-    icon: '🔁',
-    title: 'Terminserien',
-    description: 'Wiederkehrende Coachings und Workshops erstellen',
-    href: '/admin/termine/serien'
-  },
+  websiteAdmin,
+  offerAdmin,
   {
     icon: '§',
     title: 'Rechtliche Dokumente',
     description: 'AGB, Datenschutz und Versionshistorie verwalten',
     href: '/admin/rechtliches'
-  },
-  {
-    icon: '🗓️',
-    title: 'Kalender & Buchungen',
-    description: 'Kalender, Kundenbuchungen und Wartelisten verwalten'
   },
   {
     icon: '👥',
@@ -338,8 +294,7 @@ export default async function AdminPage() {
         <div className="rn-admin-stats">
 
           <article>
-            <span>📅 Buchungen</span>
-            <strong>–</strong>
+            <Link href={bookingCalendar.href} className="rn-admin-shortcut">{bookingCalendar.title}</Link>
           </article>
 
           <article>

@@ -164,6 +164,13 @@ export default function WebseitenPage() {
     void init();
   }, [supabase]);
 
+  useEffect(() => {
+    if (loading || !allowed || pages.length === 0) return;
+    const target = window.location.hash.slice(1);
+    if (!target.startsWith('seo-')) return;
+    document.getElementById(target)?.scrollIntoView({ block: 'center' });
+  }, [allowed, loading, pages.length]);
+
   function changeTitle(value: string) {
     setTitle(value);
 
