@@ -95,8 +95,14 @@ const modules: AdminModule[] = [
   {
     icon: '💚',
     title: 'Mitgliederbereich',
-    description: 'Natur-Kompass, Audiothek und Naturimpuls öffnen',
+    description: 'Natur-Kompass, Audiothek und Kursmaterial öffnen',
     href: '/mitglieder'
+  },
+  {
+    icon: '📚',
+    title: 'Kursmaterial',
+    description: 'Lernmaterial entwerfen, prüfen und freigeben',
+    href: '/admin/kursmaterial'
   },
   {
     icon: '💬',

@@ -110,8 +110,33 @@
   margin-top: 1.1rem;
 }
 
-.members ol.card { padding-inline-start: 2.5rem; }
-.members ol.card li + li { margin-top: 0.55rem; }
+.materialList,
+.materialCards {
+  list-style: none;
+  padding: 0;
+}
+
+.materialList li,
+.materialHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.5rem 1rem;
+}
+
+.materialList li {
+  border-top: 1px solid var(--sage);
+  padding-block: 0.65rem;
+}
+
+.materialList p { margin: 0.3rem 0 0; }
+.materialCards { display: grid; gap: 0.7rem; }
+.materialHeader h2 { margin: 0; }
+.materialStatus { background: #e7efdc; padding: 0.25rem 0.55rem; border-radius: 0.45rem; }
+.savedPreview { margin-block: 0.7rem; }
+.savedPreview summary { color: var(--olive); cursor: pointer; }
+.materialText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 
 .insightFrame {
   box-sizing: border-box;
