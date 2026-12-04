@@ -2,13 +2,14 @@ import { isLessonId } from './course-curriculum';
 import type { EmailRuleMessage } from './email-rule-preview';
 
 export const emailTestQueuePath = '/admin/e-mail/testwarteschlange/uebersicht';
+export const sessionChangeEmailQueuePath = `${emailTestQueuePath}?terminwechsel=1`;
 
 export function bookingEmailTestQueuePath(bookingId: string) {
   return `${emailTestQueuePath}?buchung=${bookingId}`;
 }
 
 export const queueKinds = {
-  booking: 'Buchung', order: 'Bestellanfrage', account: 'Konto', membership: 'Mitgliedschaft'
+  booking: 'Buchung', order: 'Bestellanfrage', account: 'Konto', membership: 'Mitgliedschaft', session_change: 'Terminverschiebung'
 } as const;
 type QueueKind = keyof typeof queueKinds;
 export type EmailTestContext = { kind: QueueKind; contextId: string; packageId: string | null };
@@ -41,6 +42,7 @@ export function readEmailTestContext(kind: unknown, contextId: unknown, packageI
 export function emailTestPreviewPath({ kind, contextId, packageId }: EmailTestContext) {
   if (kind === 'booking') return `/admin/e-mail/vorschau/${contextId}`;
   if (kind === 'order') return `/admin/bestellungen/vorschau/${contextId}`;
+  if (kind === 'session_change') return `/admin/e-mail/vorschau/${contextId}/terminwechsel`;
   return `/admin/mitgliedschaften/vorschau/${contextId}${packageId ? `?paket=${packageId}` : ''}`;
 }
 

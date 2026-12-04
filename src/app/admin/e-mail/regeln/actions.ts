@@ -29,6 +29,7 @@ export async function saveEmailRule(id: string | null, revision: number | null, 
   const { data: template, error: templateError } = await supabase.from('runa_email_templates')
     .select('event_key,purpose').eq('id', templateId).is('trashed_at', null).maybeSingle();
   if (templateError || !template) return 'Wähle eine verfügbare Vorlage.';
+  if (event === 'course_rescheduled' && template.purpose !== 'transactional') return 'Wähle für Terminverschiebungen eine transaktionale Vorlage.';
   if (['kurs_google_bewertung', 'kurs_teilnahmedank'].includes(template.event_key ?? '') &&
       (event !== 'course_end' || amount < 0)) return 'Bewertungsanfrage und Dankeschön gehören nach die bestätigte Kursteilnahme.';
 

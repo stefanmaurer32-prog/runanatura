@@ -3,6 +3,7 @@ import { formatZurichLocalTime, parseZurichLocalTime } from './zurich-local-time
 export const ruleEvents = {
   course_start: { label: 'Kursbeginn', condition: 'booking_confirmed', conditionLabel: 'Buchung bestätigt', scoped: true },
   course_end: { label: 'Kursende', condition: 'participation_confirmed', conditionLabel: 'Teilnahme bestätigt', scoped: true },
+  course_rescheduled: { label: 'Termin verschoben', condition: 'session_response_pending', conditionLabel: 'Rückmeldung zum neuen Termin offen', scoped: true },
   waitlist_expires: { label: 'Nachrückfrist endet', condition: 'reservation_open', conditionLabel: 'Reservierung weiterhin offen', scoped: true },
   order_placed: { label: 'Bestellung erfasst', condition: 'order_open', conditionLabel: 'Bestellung noch offen', scoped: false },
   order_paid: { label: 'Zahlung bestätigt', condition: 'order_completed', conditionLabel: 'Zugang freigeschaltet', scoped: false },
@@ -24,7 +25,7 @@ export type MemberEmailEvent = 'member_confirmed' | typeof membershipEmailEvents
 
 export function allowsRuleDirection(event: RuleEvent, direction: number) {
   if (event === 'membership_expiring') return direction <= 0;
-  if (['order_paid', 'order_cancelled', 'membership_started', 'membership_revoked'].includes(event)) return direction >= 0;
+  if (['order_paid', 'order_cancelled', 'membership_started', 'membership_revoked', 'course_rescheduled'].includes(event)) return direction >= 0;
   return true;
 }
 

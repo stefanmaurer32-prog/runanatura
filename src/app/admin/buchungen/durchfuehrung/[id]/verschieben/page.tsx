@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../../../lib/admin-section-user';
 import { isLessonId } from '../../../../../../lib/course-curriculum';
+import { sessionChangeEmailQueuePath } from '../../../../../../lib/email-test-queue';
 import { sessionChangeStates, type AdminSessionChange } from '../../../../../../lib/session-change';
 import { formatCalendarTimestamp } from '../../../../../../lib/zurich-calendar';
 import styles from '../../../../admin-sections.module.css';
 import { moveCourseSession, transferCourseBooking } from '../../actions';
+import { checkSessionChangeEmailTests } from '../../../../e-mail/testwarteschlange/actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Termin verschieben | RUNA NATURA', robots: { index: false, follow: false } };
@@ -54,6 +56,12 @@ export default async function MoveCoursePage({ params, searchParams }: {
           <h2>Rückmeldungen zur letzten Verschiebung</h2>
           <p>Vorher {formatCalendarTimestamp(item.change.previous_start)} · neu {formatCalendarTimestamp(item.change.new_start)}</p>
           {!item.change.current && <p role="status">Der Termin wurde seit dieser Verschiebung nochmals geändert.</p>}
+          {item.responses.length > 0 && <div className={styles.attendanceActions}>
+            <form action={checkSessionChangeEmailTests.bind(null, id, page)}>
+              <button type="submit">E-Mails dieser Seite im Test prüfen</button>
+            </form>
+            <Link href={sessionChangeEmailQueuePath}>Terminverschiebungen in der Testwarteschlange</Link>
+          </div>}
           {item.responses.length === 0 ? <p>Für diese Verschiebung sind hier keine bestätigten Buchungen erfasst.</p> : (
             <ul className={styles.bookingList}>
               {item.responses.slice(0, 24).map(response => <li key={response.id}>
@@ -61,7 +69,7 @@ export default async function MoveCoursePage({ params, searchParams }: {
                 <p>{sessionChangeStates[response.state]}{response.option_start && ` · ${formatCalendarTimestamp(response.option_start)}`}</p>
                 {!response.has_account && <p>Für diese Buchung ist eine persönliche Rückmeldung vorgesehen.</p>}
                 <div className={styles.attendanceActions}>
-                  {item.change?.current && <Link href={`/admin/buchungen/durchfuehrung/${id}/verschieben/${response.id}`}>E-Mail-Vorschau öffnen</Link>}
+                  <Link href={`/admin/buchungen/durchfuehrung/${id}/verschieben/${response.id}`}>E-Mail-Vorschau öffnen</Link>
                   {item.change?.current && response.state === 'alternative_requested' && (
                     <form action={transferCourseBooking.bind(null, id, response.id, response.revision)}>
                       <button type="submit">Alternativtermin übernehmen</button>
