@@ -1,0 +1,81 @@
+import { requireRunaMember } from '../../../../lib/runa-member';
+import { developmentPageSize, developmentPlanPath, developmentTaskTable, formatDevelopmentDate, taskFields,
+  type DevelopmentTask } from '../../../../lib/runa-development-plan';
+import styles from '../../members.module.css';
+import PlanPages from './PlanPages';
+import { changeDevelopmentTask, createDevelopmentTask } from './task-actions';
+
+const messages = new Map([
+  ['angelegt', 'Die Aufgabe wurde hinzugefügt.'],
+  ['bearbeiten', 'Die Aufgabe wurde aktualisiert.'],
+  ['erledigen', 'Die Aufgabe ist erledigt.'],
+  ['oeffnen', 'Die Aufgabe ist wieder offen.'],
+  ['entfernen', 'Die Aufgabe wurde gelöscht.'],
+  ['eingaben', 'Prüfe den Namen und den Termin der Aufgabe.'],
+  ['konflikt', 'Die Aufgabe wurde zwischenzeitlich geändert. Prüfe die aktuelle Fassung.'],
+  ['fehler', 'Die Aufgabe konnte nicht gespeichert werden.']
+]);
+
+function TaskFields({ task }: { task?: DevelopmentTask }) {
+  return (
+    <>
+      <label>Aufgabe<input name="title" required maxLength={160} defaultValue={task?.title} /></label>
+      <label>Termin (freiwillig)<input name="dueOn" type="date" min="1900-01-01" max="2199-12-31" defaultValue={task?.due_on ?? ''} /></label>
+    </>
+  );
+}
+
+export default async function GoalTasks({ goalId, page, status }: { goalId: string; page: number; status?: string | string[] }) {
+  const { supabase, user } = await requireRunaMember();
+  const start = (page - 1) * developmentPageSize;
+  const { data, count, error } = await supabase.from(developmentTaskTable).select(taskFields, { count: 'exact' })
+    .eq('goal_id', goalId).eq('user_id', user.id)
+    .order('completed').order('due_on', { nullsFirst: false }).order('created_at').order('id')
+    .range(start, start + developmentPageSize - 1);
+  const tasks = (data ?? []) as DevelopmentTask[];
+  const message = typeof status === 'string' ? messages.get(status) : null;
+
+  return (
+    <section id="aufgaben" className={styles.profile} aria-labelledby="goal-tasks-heading">
+      <h2 id="goal-tasks-heading">Meine Aufgaben</h2>
+      {message && <p className={styles.notice} role="status">{message}</p>}
+      <form action={createDevelopmentTask.bind(null, goalId, crypto.randomUUID())}>
+        <TaskFields />
+        <button type="submit" className={styles.primary}>Aufgabe hinzufügen</button>
+      </form>
+      {error ? <p role="alert">Deine Aufgaben konnten nicht geladen werden.</p> : tasks.length ? (
+        <ul className={styles.materialCards}>
+          {tasks.map(task => {
+            const change = changeDevelopmentTask.bind(null, goalId, task.id, task.revision);
+            const statusLabel = task.completed ? 'Aufgabe wieder öffnen' : 'Aufgabe abschliessen';
+            return (
+              <li key={task.id} className={styles.card}>
+                <h3 className={styles.developmentTitle}>{task.title}</h3>
+                <p>{task.completed ? 'Erledigt' : 'Offen'}{task.due_on && ` · Termin ${formatDevelopmentDate(task.due_on)}`}</p>
+                <form action={change}>
+                  <button type="submit" name="operation" value={task.completed ? 'oeffnen' : 'erledigen'}
+                    className={styles.secondary} aria-label={`${statusLabel} · ${task.title}`}>{statusLabel}</button>
+                </form>
+                <details className={styles.savedPreview}>
+                  <summary>Aufgabe bearbeiten</summary>
+                  <form action={change}>
+                    <TaskFields task={task} />
+                    <button type="submit" name="operation" value="bearbeiten" className={styles.secondary}>Aufgabe speichern</button>
+                  </form>
+                </details>
+                <details className={styles.savedPreview}>
+                  <summary>Aufgabe entfernen</summary>
+                  <form action={change}>
+                    <button type="submit" name="operation" value="entfernen" className={styles.secondary}>Aufgabe endgültig löschen</button>
+                  </form>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p>{page === 1 ? 'Zu diesem Ziel sind noch keine Aufgaben erfasst.' : 'Auf dieser Seite gibt es keine Aufgaben.'}</p>}
+      {!error && <PlanPages page={page} total={count ?? 0} path={`${developmentPlanPath}/${goalId}`}
+        parameter="aufgabenSeite" anchor="#aufgaben" label="Aufgabenseiten" />}
+    </section>
+  );
+}

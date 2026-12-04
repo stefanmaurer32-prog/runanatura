@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { requireRunaMember } from '../../../../lib/runa-member';
+import { isMaterialSlug } from '../../../../lib/runa-courses';
 import { compassPlanSuggestions, readCompassSummary } from '../../../../lib/compass-summary';
 import { developmentCheckInTable, developmentGoalTable, developmentId, developmentPlanPath,
   readDevelopmentCheckIn, readDevelopmentGoal } from '../../../../lib/runa-development-plan';
@@ -9,20 +10,34 @@ import { developmentCheckInTable, developmentGoalTable, developmentId, developme
 const resultsPath = '/mitglieder/kompass-ergebnisse';
 const goalPath = (id: string) => developmentPlanPath + '/' + id;
 
-export async function createDevelopmentGoal(id: string, form: FormData) {
+async function saveNewGoal(id: string, form: FormData, learningSlug?: string) {
   const { supabase,user } = await requireRunaMember();
+  const origin = learningSlug ? `/mitglieder/kursmaterial/${learningSlug}` : developmentPlanPath;
+  const failure = (message: string) => `${origin}?meldung=${learningSlug ? 'lernziel-' : ''}${message}`;
   const goal = readDevelopmentGoal(form);
-  if (!developmentId(id) || !goal) redirect(developmentPlanPath + '?meldung=eingaben');
+  if (!developmentId(id) || !goal) redirect(failure('eingaben'));
+  const learningSource = learningSlug ? { learning_slug: learningSlug } : {};
   const { data,error } = await supabase.from(developmentGoalTable)
-    .upsert({ ...goal,id }, { onConflict:'id',ignoreDuplicates:true }).select('id').maybeSingle();
-  if (error) redirect(developmentPlanPath + '?meldung=fehler');
+    .upsert({ ...goal,id,...learningSource }, { onConflict:'id',ignoreDuplicates:true }).select('id').maybeSingle();
+  if (error) redirect(failure('fehler'));
   if (!data) {
-    const previous = await supabase.from(developmentGoalTable).select('title,next_step,target_on')
+    const previous = await supabase.from(developmentGoalTable).select('title,next_step,target_on,learning_slug')
       .eq('user_id',user.id).eq('id',id).maybeSingle();
     if (!previous.data || previous.data.title!==goal.title || previous.data.next_step!==goal.next_step
-        || previous.data.target_on!==goal.target_on) redirect(developmentPlanPath + '?meldung=formular');
+        || previous.data.target_on!==goal.target_on || (previous.data.learning_slug ?? undefined) !== learningSlug) {
+      redirect(failure('formular'));
+    }
   }
   redirect(goalPath(id) + '?meldung=angelegt');
+}
+
+export async function createDevelopmentGoal(id: string, form: FormData) {
+  await saveNewGoal(id, form);
+}
+
+export async function createLearningGoal(slug: string, id: string, form: FormData) {
+  if (!isMaterialSlug(slug)) redirect('/mitglieder/kursmaterial');
+  await saveNewGoal(id, form, slug);
 }
 
 export async function importDevelopmentGoal(resultId: string, form: FormData) {

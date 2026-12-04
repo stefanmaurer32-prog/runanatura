@@ -3,17 +3,20 @@ import { calendarDateKey } from './zurich-calendar';
 export const developmentPlanPath = '/mitglieder/entwicklungsplan';
 export const developmentGoalTable = 'runa_development_goals';
 export const developmentCheckInTable = 'runa_development_check_ins';
+export const developmentTaskTable = 'runa_development_tasks';
 export const developmentPageSize = 20;
-export const goalFields = 'id,title,next_step,target_on,source_title,revision,created_at';
+export const goalFields = 'id,title,next_step,target_on,source_title,learning_slug,revision,created_at';
 export const checkInFields = 'id,recorded_on,progress,note,created_at';
+export const taskFields = 'id,title,due_on,completed,revision';
 
 export type DevelopmentCheckIn = {
   id: string; recorded_on: string; progress: number; note: string; created_at: string;
 };
 export type DevelopmentGoal = {
   id: string; title: string; next_step: string; target_on: string | null; source_title: string | null;
-  revision: number; created_at: string; runa_development_check_ins?: DevelopmentCheckIn[];
+  learning_slug: string | null; revision: number; created_at: string; runa_development_check_ins?: DevelopmentCheckIn[];
 };
+export type DevelopmentTask = { id: string; title: string; due_on: string | null; completed: boolean; revision: number };
 
 export function developmentId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
@@ -44,6 +47,13 @@ export function readDevelopmentCheckIn(form: FormData) {
   if (note === null || !recorded_on || !checkedDate(recorded_on) || recorded_on > calendarDateKey(new Date())
     || progress === null || !/^(100|[0-9]{1,2})$/.test(progress)) return null;
   return { note, recorded_on, progress: Number(progress) };
+}
+
+export function readDevelopmentTask(form: FormData) {
+  const title = formText(form.get('title'), 160);
+  const date = formText(form.get('dueOn'), 10);
+  if (!title || date === null || (date && !checkedDate(date))) return null;
+  return { title, due_on: date || null };
 }
 
 export function developmentPage(value: unknown) {

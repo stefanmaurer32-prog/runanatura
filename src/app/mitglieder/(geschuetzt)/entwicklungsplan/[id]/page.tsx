@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireRunaMember } from '../../../../../lib/runa-member';
+import { getCourseCatalogue, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { developmentCheckInTable, developmentGoalTable, developmentId, developmentPage, developmentPageSize,
   developmentPlanPath, formatDevelopmentDate, goalFields, checkInFields, type DevelopmentCheckIn, type DevelopmentGoal
 } from '../../../../../lib/runa-development-plan';
@@ -11,6 +12,7 @@ import { editDevelopmentGoal, recordDevelopmentProgress, removeDevelopmentGoal, 
 import GoalFields from '../GoalFields';
 import PlanPages from '../PlanPages';
 import GrowthSharing from '../../../../../components/growth/GrowthSharing';
+import GoalTasks from '../GoalTasks';
 
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'Mein Ziel | RUNA NATURA',robots:{index:false,follow:false}};
@@ -29,10 +31,11 @@ const messages=new Map([
 ]);
 
 export default async function DevelopmentGoalPage({ params,searchParams }: {
-  params:Promise<{id:string}>;searchParams:Promise<{meldung?:string|string[];seite?:string|string[]}>
+  params:Promise<{id:string}>;searchParams:Promise<{meldung?:string|string[];seite?:string|string[];aufgabe?:string|string[];aufgabenSeite?:string|string[]}>
 }) {
-  const { supabase,user }=await requireRunaMember();
-  const [{id},{meldung,seite}]=await Promise.all([params,searchParams]);
+  const member=await requireRunaMember();
+  const { supabase,user }=member;
+  const [{id},{meldung,seite,aufgabe,aufgabenSeite}]=await Promise.all([params,searchParams]);
   if(!developmentId(id)) notFound();
   const page=developmentPage(seite);
   const start=(page-1)*developmentPageSize;
@@ -46,6 +49,7 @@ export default async function DevelopmentGoalPage({ params,searchParams }: {
     <p role="alert">Dein Ziel konnte nicht geladen werden.</p></section>;
   if(!goalResult.data) notFound();
   const goal=goalResult.data as DevelopmentGoal;
+  const [source] = isMaterialSlug(goal.learning_slug) ? await getCourseCatalogue(member, goal.learning_slug).catch(() => []) : [];
   const entries=(checkIns.data??[]) as DevelopmentCheckIn[];
   const message=typeof meldung==='string'?messages.get(meldung):null;
   const today=calendarDateKey(new Date());
@@ -54,6 +58,7 @@ export default async function DevelopmentGoalPage({ params,searchParams }: {
     <Link href={developmentPlanPath}>Mein Entwicklungsplan</Link>
     <h1 className={styles.developmentTitle}>{goal.title}</h1>
     {goal.source_title&&<p>Impuls aus deiner Kompass-Auswertung · {goal.source_title}</p>}
+    {source?.can_open && <p>Lerninhalt · <Link href={`/mitglieder/kursmaterial/${source.slug}`}>{source.title}</Link></p>}
     {message&&<p className={styles.notice} role="status">{message}</p>}
     {page===1&&<GrowthSharing context="goal" highlight={goal.title} day={latest?.recorded_on}
       progress={latest ? latest.progress+' % Fortschritt' : undefined}/>}
@@ -65,6 +70,8 @@ export default async function DevelopmentGoalPage({ params,searchParams }: {
         <button type="submit" className={styles.secondary}>Ziel speichern</button>
       </form>
     </section>
+
+    <GoalTasks goalId={id} page={developmentPage(aufgabenSeite)} status={aufgabe} />
 
     <section className={styles.profile} aria-labelledby="record-development-progress">
       <h2 id="record-development-progress">Fortschritt festhalten</h2>
@@ -101,8 +108,8 @@ export default async function DevelopmentGoalPage({ params,searchParams }: {
 
     <details className={styles.savedPreview}><summary>Ziel entfernen</summary>
       <form action={removeDevelopmentGoal.bind(null,id)} className={styles.materialActions}>
-        <p>Beim Entfernen werden auch alle Verlaufseinträge zu diesem Ziel gelöscht.</p>
-        <button type="submit" className={styles.secondary}>Ziel und Verlauf endgültig entfernen</button>
+        <p>Beim Entfernen werden auch alle Aufgaben und Verlaufseinträge zu diesem Ziel gelöscht.</p>
+        <button type="submit" className={styles.secondary}>Ziel endgültig entfernen</button>
       </form>
     </details>
   </section>;

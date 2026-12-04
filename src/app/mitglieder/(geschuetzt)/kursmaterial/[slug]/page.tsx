@@ -10,6 +10,7 @@ import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
 import CourseOffer from '../CourseOffer';
 import CourseFavorite, { FavoriteNotice } from '../CourseFavorite';
+import CourseGoals from '../CourseGoals';
 import CoursePresentation from '../../../../../components/CoursePresentation';
 import { readCourseDetails } from '../../../../../lib/course-details';
 
@@ -28,7 +29,10 @@ const notices = new Map([
   ['antwort-gespeichert', 'Deine private Antwort wurde gespeichert.'],
   ['antwort-geloescht', 'Deine private Antwort wurde gelöscht.'],
   ['antwort-konflikt', 'Deine Antwort hat sich inzwischen geändert. Prüfe die aktuelle Fassung.'],
-  ['antwort-fehler', 'Deine Antwort konnte gerade nicht gelöscht werden.']
+  ['antwort-fehler', 'Deine Antwort konnte gerade nicht gelöscht werden.'],
+  ['lernziel-eingaben', 'Prüfe den Namen, den nächsten Schritt und das Zieldatum.'],
+  ['lernziel-fehler', 'Dein Lernziel konnte nicht gespeichert werden.'],
+  ['lernziel-formular', 'Dieses Formular wurde bereits verwendet. Erfasse das Lernziel erneut.']
 ]);
 
 export default async function MemberCourseMaterialPage({
@@ -131,6 +135,7 @@ export default async function MemberCourseMaterialPage({
           </div>
         </>
       )}
+      {!lektion && <CourseGoals slug={slug} />}
     </section>
   );
 }

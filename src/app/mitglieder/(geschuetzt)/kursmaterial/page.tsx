@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { getCourseFavorites, listVisibleMaterials } from '../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../lib/runa-member';
+import { developmentPlanPath } from '../../../../lib/runa-development-plan';
 import styles from '../../members.module.css';
 import CourseOffer from './CourseOffer';
 import CoursePresentation from '../../../../components/CoursePresentation';
@@ -123,6 +124,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         <Link href={`${path}?ansicht=zuletzt`} aria-current={view === 'recent' ? 'page' : undefined}>Zuletzt geöffnet</Link>
         <Link href={`${path}?ansicht=favoriten`} aria-current={view === 'favorites' ? 'page' : undefined}>Meine Favoriten</Link>
         <Link href={`${path}?ansicht=downloads`} aria-current={view === 'downloads' ? 'page' : undefined}>Meine Downloads</Link>
+        <Link href={developmentPlanPath}>Lernziele und Aufgaben</Link>
         <Link href={`${path}/antworten`}>Meine Arbeitsbuchantworten</Link>
       </nav>
       <FavoriteNotice status={favorit} />
