@@ -1,20 +1,24 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { audioLibraryHref, readAudioFilters, type AudioSearch } from '../../../lib/audio-admin-filters';
 
 import AudioEntryPlayer from '../../../components/AudioEntryPlayer';
 import {
   AUDIO_UPLOAD_LIMIT,
   INSIGHT_EMBED_LIMIT,
-  listAudioEntries,
+  listManagedAudio,
   listAudioCategories,
   listAudioEntitlements,
   requireAudioAdmin
 } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
-import { addInsightAudio, changeAudioEntry, manageAudioCategory, manageAudioEntitlement } from './actions';
+import { addInsightAudio, changeAudioEntry, manageAudioCategory, manageAudioEntitlement, manageAudioEntry } from './actions';
 import { audioDurationLabel } from '../../../lib/meditation-format';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import MicrophoneRecorder from './MicrophoneRecorder';
 import DescriptionFields from './DescriptionFields';
+import EntryActions from './EntryActions';
+import LibraryFilters from './LibraryFilters';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +28,11 @@ export const metadata: Metadata = {
 };
 
 const messages = new Map([
+  ['archiviert', 'Die Meditation wurde archiviert.'],
+  ['in-papierkorb', 'Die Meditation wurde in den Papierkorb verschoben.'],
+  ['wiederhergestellt', 'Die Meditation wurde als Entwurf wiederhergestellt.'],
+  ['dupliziert', 'Die Kopie der Meditation wurde als Entwurf gespeichert.'],
+  ['bild-entfernt', 'Das Titelbild wurde aus der Meditation entfernt.'],
   ['entwurf', 'Der Audioeintrag wurde als Entwurf gespeichert.'],
   ['geplant', 'Die Meditation ist zur gewählten Zeit für Mitglieder verfügbar.'],
   ['kategorie', 'Die Kategorien wurden aktualisiert.'],
@@ -37,7 +46,7 @@ const messages = new Map([
   ['verborgen', 'Der Audioeintrag wurde in der Audiothek ausgeblendet.'],
   ['widget', 'Prüfe den iframe-Code aus dem Insight Timer Publish-Tool und den Titel.'],
   ['quelle', 'Öffne denselben Inhalt auf Insight Timer und kopiere die vollständige Adresse aus der Browserzeile.'],
-  ['titellink', 'Hinterlege unter «Angaben bearbeiten» den Direktlink zur Meditation, bevor du sie freigibst.'],
+  ['titellink', 'Hinterlege unter «Meditation bearbeiten» den Direktlink zur Meditation, bevor du sie freigibst.'],
   ['upload-groesse', 'Die Audiodatei ist grösser als 40 MB.'],
   ['upload-ungueltig', 'Prüfe den Titel und die ausgewählte Audiodatei.'],
   ['upload-andere-datei', 'Wähle zum Fortsetzen dieselbe Audiodatei wie beim ersten Upload.'],
@@ -68,11 +77,18 @@ function AudioFileField() {
 export default async function AdminAudioPage({
   searchParams
 }: {
-  searchParams: Promise<{ meldung?: string | string[] }>;
+  searchParams: Promise<AudioSearch>;
 }) {
   const member = await requireAudioAdmin();
-  const [{ meldung }, entries, categories, entitlements] = await Promise.all([
-    searchParams, listAudioEntries(member, true).catch(() => null),
+  const search = await searchParams;
+  const { meldung } = search;
+  const filters = readAudioFilters(search);
+  const now = Date.now();
+  const [listing, categories, entitlements] = await Promise.all([
+    listManagedAudio(member, filters, now).catch(error => {
+      console.error('[RUNA NATURA] Meditationsübersicht konnte nicht geladen werden', error);
+      return null;
+    }),
     listAudioCategories(member).catch(() => null), listAudioEntitlements(member, true).catch(() => null)
   ]);
   const message = typeof meldung === 'string' ? messages.get(meldung) : undefined;
@@ -85,6 +101,141 @@ export default async function AdminAudioPage({
       <p>Verwalte eigene Aufnahmen und Insight-Timer-Hörproben für den Mitgliederbereich.</p>
 
       {message && <p className={styles.notice} role="status">{message}</p>}
+
+      <section className={styles.profile} aria-labelledby="audio-entries">
+        <h2 id="audio-entries">Audioeinträge</h2>
+        <LibraryFilters filters={filters} categories={categories ?? []} />
+        {listing === null ? (
+          <p role="alert">Die Audioeinträge konnten nicht geladen werden.</p>
+        ) : listing.entries.length === 0 ? (
+          <p>Für diese Auswahl gibt es keine Meditationen.</p>
+        ) : (
+          <ul className={styles.materialCards}>
+            {listing.entries.map(entry => {
+              const action = changeAudioEntry.bind(null, entry.id, entry.revision);
+              const pendingUpload = entry.kind !== 'insight' && !entry.uploaded_at;
+              const scheduled = entry.visible && entry.release_at && Date.parse(entry.release_at) > now;
+              const active = entry.lifecycle === 'active';
+              const state = entry.lifecycle === 'archived' ? 'Archiviert' : entry.lifecycle === 'trash' ? 'Im Papierkorb'
+                : scheduled ? 'Geplant' : entry.visible ? 'Veröffentlicht' : 'Entwurf';
+              const grants = entitlements?.filter(item => item.entry_id === entry.id);
+              return (
+                <li key={entry.id} id={`audio-${entry.id}`} className={styles.card}>
+                  <div className={styles.materialHeader}>
+                    <h3>{entry.title}</h3>
+                    <span className={styles.materialStatus}>{state}</span>
+                  </div>
+                  <p>{entry.kind === 'insight' ? 'Insight Timer' : entry.kind.toUpperCase()}{entry.author ? ` · ${entry.author}` : ''}{entry.duration_seconds ? ` · ${audioDurationLabel(entry.duration_seconds)}` : ''}</p>
+                  {scheduled && entry.release_at && <p>Freigabe am {formatZurichLocalTime(entry.release_at).replace('T', ' um ')} Uhr</p>}
+                  {pendingUpload && <p>Audiodatei fehlt.</p>}
+                  {active && pendingUpload && (
+                    <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
+                      <input type="hidden" name="id" value={entry.id} />
+                      <input type="hidden" name="operation" value="retry" />
+                      <AudioFileField />
+                      <button type="submit" className={styles.secondary}>Upload fortsetzen</button>
+                    </form>
+                  )}
+                  {!pendingUpload && <details className={styles.savedPreview}>
+                    <summary>Audio anhören</summary>
+                    <AudioEntryPlayer entry={entry} preview />
+                  </details>}
+                  {active && <>
+                    {entry.kind !== 'insight' && !pendingUpload && (
+                      <p><a href={`/admin/audio/${entry.id}/ton`}>Ton bearbeiten</a></p>
+                    )}
+                    <details className={styles.savedPreview}>
+                      <summary>Meditation bearbeiten</summary>
+                      <form action={action}>
+                        <input type="hidden" name="operation" value="save" />
+                        <DescriptionFields entry={entry} categories={categories ?? []} />
+                        <label>
+                          <span>Freigabe planen (Schweizer Zeit)</span>
+                          <input name="releaseAt" type="datetime-local" defaultValue={entry.release_at ? formatZurichLocalTime(entry.release_at) : ''} />
+                        </label>
+                        {entry.kind !== 'insight' && (
+                          <label>
+                            <span>Preis in CHF (0 für kostenlos)</span>
+                            <input name="price" type="number" min="0" max="1000" step="0.01" defaultValue={(entry.price_rappen ?? 0) / 100} />
+                          </label>
+                        )}
+                        {entry.kind === 'insight' && <InsightSourceField value={entry.source_url} />}
+                        <button type="submit" className={styles.secondary}>Angaben speichern</button>
+                      </form>
+                    </details>
+                    <details className={styles.savedPreview}>
+                      <summary>Titelbild {entry.cover_key ? 'ersetzen' : 'hinzufügen'}</summary>
+                      {entry.cover_key && <img className={styles.audioCoverPreview} src={`/mitglieder/audiothek/${entry.id}/titelbild?vorschau=1`} alt="" />}
+                      <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
+                        <input type="hidden" name="id" value={entry.id} />
+                        <input type="hidden" name="revision" value={entry.revision} />
+                        <input type="hidden" name="operation" value="cover" />
+                        <label><span>JPG, PNG oder WebP (bis 2 MB)</span><input type="file" name="cover" required accept="image/jpeg,image/png,image/webp" /></label>
+                        <button className={styles.secondary}>Titelbild speichern</button>
+                      </form>
+                      {entry.cover_key && (
+                        <form action={manageAudioEntry.bind(null, entry.id, entry.revision, '')}>
+                          <button type="submit" name="operation" value="remove-cover" className={styles.secondary}>Titelbild entfernen</button>
+                        </form>
+                      )}
+                    </details>
+                    {entry.kind !== 'insight' && !pendingUpload && (
+                      <details className={styles.savedPreview}>
+                        <summary>Audiodatei austauschen</summary>
+                        <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
+                          <input type="hidden" name="id" value={entry.id} />
+                          <input type="hidden" name="revision" value={entry.revision} />
+                          <input type="hidden" name="operation" value="replace" />
+                          <AudioFileField />
+                          <button className={styles.secondary}>Datei austauschen</button>
+                        </form>
+                      </details>
+                    )}
+                    {(entry.price_rappen > 0 || Boolean(grants?.length)) && (
+                      <details className={styles.savedPreview}>
+                        <summary>Freischaltungen</summary>
+                        {entry.price_rappen > 0 && (
+                          <form action={manageAudioEntitlement.bind(null, entry.id)}>
+                            <input type="hidden" name="operation" value="grant" />
+                            <label><span>E-Mail-Adresse des Mitglieds</span><input type="email" name="email" required maxLength={254} /></label>
+                            <button className={styles.secondary}>Zugriff freischalten</button>
+                          </form>
+                        )}
+                        {grants === undefined && <p role="alert">Freischaltungen konnten nicht geladen werden.</p>}
+                        <ul className={styles.materialList}>
+                          {grants?.map(grant => (
+                            <li key={grant.email}>
+                              <span>{grant.email}</span>
+                              <form action={manageAudioEntitlement.bind(null, entry.id)}>
+                                <input type="hidden" name="email" value={grant.email} />
+                                <input type="hidden" name="operation" value="revoke" />
+                                <button className={styles.secondary}>Entziehen</button>
+                              </form>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {!pendingUpload && <form action={action}>
+                      <input type="hidden" name="operation" value={entry.visible ? 'hide' : 'show'} />
+                      <button type="submit" className={styles.secondary} aria-label={`${entry.title} ${entry.visible ? 'zurückziehen' : 'freigeben'}`}>
+                        {entry.visible ? 'Veröffentlichung zurückziehen' : entry.release_at && Date.parse(entry.release_at) > now ? 'Veröffentlichung planen' : 'Veröffentlichen'}
+                      </button>
+                    </form>}
+                  </>}
+                  <EntryActions entry={entry} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {listing && (listing.pages > 1 || filters.page > 1) && (
+          <nav aria-label="Ergebnisseiten" className={styles.materialActions}>
+            {filters.page > 1 && <Link href={audioLibraryHref(filters, filters.view, Math.min(listing.pages, filters.page - 1))}>Vorherige Seite</Link>}
+            {filters.page < listing.pages && <Link href={audioLibraryHref(filters, filters.view, filters.page + 1)}>Nächste Seite</Link>}
+          </nav>
+        )}
+      </section>
 
       <section className={styles.profile} id="kategorien" aria-labelledby="categories-heading">
         <h2 id="categories-heading">Kategorien</h2>
@@ -141,118 +292,6 @@ export default async function AdminAudioPage({
       <MicrophoneRecorder>
         <DescriptionFields categories={categories ?? []} />
       </MicrophoneRecorder>
-
-      <section className={styles.profile} aria-labelledby="audio-entries">
-        <h2 id="audio-entries">Audioeinträge</h2>
-        {entries === null ? (
-          <p role="alert">Die Audioeinträge konnten nicht geladen werden.</p>
-        ) : (
-          <ul className={styles.materialCards}>
-            {entries.map(entry => {
-              const action = changeAudioEntry.bind(null, entry.id, entry.revision);
-              const pendingUpload = entry.kind !== 'insight' && !entry.uploaded_at;
-              const scheduled = entry.visible && entry.release_at && Date.parse(entry.release_at) > Date.now();
-              const grants = entitlements?.filter(item => item.entry_id === entry.id);
-              return (
-                <li key={entry.id} id={`audio-${entry.id}`} className={styles.card}>
-                  <div className={styles.materialHeader}>
-                    <h3>{entry.title}</h3>
-                    <span className={styles.materialStatus}>{pendingUpload ? 'Datei fehlt' : scheduled ? 'Geplant' : entry.visible ? 'Sichtbar' : 'Entwurf / ausgeblendet'}</span>
-                  </div>
-                  <p>{entry.kind === 'insight' ? 'Insight Timer' : entry.kind.toUpperCase()}{entry.author ? ` · ${entry.author}` : ''}{entry.duration_seconds ? ` · ${audioDurationLabel(entry.duration_seconds)}` : ''}</p>
-                  {pendingUpload ? (
-                    <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
-                      <input type="hidden" name="id" value={entry.id} />
-                      <input type="hidden" name="operation" value="retry" />
-                      <AudioFileField />
-                      <button type="submit" className={styles.secondary}>Upload fortsetzen</button>
-                    </form>
-                  ) : <details className={styles.savedPreview}>
-                    <summary>Player testen</summary>
-                    <AudioEntryPlayer entry={entry} preview />
-                  </details>}
-                  {entry.kind !== 'insight' && !pendingUpload && (
-                    <p><a href={`/admin/audio/${entry.id}/ton`}>Ton bearbeiten</a></p>
-                  )}
-                  <details className={styles.savedPreview}>
-                    <summary>Angaben bearbeiten</summary>
-                    <form action={action}>
-                      <input type="hidden" name="operation" value="save" />
-                      <DescriptionFields entry={entry} categories={categories ?? []} />
-                      <label>
-                        <span>Freigabe planen (Schweizer Zeit)</span>
-                        <input name="releaseAt" type="datetime-local" defaultValue={entry.release_at ? formatZurichLocalTime(entry.release_at) : ''} />
-                      </label>
-                      {entry.kind !== 'insight' && (
-                        <label>
-                          <span>Preis in CHF (0 für kostenlos)</span>
-                          <input name="price" type="number" min="0" max="1000" step="0.01" defaultValue={(entry.price_rappen ?? 0) / 100} />
-                        </label>
-                      )}
-                      {entry.kind === 'insight' && <InsightSourceField value={entry.source_url} />}
-                      <button type="submit" className={styles.secondary}>Angaben speichern</button>
-                    </form>
-                  </details>
-                  <details className={styles.savedPreview}>
-                    <summary>Titelbild {entry.cover_key ? 'ersetzen' : 'hinzufügen'}</summary>
-                    {entry.cover_key && <img className={styles.audioCoverPreview} src={`/mitglieder/audiothek/${entry.id}/titelbild?vorschau=1`} alt="" />}
-                    <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
-                      <input type="hidden" name="id" value={entry.id} />
-                      <input type="hidden" name="revision" value={entry.revision} />
-                      <input type="hidden" name="operation" value="cover" />
-                      <label><span>JPG, PNG oder WebP (bis 2 MB)</span><input type="file" name="cover" required accept="image/jpeg,image/png,image/webp" /></label>
-                      <button className={styles.secondary}>Titelbild speichern</button>
-                    </form>
-                  </details>
-                  {entry.kind !== 'insight' && !pendingUpload && (
-                    <details className={styles.savedPreview}>
-                      <summary>Audiodatei austauschen</summary>
-                      <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
-                        <input type="hidden" name="id" value={entry.id} />
-                        <input type="hidden" name="revision" value={entry.revision} />
-                        <input type="hidden" name="operation" value="replace" />
-                        <AudioFileField />
-                        <button className={styles.secondary}>Datei austauschen</button>
-                      </form>
-                    </details>
-                  )}
-                  {(entry.price_rappen > 0 || Boolean(grants?.length)) && (
-                    <details className={styles.savedPreview}>
-                      <summary>Freischaltungen</summary>
-                      {entry.price_rappen > 0 && (
-                        <form action={manageAudioEntitlement.bind(null, entry.id)}>
-                          <input type="hidden" name="operation" value="grant" />
-                          <label><span>E-Mail-Adresse des Mitglieds</span><input type="email" name="email" required maxLength={254} /></label>
-                          <button className={styles.secondary}>Zugriff freischalten</button>
-                        </form>
-                      )}
-                      {grants === undefined && <p role="alert">Freischaltungen konnten nicht geladen werden.</p>}
-                      <ul className={styles.materialList}>
-                        {grants?.map(grant => (
-                          <li key={grant.email}>
-                            <span>{grant.email}</span>
-                            <form action={manageAudioEntitlement.bind(null, entry.id)}>
-                              <input type="hidden" name="email" value={grant.email} />
-                              <input type="hidden" name="operation" value="revoke" />
-                              <button className={styles.secondary}>Entziehen</button>
-                            </form>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  {!pendingUpload && <form action={action}>
-                    <input type="hidden" name="operation" value={entry.visible ? 'hide' : 'show'} />
-                    <button type="submit" className={styles.secondary} aria-label={`${entry.title} ${entry.visible ? 'ausblenden' : 'freigeben'}`}>
-                      {entry.visible ? 'Ausblenden' : entry.release_at && Date.parse(entry.release_at) > Date.now() ? 'Freigabe planen' : 'In Audiothek anzeigen'}
-                    </button>
-                  </form>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
     </section>
   );
 }

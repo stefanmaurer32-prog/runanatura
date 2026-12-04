@@ -20,7 +20,7 @@ export default async function AudioProcessingPage({ params }: { params: Promise<
     getAudioEntry(member, id, true),
     listAudioCategories(member)
   ]);
-  if (!entry || entry.kind === 'insight' || !entry.uploaded_at) notFound();
+  if (!entry || entry.lifecycle !== 'active' || entry.kind === 'insight' || !entry.uploaded_at) notFound();
 
   const titleSuffix = ' – bearbeitet';
   const draftTitle = entry.title.slice(0, AUDIO_TITLE_LIMIT - titleSuffix.length).trimEnd() + titleSuffix;

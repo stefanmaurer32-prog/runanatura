@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 
-import { createAudioEntry, editAudioEntry, getAudioEntry, isAudioId, isAudioUuid, needsTrackLink, readAudioMetadata, readInsightEmbed, readInsightSource, requireAudioAdmin, setAudioVisibility } from '../../../lib/runa-audio';
+import { createAudioEntry, duplicateAudioEntry, editAudioEntry, getAudioEntry, isAudioId, isAudioUuid, moveAudioEntry, needsTrackLink, readAudioMetadata, readInsightEmbed, readInsightSource, removeAudioCover, requireAudioAdmin, setAudioVisibility } from '../../../lib/runa-audio';
 import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
 
 export async function addInsightAudio(id: string, form: FormData) {
@@ -67,6 +67,37 @@ export async function changeAudioEntry(id: string, revision: number, form: FormD
   }
 
   redirect(`/admin/audio?meldung=${status}#audio-${id}`);
+}
+
+export async function manageAudioEntry(id: string, revision: number, copyId: string, form: FormData) {
+  const member = await requireAudioAdmin();
+  if (!isAudioId(id) || !Number.isSafeInteger(revision) || revision < 1 || revision >= 2147483647) {
+    redirect('/admin/audio?meldung=ungueltig');
+  }
+
+  const operation = form.get('operation');
+  let status = 'konflikt';
+  let target = id;
+  let view = '';
+  try {
+    if (operation === 'archive' || operation === 'trash' || operation === 'restore') {
+      if (await moveAudioEntry(member, id, revision, operation)) {
+        status = { archive: 'archiviert', trash: 'in-papierkorb', restore: 'wiederhergestellt' }[operation];
+        view = { archive: 'archiv', trash: 'papierkorb', restore: 'entwuerfe' }[operation];
+      }
+    } else if (operation === 'remove-cover' && await removeAudioCover(member, id, revision)) {
+      status = 'bild-entfernt';
+    } else if (operation === 'duplicate' && isAudioUuid(copyId) && copyId !== id && await duplicateAudioEntry(member, id, revision, copyId)) {
+      status = 'dupliziert';
+      target = copyId;
+      view = 'entwuerfe';
+    }
+  } catch (error) {
+    console.error('[RUNA NATURA] Audioverwaltung konnte nicht abgeschlossen werden', error);
+    status = 'fehler';
+  }
+
+  redirect(`/admin/audio?meldung=${status}${view ? '&ansicht=' + view : ''}#audio-${target}`);
 }
 
 export async function manageAudioCategory(form: FormData) {

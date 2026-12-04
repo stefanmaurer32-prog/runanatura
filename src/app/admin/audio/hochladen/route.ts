@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       const revision = Number(form.get('revision'));
       if (!Number.isSafeInteger(revision) || revision < 1 || revision >= 2147483647) return goBack('ungueltig', id);
       const entry = await getAudioEntry(member, id, true);
-      if (!entry || entry.revision !== revision || (!uploadingCover && entry.kind === 'insight')) {
+      if (!entry || entry.lifecycle !== 'active' || entry.revision !== revision || (!uploadingCover && entry.kind === 'insight')) {
         return goBack('konflikt', id);
       }
 
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     const audioKey = `audiothek/${id}/${hash}.${kind}`;
     if (retry) {
       const entry = await getAudioEntry(member, id, true);
-      if (entry?.kind !== kind || entry.audio_key !== audioKey) return goBack('upload-andere-datei', id);
+      if (entry?.lifecycle !== 'active' || entry.kind !== kind || entry.audio_key !== audioKey) return goBack('upload-andere-datei', id);
       if (entry.uploaded_at) return goBack('entwurf', id);
     } else {
       const metadata = readAudioMetadata(form);

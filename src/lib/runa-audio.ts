@@ -3,6 +3,8 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import type { RecordingFormat } from './meditation-format';
+import type { AudioFilters, AudioLifecycle } from './audio-admin-filters';
+import { parseZurichLocalTime } from './zurich-local-time';
 
 export const AUDIO_TITLE_LIMIT = 140;
 export const AUDIO_AUTHOR_LIMIT = 100;
@@ -31,11 +33,14 @@ export type AudioEntry = {
   price_rappen: number;
 };
 
+export type ManagedAudioEntry = AudioEntry & { lifecycle: AudioLifecycle; created_at: string };
+
 type AudioMetadata = Pick<AudioEntry, 'title' | 'author' | 'description' | 'category_id'>;
 export type AudioCategory = { id: string; name: string };
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
 type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: RecordingFormat; audioKey: string; duration: number };
 const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision, category_id, cover_key, duration_seconds, release_at, price_rappen';
+const managedEntryFields = `${entryFields}, lifecycle, created_at` as const;
 const entries = 'runa_audio_entries';
 
 export function isAudioAdmin(member: Awaited<ReturnType<typeof getRunaMember>>): member is Member & { role: 'admin' | 'superadmin' } {
@@ -149,12 +154,52 @@ export async function listAudioEntries({ supabase }: Member, allowDrafts = false
   return data as AudioEntry[];
 }
 
+const audioPageSize = 24;
+
+export async function listManagedAudio({ supabase }: Member, filters: AudioFilters, now: number) {
+  let query = supabase.from(entries).select(managedEntryFields, { count: 'exact' });
+  const time = new Date(now).toISOString();
+
+  switch (filters.view) {
+    case 'archiv': query = query.eq('lifecycle', 'archived'); break;
+    case 'papierkorb': query = query.eq('lifecycle', 'trash'); break;
+    case 'entwuerfe': query = query.eq('lifecycle', 'active').eq('visible', false); break;
+    case 'geplant': query = query.eq('lifecycle', 'active').eq('visible', true).gt('release_at', time); break;
+    case 'veroeffentlicht':
+      query = query.eq('lifecycle', 'active').eq('visible', true).or(`release_at.is.null,release_at.lte.${time}`);
+      break;
+    default: query = query.neq('lifecycle', 'trash');
+  }
+  if (filters.query) {
+    const title = filters.query.replace(/[\\%_]/g, '\\$&');
+    query = query.ilike('title', `%${title}%`);
+  }
+  if (filters.category === 'ohne') query = query.is('category_id', null);
+  else if (isAudioUuid(filters.category)) query = query.eq('category_id', filters.category);
+  if (filters.access === 'kostenlos') query = query.eq('price_rappen', 0);
+  if (filters.access === 'kostenpflichtig') query = query.gt('price_rappen', 0);
+
+  const from = parseZurichLocalTime(filters.from ? filters.from + 'T00:00' : null);
+  if (from) query = query.gte('created_at', from);
+  if (filters.until) {
+    const tomorrow = new Date(Date.parse(filters.until + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const exclusiveEnd = parseZurichLocalTime(tomorrow + 'T00:00');
+    if (exclusiveEnd) query = query.lt('created_at', exclusiveEnd);
+  }
+
+  const start = (filters.page - 1) * audioPageSize;
+  const { data, error, count } = await query.order('created_at', { ascending: false })
+    .order('id', { ascending: false }).range(start, start + audioPageSize - 1);
+  if (error && error.code !== 'PGRST103') throw error;
+  return { entries: (data ?? []) as ManagedAudioEntry[], pages: Math.max(1, Math.ceil((count ?? 0) / audioPageSize)) };
+}
+
 export async function getAudioEntry({ supabase }: Member, id: string, allowDraft = false) {
-  let query = supabase.from(entries).select(entryFields).eq('id', id);
+  let query = supabase.from(entries).select(managedEntryFields).eq('id', id);
   if (!allowDraft) query = query.eq('visible', true).or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`);
   const { data, error } = await query.maybeSingle();
   if (error) throw error;
-  return data as AudioEntry | null;
+  return data as ManagedAudioEntry | null;
 }
 
 export async function createAudioEntry(member: Member, id: string, metadata: AudioMetadata, source: AudioSource) {
@@ -185,14 +230,14 @@ export async function confirmAudioUpload({ supabase }: Member, id: string, key: 
 export async function editAudioEntry({ supabase }: Member, id: string, revision: number, metadata: AudioMetadata & { price_rappen: number; release_at: string | null }, sourceUrl?: string | null) {
   const { data, error } = await supabase.from(entries).update({
     ...metadata, ...(sourceUrl === undefined ? {} : { source_url: sourceUrl }), revision: revision + 1
-  }).eq('id', id).eq('revision', revision).select('id').maybeSingle();
+  }).eq('id', id).eq('revision', revision).eq('lifecycle', 'active').select('id').maybeSingle();
   if (error) throw error;
   return data !== null;
 }
 
 export async function setAudioVisibility({ supabase }: Member, id: string, revision: number, visible: boolean) {
   const { data, error } = await supabase.from(entries).update({ visible, revision: revision + 1 })
-    .eq('id', id).eq('revision', revision).neq('visible', visible).select('id').maybeSingle();
+    .eq('id', id).eq('revision', revision).eq('lifecycle', 'active').neq('visible', visible).select('id').maybeSingle();
   if (error) throw error;
   return data !== null;
 }
@@ -224,6 +269,44 @@ export async function replaceAudioAsset({ supabase }: Member, id: string, revisi
 ) {
   const { error, data } = await supabase.rpc('runa_replace_audio_asset', {
     p_id: id, p_revision: revision, p_key: key, p_kind: kind, p_duration_seconds: duration
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+export async function moveAudioEntry({ supabase }: Member, id: string, revision: number, operation: 'archive' | 'trash' | 'restore') {
+  const targets: Record<typeof operation, AudioLifecycle> = { archive: 'archived', trash: 'trash', restore: 'active' };
+  const allowed: Record<typeof operation, AudioLifecycle[]> = {
+    archive: ['active'], trash: ['active', 'archived'], restore: ['archived', 'trash']
+  };
+  const { data, error } = await supabase.from(entries)
+    .update({ lifecycle: targets[operation], visible: false, release_at: null, revision: revision + 1 })
+    .eq('id', id).eq('revision', revision).in('lifecycle', allowed[operation]).select('id').maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+export async function removeAudioCover({ supabase }: Member, id: string, revision: number) {
+  const { data, error } = await supabase.from(entries).update({ cover_key: null, revision: revision + 1 })
+    .eq('id', id).eq('revision', revision).eq('lifecycle', 'active').select('id').maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+export async function duplicateAudioEntry(member: Member, id: string, revision: number, copyId: string) {
+  const entry = await getAudioEntry(member, id, true);
+  if (!entry || entry.revision !== revision || entry.lifecycle === 'trash' || (entry.audio_key && !entry.uploaded_at)) return false;
+
+  const storage = member.supabase.storage.from(AUDIO_BUCKET);
+  for (const key of [entry.audio_key, entry.cover_key]) {
+    if (!key) continue;
+    const target = `audiothek/${copyId}/${key.split('/').at(-1)}`;
+    const { error } = await storage.copy(key, target);
+    if (error && !(await storage.exists(target)).data) throw error;
+  }
+
+  const { data, error } = await member.supabase.rpc('runa_duplicate_audio_entry', {
+    p_original: id, p_revision: revision, p_copy: copyId
   });
   if (error) throw error;
   return data === true;

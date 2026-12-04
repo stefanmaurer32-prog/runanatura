@@ -14,13 +14,34 @@
 
 - Meditationstexte lassen sich mit thematischen Vorlagen, Zieldauer und Pausenmarken als private Entwürfe vorbereiten. Die Sprechansicht enthält den gespeicherten Text und die Mikrofonaufnahme, die den Titel des Entwurfs übernimmt.
 
+- Die Meditationsbibliothek bündelt alle Einträge und die Ansichten für veröffentlichte, geplante, archivierte und gelöschte Meditationen sowie Entwürfe. Die Suche lässt sich mit Kategorie, Status, Zugangsart und Erstellungsdatum kombinieren.
+- Fabienne kann Titelbilder entfernen und Meditationen inklusive ihrer Medien als unabhängige Entwürfe duplizieren. Der Papierkorb lässt sich wiederherstellen. Bei Archivierung, Papierkorb und Wiederherstellung wird eine geplante oder laufende Freigabe aufgehoben.
+
 ### Spätere Ausbaustufen
 - Freie KI-gestützte Textentwürfe mit redaktioneller Prüfung
 - Personalisierte Empfehlungen und aggregierte Hörstatistik
 - Optionale Benachrichtigungen über neue Meditationen
 
-## Kurse und Lernmaterial
+## Runa Lernwelt – Raum für dein persönliches Wachstum
 
 - Die Administration erstellt Kurse mit geordneten Kapiteln und Lektionen. Eine Lektion kann Lerninhalt, Lernzeit und Praxisübung enthalten.
 - Der Kursentwurf wird vor der Freigabe geprüft. Mitglieder erhalten die freigegebene Fassung, ihren persönlichen Lernfortschritt und eine Möglichkeit, Kursinhalte und Übungen als Textdatei herunterzuladen.
 - Bereits freigegebene Einzelmaterialien können weiter verwendet und bei Bedarf in einen Kurs umgebaut werden.
+
+- Auf den bestehenden Kursentwürfen, Freigaben und Lernfortschritten aufbauen. Die Lernwelt soll eigenständig erstellte Online-Kurse, Coaching-Programme, digitale Arbeitsbücher und Lernmaterialien bündeln.
+- Die Freigabe von Kaufkursen und Programmen später an dieselben Zugriffsregeln wie Meditationen und weitere digitale Angebote anschliessen.
+
+## Registrierung, Mitgliedschaften und Verkauf
+
+- Öffentliche kostenlose Registrierung mit Vor- und Nachnamen, E-Mail, Passwort und E-Mail-Bestätigung vorbereiten. Die Zustimmung zu den jeweils gültigen AGB und Datenschutzinformationen erfassen. Passwort-Reset, Willkommens-E-Mail und Freischaltung kostenloser Mitgliederinhalte vorsehen.
+- Einladungscodes optional halten und ihre nachträgliche Einlösung im Konto ermöglichen. Mitglieder sollen persönliche Kontodaten verwalten und eine Kontolöschung veranlassen können.
+- Fabienne soll Preise, einzelne digitale Angebote, Mitgliedschaftspakete und die Freischaltungen pro Angebot verwalten. Einzelerwerb und Zugang über ein Paket sollen auf dasselbe Angebot verweisen. Bestehende manuelle Freischaltungen und Rollen in die Regelung einbeziehen.
+
+## Persönlicher Naturzykluskompass
+
+- Perspektivisch als installierbare Web-App unter `/naturzykluskompass` mit gemeinsamem Runa-Natura-Konto planen. Mobil nutzbar, mit dem unveränderten Runa-Natura-Logo und eigenständiger Navigation für Heute, Zyklus, Mondkompass, Kalender, Seelentagebuch, Schatzkiste und Profil.
+- Die erste Version verbindet ein persönliches Zyklusrad mit den inneren Jahreszeiten, astronomischen Mondphasen, tropischen Mondzeichen und Wechselzeiten. Mond- und saisonale Begleitung können auch unabhängig vom Zyklus genutzt werden. Zyklusphasen sind Schätzungen zur persönlichen Orientierung.
+- Redaktionelle Beschreibungen, Impulse, Reflexionsfragen und Bilder sollen im CMS bearbeitbar sein. Eine regelbasierte Tagesübersicht kann diese Inhalte nach den gewählten Themen, Zyklus, Mond und Jahreszeit zusammenstellen. Beobachtungen, astronomische Daten und symbolische Deutungen bleiben als solche erkennbar.
+- Journal mit freien Einträgen und freiwilligen Fragen, Dankbarkeitsjournal, Stimmung und Verlauf als persönliche Funktionen vorsehen. Kalender, Erinnerungen, Favoriten und Schatzkiste später ergänzen.
+- Zyklus- und Tagebuchdaten getrennt von Community, Shop und redaktionellen Inhalten halten. Nur der Person selbst Zugriff auf ihre Einträge geben. Eigene Exporte und Löschungen von Anfang an vorsehen. Persönliche Inhalte aus öffentlichen Caches und Push-Nachrichten heraushalten.
+- Next.js unterstützt das Web-App-Manifest. Für Mondphase und Mondposition kommt die JavaScript-Bibliothek [Astronomy Engine](https://github.com/cosinekitty/astronomy) infrage. Berechnete Zeichenwechsel vor der Umsetzung anhand von Referenzdaten und Zeitzonenwechseln prüfen.

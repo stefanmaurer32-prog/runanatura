@@ -418,3 +418,45 @@ audio.audioPlayer { display: block; }
     grid-template-columns: 1fr;
   }
 }
+
+.audioAdminTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .75rem 0 1rem;
+}
+
+.audioAdminTabs a {
+  padding: .45rem .65rem;
+  border-radius: .5rem;
+  outline-offset: 2px;
+}
+
+.audioAdminTabs [aria-current="page"] {
+  background: var(--sage);
+  font-weight: 700;
+}
+
+.profile form.audioAdminFilters {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) minmax(0, 23rem);
+  align-items: center;
+  gap: .45rem .9rem;
+  margin: 1rem 0;
+}
+
+.audioAdminFilters input,
+.audioAdminFilters select {
+  width: 100%;
+  min-width: 0;
+}
+
+.audioAdminFilters > div:last-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 530px) {
+  .profile form.audioAdminFilters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
