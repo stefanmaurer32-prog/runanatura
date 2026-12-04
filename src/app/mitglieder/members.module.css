@@ -307,3 +307,27 @@ audio.audioPlayer { display: block; }
 @media (max-width: 680px) {
   .courseLayout { grid-template-columns: 1fr; }
 }
+
+.microphoneSettings {
+  display: grid;
+  gap: 0.5rem;
+  width: fit-content;
+  min-inline-size: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.65rem;
+}
+
+.profile .microphoneSettings label {
+  display: flex;
+  align-items: center;
+  width: auto;
+  gap: 0.55rem;
+}
+
+.profile .microphoneSettings input {
+  width: auto;
+  accent-color: var(--olive);
+}
+
+.microphoneDraft { margin-top: 1rem; }

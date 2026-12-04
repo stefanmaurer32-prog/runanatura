@@ -18,6 +18,7 @@ import styles from '../../mitglieder/members.module.css';
 import { addInsightAudio, changeAudioEntry, manageAudioCategory, manageAudioEntitlement } from './actions';
 import { audioDurationLabel } from '../../../lib/meditation-format';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
+import MicrophoneRecorder from './MicrophoneRecorder';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,8 +89,8 @@ function InsightSourceField({ value }: { value?: string | null }) {
 function AudioFileField() {
   return (
     <label>
-      <span>Audiodatei (MP3, WAV oder M4A, bis {AUDIO_UPLOAD_LIMIT / (1024 * 1024)} MB)</span>
-      <input type="file" name="audio" accept=".mp3,.wav,.m4a,audio/mpeg,audio/wav,audio/mp4" required />
+      <span>Audiodatei (MP3, WAV, M4A oder WebM, bis {AUDIO_UPLOAD_LIMIT / (1024 * 1024)} MB)</span>
+      <input type="file" name="audio" accept=".mp3,.wav,.m4a,.webm,audio/mpeg,audio/wav,audio/mp4,audio/webm" required />
     </label>
   );
 }
@@ -165,6 +166,10 @@ export default async function AdminAudioPage({
           <button type="submit" className={styles.primary}>Aufnahme als Entwurf speichern</button>
         </form>
       </section>
+
+      <MicrophoneRecorder>
+        <DescriptionFields categories={categories ?? []} />
+      </MicrophoneRecorder>
 
       <section className={styles.profile} aria-labelledby="audio-entries">
         <h2 id="audio-entries">Audioeinträge</h2>

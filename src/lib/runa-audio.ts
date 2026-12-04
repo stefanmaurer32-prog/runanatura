@@ -8,7 +8,7 @@ export const AUDIO_TITLE_LIMIT = 140;
 export const AUDIO_AUTHOR_LIMIT = 100;
 export const AUDIO_DESCRIPTION_LIMIT = 700;
 export const INSIGHT_EMBED_LIMIT = 4500;
-export const AUDIO_UPLOAD_LIMIT = 40 * 1024 * 1024;
+export { AUDIO_UPLOAD_LIMIT } from './meditation-format';
 export const COVER_UPLOAD_LIMIT = 2 * 1024 * 1024;
 export const AUDIO_BUCKET = 'meditations';
 

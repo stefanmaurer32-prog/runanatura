@@ -4,7 +4,7 @@ import { parseBuffer } from 'music-metadata';
 import { hasMp3Frames } from './mp3';
 import { audioMimeTypes, isRecordingFormat } from './meditation-format';
 
-export async function readRecordingFile(file: File) {
+export async function readRecordingFile(file: File, recordedSeconds?: number) {
   const kind = file.name.split('.').at(-1)?.toLowerCase() ?? '';
   if (!isRecordingFormat(kind)) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -12,13 +12,18 @@ export async function readRecordingFile(file: File) {
   const matches = {
     mp3: () => hasMp3Frames(bytes),
     wav: () => header.startsWith('RIFF') && header.endsWith('WAVE'),
-    m4a: () => header.slice(4, 8) === 'ftyp'
+    m4a: () => header.slice(4, 8) === 'ftyp',
+    webm: () => Buffer.from(bytes.subarray(0, 4)).toString('hex') === '1a45dfa3'
   };
   if (!matches[kind]()) return null;
 
   try {
     const { format } = await parseBuffer(bytes, { mimeType: audioMimeTypes[kind] }, { duration: true, skipCovers: true });
-    const duration = Math.ceil(format.duration ?? 0);
+    if (kind === 'webm' && (format.container !== 'EBML/webm' || format.trackInfo?.some(track => track.video))) return null;
+    // Fragmented MP4 from MediaRecorder may only contain the first fragment's duration.
+    const duration = kind === 'm4a' && recordedSeconds !== undefined
+      ? recordedSeconds
+      : Math.ceil(format.duration ?? 0);
     if (!format.numberOfChannels || duration < 1 || duration > 43200 || !Number.isFinite(duration)) return null;
     return { kind, duration, bytes };
   } catch {

@@ -84,7 +84,10 @@ export async function POST(request: Request) {
       return goBack('konflikt', id);
     }
 
-    const recording = await readRecordingFile(file);
+    const captured = form.get('recordedSeconds');
+    const recordedSeconds = typeof captured === 'string' && /^[1-9][0-9]{0,4}$/.test(captured)
+      ? Number(captured) : undefined;
+    const recording = await readRecordingFile(file, recordedSeconds);
     if (!recording) return goBack('upload-ungueltig', id);
     const { bytes, kind, duration } = recording;
     const hash = Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex');

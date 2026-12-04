@@ -1,4 +1,5 @@
-export const audioMimeTypes = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4' } as const;
+export const AUDIO_UPLOAD_LIMIT = 40 * 1024 * 1024;
+export const audioMimeTypes = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', webm: 'audio/webm' } as const;
 export type RecordingFormat = keyof typeof audioMimeTypes;
 
 export const coverMimeTypes = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;

@@ -8,9 +8,9 @@
 - Die Mitglieder können suchen, nach Kategorien filtern, Favoriten und persönliche Playlists speichern. Der Player für eigene Aufnahmen bietet Tempo, Einschlaftimer und Weiterhören.
 - Insight Timer wird über offizielle Widgets und Direktlinks eingebunden. Externe Einträge bleiben kostenlos. KI-Audio ist eine mögliche spätere Quelle.
 
-### Spätere Ausbaustufen
+- Fabienne kann eine Meditation direkt im Browser aufnehmen, pausieren, anhören und als Entwurf speichern. Sie kann die Aufnahme vor dem Speichern herunterladen.
 
-- Aufnahme über das Mikrofon in der Administration
+### Spätere Ausbaustufen
 - Tonoptimierung und optionale Hintergrundmusik aus lizenzierten Quellen
 - Unterstützung beim Entwerfen von Meditationstexten
 - Personalisierte Empfehlungen und aggregierte Hörstatistik
