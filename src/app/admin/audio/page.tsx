@@ -81,6 +81,7 @@ export default async function AdminAudioPage({
     <section className={styles.members}>
       <a href="/admin">Administration</a>
       <h1>Meditationsbibliothek</h1>
+      <p><a href="/admin/audio/skripte">Meditationstexte verfassen</a></p>
       <p>Verwalte eigene Aufnahmen und Insight-Timer-Hörproben für den Mitgliederbereich.</p>
 
       {message && <p className={styles.notice} role="status">{message}</p>}

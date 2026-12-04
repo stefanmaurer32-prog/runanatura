@@ -345,3 +345,76 @@ audio.audioPlayer { display: block; }
   width: min(12rem, 100%);
   accent-color: var(--olive);
 }
+
+.profile .scriptEditorField {
+  width: 100%;
+}
+
+.scriptHint {
+  margin: 0;
+  font-size: .9rem;
+  color: var(--olive);
+}
+
+.scriptTiming {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.75rem;
+  margin: .35rem 0;
+}
+
+.scriptTiming dt {
+  font-size: .85rem;
+  color: var(--olive);
+}
+
+.scriptTiming dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.scriptStudio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.scriptStudio > section {
+  margin-top: 0;
+}
+
+.scriptReader {
+  max-height: min(65vh, 38rem);
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 1.8rem);
+  border: 1px solid var(--sage);
+  border-radius: .85rem;
+  background: var(--paper);
+  font-size: clamp(1.1rem, 3vw, 1.35rem);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.scriptReader h2 {
+  margin: 1.2rem 0 .35rem;
+}
+
+.scriptReader > :first-child {
+  margin-top: 0;
+}
+
+.scriptPause {
+  width: fit-content;
+  background: #e8efdb;
+  padding: .15rem .55rem;
+  border-radius: .35rem;
+  font-size: .9rem;
+}
+
+@media (max-width: 760px) {
+  .scriptStudio {
+    grid-template-columns: 1fr;
+  }
+}

@@ -12,8 +12,10 @@
 
 - Fabienne kann bestehende Aufnahmen im Browser bearbeiten, den Pegel angleichen und bei Sprache tiefe Störgeräusche reduzieren. Eine eigene oder lizenzierte Musikdatei lässt sich leise untermischen. Die bearbeitete Vorschau kann sie als MP3 herunterladen oder als neuen Entwurf speichern.
 
+- Meditationstexte lassen sich mit thematischen Vorlagen, Zieldauer und Pausenmarken als private Entwürfe vorbereiten. Die Sprechansicht enthält den gespeicherten Text und die Mikrofonaufnahme, die den Titel des Entwurfs übernimmt.
+
 ### Spätere Ausbaustufen
-- Unterstützung beim Entwerfen von Meditationstexten
+- Freie KI-gestützte Textentwürfe mit redaktioneller Prüfung
 - Personalisierte Empfehlungen und aggregierte Hörstatistik
 - Optionale Benachrichtigungen über neue Meditationen
 
