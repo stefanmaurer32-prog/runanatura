@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { businessOverviewPath, businessPeriod, businessPeriods, readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
 import { hubPath } from '../../../../lib/ai-hub/config';
+import { businessAnalystPath } from '../../../../lib/ai-hub/business-analyst';
 import { formatSwissInteger } from '../../../../lib/format-swiss-integer';
 import styles from '../../../mitglieder/members.module.css';
 import hub from '../hub.module.css';
@@ -29,6 +30,7 @@ export default async function BusinessOverviewPage({searchParams}: {searchParams
   return <section className={`${styles.members} ${hub.hub}`}>
     <Link href={hubPath}>Zur KI-Unternehmenszentrale</Link>
     <h1>Kennzahlen</h1>
+    <Link href={businessAnalystPath}>Zur Kennzahlenanalyse</Link>
     {overview && <p className={local.timestamp}>Stand <time dateTime={overview.snapshot_at}>{timestamp.format(new Date(overview.snapshot_at))}</time> · Schweizer Zeit</p>}
     {!overview || !current ? <p role="alert">Die Kennzahlen konnten gerade nicht geladen werden. Lade die Seite erneut.</p> : <>
       <div className={local.cards}>

@@ -11,7 +11,7 @@ const monthlyCounts = ['order_requests','confirmed_orders','confirmed_rappen','r
 const snapshotCounts = ['open_orders','upcoming_sessions','upcoming_bookings','member_accounts','package_members','failed_model_calls'] as const;
 
 type BusinessMonth = Record<typeof monthlyCounts[number], number> & { month: string };
-type BusinessOverview = Record<typeof snapshotCounts[number], number> & { snapshot_at: string; months: BusinessMonth[] };
+export type BusinessOverview = Record<typeof snapshotCounts[number], number> & { snapshot_at: string; months: BusinessMonth[] };
 
 function record(value: unknown): value is Record<string,unknown> {
   return value!==null && typeof value==='object' && !Array.isArray(value);
