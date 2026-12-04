@@ -94,13 +94,14 @@
 - «Zuletzt geöffnet» zeigt die zuletzt gelesenen Kurse und Arbeitsbücher im eigenen Konto. «Fortsetzen» führt zur zuletzt geöffneten offenen Lektion oder zur nächsten noch offenen Lektion. Bei entzogenem Zugang oder entfernter Lektion entfällt der entsprechende Verweis.
 - «Meine Downloads» bündelt Textdownloads, Arbeitsbuch-Druckansichten und Ausdrucke mit den eigenen Arbeitsbuchantworten für freigeschaltete Inhalte.
 - Mitglieder können aus freigeschalteten Lerninhalten persönliche Ziele im bestehenden Entwicklungsplan erfassen. Zu jedem Ziel lassen sich eigene Aufgaben mit freiwilligem Termin hinzufügen, bearbeiten, abschliessen und wieder öffnen.
+- Das private Entwicklungstagebuch ist aus der Lernwelt erreichbar. Einträge können eine freiwillige Stimmung enthalten. Mitglieder können ihre Einträge nach Text, Datum, Art und Stimmung filtern und als Textdatei exportieren.
 - «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» liegt als Entwurf mit sechs Modulen, zwölf Lektionen, Übungen und zwei Sprechtexten zur Aufnahme vor. Der Kursentwurf verweist auf das begleitende Arbeitsbuch mit sechs digital und handschriftlich nutzbaren Arbeitsblättern. Fabienne prüft beide Entwürfe vor der Freigabe.
 
 ### Offene Lernwelt-Module
 
 1. Weitere Medien- und Übungsblöcke in den bestehenden Kurseditor integrieren.
 2. Interaktive Übungen ausbauen. Die bestehende Medien- und Meditationsbibliothek für Materialverweise nutzen. Kategorien, Suche, Mehrfachverwendung und Löschschutz für verknüpfte Dateien berücksichtigen. Den bestehenden Audioplayer verwenden.
-3. Das bestehende private Entwicklungstagebuch für Stimmungen, Datum, Suche, Export und die freiwillige Freigabe einzelner Einträge weiterverwenden. Persönliche Arbeitsbuchantworten bleiben nur nach ausdrücklicher Freigabe einsehbar.
+3. Die freiwillige Freigabe einzelner Tagebucheinträge ergänzen. Persönliche Arbeitsbuchantworten bleiben nur nach ausdrücklicher Freigabe einsehbar.
 4. Die vorhandenen Freischaltungen um öffentliche kostenlose Inhalte, Vorschaulektionen, befristete Zugänge und Kursstartmodelle erweitern. Zeit-, Fortschritts- und Gruppenkriterien serverseitig prüfen. Workshops und Coaching mit bestehenden Buchungen und Angebotsberechtigungen verbinden.
 5. Begleithefte, Arbeitsblätter und Zertifikate im Runa-Design druckbar machen. Dokumentenvorschau, persönliche Freigabe und nachvollziehbare Zertifikatsnummern ergänzen. Teilnahmebestätigungen von anerkannten Abschlüssen unterscheiden.
 6. Eine Administration für Teilnehmende, aggregierte Kursfortschritte, Bewertungen, Verkaufsstatistiken und Zertifikate ergänzen. Private Reflexionen und Tagebucheinträge bleiben aus der Statistik ausgeschlossen.

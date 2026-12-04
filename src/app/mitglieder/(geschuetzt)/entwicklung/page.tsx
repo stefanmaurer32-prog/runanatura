@@ -3,18 +3,20 @@ import Link from 'next/link';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import { developmentPlanPath,formatDevelopmentDate } from '../../../../lib/runa-development-plan';
 import {
-  growthLabel,growthMetrics,growthPath,growthPeriod,growthPeriods,growthReviewDate,growthShiftDate,journalKinds,type GrowthMetric,type GrowthSnapshot,type JourneyEntry
+  growthLabel,growthMetrics,growthPath,growthPeriod,growthPeriods,growthReviewDate,growthShiftDate,journalKinds,journalMoods,type GrowthMetric,type GrowthSnapshot,type JourneyEntry
 } from '../../../../lib/runa-growth';
+import { emptyJournalFilters, getJournalPage, journalDownloadPath, journalFilterParams, readJournalFilters, type JournalFilters } from '../../../../lib/runa-journal';
 import { calendarDateKey } from '../../../../lib/zurich-calendar';
 import styles from '../../members.module.css';
 import GrowthSharing from '../../../../components/growth/GrowthSharing';
 import { deleteJournal,saveJournal } from './actions';
+import JournalFiltersForm from './JournalFiltersForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {title:'Meine Entwicklung | RUNA NATURA',robots:{index:false,follow:false}};
 const messages=new Map([
   ['gespeichert','Dein Eintrag wurde gespeichert.'],['entfernt','Dein Eintrag wurde entfernt.'],
-  ['eingaben','Prüfe Datum, Titel und Text.'],['fehler','Der Eintrag konnte gerade nicht gespeichert werden.']
+  ['eingaben','Prüfe Datum, Titel, Notiz und Stimmung.'],['fehler','Der Eintrag konnte gerade nicht gespeichert werden.']
 ]);
 const metrics = Object.keys(growthMetrics) as GrowthMetric[];
 const maximumEntries = 15;
@@ -25,32 +27,41 @@ function JournalForm({today,entry}: {today:string;entry?:JourneyEntry}) {
       {Object.entries(journalKinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}
     </select></label>
     <label>Datum<input type="date" name="day" min="1900-01-01" max={today} defaultValue={entry?.recorded_on??today} required/></label>
+    <label>Stimmung (freiwillig)<select name="mood" defaultValue={entry?.mood??''}>
+      <option value="">Keine Stimmung angeben</option>
+      {Object.entries(journalMoods).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+    </select></label>
     <label>Titel<input name="title" maxLength={140} defaultValue={entry?.title} required/></label>
     <label>Notiz<textarea name="note" maxLength={2500} rows={4} defaultValue={entry?.note}/></label>
     <button className={styles.primary}>Eintrag speichern</button>
   </form>;
 }
 
-export default async function GrowthPage({searchParams}: {searchParams:Promise<{zeitraum?:string;datum?:string;meldung?:string;seite?:string}>}) {
-  const [{supabase,user},params]=await Promise.all([requireRunaMember(),searchParams]);
+export default async function GrowthPage({searchParams}: {
+  searchParams:Promise<{zeitraum?:string;datum?:string;meldung?:string;seite?:string} & Partial<Record<keyof JournalFilters, string|string[]>>>
+}) {
+  const [member,params]=await Promise.all([requireRunaMember(),searchParams]);
+  const {supabase,user}=member;
   const period=growthPeriod(params.zeitraum);
   const today=calendarDateKey(new Date());
   const anchor=growthReviewDate(params.datum,today);
   const page=typeof params.seite==='string' && /^[1-9]\d{0,3}$/.test(params.seite) ? Number(params.seite) : 1;
   const offset=(page-1)*maximumEntries;
+  const filters=readJournalFilters(params);
   const [overview,journal,profile]=await Promise.all([
     supabase.rpc('runa_growth_overview',{p_period:period,p_anchor:anchor}),
-    supabase.from('runa_growth_journal').select('id,kind,recorded_on,title,note',{count:'exact'}).eq('user_id',user.id)
-      .order('recorded_on',{ascending:false}).order('id',{ascending:false}).range(offset,offset+maximumEntries-1),
+    filters ? getJournalPage(member,filters,offset,maximumEntries) : null,
     supabase.from('profiles').select('first_name').eq('id',user.id).maybeSingle()
   ]);
   const snapshot=overview.error ? null : overview.data as GrowthSnapshot|null;
   const firstName=typeof profile.data?.first_name==='string' ? profile.data.first_name.trim().slice(0,50) : '';
   const max = Math.max(1,...(snapshot?.series.map(point=>point.total)??[]));
   const message=typeof params.meldung==='string' ? messages.get(params.meldung) : null;
-  const entries=(journal.data??[]) as JourneyEntry[];
-  const hasMore=(journal.count??0)>offset+maximumEntries;
-  const periodHref=(key:string,day:string|null)=>growthPath+'?zeitraum='+key+(day ? '&datum='+day : '');
+  const entries=(journal?.data??[]) as JourneyEntry[];
+  const hasMore=(journal?.count??0)>offset+maximumEntries;
+  const filterSearch=journalFilterParams(filters??emptyJournalFilters).toString();
+  const periodHref=(key:string,day:string|null, keepFilters=true)=>growthPath+'?zeitraum='+key+(day ? '&datum='+day : '')
+    +(keepFilters && filterSearch ? '&'+filterSearch : '');
   const journalPage=(number:number)=>periodHref(period,anchor)+'&seite='+number+'#tagebuch';
   const goalCount=snapshot?.totals.goal??0;
   return <section className={styles.members}>
@@ -109,17 +120,24 @@ export default async function GrowthPage({searchParams}: {searchParams:Promise<{
       <p>Hier kannst du persönliche Gedanken, Meilensteine und weitere Aktivitäten für dich festhalten.</p>
       {message&&<p role="status" className={styles.notice}>{message}</p>}
       <details className={styles.savedPreview}><summary>Eintrag hinzufügen</summary><JournalForm today={today}/></details>
-      {journal.error && journal.error.code!=='PGRST103' ? <p role="alert">Dein Tagebuch konnte nicht geladen werden.</p>
+      <JournalFiltersForm values={filters??emptyJournalFilters} period={period} anchor={anchor} today={today}
+        reset={!filters||filterSearch ? periodHref(period,anchor,false)+'#tagebuch' : undefined}/>
+      {filters && <p><a href={journalDownloadPath+(filterSearch?'?'+filterSearch:'')}>
+        {filterSearch ? 'Gefilterte Einträge als Text exportieren' : 'Tagebuch als Text exportieren'}
+      </a></p>}
+      {!filters ? <p role="alert">Prüfe den Suchtext und den gewählten Zeitraum.</p>
+        : journal?.error && journal.error.code!=='PGRST103' ? <p role="alert">Dein Tagebuch konnte nicht geladen werden.</p>
         : entries.length ? <ul className={styles.materialList}>{entries.map(entry=><li key={entry.id}><div>
           <h3>{entry.title}</h3>
-          <p>{journalKinds[entry.kind]} · <time dateTime={entry.recorded_on}>{formatDevelopmentDate(entry.recorded_on)}</time></p>
+          <p>{journalKinds[entry.kind]} · <time dateTime={entry.recorded_on}>{formatDevelopmentDate(entry.recorded_on)}</time>
+            {entry.mood && ` · ${journalMoods[entry.mood]}`}</p>
           {entry.note&&<p className={styles.materialText}>{entry.note}</p>}
           <details className={styles.savedPreview}><summary>Eintrag bearbeiten</summary><JournalForm entry={entry} today={today}/></details>
           <details className={styles.savedPreview}><summary>Eintrag entfernen</summary>
             <form action={deleteJournal.bind(null,entry.id)}><button className={styles.secondary}>Eintrag endgültig entfernen</button></form>
           </details>
-        </div></li>)}</ul> : <p>Auf dieser Seite gibt es keine Tagebucheinträge.</p>}
-      {(page>1||hasMore)&&<nav aria-label="Tagebuchseiten" className={styles.materialActions}>
+        </div></li>)}</ul> : <p>{filterSearch ? 'Für die gewählten Filter gibt es auf dieser Seite keine Einträge.' : 'Auf dieser Seite gibt es keine Tagebucheinträge.'}</p>}
+      {filters&&(page>1||hasMore)&&<nav aria-label="Tagebuchseiten" className={styles.materialActions}>
         {page>1&&<Link href={journalPage(page-1)}>Vorherige Seite</Link>}
         {hasMore&&<Link href={journalPage(page+1)}>Nächste Seite</Link>}
       </nav>}

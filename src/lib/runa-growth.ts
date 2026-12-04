@@ -6,6 +6,10 @@ export const journalKinds = {
   reflection:'Tagebuch',milestone:'Meilenstein',task:'Abgeschlossene Aufgabe',
   workshop:'Besuchter Workshop',meditation:'Abgeschlossene Meditation'
 } as const;
+export const journalMoods = {
+  calm: 'Ruhig', content: 'Zufrieden', energized: 'Voller Energie',
+  thoughtful: 'Nachdenklich', tense: 'Angespannt', tired: 'Müde'
+} as const;
 export const growthMetrics = {
   compass:'Kompass-Auswertungen',goal:'Erreichte Ziele',course:'Absolvierte Kurse',meditation:'Abgeschlossene Meditationen',
   workshop:'Selbst erfasste Workshop-Teilnahmen',confirmed_workshop:'Bestätigte Workshop-Teilnahmen',task:'Abgeschlossene Aufgaben',milestone:'Persönliche Meilensteine',
@@ -13,9 +17,10 @@ export const growthMetrics = {
 } as const;
 export const growthPeriods = {week:'Woche',month:'Monat',year:'Jahr'} as const;
 export type JournalKind = keyof typeof journalKinds;
+export type JournalMood = keyof typeof journalMoods;
 export type GrowthMetric = keyof typeof growthMetrics;
 export type GrowthPeriod = keyof typeof growthPeriods;
-export type JourneyEntry = {id:string;kind:JournalKind;recorded_on:string;title:string;note:string};
+export type JourneyEntry = {id:string;kind:JournalKind;recorded_on:string;title:string;note:string;mood:JournalMood|null};
 export type GrowthAward = {id:string;day:string;title:string;message:string;symbol:string;metric:GrowthMetric;achieved:number};
 export type GrowthSnapshot = {
   from:string;to:string;
