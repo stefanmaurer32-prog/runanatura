@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createClient } from '../lib/supabase/client';
+import { isWebsiteOriginal } from '../lib/website-media';
 
 type MediaItem = {
   id: string;
   name: string;
+  title?: string | null;
   url: string;
   source: 'original' | 'library';
 };
@@ -213,7 +215,7 @@ export default function MediaPicker({
         } = await supabase
           .from('cms_media')
           .select(
-            'id,file_name,file_url,file_type'
+            'id,file_name,file_path,file_url,file_type,folder,title'
           )
           .eq('folder', 'cms-media')
           .like('file_type', 'image/%')
@@ -241,8 +243,9 @@ export default function MediaPicker({
             items.push({
               id: item.id,
               name: item.file_name,
+              title: item.title,
               url: item.file_url,
-              source: 'library'
+              source: isWebsiteOriginal(item) ? 'original' : 'library'
             });
 
           }
@@ -338,10 +341,8 @@ export default function MediaPicker({
   // FILTER UND SUCHE
   // ========================================
 
-  const allMedia = [
-    ...originalMedia,
-    ...library
-  ];
+  const registeredUrls = new Set(library.map(item => item.url));
+  const allMedia = [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
 
   const filteredMedia = allMedia.filter(
     item => {
@@ -351,7 +352,7 @@ export default function MediaPicker({
         item.source === filter;
 
       const matchesSearch =
-        item.name.toLowerCase().includes(
+        `${item.title ?? ''} ${item.name}`.toLowerCase().includes(
           search.trim().toLowerCase()
         );
 
@@ -685,7 +686,7 @@ export default function MediaPicker({
 
                   <img
                     src={item.url}
-                    alt={item.name}
+                    alt={item.title || item.name}
                     loading="lazy"
                     style={{
                       width: '100%',
@@ -702,7 +703,7 @@ export default function MediaPicker({
                       overflowWrap: 'anywhere'
                     }}
                   >
-                    {item.name}
+                    {item.title || item.name}
                   </div>
 
                   <div

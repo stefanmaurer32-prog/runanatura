@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/client';
+import { isWebsiteOriginal } from '../../../lib/website-media';
 
 type Media = {
   id: string;
@@ -60,7 +61,8 @@ export default function MedienPage() {
     const { data, error } = await supabase
       .from('cms_media')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .order('file_name');
 
     if (error) {
       setError('Medien konnten nicht geladen werden.');
@@ -250,6 +252,8 @@ export default function MedienPage() {
   }
 
   async function deleteMedia(item: Media) {
+    if (isWebsiteOriginal(item)) return;
+
     if (
       !window.confirm(
         `Möchtest du "${item.file_name}" wirklich löschen?`
@@ -294,7 +298,7 @@ export default function MedienPage() {
 
   async function copyUrl(url: string) {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(new URL(url, window.location.origin).href);
       setMessage('Bild-URL wurde kopiert.');
     } catch {
       setError('URL konnte nicht kopiert werden.');
@@ -347,9 +351,8 @@ export default function MedienPage() {
       : `${(size / 1024).toFixed(1)} KB`;
   }
 
-  const visibleMedia = media.filter(
-    (item) =>
-      filter === 'all' || item.folder === filter
+  const visibleMedia = media.filter(item =>
+    filter === 'all' || (filter === 'originals' ? isWebsiteOriginal(item) : item.folder === filter)
   );
 
   if (loading) {
@@ -481,8 +484,10 @@ export default function MedienPage() {
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         style={inputStyle}
+        aria-label="Medien filtern"
       >
         <option value="all">Alle Dateien</option>
+        <option value="originals">Website-Originale</option>
 
         {buckets.map((item) => (
           <option key={item.id} value={item.id}>
@@ -512,6 +517,7 @@ export default function MedienPage() {
               <img
                 src={item.file_url}
                 alt={item.alt_text || item.file_name}
+                loading="lazy"
                 style={{
                   width: '100%',
                   height: '180px',
@@ -541,12 +547,12 @@ export default function MedienPage() {
             )}
 
             <h3 style={{ overflowWrap: 'anywhere' }}>
-              {item.file_name}
+              {item.title || item.file_name}
             </h3>
 
             <p style={{ fontSize: '12px' }}>
-              {formatSize(item.file_size)} ·{' '}
-              {item.file_url ? 'Öffentlich' : 'Geschützt'}
+              {item.file_name} · {formatSize(item.file_size)} ·{' '}
+              {isWebsiteOriginal(item) ? 'Website-Original' : item.file_url ? 'Öffentlich' : 'Geschützt'}
             </p>
 
             <label>Titel</label>
@@ -607,7 +613,7 @@ export default function MedienPage() {
                 </button>
               )}
 
-              <button
+              {!isWebsiteOriginal(item) && <button
                 onClick={() => deleteMedia(item)}
                 disabled={busy}
                 style={{
@@ -620,7 +626,7 @@ export default function MedienPage() {
                 }}
               >
                 Löschen
-              </button>
+              </button>}
             </div>
           </article>
         ))}
