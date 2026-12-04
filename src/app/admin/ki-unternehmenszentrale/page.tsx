@@ -6,6 +6,7 @@ import {
 } from '../../../lib/ai-hub/config';
 import { hubStore, readHub, recentRuns } from '../../../lib/ai-hub/store';
 import { knowledgePath } from '../../../lib/ai-hub/knowledge';
+import { businessOverviewPath } from '../../../lib/ai-hub/business-overview';
 import styles from '../../mitglieder/members.module.css';
 import local from './hub.module.css';
 import ModelComparison, { type ComparisonOption } from './ModelComparison';
@@ -102,6 +103,7 @@ export default async function AiHubPage({ searchParams }: {
     <Link href="/admin">Zur Administration</Link>
     <h1>KI-Unternehmenszentrale</h1>
     <nav className={styles.materialActions} aria-label="KI-Unternehmenszentrale">
+      <Link href={businessOverviewPath}>Kennzahlen</Link>
       <a href="#ki-team">Mein KI-Team</a>
       <Link href={knowledgePath}>Unternehmenswissen</Link>
       <a href="#anbieter">KI-Schnittstellen</a>
