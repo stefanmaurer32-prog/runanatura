@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, type DragEvent } from 'react';
 import { courseLimits, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import styles from '../../mitglieder/members.module.css';
 
@@ -11,12 +12,24 @@ function move<T>(items: T[], index: number, direction: -1 | 1) {
   return result;
 }
 
+type DragItem = { chapter: string; lesson?: string };
+
+function insertAt<T>(items: T[], value: T, index: number) {
+  return [...items.slice(0,index),value,...items.slice(index)];
+}
+
+function copyLesson(lesson: CourseLesson, withSuffix=false): CourseLesson {
+  return { ...lesson, id:crypto.randomUUID(),
+    title:withSuffix ? lesson.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)' : lesson.title };
+}
+
 export default function CourseOutlineEditor({
   chapters, onChange
 }: {
   chapters: CourseChapter[];
   onChange: (next: CourseChapter[]) => void;
 }) {
+  const dragged=useRef<DragItem|null>(null);
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
 
   function changeChapter(id: string, update: Partial<CourseChapter>) {
@@ -27,12 +40,56 @@ export default function CourseOutlineEditor({
     changeChapter(chapter.id, { lessons: chapter.lessons.map(lesson => lesson.id === id ? { ...lesson, ...update } : lesson) });
   }
 
+  function startDrag(event: DragEvent, item: DragItem) {
+    event.stopPropagation();
+    event.dataTransfer.effectAllowed='move';
+    event.dataTransfer.setData('text/plain',item.lesson??item.chapter);
+    dragged.current=item;
+  }
+
+  function allowDrop(event: DragEvent) {
+    if (!dragged.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect='move';
+  }
+
+  function moveLesson(from: string, lessonId: string, to: string, before?: string) {
+    const source=chapters.find(row=>row.id===from);
+    const target=chapters.find(row=>row.id===to);
+    const lesson=source?.lessons.find(row=>row.id===lessonId);
+    if (!source || !target || !lesson || before===lessonId || (from!==to && target.lessons.length>=courseLimits.lessonsPerChapter)) return;
+    const lessons=target.lessons.filter(row=>row.id!==lessonId);
+    const index=before ? lessons.findIndex(row=>row.id===before) : -1;
+
+    onChange(chapters.map(chapter=>chapter.id===to ? { ...chapter, lessons:insertAt(lessons,lesson,index<0?lessons.length:index) }
+      : chapter.id===from ? { ...chapter, lessons:chapter.lessons.filter(row=>row.id!==lessonId) } : chapter));
+  }
+
+  function dropChapter(event: DragEvent, target: CourseChapter) {
+    const drag=dragged.current;
+    if (!drag) return;
+    allowDrop(event);
+    dragged.current=null;
+    if (drag.lesson) {
+      moveLesson(drag.chapter,drag.lesson,target.id);
+      return;
+    }
+    if (drag.chapter===target.id) return;
+    const source=chapters.find(row=>row.id===drag.chapter);
+    const remaining=chapters.filter(row=>row.id!==drag.chapter);
+    const index=remaining.findIndex(row=>row.id===target.id);
+    if (source && index>=0) onChange(insertAt(remaining,source,index));
+  }
+
   return (
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
       {chapters.map((chapter, index) => (
-        <fieldset className={styles.courseOutlineEditor} key={chapter.id}>
+        <fieldset className={styles.courseOutlineEditor} key={chapter.id} onDragOver={allowDrop} onDrop={event=>dropChapter(event,chapter)}>
           <legend>Kapitel {index + 1}</legend>
+          <span className={styles.courseDrag} aria-hidden="true" draggable
+            onDragStart={event=>startDrag(event,{chapter:chapter.id})} onDragEnd={()=>{dragged.current=null;}}>⠿ Kapitel ziehen</span>
           <label>
             <span>Kapiteltitel</span>
             <input value={chapter.title} onChange={event => changeChapter(chapter.id, { title: event.target.value })} required maxLength={courseLimits.title} />
@@ -40,13 +97,28 @@ export default function CourseOutlineEditor({
           <div className={styles.materialActions}>
             <button className={styles.secondary} type="button" disabled={index === 0} onClick={() => onChange(move(chapters, index, -1))}>Kapitel nach oben</button>
             <button className={styles.secondary} type="button" disabled={index === chapters.length - 1} onClick={() => onChange(move(chapters, index, 1))}>Kapitel nach unten</button>
+            <button className={styles.secondary} type="button"
+              disabled={chapters.length>=courseLimits.chapters || total+chapter.lessons.length>courseLimits.lessons}
+              onClick={()=>onChange(insertAt(chapters,{
+                ...chapter,id:crypto.randomUUID(),title:chapter.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)',
+                lessons:chapter.lessons.map(lesson=>copyLesson(lesson))
+              },index+1))}>Kapitel duplizieren</button>
             <button className={styles.secondary} type="button" onClick={() => {
               if (window.confirm('Dieses Kapitel mit seinen Lektionen aus dem Entwurf entfernen?')) onChange(chapters.filter(row => row.id !== chapter.id));
             }}>Kapitel entfernen</button>
           </div>
           {chapter.lessons.map((lesson, lessonIndex) => (
-            <fieldset className={styles.courseOutlineEditor} key={lesson.id}>
+            <fieldset className={styles.courseOutlineEditor} key={lesson.id}
+              onDragOver={event=>{if(dragged.current?.lesson)allowDrop(event);}} onDrop={event=>{
+                const drag=dragged.current;
+                if (!drag?.lesson) return;
+                allowDrop(event);
+                moveLesson(drag.chapter,drag.lesson,chapter.id,lesson.id);
+                dragged.current=null;
+              }}>
               <legend>Lektion {lessonIndex + 1}</legend>
+              <span className={styles.courseDrag} aria-hidden="true" draggable
+                onDragStart={event=>startDrag(event,{chapter:chapter.id,lesson:lesson.id})} onDragEnd={()=>{dragged.current=null;}}>⠿ Lektion ziehen</span>
               <label>
                 <span>Lektionstitel</span>
                 <input value={lesson.title} onChange={event => changeLesson(chapter, lesson.id, { title: event.target.value })} required maxLength={courseLimits.title} />
@@ -66,10 +138,19 @@ export default function CourseOutlineEditor({
               <div className={styles.materialActions}>
                 <button className={styles.secondary} type="button" disabled={lessonIndex === 0} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, -1) })}>Nach oben</button>
                 <button className={styles.secondary} type="button" disabled={lessonIndex === chapter.lessons.length - 1} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, 1) })}>Nach unten</button>
+                <button className={styles.secondary} type="button" disabled={total>=courseLimits.lessons || chapter.lessons.length>=courseLimits.lessonsPerChapter}
+                  onClick={()=>changeChapter(chapter.id,{lessons:insertAt(chapter.lessons,copyLesson(lesson,true),lessonIndex+1)})}>Lektion duplizieren</button>
                 <button className={styles.secondary} type="button" onClick={() => {
                   if (window.confirm('Diese Lektion aus dem Entwurf entfernen?')) changeChapter(chapter.id, { lessons: chapter.lessons.filter(row => row.id !== lesson.id) });
                 }}>Lektion entfernen</button>
               </div>
+              {chapters.length>1 && <label>In anderes Kapitel verschieben
+                <select value="" onChange={event=>moveLesson(chapter.id,lesson.id,event.target.value)}>
+                  <option value="">Kapitel wählen</option>
+                  {chapters.filter(row=>row.id!==chapter.id).map((row)=><option key={row.id} value={row.id}
+                    disabled={row.lessons.length>=courseLimits.lessonsPerChapter}>{row.title||'Unbenanntes Kapitel'}</option>)}
+                </select>
+              </label>}
             </fieldset>
           ))}
           <button className={styles.secondary} type="button" disabled={total >= courseLimits.lessons || chapter.lessons.length >= courseLimits.lessonsPerChapter}

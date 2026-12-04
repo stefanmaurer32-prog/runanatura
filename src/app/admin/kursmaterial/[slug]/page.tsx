@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, materialLimits, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
-import { changeMaterialVisibility } from '../actions';
+import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
 import CourseAccessForm from '../CourseAccessForm';
 
@@ -21,6 +21,8 @@ const notices = new Map([
   ['einzeln-freigeschaltet', 'Das Mitglied hat jetzt Zugriff auf diesen Lerninhalt.'],
   ['einzeln-entzogen', 'Die Einzelfreischaltung wurde entzogen.'],
   ['mitglied-fehlt', 'Prüfe die E-Mail-Adresse und den hinterlegten Einzelpreis.'],
+  ['dupliziert','Der Lerninhalt wurde als neuer Entwurf dupliziert.'],
+  ['kopie-fehler','Der Lerninhalt konnte nicht dupliziert werden.'],
   ['gespeichert', 'Der Entwurf wurde gespeichert.'],
   ['veroeffentlicht', 'Die gespeicherte Fassung ist im Mitgliederbereich sichtbar.'],
   ['ausgeblendet', 'Das Material wurde im Mitgliederbereich ausgeblendet.'],
@@ -114,6 +116,9 @@ export default async function EditCourseMaterialPage({
               <button type="submit" className={styles.secondary}>Material ausblenden</button>
             </form>
           )}
+          <form action={duplicateMaterial.bind(null, slug, crypto.randomUUID(), material.revision)}>
+            <button type="submit" className={styles.secondary}>Gespeicherten Inhalt duplizieren</button>
+          </form>
           {material.visible && <a href={`/mitglieder/kursmaterial/${slug}`}>Aktive Fassung ansehen</a>}
         </div>
       </section>

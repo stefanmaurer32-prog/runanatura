@@ -511,3 +511,18 @@ audio.audioPlayer { display: block; }
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+.courseDrag {
+  display: inline-block;
+  margin: .35rem 0;
+  padding: .2rem .5rem;
+  border-radius: .35rem;
+  background: var(--sage);
+  cursor: grab;
+  font-size: .85rem;
+  user-select: none;
+}
+
+.courseDrag:active {
+  cursor: grabbing;
+}

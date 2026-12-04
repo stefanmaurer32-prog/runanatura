@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 
+import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import type { MaterialContent } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
@@ -22,6 +23,8 @@ export default function MaterialDraftForm({
 }) {
   const [draft, setDraft] = useState(content);
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision), initialState);
+  const changed = JSON.stringify(draft) !== JSON.stringify(content);
+  useUnsavedChanges({ hasChanges:changed, saving:pending });
 
   return (
     <form action={action}>
