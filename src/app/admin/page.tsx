@@ -46,7 +46,7 @@ const modules: AdminModule[] = [
   {
     icon: '💚',
     title: 'Mitgliederbereich',
-    description: 'Natur-Kompass, Audiothek und Kursmaterial öffnen',
+    description: 'Natur-Kompass, Audiothek und Runa Lernwelt öffnen',
     href: '/mitglieder'
   },
   {
@@ -57,7 +57,7 @@ const modules: AdminModule[] = [
   },
   {
     icon: '📚',
-    title: 'Kursmaterial',
+    title: 'Runa Lernwelt',
     description: 'Kurse mit Kapiteln, Lektionen und Praxisübungen erstellen',
     href: '/admin/kursmaterial'
   },

@@ -10,7 +10,7 @@ import LessonCourse from './LessonCourse';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Kursmaterial | RUNA NATURA',
+  title: 'Runa Lernwelt | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -40,7 +40,7 @@ export default async function MemberCourseMaterialPage({
 
   return (
     <section className={styles.members}>
-      <a href="/mitglieder/kursmaterial">Zum Kursmaterial</a>
+      <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
       <h1>{material.content.title}</h1>
       {material.content.summary && <p>{material.content.summary}</p>}
 

@@ -116,15 +116,26 @@ export async function listVisibleMaterials({ supabase, user }: Member) {
   ]);
   if (materials.error || completed.error || lessonProgress.error) throw materials.error ?? completed.error ?? lessonProgress.error;
   const versions = new Map(completed.data.map(row => [row.slug, row.version]));
-  const completedByCourse = new Map<string, number>();
-  for (const row of lessonProgress.data ?? []) completedByCourse.set(row.slug, (completedByCourse.get(row.slug) ?? 0) + 1);
+  const completedByCourse = new Map<string, Set<string>>();
+  for (const row of lessonProgress.data ?? []) {
+    const ids = completedByCourse.get(row.slug) ?? new Set<string>();
+    ids.add(row.lesson_id);
+    completedByCourse.set(row.slug, ids);
+  }
   return materials.data.map(row => {
     const chapters = readCourseCurriculum(row.curriculum);
+    const lessons = chapters?.flatMap(chapter => chapter.lessons);
+    const completedIds = completedByCourse.get(row.slug);
+    const upcoming = lessons?.find(lesson => !completedIds?.has(lesson.id));
     return {
       slug: row.slug,
       content: { title: row.title, summary: row.summary },
       completed: versions.get(row.slug) === row.version,
-      course: chapters ? { total: chapters.flatMap(chapter => chapter.lessons).length, completed: completedByCourse.get(row.slug) ?? 0 } : null
+      course: lessons ? {
+        total: lessons.length,
+        completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,
+        upcoming: upcoming ? { id: upcoming.id, title: upcoming.title, minutes: upcoming.minutes } : null
+      } : null
     };
   });
 }

@@ -47,7 +47,7 @@ export default async function EditCourseMaterialPage({
 
   return (
     <section className={styles.members}>
-      <a href="/admin/kursmaterial">Kursmaterial verwalten</a>
+      <a href="/admin/kursmaterial">Runa Lernwelt verwalten</a>
       <h1>{material.draft.title}</h1>
 
       {message && <p className={styles.notice} role="status">{message}</p>}

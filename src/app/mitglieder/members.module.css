@@ -460,3 +460,14 @@ audio.audioPlayer { display: block; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.learningProgress {
+  display: grid;
+  gap: .35rem;
+  font-size: .9rem;
+}
+
+.learningProgress progress {
+  width: 100%;
+  accent-color: var(--olive);
+}

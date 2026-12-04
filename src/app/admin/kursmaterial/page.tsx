@@ -7,7 +7,7 @@ import MaterialDraftForm from './MaterialDraftForm';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Kurse und Lernmaterial verwalten | RUNA NATURA',
+  title: 'Runa Lernwelt verwalten | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -18,7 +18,7 @@ export default async function AdminCourseMaterialsPage() {
   return (
     <section className={styles.members}>
       <a href="/admin">Administration</a>
-      <h1>Kurse und Lernmaterial verwalten</h1>
+      <h1>Runa Lernwelt verwalten</h1>
       <p>Erstelle Kurse mit Kapiteln und Lektionen. Entwürfe kannst du vor der Freigabe prüfen.</p>
 
       <section className={styles.profile} aria-labelledby="materials-list">

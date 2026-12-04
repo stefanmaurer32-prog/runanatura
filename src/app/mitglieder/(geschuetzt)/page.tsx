@@ -26,9 +26,9 @@ export default async function MembersPage() {
           <a href="/mitglieder/audiothek">Audiothek öffnen</a>
         </section>
         <section className={styles.card}>
-          <h2>Kurse und Lernmaterial</h2>
+          <h2>Runa Lernwelt</h2>
           <p>Bearbeite Lektionen und Praxisübungen in deinem Tempo.</p>
-          <a href="/mitglieder/kursmaterial">Kursmaterial öffnen</a>
+          <a href="/mitglieder/kursmaterial">Runa Lernwelt öffnen</a>
         </section>
         <section className={styles.card}>
           <h2>Community</h2>

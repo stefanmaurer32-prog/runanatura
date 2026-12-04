@@ -28,6 +28,7 @@
 - Der Kursentwurf wird vor der Freigabe geprüft. Mitglieder erhalten die freigegebene Fassung, ihren persönlichen Lernfortschritt und eine Möglichkeit, Kursinhalte und Übungen als Textdatei herunterzuladen.
 - Bereits freigegebene Einzelmaterialien können weiter verwendet und bei Bedarf in einen Kurs umgebaut werden.
 
+- In der Mitgliederübersicht der Runa Lernwelt sind Kurse und Einzelmaterial getrennt zugänglich. Der Lernfortschritt zeigt abgeschlossene Lektionen und führt direkt zur nächsten offenen Lektion.
 - Auf den bestehenden Kursentwürfen, Freigaben und Lernfortschritten aufbauen. Die Lernwelt soll eigenständig erstellte Online-Kurse, Coaching-Programme, digitale Arbeitsbücher und Lernmaterialien bündeln.
 - Die Freigabe von Kaufkursen und Programmen später an dieselben Zugriffsregeln wie Meditationen und weitere digitale Angebote anschliessen.
 
@@ -44,4 +45,7 @@
 - Redaktionelle Beschreibungen, Impulse, Reflexionsfragen und Bilder sollen im CMS bearbeitbar sein. Eine regelbasierte Tagesübersicht kann diese Inhalte nach den gewählten Themen, Zyklus, Mond und Jahreszeit zusammenstellen. Beobachtungen, astronomische Daten und symbolische Deutungen bleiben als solche erkennbar.
 - Journal mit freien Einträgen und freiwilligen Fragen, Dankbarkeitsjournal, Stimmung und Verlauf als persönliche Funktionen vorsehen. Kalender, Erinnerungen, Favoriten und Schatzkiste später ergänzen.
 - Zyklus- und Tagebuchdaten getrennt von Community, Shop und redaktionellen Inhalten halten. Nur der Person selbst Zugriff auf ihre Einträge geben. Eigene Exporte und Löschungen von Anfang an vorsehen. Persönliche Inhalte aus öffentlichen Caches und Push-Nachrichten heraushalten.
-- Next.js unterstützt das Web-App-Manifest. Für Mondphase und Mondposition kommt die JavaScript-Bibliothek [Astronomy Engine](https://github.com/cosinekitty/astronomy) infrage. Berechnete Zeichenwechsel vor der Umsetzung anhand von Referenzdaten und Zeitzonenwechseln prüfen.
+- Next.js unterstützt das Web-App-Manifest. Für Mondphase und Mondposition kommt die JavaScript-Bibliothek [Astronomy Engine](https://github.com/cosinekitty/astronomy) infrage. Berechnete Zeichenwechsel vor der Umsetzung anhand von Referenzdaten und Zeitzonenwechseln prüfen. [JPL Horizons](https://ssd.jpl.nasa.gov/planets/orbits.html) ist als Referenz für die astronomischen Positionen geeignet. UTC-Zeitpunkte getrennt von der lokalen Anzeige halten.
+
+- Für den Einstieg die bestehende Website und das gemeinsame Konto nutzen. Der geschützte Teil erhält eigene Berechtigungen und einen getrennten Datenbestand. Die Offline-Funktion zunächst auf öffentliche Oberflächenelemente beschränken. Synchronisierung, Aufbewahrung, Löschung aus Sicherungskopien und Betriebskosten vor einer Freigabe mit echten Gesundheitsdaten festlegen.
+- Für einen technischen Prototyp die astronomischen Berechnungen lokal ausführen und redaktionelle Impulse regelbasiert zuordnen. Hosting, Datenbank, Sicherungen, E-Mail und Wartung sind die wesentlichen laufenden Kostenpositionen. Eine Aufwandsschätzung für die erste Version braucht einen definierten Umfang für Journal, Kalender, redaktionelle Verwaltung, Export und Löschung.
