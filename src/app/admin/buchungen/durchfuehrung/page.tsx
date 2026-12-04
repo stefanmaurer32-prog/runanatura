@@ -49,10 +49,16 @@ export default async function CourseRunPage({ searchParams }: { searchParams: Pr
             const decision = recorded.get(item.session_id);
             const currentDecision = decision?.decision && decision.decision !== 'withdraw' && !decision.needs_review
               ? courseRunDecisionStatus(decision) : null;
-            return <article className={styles.card} key={item.session_id}>
+            const soldOut = item.capacity > 0 && item.confirmed >= item.capacity;
+            const needsDecision = item.phase === 'capacity_conflict' || decision?.needs_review || !currentDecision && item.phase === 'decision_due';
+            const minimumOpen = !currentDecision && (item.phase === 'warning' || item.phase === 'monitoring');
+            const tone = needsDecision ? styles.courseDecisionDue : soldOut ? styles.courseSoldOut : minimumOpen ? styles.courseMinimumOpen : '';
+            return <article className={`${styles.card} ${tone}`} key={item.session_id}>
               <h2>{item.title}</h2>
               <p>{formatCalendarDay(day)} · {formatCalendarSessionTime(item.starts_at, item.ends_at)}</p>
-              <p className={styles.status}>{currentDecision ?? phaseLabels[item.phase]}</p>
+              <p className={styles.status}>{soldOut && !needsDecision ? 'Ausgebucht' : currentDecision ?? phaseLabels[item.phase]}</p>
+              {soldOut && needsDecision && <p>Ausgebucht</p>}
+              {soldOut && !needsDecision && currentDecision && <p>{currentDecision}</p>}
               {!currentDecision && decision?.decision && <p>{courseRunDecisionStatus(decision)}</p>}
               {currentDecision && item.phase === 'capacity_conflict' && <p>{phaseLabels[item.phase]}</p>}
               <p>{item.confirmed} bestätigt · Mindestzahl {item.minimum} · Kapazität {item.capacity}</p>
@@ -60,6 +66,7 @@ export default async function CourseRunPage({ searchParams }: { searchParams: Pr
               <p>Entscheidungsfrist am {formatCalendarDay(item.decision_on)}</p>
               <div className={styles.attendanceActions}>
                 <Link href={`/admin/buchungen/durchfuehrung/${item.session_id}`}>Durchführungsentscheid öffnen</Link>
+                <Link href={`/admin/buchungen/durchfuehrung/${item.session_id}/verschieben`}>Termin verschieben</Link>
                 <Link href={`/admin/buchungen?woche=${week.monday}#termin-${item.session_id}`}>Termin und Buchungen</Link>
                 <Link href={`/admin/angebote/${item.offer_id}#durchfuehrung`}>Durchführungsbedingungen bearbeiten</Link>
               </div>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { formatPrice } from '../../../../lib/public-offers';
 import { growthPath } from '../../../../lib/runa-growth';
 import { requireRunaMember } from '../../../../lib/runa-member';
+import { sessionChangeAccountPath } from '../../../../lib/session-change';
 import { calendarDateKey, formatCalendarDay, formatCalendarSessionTime } from '../../../../lib/zurich-calendar';
 import styles from '../../members.module.css';
 
@@ -56,6 +57,7 @@ export default async function MemberBookings({
     <section className={styles.members}>
       <Link href="/mitglieder">Zum Mitgliederbereich</Link>
       <h1>Meine Buchungen</h1>
+      <p><Link href={sessionChangeAccountPath}>Terminänderungen beantworten</Link></p>
 
       {bookings === null ? (
         <p className={styles.notice} role="alert">Deine Buchungen konnten gerade nicht geladen werden. Bitte versuche es später erneut.</p>

@@ -72,6 +72,13 @@
 .card dt { font-weight: 700; }
 .card dd { margin: 0 0 0.55rem; overflow-wrap: anywhere; }
 
+.courseDecisionDue { background: #fbe9e7; border-color: #a83e34; border-inline-start-width: .3rem; }
+.courseDecisionDue .status { background: #f4cbc6; color: #70251d; }
+.courseSoldOut { background: #e8f3e4; border-color: #4b7640; border-inline-start-width: .3rem; }
+.courseSoldOut .status { background: #cce4c6; color: #274b24; }
+.courseMinimumOpen { background: #fff4d8; border-color: #987322; border-inline-start-width: .3rem; }
+.courseMinimumOpen .status { background: #f4dfa2; color: #5e440b; }
+
 .week { display: grid; gap: 0.85rem; margin-top: 0.9rem; }
 .weekLinks { margin-bottom: 1rem; }
 .session { padding-block: 0.75rem; border-top: 1px solid var(--border); }
