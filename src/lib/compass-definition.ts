@@ -29,6 +29,11 @@ export type CompassDestination = { href: string; label: string; price?: string; 
 export const primaryCompass = 'natur-kompass';
 export const compassSlugValid = (x: unknown): x is string => typeof x === 'string' && x.length <= 80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(x);
 
+export function compassHref(slug: string) {
+  return slug===primaryCompass ? '/natur-kompass' : '/natur-kompass/'+slug;
+}
+
+
 const isText = (v: unknown, limit: number) => typeof v === 'string' && v.length <= limit;
 const isObject = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNumber = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;

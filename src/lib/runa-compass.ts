@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
-import { compassSlugValid, primaryCompass, readCompass, type CompassDefinition, type CompassDestination } from './compass-definition';
+import { compassHref, compassSlugValid, readCompass, type CompassDefinition, type CompassDestination } from './compass-definition';
 import { createClient } from './supabase/server';
 import { createAdminClient } from './supabase/admin';
 import { getRunaMember } from './runa-member';
@@ -33,9 +33,7 @@ function publicClient() {
   });
 }
 
-export function compassHref(slug: string) {
-  return slug === primaryCompass ? '/natur-kompass' : '/natur-kompass/' + slug;
-}
+export { compassHref } from './compass-definition';
 
 export async function getPublishedCompass(slug: string) {
   if (!compassSlugValid(slug)) return null;

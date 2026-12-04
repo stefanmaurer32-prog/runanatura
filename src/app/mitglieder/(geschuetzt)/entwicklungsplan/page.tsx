@@ -6,7 +6,7 @@ import { developmentCheckInTable, developmentGoalTable, developmentPage, develop
 import styles from '../../members.module.css';
 import { createDevelopmentGoal } from './actions';
 import GoalFields from './GoalFields';
-import GrowthSharing from '../entwicklung/GrowthSharing';
+import GrowthSharing from '../../../../components/growth/GrowthSharing';
 import PlanPages from './PlanPages';
 
 export const dynamic = 'force-dynamic';

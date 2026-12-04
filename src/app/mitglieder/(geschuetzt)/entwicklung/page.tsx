@@ -7,7 +7,7 @@ import {
 } from '../../../../lib/runa-growth';
 import { calendarDateKey } from '../../../../lib/zurich-calendar';
 import styles from '../../members.module.css';
-import GrowthSharing from './GrowthSharing';
+import GrowthSharing from '../../../../components/growth/GrowthSharing';
 import { deleteJournal,saveJournal } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +59,7 @@ export default async function GrowthPage({searchParams}: {searchParams:Promise<{
       <Link href="/mitglieder/kompass-ergebnisse">Kompass-Ergebnisse vergleichen</Link>
     </nav>
     <h1>Meine Entwicklung</h1>
-    <GrowthSharing firstName={firstName} details={goalCount ? goalCount+' erreichte Ziele' : undefined}/>
+    <GrowthSharing firstName={firstName} progress={goalCount ? goalCount+' erreichte Ziele' : undefined}/>
     {!snapshot ? <p role="alert">Deine Entwicklungsübersicht konnte gerade nicht geladen werden.</p> : <>
       <section aria-labelledby="growth-study" className={styles.view}>
         <h2 id="growth-study">Mein Entwicklungsverlauf</h2>
@@ -96,7 +96,7 @@ export default async function GrowthPage({searchParams}: {searchParams:Promise<{
       <section aria-labelledby="growth-awards" className={styles.view}>
         <h2 id="growth-awards">Meine Auszeichnungen</h2>
         {!snapshot.awards.length ? <p>Deine Auszeichnungen erscheinen hier, sobald du die passenden Meilensteine erreichst.</p>
-          : <ul className={`${styles.materialCards} ${styles.growthAwards}`}>{snapshot.awards.map(award=><li key={award.id} className={styles.card}>
+          : <ul className={`${styles.materialCards} ${styles.growthShareCards}`}>{snapshot.awards.map(award=><li key={award.id} className={styles.card}>
             <h3>{award.symbol} {award.title}</h3>
             <p>{award.message}</p>
             <time dateTime={award.day}>{formatDevelopmentDate(award.day)}</time>

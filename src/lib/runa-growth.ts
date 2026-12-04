@@ -1,3 +1,5 @@
+import { compassHref,compassSlugValid,primaryCompass } from './compass-definition';
+
 export const growthPath = '/mitglieder/entwicklung';
 export const awardAdminPath = '/admin/natur-kompass/auszeichnungen';
 export const journalKinds = {
@@ -42,4 +44,17 @@ export function growthReviewDate(value: unknown,today: string) {
   if (typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<'1900-01-01'||value>today) return null;
   const date=new Date(value+'T12:00:00Z');
   return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value ? value : null;
+}
+export const cardFormats = {
+  story:{label:'Instagram Story / WhatsApp Status',width:1080,height:1920},
+  portrait:{label:'Instagram-Beitrag',width:1080,height:1350},
+  square:{label:'Quadratischer Beitrag',width:1080,height:1080},
+  landscape:{label:'Facebook-Beitrag',width:1200,height:630}
+} as const;
+export type CardFormat = keyof typeof cardFormats;
+export type CardFileType = 'image/png'|'image/jpeg';
+
+export function publicCompassPath(slug?:string|null) {
+  if (slug===null) return '/';
+  return compassHref(compassSlugValid(slug) ? slug : primaryCompass);
 }

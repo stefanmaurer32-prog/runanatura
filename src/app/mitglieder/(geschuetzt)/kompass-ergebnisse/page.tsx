@@ -2,6 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import { compassPlanSuggestions, readCompassSummary } from '../../../../lib/compass-summary';
+import { primaryCompass } from '../../../../lib/compass-definition';
+import { compassPublicationTable } from '../../../../lib/runa-compass';
+import { calendarDateKey } from '../../../../lib/zurich-calendar';
+import GrowthSharing from '../../../../components/growth/GrowthSharing';
 import { developmentPlanPath } from '../../../../lib/runa-development-plan';
 import styles from '../../members.module.css';
 import { removeCompassResult } from './actions';
@@ -16,14 +20,22 @@ export default async function SavedCompassResults({searchParams}: {
   searchParams:Promise<{meldung?:string|string[];erste?:string|string[];zweite?:string|string[]}>;
 }) {
   const {supabase,user}=await requireRunaMember();
-  const [{meldung,erste,zweite},{data,error}]=await Promise.all([
+  const [{meldung,erste,zweite},{data,error},profile]=await Promise.all([
     searchParams,supabase.from('runa_compass_results').select('id,slug,source_revision,created_at,summary')
-      .eq('user_id',user.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40)
+      .eq('user_id',user.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40),
+    supabase.from('profiles').select('first_name').eq('id',user.id).maybeSingle()
   ]);
   const results:SavedCompassResult[]=(data??[]).flatMap(row=>{
     const result=readCompassSummary(row.summary);
     return result?[{ id:row.id,slug:row.slug,revision:row.source_revision,createdAt:row.created_at,summary:result }]:[];
   });
+  const slugs=[...new Set([primaryCompass,...results.map(result=>result.slug)])];
+  const publicCompasses = results.length
+    ? await supabase.from(compassPublicationTable).select('slug').eq('visible',true).eq('audience','public').in('slug',slugs)
+    : null;
+  const publicSlugs=new Set(publicCompasses?.data?.map(row=>row.slug));
+  const defaultSlug=publicSlugs.has(primaryCompass) ? primaryCompass : null;
+  const firstName=typeof profile.data?.first_name==='string' ? profile.data.first_name.trim().slice(0,50) : undefined;
   const message=meldung==='uebernommen'?'Deine vorgemerkte Auswertung wurde übernommen.'
     :meldung==='verworfen'?'Deine Vormerkung wurde entfernt.'
     :meldung==='gespeichert'?'Deine Auswertung wurde gespeichert.'
@@ -46,7 +58,7 @@ export default async function SavedCompassResults({searchParams}: {
       : <>
         <CompassComparison results={results} firstId={typeof erste==='string'?erste:undefined} secondId={typeof zweite==='string'?zweite:undefined}/>
         {!results.length ? <p>Du hast noch keine Auswertung gespeichert.</p>
-        : <ul className={styles.materialCards}>{results.map(row=>{
+        : <ul className={`${styles.materialCards} ${styles.growthShareCards}`}>{results.map(row=>{
         const result=row.summary;
         const top=Math.max(1,...result.themes.map(t=>t.score));
         const suggestions=compassPlanSuggestions(result);
@@ -68,6 +80,8 @@ export default async function SavedCompassResults({searchParams}: {
               <button type="submit" className={styles.secondary}>Ziel übernehmen</button>
             </form>
           </details>}
+          <GrowthSharing context="compass" publicCompassSlug={publicSlugs.has(row.slug) ? row.slug : defaultSlug}
+            firstName={firstName} day={calendarDateKey(row.createdAt)} highlight={result.themes[0]?.title}/>
           <details className={styles.savedPreview}><summary>Auswertung entfernen</summary>
             <form action={removeCompassResult.bind(null,row.id)}>
               <button type="submit" className={styles.secondary}>Auswertung endgültig entfernen</button>

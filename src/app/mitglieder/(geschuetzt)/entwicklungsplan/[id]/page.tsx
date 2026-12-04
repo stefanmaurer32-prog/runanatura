@@ -10,6 +10,7 @@ import styles from '../../../members.module.css';
 import { editDevelopmentGoal, recordDevelopmentProgress, removeDevelopmentGoal, removeDevelopmentProgress } from '../actions';
 import GoalFields from '../GoalFields';
 import PlanPages from '../PlanPages';
+import GrowthSharing from '../../../../../components/growth/GrowthSharing';
 
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'Mein Ziel | RUNA NATURA',robots:{index:false,follow:false}};
@@ -48,11 +49,14 @@ export default async function DevelopmentGoalPage({ params,searchParams }: {
   const entries=(checkIns.data??[]) as DevelopmentCheckIn[];
   const message=typeof meldung==='string'?messages.get(meldung):null;
   const today=calendarDateKey(new Date());
+  const latest=page===1&&!checkIns.error ? entries[0] : null;
   return <section className={styles.members}>
     <Link href={developmentPlanPath}>Mein Entwicklungsplan</Link>
     <h1 className={styles.developmentTitle}>{goal.title}</h1>
     {goal.source_title&&<p>Impuls aus deiner Kompass-Auswertung · {goal.source_title}</p>}
     {message&&<p className={styles.notice} role="status">{message}</p>}
+    {page===1&&<GrowthSharing context="goal" highlight={goal.title} day={latest?.recorded_on}
+      progress={latest ? latest.progress+' % Fortschritt' : undefined}/>}
 
     <section className={styles.profile} aria-labelledby="update-development-goal">
       <h2 id="update-development-goal">Ziel bearbeiten</h2>

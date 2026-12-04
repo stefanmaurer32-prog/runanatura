@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import { compassScore, questionOptions, visibleQuestions, type CompassAnswers, type CompassDefinition, type CompassDestination } from '../../lib/compass-definition';
 import { saveCompassResult } from '../../app/mitglieder/(geschuetzt)/kompass-ergebnisse/actions';
 import styles from '../../app/mitglieder/members.module.css';
+import { calendarDateKey } from '../../lib/zurich-calendar';
+import GrowthSharing from '../growth/GrowthSharing';
 import CompassTransferForm from './CompassTransferForm';
 
-export default function Compass({ definition, destinations, registrationHref, savedResult, guestResult }: {
+export default function Compass({ definition, destinations, registrationHref, savedResult, guestResult, sharing }: {
   definition: CompassDefinition;
   destinations: Record<string,CompassDestination>;
   registrationHref?: string;
   savedResult?: { slug: string; revision: number };
   guestResult?: { slug: string; revision: number; registration: boolean };
+  sharing?: {publicCompassSlug:string|null};
 }) {
   const [step,setStep]=useState(-1);
   const [answers,setAnswers]=useState<CompassAnswers>({});
@@ -80,6 +83,8 @@ export default function Compass({ definition, destinations, registrationHref, sa
           <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
         </form>}
         {guestResult&&<CompassTransferForm {...guestResult} answers={scoredAnswers}/>}
+        {sharing&&<GrowthSharing context="compass" publicCompassSlug={sharing.publicCompassSlug}
+          day={calendarDateKey(new Date())} highlight={results[0]?.title}/>}
         <div className={styles.materialActions}>
           {questions.length>0 && <button type="button" className={styles.secondary} onClick={()=>setStep(questions.length-1)}>Antworten prüfen</button>}
           <button type="button" className={styles.secondary} onClick={()=>{setAnswers({});setStep(-1);}}>Neu beginnen</button>

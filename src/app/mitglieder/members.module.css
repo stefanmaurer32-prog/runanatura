@@ -718,7 +718,7 @@ audio.audioPlayer { display: block; }
   accent-color: var(--olive);
 }
 
-.growthAwards { grid-template-columns: minmax(0, 1fr); }
+.growthShareCards { grid-template-columns: minmax(0, 1fr); }
 
 .growthShareOptions {
   display: grid;
