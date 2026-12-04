@@ -13,15 +13,22 @@ export type RuleEvent = keyof typeof ruleEvents;
 export type OffsetUnit = keyof typeof offsetUnits;
 
 export function emailScheduleTime(eventLocal: string, offset: number, unit: OffsetUnit) {
-  const stamp = parseZurichLocalTime(eventLocal);
-  if (!stamp || !Number.isInteger(offset) || Math.abs(offset) > 365) return null;
+  const eventAt = parseZurichLocalTime(eventLocal);
+  const scheduledAt = eventAt ? emailScheduleAt(eventAt, offset, unit) : null;
+  return scheduledAt ? formatZurichLocalTime(scheduledAt) : null;
+}
+
+export function emailScheduleAt(eventAt: string, offset: number, unit: OffsetUnit) {
+  const stamp = Date.parse(eventAt);
+  if (!Number.isFinite(stamp) || !Number.isInteger(offset) || Math.abs(offset) > 365) return null;
+  if (!offset) return new Date(stamp).toISOString();
   if (unit === 'days') {
-    const nominalDate = new Date(Date.parse(eventLocal + ':00Z') + offset * 86_400_000);
-    const converted = parseZurichLocalTime(nominalDate.toISOString().slice(0, 16));
-    return converted ? formatZurichLocalTime(converted) : null;
+    const local = formatZurichLocalTime(eventAt);
+    const target = new Date(Date.parse(local + ':00Z') + offset * 86_400_000);
+    return parseZurichLocalTime(target.toISOString().slice(0, 16)) || null;
   }
   const duration = unit === 'hours' ? 3_600_000 : 60_000;
-  return formatZurichLocalTime(new Date(Date.parse(stamp) + offset * duration).toISOString());
+  return new Date(stamp + offset * duration).toISOString();
 }
 
 export function offsetLabel(amount: number, unit: OffsetUnit) {

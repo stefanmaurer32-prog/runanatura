@@ -61,14 +61,25 @@ export function readEmailDraft(form: FormData): EmailDraft | string {
     showLogo: form.get('showLogo') === 'on', accent, font };
 }
 
-export function emailReleaseIssues(draft: EmailDraft, placeholders: EmailPlaceholder[], segment: EmailSegment) {
+export function renderEmailDraft(draft: EmailDraft, render: ReturnType<typeof emailPlaceholderRenderer>) {
+  const subject = render(draft.subject);
+  const preheader = render(draft.preheader);
+  const body = render(draft.body);
+  const buttonLabel = render(draft.buttonLabel);
+  const buttonUrl = render(draft.buttonUrl);
+  return {
+    subject, preheader, body, buttonLabel, buttonUrl,
+    buttonVisible: Boolean(buttonLabel.text && !buttonLabel.omitted && !buttonUrl.omitted)
+  };
+}
+
+export function emailDraftIssues(draft: EmailDraft, content: ReturnType<typeof renderEmailDraft>) {
   const issues: string[] = [];
-  const render = emailPlaceholderRenderer(placeholders, segment, 'release-check');
+  const { subject, body, buttonLabel, buttonUrl } = content;
   const rendered = Object.keys(placeholderFields).map(key => {
     const field = key as keyof typeof placeholderFields;
-    return { field, ...render(draft[field]) };
+    return { field, ...content[field] };
   });
-  const [subject, , body, buttonLabel, buttonLink] = rendered;
   if (!subject.text.trim() || !body.text.trim() || !draft.senderName) issues.push('Betreff, Text und Absendername sind erforderlich.');
   const missing = [...new Set(rendered.flatMap(result => result.missing))];
   if (missing.length) issues.push(`Prüfe diese Platzhalter: ${missing.join(', ')}.`);
@@ -77,9 +88,13 @@ export function emailReleaseIssues(draft: EmailDraft, placeholders: EmailPlaceho
   const longFields = rendered.filter(result => result.text.length > placeholderFields[result.field].limit
     || result.field !== 'body' && /[\r\n]/.test(result.text));
   if (longFields.length) issues.push(`Länge oder Zeilenumbrüche prüfen: ${longFields.map(result => placeholderFields[result.field].label).join(', ')}.`);
-  if (!buttonLabel.omitted && !buttonLink.omitted &&
-      (buttonLabel.text ? !isEmailLink(buttonLink.text) : Boolean(buttonLink.text))) {
+  if (!buttonLabel.omitted && !buttonUrl.omitted &&
+      (buttonLabel.text ? !isEmailLink(buttonUrl.text) : Boolean(buttonUrl.text))) {
     issues.push('Der Button braucht eine Beschriftung und einen gültigen HTTPS-Link oder eine Seitenadresse.');
   }
   return issues;
+}
+
+export function emailReleaseIssues(draft: EmailDraft, placeholders: EmailPlaceholder[], segment: EmailSegment) {
+  return emailDraftIssues(draft, renderEmailDraft(draft, emailPlaceholderRenderer(placeholders, segment, 'release-check')));
 }

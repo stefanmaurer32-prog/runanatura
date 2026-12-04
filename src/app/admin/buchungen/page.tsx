@@ -109,6 +109,7 @@ export default async function AdminBookingCalendar({ searchParams }: { searchPar
                           {' · '}{booking.participants} {booking.participants === 1 ? 'Person' : 'Personen'}
                           {' · '}{bookingStatuses.get(booking.status) ?? booking.status}
                           {booking.is_test_booking && ' · Testbuchung'}
+                          <div><Link href={`/admin/e-mail/vorschau/${booking.id}`}>E-Mail-Vorschau</Link></div>
                           {booking.attendance && <div className={styles.attendanceActions}>
                             {booking.attendance.confirmed
                               ? <span className={styles.status}>Workshop-Teilnahme bestätigt</span>

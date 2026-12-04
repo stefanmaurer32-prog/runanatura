@@ -5,10 +5,11 @@ import Link from 'next/link';
 import MediaPicker from '../../../components/MediaPicker';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { emailPlaceholderRenderer, placeholderFields, placeholdersForSegment, type EmailPlaceholder, type PlaceholderField } from '../../../lib/email-placeholders';
-import { emailFonts, emailReleaseIssues, safeEmailPreviewImage, segments, type EmailDraft, type EmailSegment } from '../../../lib/email-template';
+import { emailFonts, emailReleaseIssues, renderEmailDraft, segments, type EmailDraft, type EmailSegment } from '../../../lib/email-template';
 import styles from '../../mitglieder/members.module.css';
 import editorStyles from './email.module.css';
 import { saveEmailDraft } from './actions';
+import EmailPreviewCard from './EmailPreviewCard';
 
 export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders }: {
   id: string | null; revision: number | null; initial: EmailDraft; initialSegment: EmailSegment;
@@ -49,11 +50,7 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
   }
 
   const issues = placeholders ? emailReleaseIssues(draft, placeholders, segment) : [];
-  const render = emailPlaceholderRenderer(placeholders ?? [], segment, 'preview');
-  const previewButton = render(draft.buttonLabel);
-  const previewButtonLink = render(draft.buttonUrl);
-  const previewImage = safeEmailPreviewImage(draft.imageUrl);
-  const font = draft.font === 'georgia' ? 'Georgia, serif' : draft.font === 'system' ? 'system-ui, sans-serif' : 'inherit';
+  const content = renderEmailDraft(draft, emailPlaceholderRenderer(placeholders ?? [], segment, 'preview'));
 
   return (
     <>
@@ -117,15 +114,7 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
           <button type="button" className={mobile ? styles.primary : styles.secondary} aria-pressed={mobile} onClick={() => setMobile(true)}>Smartphone</button>
         </div>
         {issues.length > 0 && <ul aria-label="Hinweise zur Freigabe">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-        <article className={editorStyles.preview} data-mobile={mobile} style={{ borderTopColor: draft.accent, fontFamily: font }}>
-          {draft.showLogo && <img className={editorStyles.logo} src="/images/logo.png" alt="Runa Natura – Zurück zu dir." />}
-          {previewImage && <img className={editorStyles.cover} src={previewImage} alt="" />}
-          <h3>{render(draft.subject).text || 'Ohne Betreff'}</h3>
-          {draft.preheader && <p><small>{render(draft.preheader).text}</small></p>}
-          <p className={styles.materialText}>{render(draft.body).text}</p>
-          {previewButton.text && !previewButton.omitted && !previewButtonLink.omitted &&
-            <span className={editorStyles.previewButton} style={{ backgroundColor: draft.accent }}>{previewButton.text}</span>}
-        </article>
+        <EmailPreviewCard draft={draft} content={content} mobile={mobile} />
       </section>
     </>
   );
