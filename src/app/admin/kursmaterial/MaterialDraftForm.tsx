@@ -5,7 +5,7 @@ import { useActionState, useState } from 'react';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
-import type { MaterialContent } from '../../../lib/runa-courses';
+import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
 import CourseOutlineEditor from './CourseOutlineEditor';
@@ -17,12 +17,14 @@ export default function MaterialDraftForm({
   revision,
   content,
   limits,
+  workbooks,
   asTemplate = false
 }: {
   slug: string;
   revision: number | null;
   content: MaterialContent;
   limits: Record<'title' | 'summary' | 'text', number>;
+  workbooks: LinkableWorkbook[] | null;
   asTemplate?: boolean;
 }) {
   const [draft, setDraft] = useState(content);
@@ -79,6 +81,23 @@ export default function MaterialDraftForm({
             onChange={event => updateDetail('introVideo', event.target.value)} aria-describedby="course-video-help" />
         </label>
         <p id="course-video-help">Kopiere die Adresse einer MP4-Datei aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+        {draft.chapters && !draft.workbook && (workbooks === null ? (
+          <>
+            <input type="hidden" name="linkedWorkbook" value={draft.details.linkedWorkbook ?? ''} />
+            <p role="status">Arbeitsbücher können gerade nicht ausgewählt werden.</p>
+          </>
+        ) : (
+          <label>
+            Begleitendes Arbeitsbuch
+            <select name="linkedWorkbook" value={draft.details.linkedWorkbook ?? ''}
+              onChange={event => updateDetail('linkedWorkbook', event.target.value)}>
+              <option value="">Kein Arbeitsbuch</option>
+              {draft.details.linkedWorkbook && !workbooks.some(workbook => workbook.slug === draft.details.linkedWorkbook) &&
+                <option value={draft.details.linkedWorkbook}>Bisheriges Arbeitsbuch</option>}
+              {workbooks.map(workbook => <option key={workbook.slug} value={workbook.slug}>{workbook.title}</option>)}
+            </select>
+          </label>
+        ))}
       </details>
       <label>
         <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>

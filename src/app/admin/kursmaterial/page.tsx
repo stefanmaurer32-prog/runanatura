@@ -122,6 +122,8 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
           asTemplate={view === 'vorlagen'}
           content={{ title: '', summary: '', text: '', chapters: view === 'materialien' ? null : [], workbook: view === 'arbeitsbuecher', details: {} }}
           limits={materialLimits}
+          workbooks={materials?.filter(item => !item.isTemplate && item.draft.workbook)
+            .map(item => ({ slug: item.slug, title: item.draft.title })) ?? null}
         />
       </section>}
     </section>

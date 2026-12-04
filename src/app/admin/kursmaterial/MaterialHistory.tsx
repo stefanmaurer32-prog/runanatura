@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getMaterialVersion, listMaterialVersions, sameCourseContent, type MaterialContent } from '../../../lib/runa-courses';
+import { getMaterialVersion, listMaterialVersions, sameCourseContent, type LinkableWorkbook, type MaterialContent } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { restoreVersion } from './actions';
 import MaterialPreview from './MaterialPreview';
@@ -11,13 +11,14 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId }: {
+export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, workbooks }: {
   member: Parameters<typeof listMaterialVersions>[0];
   slug: string;
   revision: number;
   draft: MaterialContent;
   before: number | null;
   selectedId: number | null;
+  workbooks: LinkableWorkbook[] | null;
 }) {
   const path = `/admin/kursmaterial/${slug}`;
   const listSearch = before === null ? '' : `?vor=${before}`;
@@ -59,7 +60,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
           {selected ? (
             <>
               <p>Fassung vom <time dateTime={selected.savedAt}>{dateFormatter.format(new Date(selected.savedAt))}</time></p>
-              <MaterialPreview content={selected.content} />
+              <MaterialPreview content={selected.content} workbooks={workbooks} />
               {sameCourseContent(draft, selected.content) ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p>
                 : <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />}
             </>

@@ -30,6 +30,7 @@ export async function saveMaterial(
 
   const content = parseMaterialContent(form);
   if (!content) return { error: 'Überprüfe Titel, Kurzbeschreibung, Lerninhalt und Inhaltsblöcke.' };
+  if (content.details.linkedWorkbook === slug) return { error: 'Wähle für die Verknüpfung ein anderes Arbeitsbuch.' };
 
   try {
     const changed = await saveMaterialDraft(member, slug, revision, content, asTemplate && revision === null);

@@ -88,18 +88,19 @@
 - Es gibt zwölf bearbeitbare Startvorlagen für Selbstlernkurse, Einzel- und Gruppencoachings, Naturworkshops, Meditation, Persönlichkeitsentwicklung, Jahresbegleitungen, Arbeitsbücher und Programme mit 7, 14, 21 oder 30 Tagen.
 - Fabienne bearbeitet Titelbild, Zielgruppe, Voraussetzungen und Einführungsvideo pro Lerninhalt. Bis zur Freigabe zeigt der Mitgliederbereich die bisherigen Details. Das Video ist auf der Kursseite bei vorhandenem Zugang verfügbar. Änderungen an diesen Details lassen abgeschlossene Lektionen bestehen.
 - Die Lernwelt protokolliert gespeicherte Änderungen an Kursen, Arbeitsbüchern, Lernmaterialien und Vorlagen. Fabienne kann frühere Fassungen in einer Vorschau prüfen und als aktuellen Entwurf übernehmen. Der bisherige Entwurf bleibt im Verlauf und die aktive Fassung wird separat veröffentlicht. In älteren Fassungen verknüpfte Medien sind vor dem Löschen geschützt.
-- «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» liegt als Entwurf mit sechs Modulen, zwölf Lektionen, Übungen und zwei Sprechtexten zur Aufnahme vor. Das begleitende Arbeitsbuch liegt als eigener Entwurf mit sechs digital und handschriftlich nutzbaren Arbeitsblättern vor. Fabienne prüft beide Fassungen vor der Freigabe.
+- Fabienne kann einem Kurs ein vorhandenes Arbeitsbuch zuordnen. Berechtigte Kursteilnehmende sehen das verknüpfte Arbeitsbuch, sobald beide Fassungen veröffentlicht sind. Das Arbeitsbuch behält seine eigenen Zugangsbedingungen und seine Druckansicht.
+- «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» liegt als Entwurf mit sechs Modulen, zwölf Lektionen, Übungen und zwei Sprechtexten zur Aufnahme vor. Der Kursentwurf verweist auf das begleitende Arbeitsbuch mit sechs digital und handschriftlich nutzbaren Arbeitsblättern. Fabienne prüft beide Entwürfe vor der Freigabe.
 
 ### Offene Lernwelt-Module
 
 1. Geplante Veröffentlichungen und weitere Medien- und Übungsblöcke in den bestehenden Kurseditor integrieren.
-2. Interaktive Übungen und zugeordnete Arbeitsbücher ausbauen. Die bestehende Medien- und Meditationsbibliothek für Materialverweise nutzen. Kategorien, Suche, Mehrfachverwendung und Löschschutz für verknüpfte Dateien berücksichtigen. Den bestehenden Audioplayer verwenden.
+2. Interaktive Übungen ausbauen. Die bestehende Medien- und Meditationsbibliothek für Materialverweise nutzen. Kategorien, Suche, Mehrfachverwendung und Löschschutz für verknüpfte Dateien berücksichtigen. Den bestehenden Audioplayer verwenden.
 3. «Meine Lernwelt» um zuletzt geöffnete Lektionen, persönliche Aufgaben, Lernziele, Downloads und Favoriten erweitern. Das bestehende private Entwicklungstagebuch für Stimmungen, Datum, Suche, Export und die freiwillige Freigabe einzelner Einträge weiterverwenden. Persönliche Arbeitsbuchantworten bleiben nur nach ausdrücklicher Freigabe einsehbar.
 4. Die vorhandenen Freischaltungen um öffentliche kostenlose Inhalte, Vorschaulektionen, befristete Zugänge und Kursstartmodelle erweitern. Zeit-, Fortschritts- und Gruppenkriterien serverseitig prüfen. Workshops und Coaching mit bestehenden Buchungen und Angebotsberechtigungen verbinden.
 5. Begleithefte, Arbeitsblätter und Zertifikate im Runa-Design druckbar machen. Dokumentenvorschau, persönliche Freigabe und nachvollziehbare Zertifikatsnummern ergänzen. Teilnahmebestätigungen von anerkannten Abschlüssen unterscheiden.
 6. Eine Administration für Teilnehmende, aggregierte Kursfortschritte, Bewertungen, Verkaufsstatistiken und Zertifikate ergänzen. Private Reflexionen und Tagebucheinträge bleiben aus der Statistik ausgeschlossen.
 7. Den KI-Kursassistenten und den freiwilligen Lernbegleiter auf Basis der bestehenden KI-Schnittstellen vorbereiten. Fabienne prüft erstellte Entwürfe vor der Veröffentlichung. Persönliche Antworten und Tagebücher dürfen erst nach ausdrücklicher Zustimmung in einen KI-Aufruf einfliessen.
-8. Die fachlich geprüften Fassungen des Beispielkurses und des Arbeitsbuchs verbinden. Eingesprochene Meditationen nach Aufnahme und Freigabe aus der Audiothek übernehmen.
+8. Kurs und Arbeitsbuch fachlich prüfen. Eingesprochene Meditationen nach Aufnahme und Freigabe aus der Audiothek übernehmen.
 9. Kurseditor, Arbeitsbücher, Dokumente, Berechtigungen, Zeitsteuerung, Datenschutz und mobile Abläufe verifizieren. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen jeweils eine ausdrückliche Freigabe voraus.
 
 ## Registrierung, Mitgliedschaften und Verkauf

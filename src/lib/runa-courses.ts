@@ -47,6 +47,15 @@ export async function getCourseCatalogue({ supabase }: Member, slug?: string) {
   return data as CourseCatalogueItem[];
 }
 
+export type LinkableWorkbook = { slug: string; title: string };
+
+export async function listLinkableWorkbooks({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.from(drafts).select('slug,title')
+    .eq('is_workbook', true).eq('is_template', false).neq('slug', slug).order('title');
+  if (error) throw error;
+  return data as LinkableWorkbook[];
+}
+
 export async function getAdminCourseAccess({ supabase }: Member, slug: string) {
   const [rule, grants, linked] = await Promise.all([
     supabase.from('runa_course_access_settings').select('price_rappen,package_only,revision').eq('slug', slug).maybeSingle(),
@@ -78,7 +87,8 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     coverImage: form.get('coverImage') ?? '',
     audience: form.get('audience') ?? '',
     prerequisites: form.get('prerequisites') ?? '',
-    introVideo: form.get('introVideo') ?? ''
+    introVideo: form.get('introVideo') ?? '',
+    linkedWorkbook: workbook || !form.get('curriculum') ? '' : form.get('linkedWorkbook') ?? ''
   });
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
@@ -97,7 +107,7 @@ function materialContent(row: MaterialRow): MaterialContent {
 
 function sameCourseDetails(a: CourseDetails, b: CourseDetails) {
   return a.coverImage === b.coverImage && a.audience === b.audience
-    && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo;
+    && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo && a.linkedWorkbook === b.linkedWorkbook;
 }
 
 export function sameCourseContent(a: MaterialContent, b: MaterialContent) {

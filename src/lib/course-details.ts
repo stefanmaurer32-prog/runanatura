@@ -1,13 +1,14 @@
-import { courseLink, courseMediaUrl } from './course-curriculum';
+import { courseLink, courseMediaUrl, isLessonId } from './course-curriculum';
 
 export type CourseDetails = {
   coverImage?: string;
   audience?: string;
   prerequisites?: string;
   introVideo?: string;
+  linkedWorkbook?: string;
 };
 
-export const courseDetailLimits = { coverImage: 1400, audience: 600, prerequisites: 600, introVideo: 1400 };
+export const courseDetailLimits = { coverImage: 1400, audience: 600, prerequisites: 600, introVideo: 1400, linkedWorkbook: 36 };
 
 export function readCourseDetails(value: unknown): CourseDetails | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -20,6 +21,7 @@ export function readCourseDetails(value: unknown): CourseDetails | null {
     if (text.length > courseDetailLimits[field]) return null;
     if (field === 'coverImage' && !courseMediaUrl(text, 'image')) return null;
     if (field === 'introVideo' && !courseLink(text)) return null;
+    if (field === 'linkedWorkbook' && !isLessonId(text)) return null;
     details[field] = text;
   }
   return details;

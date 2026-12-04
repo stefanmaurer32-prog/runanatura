@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
+import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
 import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
@@ -52,7 +52,10 @@ export default async function EditCourseMaterialPage({
   const member = await requireCourseAdmin();
   const [{ slug }, { meldung, fassung, vor }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
-  const [material, access] = await Promise.all([getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null)]);
+  const [material, access, workbooks] = await Promise.all([
+    getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
+    listLinkableWorkbooks(member, slug).catch(() => null)
+  ]);
   if (!material) notFound();
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
@@ -80,6 +83,7 @@ export default async function EditCourseMaterialPage({
           revision={material.revision}
           content={material.draft}
           limits={materialLimits}
+          workbooks={workbooks}
         />
       </section>
 
@@ -87,7 +91,7 @@ export default async function EditCourseMaterialPage({
         <h2 id="material-preview">{material.isTemplate ? 'Gespeicherte Vorlage' : 'Gespeicherter Entwurf'}</h2>
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
-          <MaterialPreview content={material.draft} />
+          <MaterialPreview content={material.draft} workbooks={workbooks} />
         </details>
 
         {material.visible && material.publishedAt && (
@@ -125,7 +129,7 @@ export default async function EditCourseMaterialPage({
         </div>
       </section>
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
-        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} />
+        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} workbooks={workbooks} />
     </section>
   );
 }

@@ -69,6 +69,10 @@ export default async function MemberCourseMaterialPage({
       .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
       .catch(() => ({ error: true as const }))
     : null;
+  const workbookSlug = material.content.details.linkedWorkbook;
+  const [workbook] = !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
+    ? await getCourseCatalogue(member, workbookSlug).catch(() => [])
+    : [];
 
   return (
     <section className={styles.members}>
@@ -76,6 +80,14 @@ export default async function MemberCourseMaterialPage({
       <h1>{material.content.title}</h1>
       {material.content.summary && <p>{material.content.summary}</p>}
       {!lektion && <CoursePresentation details={material.content.details} />}
+      {workbook?.is_workbook && <section className={styles.card} aria-labelledby="linked-workbook">
+        <h2 id="linked-workbook">Begleitendes Arbeitsbuch</h2>
+        <p>{workbook.title}</p>
+        {workbook.summary && <p>{workbook.summary}</p>}
+        <Link href={`/mitglieder/kursmaterial/${workbook.slug}`}>
+          {workbook.can_open ? 'Arbeitsbuch öffnen' : 'Zugang zum Arbeitsbuch ansehen'}
+        </Link>
+      </section>}
       {material.content.workbook && <div className={styles.materialActions}>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht?antworten=eigene`} prefetch={false}>Mit eigenen Antworten drucken</Link>
