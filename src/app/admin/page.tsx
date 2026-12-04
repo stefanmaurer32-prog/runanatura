@@ -50,6 +50,12 @@ const modules: AdminModule[] = [
     href: '/mitglieder'
   },
   {
+    icon: '✉️',
+    title: 'Einladungen',
+    description: 'Einmalcodes für den Mitgliederbereich erstellen und widerrufen',
+    href: '/admin/einladungen'
+  },
+  {
     icon: '📚',
     title: 'Kursmaterial',
     description: 'Lernmaterial entwerfen, prüfen und freigeben',

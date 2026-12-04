@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { createClient } from '../lib/supabase/client';
 
-export default function PasswordLogin({ title, destination }: { title: string; destination: '/admin' | '/mitglieder' }) {
+export default function PasswordLogin({ title, destination }: { title: string; destination: '/admin' | '/mitglieder' | '/mitglieder/einladung' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -167,6 +167,10 @@ export default function PasswordLogin({ title, destination }: { title: string; d
         </button>
 
       </form>
+
+      {destination === '/mitglieder' && (
+        <p><a href="/mitglieder/einladung">Einladung einlösen</a></p>
+      )}
 
       <p
         style={{

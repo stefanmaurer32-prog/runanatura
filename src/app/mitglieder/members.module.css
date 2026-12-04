@@ -133,6 +133,7 @@ audio.audioPlayer { display: block; }
 }
 
 .materialList p { margin: 0.3rem 0 0; }
+.invitationEmail { overflow-wrap: anywhere; }
 .materialCards { display: grid; gap: 0.7rem; }
 .materialHeader h2 { margin: 0; }
 .materialStatus { background: #e7efdc; padding: 0.25rem 0.55rem; border-radius: 0.45rem; }
