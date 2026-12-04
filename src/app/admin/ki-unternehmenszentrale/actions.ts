@@ -9,7 +9,8 @@ import {
   type AgentSettings, type Candidate, type Classification, type ModelReply, type Provider, type ProviderKind, type RoutingMode
 } from '../../../lib/ai-hub/config';
 import { discoverProvider, encryptProviderKey, endpointFor, requestModel } from '../../../lib/ai-hub/provider-server';
-import { hubStore, readHub, recentRuns, recordRun, saveHub, type HubStore } from '../../../lib/ai-hub/store';
+import { hubStore, readHub, recentRuns, saveHub, type HubStore } from '../../../lib/ai-hub/store';
+import type { RunOperation } from '../../../lib/ai-hub/run-log';
 import { ModelCallBlocked } from '../../../lib/ai-hub/model-usage';
 import { approvedKnowledge, prepareKnowledge } from '../../../lib/ai-hub/knowledge';
 
@@ -146,7 +147,7 @@ export async function rateModel(form: FormData) {
 
 type ModelTask = {
   prompt:string;classification:Classification;knowledgeAgent:string;
-  approvedProviders:Set<string>;renderedRevision:number;
+  approvedProviders:Set<string>;renderedRevision:number;operation:RunOperation;groupId:string;
 };
 
 function acceptsRun({provider}: Candidate,task: ModelTask) {
@@ -163,8 +164,7 @@ async function taskContext(db: HubStore, config: Awaited<ReturnType<typeof readH
   return { classification:context.classification, references:JSON.stringify(context.references) };
 }
 
-async function ask(db: HubStore, candidate: Candidate, task: ModelTask): Promise<ModelReply> {
-  const started = performance.now();
+async function ask(db: HubStore, candidate: Candidate, task: ModelTask, attempt: number): Promise<ModelReply> {
   // Recheck the current credentials and classification after every failed attempt.
   const { config,revision } = await readHub(db);
   const provider = config.providers.find(item => item.id === candidate.provider.id);
@@ -179,23 +179,15 @@ async function ask(db: HubStore, candidate: Candidate, task: ModelTask): Promise
     return { ...item, error: 'Das Modell ist für diesen Auftrag nicht mehr freigegeben.' };
   }
   const externalApproval = provider.kind==='local' ? undefined : {providerId:provider.id,revision,classification:context.classification};
-  let output;
   try {
-    output = await requestModel({db,revision,agentId:task.knowledgeAgent||undefined},provider,model,task.prompt,context.classification,{
-      references:context.references,externalApproval
-    });
+    const output = await requestModel({
+      db,revision,agentId:task.knowledgeAgent||undefined,groupId:task.groupId,operation:task.operation,attempt
+    },provider,model,task.prompt,context.classification,{references:context.references,externalApproval});
+    return {...item,...output};
+  } catch (error) {
+    const message = error instanceof ModelCallBlocked ? error.message : 'Das Modell konnte für diesen Auftrag keine Antwort liefern.';
+    return {...item,error:message};
   }
-  catch (error) {
-    if (error instanceof ModelCallBlocked) return {...item,error:error.message};
-    await recordRun(db,{
-      provider_id: provider.id, provider: provider.name, model: model.id, ms: Math.round(performance.now()-started),
-      cost_usd: null, success: false
-    });
-    return { ...item, error: 'Das Modell konnte für diesen Auftrag keine Antwort liefern.' };
-  }
-  const ms = Math.round(performance.now()-started);
-  await recordRun(db,{ provider_id: provider.id, provider: provider.name, model: model.id, ms, cost_usd: output.cost, success: true });
-  return { ...item, ...output, ms };
 }
 
 export async function compareModels(renderedRevision: number,_previous: ReplyState,form: FormData): Promise<ReplyState> {
@@ -209,7 +201,8 @@ export async function compareModels(renderedRevision: number,_previous: ReplySta
     const knowledgeAgent = input(form,'knowledgeAgent');
     const approvedProviders = new Set(knowledgeAgent ? [] : form.getAll('externalProvider')
       .filter((value):value is string=>typeof value==='string' && providerId(value)));
-    const task = {prompt,classification,knowledgeAgent,approvedProviders,renderedRevision};
+    const operation = knowledgeAgent ? 'knowledge' : action==='compare' ? 'comparison' : 'routing';
+    const task: ModelTask = {prompt,classification,knowledgeAgent,approvedProviders,renderedRevision,operation,groupId:randomUUID()};
     const [{config,revision},runs] = await Promise.all([readHub(db),recentRuns(db)]);
     if (approvedProviders.size && revision!==renderedRevision) {
       return {replies:[],error:'Die KI-Einstellungen wurden inzwischen geändert. Lade die Seite neu und erteile die Freigabe erneut.'};
@@ -225,7 +218,7 @@ export async function compareModels(renderedRevision: number,_previous: ReplySta
       if (!eligible.every(candidate=>acceptsRun(candidate,task))) {
         return {replies:[],error:'Gib alle ausgewählten externen Anbieter für diesen Parallelvergleich frei.'};
       }
-      const replies = await Promise.all(eligible.map(candidate=>ask(db,candidate,task)));
+      const replies = await Promise.all(eligible.map((candidate,index)=>ask(db,candidate,task,index+1)));
       revalidatePath(hubPath);
       return { replies };
     }
@@ -234,7 +227,7 @@ export async function compareModels(renderedRevision: number,_previous: ReplySta
     if (!available.length) return {replies:[],error:'Gib einen geeigneten externen Anbieter für diesen Lauf frei oder wähle ein lokales Modell.'};
     const attempts: ModelReply[] = [];
     for (const candidate of available.slice(0,3)) {
-      const reply = await ask(db,candidate,task);
+      const reply = await ask(db,candidate,task,attempts.length+1);
       attempts.push(reply);
       if (!reply.error) break;
     }

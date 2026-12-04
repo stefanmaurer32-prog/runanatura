@@ -103,3 +103,10 @@
 .collaboration {
   margin-top: 1rem;
 }
+
+.hub .runLogModel {
+  min-width: 12rem;
+  max-width: 18rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

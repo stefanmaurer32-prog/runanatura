@@ -3,6 +3,7 @@ import 'server-only';
 import { requireAdminSectionUser } from '../admin-section-user';
 import { createAdminClient } from '../supabase/admin';
 import { workspace, type HubConfig, type Run } from './config';
+import type { RunRecord } from './run-log';
 
 export type HubStore = ReturnType<typeof createAdminClient>;
 
@@ -35,7 +36,12 @@ export async function recentRuns(db: HubStore): Promise<Run[]> {
   return data as Run[];
 }
 
-export async function recordRun(db: HubStore, run: Omit<Run, 'created_at'>) {
-  const { error } = await db.from('runa_ai_hub_runs').insert({ ...run, workspace });
-  if (error) console.error('[RUNA NATURA] Ein Modellaufruf konnte nicht protokolliert werden.');
+export async function recordRun(db: HubStore,run: RunRecord) {
+  try {
+    const {error} = await db.from('runa_ai_hub_runs').insert({...run,workspace});
+    if (!error) return;
+  } catch {
+    // A logging outage must not discard an answer already received from the model.
+  }
+  console.error('[RUNA NATURA] Ein Modellaufruf konnte nicht protokolliert werden.');
 }

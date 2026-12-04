@@ -10,6 +10,7 @@ import { businessOverviewPath } from '../../../lib/ai-hub/business-overview';
 import { businessAnalystAgentId, businessAnalystPath } from '../../../lib/ai-hub/business-analyst';
 import { readMonthlyUsage } from '../../../lib/ai-hub/model-usage';
 import { formatSwissInteger } from '../../../lib/format-swiss-integer';
+import { runLogPath } from '../../../lib/ai-hub/run-log';
 import { schedulesPath } from '../../../lib/ai-hub/schedules';
 import { tasksPath } from '../../../lib/ai-hub/tasks';
 import styles from '../../mitglieder/members.module.css';
@@ -174,6 +175,7 @@ export default async function AiHubPage({ searchParams }: {
 
     <section id="verlauf" className={styles.view} aria-labelledby="verlauf-titel">
       <h2 id="verlauf-titel">Aktivitätsprotokoll</h2>
+      <p><Link href={runLogPath}>Modellaufrufe durchsuchen</Link></p>
       {config.changes.length > 0 && <ul className={local.log}>
         {config.changes.slice(0,15).map(({ at, label },index)=><li key={at+index}><time dateTime={at}>{date.format(new Date(at))}</time> · {label}</li>)}
       </ul>}

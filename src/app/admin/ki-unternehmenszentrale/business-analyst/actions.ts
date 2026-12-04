@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { analystCanIncludeActivity, analystModel, businessAnalystAgentId, businessAnalysisPrompt } from '../../../../lib/ai-hub/business-analyst';
@@ -7,7 +8,7 @@ import { readBusinessActivity, readBusinessOverview } from '../../../../lib/ai-h
 import { hubPath, rankModels } from '../../../../lib/ai-hub/config';
 import { ModelCallBlocked } from '../../../../lib/ai-hub/model-usage';
 import { requestModel } from '../../../../lib/ai-hub/provider-server';
-import { hubStore, readHub, recordRun } from '../../../../lib/ai-hub/store';
+import { hubStore, readHub } from '../../../../lib/ai-hub/store';
 
 export type AnalysisState = { error?: string; report?: { text: string; model: string; date: string } };
 
@@ -34,21 +35,16 @@ export async function runBusinessAnalysis(revision: number,_previous: AnalysisSt
     if (!rankModels([candidate],[],'manual',classification,key,prompt).length) {
       return {error:'Das gewählte Modell kann den Kennzahlenbericht mit seiner verfügbaren Kontextlänge nicht verarbeiten.'};
     }
-    const started = performance.now();
-    const entry = {provider_id:provider.id,provider:provider.name,model:model.id};
     let result;
     try {
-      result = await requestModel({db,revision,agentId:businessAnalystAgentId},provider,model,prompt,classification,{externalApproval});
+      result = await requestModel({
+        db,revision,agentId:businessAnalystAgentId,operation:'analyst',groupId:randomUUID(),attempt:1
+      },provider,model,prompt,classification,{externalApproval});
     } catch (error) {
-      if (error instanceof ModelCallBlocked) {
-        revalidatePath(hubPath);
-        return {error:error.message};
-      }
-      await recordRun(db,{...entry,ms:Math.round(performance.now()-started),cost_usd:null,success:false});
       revalidatePath(hubPath);
-      return {error:'Das zugewiesene Modell konnte keine Analyse liefern. Prüfe den Anbieter und versuche es erneut.'};
+      return {error:error instanceof ModelCallBlocked ? error.message
+        : 'Das zugewiesene Modell konnte keine Analyse liefern. Prüfe den Anbieter und versuche es erneut.'};
     }
-    await recordRun(db,{...entry,ms:Math.round(performance.now()-started),cost_usd:result.cost,success:true});
     revalidatePath(hubPath);
     return {report:{text:result.text,model:provider.name+' · '+model.name,date:overview.snapshot_at}};
   } catch {

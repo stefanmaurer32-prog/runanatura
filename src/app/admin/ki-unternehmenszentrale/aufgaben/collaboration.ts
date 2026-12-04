@@ -5,8 +5,9 @@ import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { hubPath, input, providerId, rankModels, type Candidate } from '../../../../lib/ai-hub/config';
 import { ModelCallBlocked, type ModelCallScope } from '../../../../lib/ai-hub/model-usage';
+import type { RunContext } from '../../../../lib/ai-hub/run-log';
 import { requestModel } from '../../../../lib/ai-hub/provider-server';
-import { hubStore, readHub, recordRun, type HubStore } from '../../../../lib/ai-hub/store';
+import { hubStore, readHub, type HubStore } from '../../../../lib/ai-hub/store';
 import { collaborationAgents,finishReview,reserveReview,reviewMessages,taskReferences, type ReviewFailure } from '../../../../lib/ai-hub/task-reviews';
 import { readTask,tasksPath } from '../../../../lib/ai-hub/tasks';
 
@@ -21,22 +22,15 @@ const reviewPrompt = [
   'Schliesse mit einer kurzen Empfehlung für die Entscheidung durch ein menschliches Admin-Konto.'
 ].join(' ');
 
-async function modelStep(scope: ModelCallScope,candidate: Candidate,prompt: string,references: string) {
+async function modelStep(scope: ModelCallScope & RunContext,candidate: Candidate,prompt: string,references: string) {
   const {provider,model,key} = candidate;
   if (provider.kind!=='local'||!rankModels([candidate],[],'local','confidential',key,prompt+references).length) return null;
-
-  const started = performance.now();
-  let text: string|null;
-  try { text=(await requestModel(scope,provider,model,prompt,'confidential',{references})).text; }
-  catch (error) {
+  try {
+    return (await requestModel(scope,provider,model,prompt,'confidential',{references})).text;
+  } catch (error) {
     if (error instanceof ModelCallBlocked) throw error;
-    text=null;
+    return null;
   }
-  await recordRun(scope.db,{
-    provider_id:provider.id,provider:provider.name,model:model.id,
-    ms:Math.round(performance.now()-started),cost_usd:null,success:text!==null
-  });
-  return text;
 }
 
 type Admin = Awaited<ReturnType<typeof requireAdminSectionUser>>;
@@ -55,14 +49,14 @@ async function executeReview(admin: Admin,db: HubStore,id: string,revision: numb
 
   let proposal: string|null = null, review: string|null = null, failure: ReviewFailure|undefined;
   try {
-    proposal = await modelStep({db,revision:hubRevision,agentId:author.id},author.candidate,draftPrompt,taskReferences(task));
+    proposal = await modelStep({db,revision:hubRevision,agentId:author.id,groupId:run.id,operation:'task_draft',attempt:1},author.candidate,draftPrompt,taskReferences(task));
     if (!proposal) failure='draft_failed';
     else {
       const [currentTask,currentHub] = await Promise.all([readTask(admin,id),readHub(db)]);
       if (Date.parse(run.deadline)<=Date.now()) failure='expired';
       else if (!currentTask || currentTask.revision!==revision || currentTask.status!=='in_progress' || currentHub.revision!==hubRevision) failure='changed';
       else {
-        review = await modelStep({db,revision:hubRevision,agentId:reviewer.id},reviewer.candidate,reviewPrompt,taskReferences(task,proposal));
+        review = await modelStep({db,revision:hubRevision,agentId:reviewer.id,groupId:run.id,operation:'task_review',attempt:2},reviewer.candidate,reviewPrompt,taskReferences(task,proposal));
         if (!review) failure='review_failed';
       }
     }
