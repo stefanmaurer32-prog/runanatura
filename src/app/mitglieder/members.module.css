@@ -548,3 +548,75 @@ audio.audioPlayer { display: block; }
   width: 100%;
   min-width: 0;
 }
+
+.comparisonForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+}
+
+.comparisonForm label {
+  display: grid;
+  gap: 0.35rem;
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.comparisonForm select {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.45rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.55rem;
+  background: var(--paper);
+  color: var(--forest);
+  font: inherit;
+}
+
+.comparisonForm select:focus-visible {
+  outline: 3px solid var(--olive);
+  outline-offset: 3px;
+}
+
+.comparisonResults {
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--sage);
+  overflow-wrap: anywhere;
+}
+
+.comparisonDates,
+.comparisonGoals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.65rem;
+}
+
+.comparisonDates dt,
+.comparisonTable caption { font-weight: 700; }
+.comparisonDates dd { margin: 0.2rem 0 0; }
+.comparisonDates small { display: block; margin-top: 0.25rem; }
+
+.comparisonTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.comparisonTable caption { padding-bottom: 0.45rem; text-align: left; }
+.comparisonTable th,
+.comparisonTable td { padding: 0.5rem clamp(0.28rem, 2vw, 0.75rem); border-bottom: 1px solid var(--sage); }
+.comparisonTable thead { background: #edf2e7; }
+.comparisonHint { color: var(--olive); font-size: 0.9rem; }
+
+.comparisonGoals section {
+  padding: 0.75rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.55rem;
+}
+
+.comparisonGoals h5 { margin: 0; font-size: 1rem; }
+.comparisonGoals ul { margin: 0.45rem 0 0; padding-inline-start: 1.15rem; }

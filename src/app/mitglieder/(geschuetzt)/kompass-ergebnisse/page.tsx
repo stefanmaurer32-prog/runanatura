@@ -5,18 +5,25 @@ import { compassPlanSuggestions, readCompassSummary } from '../../../../lib/comp
 import { developmentPlanPath } from '../../../../lib/runa-development-plan';
 import styles from '../../members.module.css';
 import { removeCompassResult } from './actions';
+import { CompassComparison, type SavedCompassResult } from './CompassComparison';
 import { importDevelopmentGoal } from '../entwicklungsplan/actions';
 
 export const dynamic='force-dynamic';
-export const metadata:Metadata={title:'Meine Kompass-Auswertungen | RUNA NATURA',robots:{index:false,follow:false}};
+export const metadata:Metadata={title:'Meine Kompass-Auswertungen | RUNA NATURA',robots:{index:false,follow:false},referrer:'no-referrer'};
 const date=new Intl.DateTimeFormat('de-CH',{dateStyle:'medium',timeZone:'Europe/Zurich'});
 
-export default async function SavedCompassResults({searchParams}: {searchParams:Promise<{meldung?:string|string[]}>}) {
+export default async function SavedCompassResults({searchParams}: {
+  searchParams:Promise<{meldung?:string|string[];erste?:string|string[];zweite?:string|string[]}>;
+}) {
   const {supabase,user}=await requireRunaMember();
-  const [{meldung},{data,error}]=await Promise.all([
-    searchParams,supabase.from('runa_compass_results').select('id,created_at,summary')
-      .eq('user_id',user.id).order('created_at',{ascending:false}).limit(40)
+  const [{meldung,erste,zweite},{data,error}]=await Promise.all([
+    searchParams,supabase.from('runa_compass_results').select('id,slug,source_revision,created_at,summary')
+      .eq('user_id',user.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(40)
   ]);
+  const results:SavedCompassResult[]=(data??[]).flatMap(row=>{
+    const result=readCompassSummary(row.summary);
+    return result?[{ id:row.id,slug:row.slug,revision:row.source_revision,createdAt:row.created_at,summary:result }]:[];
+  });
   const message=meldung==='uebernommen'?'Deine vorgemerkte Auswertung wurde übernommen.'
     :meldung==='verworfen'?'Deine Vormerkung wurde entfernt.'
     :meldung==='gespeichert'?'Deine Auswertung wurde gespeichert.'
@@ -35,15 +42,16 @@ export default async function SavedCompassResults({searchParams}: {searchParams:
     </div>
     {message&&<p className={styles.notice} role="status">{message}</p>}
     {error ? <p role="alert">Die Auswertungen konnten nicht geladen werden.</p>
-      : !data.length ? <p>Du hast noch keine Auswertung gespeichert.</p>
-      : <ul className={styles.materialCards}>{data.map(row=>{
-        const result=readCompassSummary(row.summary);
-        if (!result) return null;
+      : <>
+        <CompassComparison results={results} firstId={typeof erste==='string'?erste:undefined} secondId={typeof zweite==='string'?zweite:undefined}/>
+        {!results.length ? <p>Du hast noch keine Auswertung gespeichert.</p>
+        : <ul className={styles.materialCards}>{results.map(row=>{
+        const result=row.summary;
         const top=Math.max(1,...result.themes.map(t=>t.score));
         const suggestions=compassPlanSuggestions(result);
         return <li className={styles.card} key={row.id}>
           <h2>{result.title}</h2>
-          <p>{date.format(new Date(row.created_at))}</p>
+          <p><time dateTime={row.createdAt}>{date.format(new Date(row.createdAt))}</time></p>
           {result.themes.map(t=><p key={t.title}>{t.title}<br /><progress value={t.score} max={top} aria-label={t.title}/></p>)}
           {result.goals.length>0&&<p>Persönliche Ziele · {result.goals.join(', ')}</p>}
           {suggestions.length>0&&<details className={styles.savedPreview}><summary>Ziel in den Entwicklungsplan übernehmen</summary>
@@ -66,5 +74,6 @@ export default async function SavedCompassResults({searchParams}: {searchParams:
           </details>
         </li>;
       })}</ul>}
+      </>}
   </section>;
 }

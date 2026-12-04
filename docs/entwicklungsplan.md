@@ -70,7 +70,8 @@
 - Empfehlungen können veröffentlichte Seiten, verfügbare Angebote, Lerninhalte, Meditationen und Pakete verlinken. Preise und Zugangsstatus stammen aus den jeweiligen Angebotsdaten. Buchungslinks werden nur bei aktiver Online-Buchung und buchbarem Termin angeboten.
 - Aus gespeicherten Auswertungen können Mitglieder gewählte Ziele, Vorschläge oder Schwerpunkte einzeln in ihren privaten Entwicklungsplan übernehmen. Sie können auch eigene Ziele und nächste Schritte erfassen. Datierte Fortschrittseinträge und persönliche Notizen bilden den Verlauf für jedes Ziel.
 - Gäste können eine berechnete Auswertung auf demselben Browser bis zu 24 Stunden vormerken. Nach der Anmeldung oder einer verfügbaren Registrierung speichern sie diese auf ausdrücklichen Wunsch im eigenen Konto. Bei einer neu veröffentlichten Kompass-Fassung können sie die Auswertung erneut durchführen.
-- Den Vergleich mehrerer Kompass-Auswertungen separat ergänzen. Shopprodukte und Arbeitsbücher anschliessen, sobald ihre Angebotsdaten verfügbar sind.
+- Mitglieder können zwei der jüngsten 40 gespeicherten Auswertungen desselben Kompasses vergleichen. Die Ansicht zeigt Schwerpunkte und gewählte Ziele. Punktedifferenzen werden nur für vergleichbare Schwerpunkte derselben Kompass-Fassung angezeigt.
+- Shopprodukte und Arbeitsbücher anschliessen, sobald ihre Angebotsdaten verfügbar sind.
 
 ## Persönlicher Naturzykluskompass
 
