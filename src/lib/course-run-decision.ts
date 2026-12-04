@@ -16,7 +16,7 @@ export type CourseRunDecision = {
   }[];
 };
 
-export function courseRunDecisionStatus(item: CourseRunDecision) {
+export function courseRunDecisionStatus(item: Pick<CourseRunDecision, 'decision' | 'needs_review'>) {
   if (item.needs_review) return 'Entscheid erneut prüfen';
   return item.decision ? courseRunDecisionLabels[item.decision] : 'Noch kein interner Entscheid';
 }
