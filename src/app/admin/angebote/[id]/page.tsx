@@ -1699,10 +1699,10 @@ export default function OfferEditor() {
             'booking_enabled'
           )}
 
-          {toggle(
-            'Warteliste ermöglichen',
-            'waitlist_enabled'
-          )}
+          <div id="warteliste">
+            {toggle('Warteliste ermöglichen', 'waitlist_enabled')}
+            {!isNew && <p><Link href={`/admin/angebote/${id}/warteliste`}>Nachrückregeln bearbeiten</Link></p>}
+          </div>
 
           <div
             style={{

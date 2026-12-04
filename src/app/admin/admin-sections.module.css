@@ -98,6 +98,20 @@
 }
 .courseSort select:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
 
+.waitlistFields label { display: grid; align-content: start; gap: .4rem; min-width: 0; }
+.waitlistFields :is(select, input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .35rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  color: var(--forest);
+  background: white;
+  font: inherit;
+}
+.waitlistFields :is(select, input):focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+
 .week { display: grid; gap: 0.85rem; margin-top: 0.9rem; }
 .weekLinks { margin-bottom: 1rem; }
 .session { padding-block: 0.75rem; border-top: 1px solid var(--border); }
