@@ -35,6 +35,11 @@ export default async function MembersPage() {
           <p>Tausche dich in Themengruppen aus und teile deine Beobachtungen.</p>
           <a href="/mitglieder/community">Community öffnen</a>
         </section>
+        <section className={styles.card}>
+          <h2>Meine Buchungen</h2>
+          <p>Termine und den Status deiner Buchungen ansehen.</p>
+          <a href="/mitglieder/buchungen">Meine Buchungen ansehen</a>
+        </section>
       </div>
       <form action={memberLogout} className={styles.materialActions}>
         <button type="submit" className={styles.secondary}>Abmelden</button>
