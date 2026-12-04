@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { analystModel, businessAnalysisPrompt } from '../../../../lib/ai-hub/business-analyst';
-import { readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
+import { analystCanIncludeActivity, analystModel, businessAnalysisPrompt } from '../../../../lib/ai-hub/business-analyst';
+import { readBusinessActivity, readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
 import { hubPath, rankModels } from '../../../../lib/ai-hub/config';
 import { requestModel } from '../../../../lib/ai-hub/provider-server';
 import { hubStore, readHub, recordRun } from '../../../../lib/ai-hub/store';
@@ -21,15 +21,22 @@ export async function runBusinessAnalysis(revision: number,_previous: AnalysisSt
     if (provider.kind!=='local' && form.get('consent')!=='on') {
       return {error:'Bestätige zuerst, dass die aggregierten Kennzahlen an diesen Anbieter gesendet werden dürfen.'};
     }
-    const prompt = businessAnalysisPrompt(overview);
-    if (!rankModels([candidate],[],'manual','internal',key,prompt).length) {
+    const includeActivity = form.get('activity')==='on';
+    if (includeActivity && !analystCanIncludeActivity(candidate)) {
+      return {error:'Die Kennzahlen für Lernwelt, Audiothek und Community brauchen ein für vertrauliche Daten freigegebenes lokales Modell.'};
+    }
+    const activity = includeActivity ? await readBusinessActivity(admin,3).catch(()=>null) : undefined;
+    if (activity===null) return {error:'Die gewählten Kennzahlen konnten gerade nicht geladen werden. Versuche es erneut.'};
+    const classification = includeActivity ? 'confidential' : 'internal';
+    const prompt = businessAnalysisPrompt(overview,activity);
+    if (!rankModels([candidate],[],'manual',classification,key,prompt).length) {
       return {error:'Das gewählte Modell kann den Kennzahlenbericht mit seiner verfügbaren Kontextlänge nicht verarbeiten.'};
     }
     const started = performance.now();
     const entry = {provider_id:provider.id,provider:provider.name,model:model.id};
     let result;
     try {
-      result = await requestModel(provider,model,prompt,'internal');
+      result = await requestModel(provider,model,prompt,classification);
     } catch {
       await recordRun(db,{...entry,ms:Math.round(performance.now()-started),cost_usd:null,success:false});
       revalidatePath(hubPath);

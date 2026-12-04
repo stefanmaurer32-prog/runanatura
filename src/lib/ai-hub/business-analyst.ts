@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { formatSwissInteger as count } from '../format-swiss-integer';
-import { businessOverviewPath, type BusinessOverview } from './business-overview';
-import { catalogue, hubPath, permitted, type HubConfig } from './config';
+import { businessOverviewPath, type BusinessActivity, type BusinessOverview } from './business-overview';
+import { catalogue, hubPath, permitted, type Candidate, type HubConfig } from './config';
 
 export const businessAnalystAgentId = 'analyse';
 export const businessAnalystPath = hubPath + '/business-analyst';
@@ -15,6 +15,10 @@ export function analystModel(config: HubConfig) {
   if (!agent?.enabled || !agent.model) return null;
   const entry = catalogue(config).find(candidate=>candidate.key===agent.model);
   return entry && permitted(entry.provider,entry.model,'internal') ? entry : null;
+}
+
+export function analystCanIncludeActivity({provider,model}: Candidate) {
+  return provider.kind==='local' && permitted(provider,model,'confidential');
 }
 
 type Finding = { id: string; title: string; evidence: string; href: string; link: string };
@@ -50,7 +54,7 @@ export function businessFindings(overview: BusinessOverview): Finding[] {
   return findings;
 }
 
-export function businessAnalysisPrompt(overview: BusinessOverview) {
+export function businessAnalysisPrompt(overview: BusinessOverview,activity?: BusinessActivity) {
   const metrics = {
     datenstand:overview.snapshot_at, zeitzone:'Europe/Zurich',
     monatswerte:overview.months.map((month,index)=>({
@@ -64,13 +68,27 @@ export function businessAnalysisPrompt(overview: BusinessOverview) {
     geplante_termine_naechste_30_tage:overview.upcoming_sessions,
     bestaetigte_buchungen_fuer_diese_termine:overview.upcoming_bookings,
     bestaetigte_mitgliederkonten:overview.member_accounts,
-    mitglieder_mit_aktivem_paket:overview.package_members
+    mitglieder_mit_aktivem_paket:overview.package_members,
+    ...(activity ? {lernwelt_audiothek_community:{
+      datenstand:activity.snapshot_at,
+      veroeffentlichte_kurse:activity.published_courses,
+      veroeffentlichte_arbeitsbuecher:activity.published_workbooks,
+      veroeffentlichte_lernmaterialien:activity.published_learning_materials,
+      mitglieder_mit_fortschritt_in_aktueller_fassung:activity.members_with_progress,
+      veroeffentlichte_meditationen:activity.published_audio,
+      geplante_meditationsveroeffentlichungen:activity.scheduled_audio,
+      community_monatswerte:activity.months.map((month,index)=>({
+        monat:month.month,laufender_monat:index===activity.months.length-1,
+        aktuell_sichtbare_beitraege:month.community_posts,aktuell_sichtbare_antworten:month.community_replies
+      }))
+    }} : {})
   };
   return [
     'Erstelle einen kurzen internen Kennzahlenbericht für Runa Natura in Schweizer Hochdeutsch.',
     'Verwende ausschliesslich die untenstehenden aggregierten Daten. Nenne bis zu zwei beobachtete Veränderungen und bis zu drei Prüfschritte. Begründe jeden Prüfschritt mit einer Kennzahl.',
     'Vergleiche nur abgeschlossene Monate miteinander. Kennzeichne den laufenden Monat als Zwischenstand. Trenne Beobachtung und mögliche Erklärung. Erfinde keine Ursachen oder Prognosen.',
     'Die Beträge in Rappen umfassen ausschliesslich als bezahlt bestätigte digitale Bestellungen. Bezeichne sie entsprechend. Gib bei fehlender Datengrundlage an, was sich noch nicht beurteilen lässt.',
+    ...(activity ? ['Kennzeichne den Lernfortschritt und die veröffentlichten Inhalte als aktuellen Bestand. Die Community-Zahlen zählen aktuell sichtbare Beiträge und Antworten in ihrem Erstellungsmonat.'] : []),
     JSON.stringify(metrics)
   ].join('\n');
 }

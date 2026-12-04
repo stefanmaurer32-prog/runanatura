@@ -9,13 +9,17 @@ import { runBusinessAnalysis, type AnalysisState } from './actions';
 const initialState: AnalysisState = {};
 const date = new Intl.DateTimeFormat('de-CH',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Zurich'});
 
-export default function RunAnalysis({ revision, provider, model, external }: {
-  revision: number; provider: string; model: string; external: boolean
+export default function RunAnalysis({ revision, provider, model, external, canIncludeActivity }: {
+  revision: number; provider: string; model: string; external: boolean; canIncludeActivity: boolean
 }) {
   const [state,action,pending] = useActionState(runBusinessAnalysis.bind(null,revision),initialState);
   return <>
     <p>Zugewiesenes Modell · {provider} · {model}</p>
     <form action={action} className={local.form}>
+      {canIncludeActivity && <label className={local.toggle}>
+        <input type="checkbox" name="activity" />
+        Kennzahlen zu Lernwelt, Audiothek und Community einbeziehen
+      </label>}
       {external && <label className={local.toggle}>
         <input type="checkbox" name="consent" required />
         Ich erlaube für diesen Aufruf die Übermittlung aggregierter interner Kennzahlen an {provider}.

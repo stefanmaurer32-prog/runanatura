@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { businessOverviewPath, businessPeriod, businessPeriods, readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
+import { businessOverviewPath, businessPeriod, businessPeriods, readBusinessActivity, readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
 import { hubPath } from '../../../../lib/ai-hub/config';
 import { businessAnalystPath } from '../../../../lib/ai-hub/business-analyst';
 import { formatSwissInteger } from '../../../../lib/format-swiss-integer';
 import styles from '../../../mitglieder/members.module.css';
 import hub from '../hub.module.css';
 import local from './kennzahlen.module.css';
+import BusinessActivity from './BusinessActivity';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Kennzahlen | RUNA NATURA', robots: { index: false, follow: false }, referrer: 'no-referrer' };
@@ -23,7 +24,10 @@ export default async function BusinessOverviewPage({searchParams}: {searchParams
   const admin = await requireAdminSectionUser();
   const {monate} = await searchParams;
   const period = businessPeriod(monate);
-  const overview = await readBusinessOverview(admin,period).catch(()=>null);
+  const [overview,activity] = await Promise.all([
+    readBusinessOverview(admin,period).catch(()=>null),
+    readBusinessActivity(admin,period).catch(()=>null)
+  ]);
   const current = overview?.months.at(-1);
   const highest = Math.max(0,...(overview?.months.map(month=>month.confirmed_rappen) ?? []));
 
@@ -32,6 +36,11 @@ export default async function BusinessOverviewPage({searchParams}: {searchParams
     <h1>Kennzahlen</h1>
     <Link href={businessAnalystPath}>Zur Kennzahlenanalyse</Link>
     {overview && <p className={local.timestamp}>Stand <time dateTime={overview.snapshot_at}>{timestamp.format(new Date(overview.snapshot_at))}</time> · Schweizer Zeit</p>}
+    <nav className={local.periods} aria-label="Zeitraum für den Monatsverlauf">
+      {businessPeriods.map(value=><Link href={businessOverviewPath+'?monate='+value} aria-current={value===period?'page':undefined} key={value}>
+        {value} Monate
+      </Link>)}
+    </nav>
     {!overview || !current ? <p role="alert">Die Kennzahlen konnten gerade nicht geladen werden. Lade die Seite erneut.</p> : <>
       <div className={local.cards}>
         <section className={styles.card} aria-labelledby="orders-title">
@@ -65,11 +74,6 @@ export default async function BusinessOverviewPage({searchParams}: {searchParams
       </div>
       <section className={styles.view} aria-labelledby="trend-title">
         <h2 id="trend-title">Monatsverlauf</h2>
-        <nav className={local.periods} aria-label="Zeitraum für den Monatsverlauf">
-          {businessPeriods.map(value=><Link href={businessOverviewPath+'?monate='+value} aria-current={value===period?'page':undefined} key={value}>
-            {value} Monate
-          </Link>)}
-        </nav>
         <p>Der aktuelle Monat umfasst die Werte bis zum angezeigten Zeitpunkt.</p>
         <h3>Bestätigte digitale Zahlungen</h3>
         {highest > 0 ? <ul className={local.bars} aria-label="Bestätigte digitale Zahlungen pro Monat">
@@ -93,5 +97,6 @@ export default async function BusinessOverviewPage({searchParams}: {searchParams
         <p className={local.method}>Der bestätigte Betrag summiert digitale Bestellungen, die als bezahlt bestätigt wurden, nach Bestätigungsdatum. Buchungen werden nach Erfassungsdatum gezählt. Testbuchungen sind von den Buchungskennzahlen ausgeschlossen.</p>
       </section>
     </>}
+    <BusinessActivity activity={activity}/>
   </section>;
 }

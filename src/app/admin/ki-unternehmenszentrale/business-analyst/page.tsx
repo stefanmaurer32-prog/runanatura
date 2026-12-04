@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { analystModel, analystMonthName, businessAnalystAgentId, businessFindings } from '../../../../lib/ai-hub/business-analyst';
+import { analystCanIncludeActivity, analystModel, analystMonthName, businessAnalystAgentId, businessFindings } from '../../../../lib/ai-hub/business-analyst';
 import { businessOverviewPath, readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
 import { hubPath } from '../../../../lib/ai-hub/config';
 import { hubStore, readHub } from '../../../../lib/ai-hub/store';
@@ -39,7 +39,8 @@ export default async function BusinessAnalystPage() {
       <h2 id="modellanalyse-titel">KI-Analyse der Kennzahlen</h2>
       <p>Das Modell erhält nur Summen, Anzahlen und Monatsangaben. Der Bericht erscheint hier zur Prüfung.</p>
       {overview && stored && candidate
-        ? <RunAnalysis key={stored.revision} revision={stored.revision} provider={candidate.provider.name} model={candidate.model.name} external={candidate.provider.kind!=='local'}/>
+        ? <RunAnalysis key={stored.revision} revision={stored.revision} provider={candidate.provider.name}
+          model={candidate.model.name} external={candidate.provider.kind!=='local'} canIncludeActivity={analystCanIncludeActivity(candidate)}/>
         : !stored ? <p role="alert">Die Agentenkonfiguration konnte gerade nicht geladen werden.</p>
         : !overview ? <p>Die Modellanalyse benötigt verfügbare Kennzahlen.</p>
         : <p>Für die Modellanalyse braucht der Business-Analyst eine Aktivierung und ein für interne Daten freigegebenes Modell.{' '}

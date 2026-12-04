@@ -10,6 +10,13 @@ export type BusinessPeriod = typeof businessPeriods[number];
 const monthlyCounts = ['order_requests','confirmed_orders','confirmed_rappen','received_bookings','model_calls'] as const;
 const snapshotCounts = ['open_orders','upcoming_sessions','upcoming_bookings','member_accounts','package_members','failed_model_calls'] as const;
 
+const activityCounts = [
+  'published_courses','published_workbooks','published_learning_materials','members_with_progress','published_audio','scheduled_audio'
+] as const;
+const communityCounts = ['community_posts','community_replies'] as const;
+type CommunityMonth = Record<typeof communityCounts[number], number> & { month: string };
+export type BusinessActivity = Record<typeof activityCounts[number], number> & { snapshot_at: string; months: CommunityMonth[] };
+
 type BusinessMonth = Record<typeof monthlyCounts[number], number> & { month: string };
 export type BusinessOverview = Record<typeof snapshotCounts[number], number> & { snapshot_at: string; months: BusinessMonth[] };
 
@@ -27,13 +34,11 @@ export function businessPeriod(value: unknown): BusinessPeriod {
   return value==='3' ? 3 : value==='12' ? 12 : 6;
 }
 
-function parseOverview(value: unknown, period: BusinessPeriod): BusinessOverview | null {
+function validSeries(value: unknown, period: BusinessPeriod, snapshots: readonly string[], monthly: readonly string[]) {
   if (!record(value) || typeof value.snapshot_at!=='string' || !Number.isFinite(Date.parse(value.snapshot_at))
-    || !validCounts(value,snapshotCounts) || !Array.isArray(value.months) || value.months.length!==period) return null;
-  const { months } = value;
-  if (!months.every((month,index)=>record(month) && validMonth(month.month) && validCounts(month,monthlyCounts)
-    && (index===0 || month.month > months[index-1].month))) return null;
-  return value as BusinessOverview;
+    || !validCounts(value,snapshots) || !Array.isArray(value.months) || value.months.length!==period) return false;
+  return value.months.every((month,index,months)=>record(month) && validMonth(month.month) && validCounts(month,monthly)
+    && (index===0 || month.month > months[index-1].month));
 }
 
 type Admin = Awaited<ReturnType<typeof requireAdminSectionUser>>;
@@ -41,7 +46,13 @@ type Admin = Awaited<ReturnType<typeof requireAdminSectionUser>>;
 export async function readBusinessOverview({supabase}: Admin, period: BusinessPeriod) {
   const { data, error } = await supabase.rpc('runa_business_overview',{p_months:period});
   if (error) throw error;
-  const overview = parseOverview(data,period);
-  if (!overview) throw new Error('Die Kennzahlen sind unvollständig.');
-  return overview;
+  if (!validSeries(data,period,snapshotCounts,monthlyCounts)) throw new Error('Die Kennzahlen sind unvollständig.');
+  return data as BusinessOverview;
+}
+
+export async function readBusinessActivity({supabase}: Admin, period: BusinessPeriod) {
+  const { data, error } = await supabase.rpc('runa_business_activity',{p_months:period});
+  if (error) throw error;
+  if (!validSeries(data,period,activityCounts,communityCounts)) throw new Error('Die Nutzungskennzahlen sind unvollständig.');
+  return data as BusinessActivity;
 }
