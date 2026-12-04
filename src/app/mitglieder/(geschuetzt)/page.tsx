@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import { requireRunaMember } from '../../../lib/runa-member';
+import { developmentPlanPath } from '../../../lib/runa-development-plan';
 import { memberLogout } from '../actions';
 import styles from '../members.module.css';
 
@@ -24,6 +25,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <div className={styles.materialActions}>
             <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
             <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
+            <a href={developmentPlanPath}>Mein Entwicklungsplan</a>
           </div>
         </section>
         <section className={styles.card}>

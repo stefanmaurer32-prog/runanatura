@@ -526,3 +526,25 @@ audio.audioPlayer { display: block; }
 .courseDrag:active {
   cursor: grabbing;
 }
+
+.developmentTitle { overflow-wrap: anywhere; }
+.developmentProgress {
+  width: min(10rem, 100%);
+  accent-color: var(--olive);
+}
+.developmentImport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.55rem;
+}
+.developmentImport label {
+  display: grid;
+  gap: 0.3rem;
+  width: min(100%, 28rem);
+}
+.developmentImport select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}

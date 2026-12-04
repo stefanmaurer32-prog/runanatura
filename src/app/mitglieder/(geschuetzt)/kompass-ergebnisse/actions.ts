@@ -36,7 +36,9 @@ export async function saveCompassResult(slug:string,revision:number,form:FormDat
     title:definition.title,
     themes:definition.themes.filter(theme=>theme.enabled && (scores.get(theme.id)??0)>0)
       .map(theme=>({title:theme.title,score:scores.get(theme.id)??0})).sort((a,b)=>b.score-a.score).slice(0,12),
-    goals:definition.goals.filter(goal=>goal.enabled && goalIds.has(goal.id)).map(goal=>goal.title).slice(0,12)
+    goals:definition.goals.filter(goal=>goal.enabled && goalIds.has(goal.id)).map(goal=>goal.title.trim()).slice(0,12),
+    suggestedGoals:definition.goals.filter(goal=>goal.enabled && !goalIds.has(goal.id)
+      && (scores.get(goal.topicId)??0)>0).map(goal=>goal.title.trim()).slice(0,12)
   };
   const {error}=await supabase.from('runa_compass_results').insert({slug,source_revision:revision,summary});
   redirect(root+'?meldung='+(error?'fehler':'gespeichert'));
