@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
+import { getCourseCatalogue, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
+import CourseOffer from '../CourseOffer';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,21 @@ export default async function MemberCourseMaterialPage({
 
   const member = await requireRunaMember();
   const material = await getVisibleMaterial(member, slug);
-  if (!material) notFound();
+  if (!material) {
+    const [offer] = await getCourseCatalogue(member, slug);
+    if (!offer) notFound();
+    return (
+      <section className={styles.members}>
+        <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
+        <h1>{offer.title}</h1>
+        {offer.summary && <p>{offer.summary}</p>}
+        <section className={styles.profile}>
+          <h2>Freischaltung erforderlich</h2>
+          <CourseOffer price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />
+        </section>
+      </section>
+    );
+  }
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const action = changeMaterialProgress.bind(null, slug, material.version, !material.completed);

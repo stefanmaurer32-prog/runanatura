@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { isMaterialSlug } from '../../../lib/runa-courses';
 import { isAudioId, isAudioUuid, requireAudioAdmin } from '../../../lib/runa-audio';
 import { periodLabels } from '../../../lib/runa-memberships';
 import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
@@ -44,6 +45,20 @@ export async function changePackageAudio(id: string, form: FormData) {
   const { error } = operation === 'add' ? await table.insert({ package_id: id, entry_id: entry })
     : await table.delete().eq('package_id', id).eq('entry_id', entry);
   result(error && error.code !== '23505' ? 'fehler' : 'inhalt', id);
+}
+
+export async function changePackageCourse(id: string, form: FormData) {
+  const { supabase } = await requireAudioAdmin();
+  const slug = form.get('slug');
+  const operation = form.get('operation');
+  if (!isAudioUuid(id) || !isMaterialSlug(slug) || (operation !== 'add' && operation !== 'remove')) {
+    result('ungueltig', isAudioUuid(id) ? id : undefined);
+  }
+
+  const table = supabase.from('runa_membership_courses');
+  const { error } = operation === 'add' ? await table.insert({ package_id: id, slug })
+    : await table.delete().eq('package_id', id).eq('slug', slug);
+  result(error && error.code !== '23505' ? 'fehler' : 'kursinhalt', id);
 }
 
 export async function grantPackage(id: string, form: FormData) {

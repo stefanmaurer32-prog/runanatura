@@ -36,7 +36,12 @@ export default async function MemberPackagesPage() {
                 {item.description && <p>{item.description}</p>}
                 {!assignment && <p>{packagePrice(item)}</p>}
                 {assignment?.expires_at && <p>Gültig bis {expiryDate.format(new Date(assignment.expires_at))} Uhr</p>}
-                {assignment ? <Link href="/mitglieder/audiothek">Zur Audiothek</Link> : <Link href="/kontakt">Paket anfragen</Link>}
+                {assignment ? (
+                  <div className={styles.materialActions}>
+                    <Link href="/mitglieder/audiothek">Zur Audiothek</Link>
+                    <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+                  </div>
+                ) : <Link href="/kontakt">Paket anfragen</Link>}
               </li>
             ))}
           </ul>

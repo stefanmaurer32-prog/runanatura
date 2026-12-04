@@ -24,6 +24,33 @@ export async function requireCourseAdmin() {
   return member;
 }
 
+type CourseCatalogueItem = {
+  slug: string;
+  title: string;
+  summary: string;
+  is_course: boolean;
+  price_rappen: number;
+  package_only: boolean;
+  can_open: boolean;
+  package_names: string[];
+};
+
+export async function getCourseCatalogue({ supabase }: Member, slug?: string) {
+  const { data, error } = await supabase.rpc('runa_course_catalog', slug ? { p_slug: slug } : {});
+  if (error) throw error;
+  return data as CourseCatalogueItem[];
+}
+
+export async function getAdminCourseAccess({ supabase }: Member, slug: string) {
+  const [rule, grants, linked] = await Promise.all([
+    supabase.from('runa_course_access_settings').select('price_rappen,package_only,revision').eq('slug', slug).maybeSingle(),
+    supabase.from('runa_course_entitlements').select('user_id,email').eq('slug', slug).order('email'),
+    supabase.from('runa_membership_courses').select('package_id').eq('slug', slug)
+  ]);
+  if (rule.error || grants.error || linked.error) throw rule.error ?? grants.error ?? linked.error;
+  return { rule: rule.data, grants: grants.data, linked: linked.data };
+}
+
 export function isMaterialSlug(value: unknown): value is string {
   return typeof value === 'string' && (value === 'naturimpuls' || /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value));
 }
@@ -108,9 +135,11 @@ export async function setMaterialPublication({ supabase }: Member, slug: string,
   return data === true;
 }
 
-export async function listVisibleMaterials({ supabase, user }: Member) {
-  const [materials, completed, lessonProgress] = await Promise.all([
-    supabase.from(publications).select('slug,title,summary,version,curriculum').eq('visible', true).order('published_at', { ascending: false }).order('slug'),
+export async function listVisibleMaterials(member: Member) {
+  const { supabase, user } = member;
+  const [catalogue, materials, completed, lessonProgress] = await Promise.all([
+    getCourseCatalogue(member),
+    supabase.from(publications).select('slug,version,curriculum').eq('visible', true),
     supabase.from(progress).select('slug,version').eq('user_id', user.id),
     supabase.rpc('runa_completed_course_lessons')
   ]);
@@ -122,15 +151,23 @@ export async function listVisibleMaterials({ supabase, user }: Member) {
     ids.add(row.lesson_id);
     completedByCourse.set(row.slug, ids);
   }
-  return materials.data.map(row => {
-    const chapters = readCourseCurriculum(row.curriculum);
+  const published = new Map(materials.data.map(row => [row.slug, row]));
+  return catalogue.map(item => {
+    const row = published.get(item.slug);
+    const canOpen = item.can_open && Boolean(row);
+    const chapters = canOpen ? readCourseCurriculum(row?.curriculum) : null;
     const lessons = chapters?.flatMap(chapter => chapter.lessons);
-    const completedIds = completedByCourse.get(row.slug);
+    const completedIds = completedByCourse.get(item.slug);
     const upcoming = lessons?.find(lesson => !completedIds?.has(lesson.id));
     return {
-      slug: row.slug,
-      content: { title: row.title, summary: row.summary },
-      completed: versions.get(row.slug) === row.version,
+      slug: item.slug,
+      content: { title: item.title, summary: item.summary },
+      canOpen,
+      isCourse: item.is_course,
+      price: item.price_rappen,
+      packageOnly: item.package_only,
+      packageNames: item.package_names,
+      completed: canOpen && versions.get(item.slug) === row?.version,
       course: lessons ? {
         total: lessons.length,
         completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,

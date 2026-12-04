@@ -39,11 +39,12 @@ export async function getMembershipPackages({ supabase }: Member, userId?: strin
   let assignments = supabase.from('runa_membership_assignments')
     .select('package_id,user_id,email,starts_at,expires_at,revoked_at');
   if (userId) assignments = assignments.eq('user_id', userId);
-  const [packages, audio, grants] = await Promise.all([
+  const [packages, audio, grants, courses] = await Promise.all([
     supabase.from('runa_membership_packages').select('id,name,description,price_rappen,billing_period,listed,revision').order('name'),
     supabase.from('runa_membership_audio').select('package_id,entry_id'),
-    assignments.order('starts_at', { ascending: false })
+    assignments.order('starts_at', { ascending: false }),
+    !userId ? supabase.from('runa_membership_courses').select('package_id,slug') : null
   ]);
-  if (packages.error || audio.error || grants.error) throw packages.error ?? audio.error ?? grants.error;
-  return { packages: packages.data as MembershipPackage[], audio: audio.data, assignments: grants.data as PackageAssignment[] };
+  if (packages.error || audio.error || grants.error || courses?.error) throw packages.error ?? audio.error ?? grants.error ?? courses?.error;
+  return { packages: packages.data as MembershipPackage[], audio: audio.data, courses: courses?.data ?? [], assignments: grants.data as PackageAssignment[] };
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { listVisibleMaterials } from '../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import styles from '../../members.module.css';
+import CourseOffer from './CourseOffer';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,12 @@ function CourseCard({ item }: { item: LearningItem }) {
     <li className={styles.card}>
       <div className={styles.materialHeader}>
         <h3><Link href={href}>{content.title}</Link></h3>
+        {!item.canOpen && <span className={styles.materialStatus}>Freischaltung erforderlich</span>}
         {(!course && item.completed || course && course.total > 0 && course.completed === course.total)
           && <span className={styles.materialStatus}>Abgeschlossen</span>}
       </div>
       {content.summary && <p>{content.summary}</p>}
+      {!item.canOpen && <CourseOffer price={item.price} packageOnly={item.packageOnly} packageNames={item.packageNames} />}
       {course && (
         <>
           {course.total > 0 && (
@@ -47,8 +50,8 @@ function CourseCard({ item }: { item: LearningItem }) {
 export default async function MemberCourseMaterialsPage() {
   const member = await requireRunaMember();
   const items = await listVisibleMaterials(member).catch(() => null);
-  const courses = items?.filter(item => item.course !== null) ?? [];
-  const materials = items?.filter(item => item.course === null) ?? [];
+  const courses = items?.filter(item => item.isCourse) ?? [];
+  const materials = items?.filter(item => !item.isCourse) ?? [];
 
   return (
     <section className={styles.members}>

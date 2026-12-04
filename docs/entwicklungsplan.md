@@ -30,7 +30,7 @@
 
 - In der Mitgliederübersicht der Runa Lernwelt sind Kurse und Einzelmaterial getrennt zugänglich. Der Lernfortschritt zeigt abgeschlossene Lektionen und führt direkt zur nächsten offenen Lektion.
 - Auf den bestehenden Kursentwürfen, Freigaben und Lernfortschritten aufbauen. Die Lernwelt soll eigenständig erstellte Online-Kurse, Coaching-Programme, digitale Arbeitsbücher und Lernmaterialien bündeln.
-- Die Freigabe von Kaufkursen und Programmen später an dieselben Zugriffsregeln wie Meditationen und weitere digitale Angebote anschliessen.
+- Kurse und einzelne Lernmaterialien können kostenlos, zum Einzelpreis, im Paket oder über beide Zugangswege angeboten werden. Freischaltungen steuern Lektionen, Lernfortschritt und Textdownloads. Für Mitglieder ohne Zugang zeigt die Lernwelt die Beschreibung und die verfügbaren Angebote.
 
 ## Registrierung, Mitgliedschaften und Verkauf
 
@@ -41,7 +41,7 @@
 - Einladungscodes optional halten und ihre nachträgliche Einlösung im Konto ermöglichen. Mitglieder sollen persönliche Kontodaten verwalten und eine Kontolöschung veranlassen können.
 - In der Administration lassen sich Mitgliedschaftspakete mit Beschreibung, CHF-Preis und Anzeige für einmalige, monatliche oder jährliche Abrechnung erstellen. Pakete können ausgewählte eigene Meditationen enthalten. Fabienne kann Pakete manuell und bei Bedarf befristet freischalten oder entziehen.
 - Einzelpreis und Zugang über ein Paket können beim selben Titel kombiniert werden. Titel können auch ausschliesslich in einem Paket angeboten werden. Bereits bestehende Einzelfreischaltungen bleiben gültig. Das Ausblenden eines Pakets verhindert neue Freischaltungen und lässt bestehende Zuweisungen bis zum Ablauf oder Entzug wirksam.
-- Die automatische Zahlungsabwicklung für Einzelerwerb und Pakete sowie der Anschluss der Lernwelt an Paketfreischaltungen folgen separat.
+- Fabienne kann Kurse gemeinsam mit Meditationen in ein Mitgliedschaftspaket aufnehmen. Einzelfreischaltungen für Kurse lassen sich unabhängig vom Paket vergeben und entziehen. Automatische Zahlungen für Einzelkauf und Pakete folgen separat.
 
 ## Persönlicher Naturzykluskompass
 

@@ -4,7 +4,7 @@ import { requireAudioAdmin } from '../../../lib/runa-audio';
 import { assignmentIsCurrent, getMembershipPackages, packagePrice, periodLabels, type MembershipPackage } from '../../../lib/runa-memberships';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import styles from '../../mitglieder/members.module.css';
-import { changePackageAudio, grantPackage, revokePackage, savePackage } from './actions';
+import { changePackageAudio, changePackageCourse, grantPackage, revokePackage, savePackage } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Mitgliedschaften verwalten | RUNA NATURA', robots: { index: false, follow: false } };
@@ -12,6 +12,7 @@ export const metadata: Metadata = { title: 'Mitgliedschaften verwalten | RUNA NA
 const messages = new Map([
   ['gespeichert', 'Das Paket wurde gespeichert.'],
   ['doppelt', 'Dieser Paketname wird bereits verwendet.'],
+  ['kursinhalt', 'Die Lerninhalte im Paket wurden aktualisiert.'],
   ['inhalt', 'Die Meditationen im Paket wurden aktualisiert.'],
   ['freigeschaltet', 'Das Paket wurde für das Mitglied freigeschaltet.'],
   ['entzogen', 'Die Paketfreischaltung wurde entzogen.'],
@@ -46,10 +47,11 @@ function PackageForm({ item }: { item?: MembershipPackage }) {
 
 export default async function MembershipAdmin({ searchParams }: { searchParams: Promise<{ meldung?: string | string[] }> }) {
   const member = await requireAudioAdmin();
-  const [{ meldung }, data, ownAudio] = await Promise.all([
+  const [{ meldung }, data, ownAudio, courseDrafts] = await Promise.all([
     searchParams,
     getMembershipPackages(member).catch(() => null),
-    member.supabase.from('runa_audio_entries').select('id,title,lifecycle').neq('kind','insight').order('title')
+    member.supabase.from('runa_audio_entries').select('id,title,lifecycle').neq('kind','insight').order('title'),
+    member.supabase.from('runa_course_drafts').select('slug,title').order('title')
   ]);
   const message = typeof meldung === 'string' ? messages.get(meldung) : undefined;
   const now = Date.now();
@@ -64,8 +66,10 @@ export default async function MembershipAdmin({ searchParams }: { searchParams: 
         <h2>Neues Paket</h2>
         <PackageForm />
       </section>
-      {(!data || ownAudio.error) ? <p role="alert">Pakete und Meditationen konnten nicht geladen werden.</p> : data.packages.map(item => {
+      {(!data || ownAudio.error || courseDrafts.error) ? <p role="alert">Pakete und Inhalte konnten nicht geladen werden.</p> : data.packages.map(item => {
         const included = data.audio.filter(row => row.package_id === item.id);
+        const linkedCourses = data.courses.filter(row => row.package_id === item.id);
+        const courseChoices = courseDrafts.data.filter(row => !linkedCourses.some(link => link.slug === row.slug));
         const grants = data.assignments.filter(row => row.package_id === item.id);
         const choices = ownAudio.data.filter(entry => entry.lifecycle === 'active' && !included.some(link => link.entry_id === entry.id));
         return (
@@ -96,6 +100,25 @@ export default async function MembershipAdmin({ searchParams }: { searchParams: 
                 </select>
               </label>
               <button type="submit" name="operation" value="add" className={styles.secondary}>Zum Paket hinzufügen</button>
+            </form>}
+            <h3>Enthaltene Kurse und Lernmaterialien</h3>
+            {linkedCourses.length > 0 && <ul className={styles.materialList}>{linkedCourses.map(link => (
+              <li key={link.slug}>
+                <Link href={`/admin/kursmaterial/${link.slug}`}>{courseDrafts.data.find(course => course.slug === link.slug)?.title ?? 'Lerninhalt'}</Link>
+                <form action={changePackageCourse.bind(null, item.id)}>
+                  <input name="slug" type="hidden" value={link.slug} />
+                  <button type="submit" name="operation" value="remove" className={styles.secondary}>Lerninhalt aus Paket entfernen</button>
+                </form>
+              </li>
+            ))}</ul>}
+            {courseChoices.length > 0 && <form action={changePackageCourse.bind(null, item.id)}>
+              <label>Lerninhalt auswählen
+                <select name="slug" required defaultValue="">
+                  <option value="" disabled>Bitte auswählen</option>
+                  {courseChoices.map(course => <option key={course.slug} value={course.slug}>{course.title}</option>)}
+                </select>
+              </label>
+              <button type="submit" name="operation" value="add" className={styles.secondary}>Lerninhalt zum Paket hinzufügen</button>
             </form>}
             <h3>Freischaltungen</h3>
             {item.listed && (
