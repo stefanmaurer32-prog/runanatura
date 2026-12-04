@@ -34,6 +34,8 @@
 
 ## Registrierung, Mitgliedschaften und Verkauf
 
+- Angemeldete Mitglieder können unter «Mein Konto» ihre Profil- und Kontaktangaben ändern und die Einlösung eines Einladungscodes aufrufen.
+
 - Öffentliche kostenlose Registrierung mit Vor- und Nachnamen, E-Mail, Passwort und E-Mail-Bestätigung vorbereiten. Die Zustimmung zu den jeweils gültigen AGB und Datenschutzinformationen erfassen. Passwort-Reset, Willkommens-E-Mail und Freischaltung kostenloser Mitgliederinhalte vorsehen.
 - Einladungscodes optional halten und ihre nachträgliche Einlösung im Konto ermöglichen. Mitglieder sollen persönliche Kontodaten verwalten und eine Kontolöschung veranlassen können.
 - Fabienne soll Preise, einzelne digitale Angebote, Mitgliedschaftspakete und die Freischaltungen pro Angebot verwalten. Einzelerwerb und Zugang über ein Paket sollen auf dasselbe Angebot verweisen. Bestehende manuelle Freischaltungen und Rollen in die Regelung einbeziehen.

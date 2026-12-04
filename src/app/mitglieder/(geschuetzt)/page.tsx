@@ -14,6 +14,7 @@ export default async function MembersPage() {
     <section className={styles.members}>
       <h1>Mitgliederbereich</h1>
       {profile?.first_name && <p>Willkommen, {profile.first_name}.</p>}
+      <p><a href="/mitglieder/konto">Mein Konto</a></p>
       <div className={styles.cards}>
         <section className={styles.card}>
           <h2>Runa Natur Kompass</h2>
