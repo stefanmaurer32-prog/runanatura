@@ -78,6 +78,7 @@ export default async function EmailTemplatePage({ params, searchParams }: {
             <div className={styles.materialActions}>
               <TemplateAction {...current} operation="release" label="Gespeicherte Fassung freigeben" />
               <TemplateAction {...current} operation="duplicate" label="Als Entwurf duplizieren" />
+              {template.purpose === 'transactional' && <Link href={`/admin/e-mail/${id}/versandprobe`}>Versandprobe öffnen</Link>}
             </div>
             <details>
               <summary>In den Papierkorb</summary>
