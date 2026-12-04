@@ -34,7 +34,8 @@ export default function LibraryFilters({ filters, categories }: { filters: Audio
         <select id="audio-access" name="zugang" defaultValue={filters.access}>
           <option value="">Alle Zugangsarten</option>
           <option value="kostenlos">Kostenlos für Mitglieder</option>
-          <option value="kostenpflichtig">Kostenpflichtig mit Freischaltung</option>
+          <option value="kostenpflichtig">Einzelpreis hinterlegt</option>
+          <option value="paket">Ausschliesslich im Paket</option>
         </select>
 
         <label htmlFor="audio-from">Erstellt ab</label>

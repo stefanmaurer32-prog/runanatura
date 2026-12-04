@@ -10,6 +10,7 @@ import OwnMeditationPlayer from './OwnMeditationPlayer';
 export type LibraryTrack = {
   id: string; kind: 'recording' | 'insight'; title: string; author: string; description: string;
   categoryId: string | null; duration: number | null; hasCover: boolean; canPlay: boolean; price: string | null;
+  packageOnly: boolean; packages: string[];
   version: string; widgetUrl: string | null; sourceUrl: string | null;
 };
 export type Listening = { entry_id: string; favorite: boolean; resume_seconds: number; media_version: string };
@@ -148,12 +149,15 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
               <div className={styles.meditationHeading}>
                 {track.hasCover && <img src={`/mitglieder/audiothek/${track.id}/titelbild`} alt="" loading="lazy" />}
                 <div>
-                  <p className={styles.meditationMeta}>{[category?.name, track.kind === 'insight' ? 'Insight Timer' : null, track.duration ? `${Math.ceil(track.duration / 60)} Min.` : null, track.price ?? (track.kind === 'recording' ? 'Kostenlos' : null)].filter(Boolean).join(' · ')}</p>
+                  <p className={styles.meditationMeta}>{[category?.name, track.kind === 'insight' ? 'Insight Timer' : null, track.duration ? `${Math.ceil(track.duration / 60)} Min.` : null, track.price ?? (track.packageOnly ? 'Mitgliedschaftspaket' : track.kind === 'recording' ? 'Kostenlos' : null)].filter(Boolean).join(' · ')}</p>
                   <h2>{track.title}</h2>
                   {track.author && <p>{track.author}</p>}
                 </div>
               </div>
               {track.description && <p>{track.description}</p>}
+              {(track.packageOnly || track.price) && track.packages.length > 0 && (
+                <p>Enthalten in <a href="/mitglieder/mitgliedschaften">{track.packages.join(', ')}</a></p>
+              )}
               <div className={styles.audioOptions}>
                 {playable && (
                   <button type="button" className={styles.primary} aria-expanded={active === track.id}
@@ -162,7 +166,7 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
                       : resume > 0 ? `Weiterhören ab ${audioDurationLabel(resume)}` : 'Anhören'}
                   </button>
                 )}
-                {!playable && track.price && <a href="/kontakt">Zugang anfragen</a>}
+                {!playable && (track.price || track.packageOnly) && <a href="/kontakt">Zugang anfragen</a>}
                 <button type="button" className={styles.secondary} aria-pressed={Boolean(mark?.favorite)} onClick={() => favorite(track)}>
                   {mark?.favorite ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}
                 </button>

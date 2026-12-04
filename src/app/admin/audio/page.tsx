@@ -97,7 +97,10 @@ export default async function AdminAudioPage({
     <section className={styles.members}>
       <a href="/admin">Administration</a>
       <h1>Meditationsbibliothek</h1>
-      <p><a href="/admin/audio/skripte">Meditationstexte verfassen</a></p>
+      <div className={styles.materialActions}>
+        <Link href="/admin/audio/skripte">Meditationstexte verfassen</Link>
+        <Link href="/admin/mitgliedschaften">Mitgliedschaftspakete verwalten</Link>
+      </div>
       <p>Verwalte eigene Aufnahmen und Insight-Timer-Hörproben für den Mitgliederbereich.</p>
 
       {message && <p className={styles.notice} role="status">{message}</p>}
@@ -154,10 +157,17 @@ export default async function AdminAudioPage({
                           <input name="releaseAt" type="datetime-local" defaultValue={entry.release_at ? formatZurichLocalTime(entry.release_at) : ''} />
                         </label>
                         {entry.kind !== 'insight' && (
-                          <label>
-                            <span>Preis in CHF (0 für kostenlos)</span>
-                            <input name="price" type="number" min="0" max="1000" step="0.01" defaultValue={(entry.price_rappen ?? 0) / 100} />
-                          </label>
+                          <>
+                            <label>
+                              <span>Einzelpreis in CHF</span>
+                              <input name="price" type="number" min="0" max="1000" step="0.01" defaultValue={entry.price_rappen / 100} />
+                            </label>
+                            <label className={styles.memberConsent}>
+                              <input type="checkbox" name="packageOnly" defaultChecked={entry.package_only} />
+                              <span>Ausschliesslich über ein Mitgliedschaftspaket anbieten</span>
+                            </label>
+                            <p>Für Paketexklusivität setze den Einzelpreis auf 0. Ohne exklusiven Paketzugang bedeutet 0 kostenlos für Mitglieder.</p>
+                          </>
                         )}
                         {entry.kind === 'insight' && <InsightSourceField value={entry.source_url} />}
                         <button type="submit" className={styles.secondary}>Angaben speichern</button>

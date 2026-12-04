@@ -22,7 +22,7 @@ function readDate(value: unknown) {
 }
 
 export function readAudioFilters(search: AudioSearch) {
-  const access = search.zugang === 'kostenlos' || search.zugang === 'kostenpflichtig' ? search.zugang : '';
+  const access = search.zugang === 'kostenlos' || search.zugang === 'kostenpflichtig' || search.zugang === 'paket' ? search.zugang : '';
   const page = typeof search.seite === 'string' && /^[1-9][0-9]{0,4}$/.test(search.seite) ? Number(search.seite) : 1;
   return {
     view: readAudioView(search.ansicht),

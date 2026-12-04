@@ -38,6 +38,7 @@ export async function changeAudioEntry(id: string, revision: number, form: FormD
       const priceInput = form.get('price');
       const price = typeof priceInput === 'string' ? priceInput.trim().replace(',', '.') : '';
       const priceRappen = !price ? 0 : /^\d{1,4}([.]\d{1,2})?$/.test(price) ? Math.round(Number(price) * 100) : -1;
+      const packageOnly = form.get('packageOnly') === 'on';
       const sourceInput = form.get('source');
       const entry = sourceInput === null ? null : await getAudioEntry(member, id, true);
       const sourceUrl = entry?.widget_url ? readInsightSource(sourceInput, entry.widget_url) : undefined;
@@ -45,9 +46,9 @@ export async function changeAudioEntry(id: string, revision: number, form: FormD
         status = 'quelle';
       } else if (entry?.visible && needsTrackLink(entry.widget_url, sourceUrl ?? null)) {
         status = 'titellink';
-      } else if (!metadata || releaseAt === undefined || priceRappen < 0 || priceRappen > 100000) {
+      } else if (!metadata || releaseAt === undefined || priceRappen < 0 || priceRappen > 100000 || (packageOnly && (priceRappen > 0 || sourceInput !== null))) {
         status = 'ungueltig';
-      } else if (await editAudioEntry(member, id, revision, { ...metadata, release_at: releaseAt, price_rappen: priceRappen }, sourceUrl)) {
+      } else if (await editAudioEntry(member, id, revision, { ...metadata, release_at: releaseAt, price_rappen: priceRappen, package_only: packageOnly }, sourceUrl)) {
         status = 'gespeichert';
       }
     } else if (operation === 'show' || operation === 'hide') {

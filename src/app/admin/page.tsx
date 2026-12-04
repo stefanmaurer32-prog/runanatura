@@ -50,6 +50,12 @@ const modules: AdminModule[] = [
     href: '/mitglieder'
   },
   {
+    icon: '💚',
+    title: 'Mitgliedschaftspakete',
+    description: 'Pakete und zugehörige Freischaltungen verwalten',
+    href: '/admin/mitgliedschaften'
+  },
+  {
     icon: '✉️',
     title: 'Einladungen',
     description: 'Einmalcodes für den Mitgliederbereich erstellen und widerrufen',

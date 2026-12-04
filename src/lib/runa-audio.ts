@@ -31,6 +31,7 @@ export type AudioEntry = {
   cover_key: string | null;
   release_at: string | null;
   price_rappen: number;
+  package_only: boolean;
 };
 
 export type ManagedAudioEntry = AudioEntry & { lifecycle: AudioLifecycle; created_at: string };
@@ -39,7 +40,7 @@ type AudioMetadata = Pick<AudioEntry, 'title' | 'author' | 'description' | 'cate
 export type AudioCategory = { id: string; name: string };
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
 type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: RecordingFormat; audioKey: string; duration: number };
-const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision, category_id, cover_key, duration_seconds, release_at, price_rappen';
+const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision, category_id, cover_key, duration_seconds, release_at, price_rappen, package_only';
 const managedEntryFields = `${entryFields}, lifecycle, created_at` as const;
 const entries = 'runa_audio_entries';
 
@@ -176,8 +177,9 @@ export async function listManagedAudio({ supabase }: Member, filters: AudioFilte
   }
   if (filters.category === 'ohne') query = query.is('category_id', null);
   else if (isAudioUuid(filters.category)) query = query.eq('category_id', filters.category);
-  if (filters.access === 'kostenlos') query = query.eq('price_rappen', 0);
+  if (filters.access === 'kostenlos') query = query.eq('price_rappen', 0).eq('package_only', false);
   if (filters.access === 'kostenpflichtig') query = query.gt('price_rappen', 0);
+  if (filters.access === 'paket') query = query.eq('package_only', true);
 
   const from = parseZurichLocalTime(filters.from ? filters.from + 'T00:00' : null);
   if (from) query = query.gte('created_at', from);
@@ -227,7 +229,7 @@ export async function confirmAudioUpload({ supabase }: Member, id: string, key: 
   return data === true;
 }
 
-export async function editAudioEntry({ supabase }: Member, id: string, revision: number, metadata: AudioMetadata & { price_rappen: number; release_at: string | null }, sourceUrl?: string | null) {
+export async function editAudioEntry({ supabase }: Member, id: string, revision: number, metadata: AudioMetadata & { price_rappen: number; package_only: boolean; release_at: string | null }, sourceUrl?: string | null) {
   const { data, error } = await supabase.from(entries).update({
     ...metadata, ...(sourceUrl === undefined ? {} : { source_url: sourceUrl }), revision: revision + 1
   }).eq('id', id).eq('revision', revision).eq('lifecycle', 'active').select('id').maybeSingle();
@@ -256,12 +258,15 @@ export async function listAudioEntitlements({ supabase, user }: Member, admin = 
   return data as { entry_id: string; email: string }[];
 }
 
-export async function canPlayAudio(member: Member, entry: AudioEntry) {
-  if (!entry.price_rappen || isAudioAdmin(member)) return true;
-  const { data, error } = await member.supabase.from('runa_audio_entitlements').select('entry_id')
-    .eq('entry_id', entry.id).eq('user_id', member.user.id).maybeSingle();
+export async function listPlayableAudio({ supabase }: Member, id?: string) {
+  const { data, error } = await supabase.rpc('runa_playable_audio', id ? { p_entry: id } : {});
   if (error) throw error;
-  return data !== null;
+  return new Set<string>((data as { entry_id: string }[]).map(row => row.entry_id));
+}
+
+export async function canPlayAudio(member: Member, entry: AudioEntry) {
+  if ((!entry.price_rappen && !entry.package_only) || isAudioAdmin(member)) return true;
+  return (await listPlayableAudio(member, entry.id)).has(entry.id);
 }
 
 export async function replaceAudioAsset({ supabase }: Member, id: string, revision: number,
