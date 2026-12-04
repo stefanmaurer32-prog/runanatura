@@ -33,7 +33,7 @@ export default async function RefundReviewPage({ params }: { params: Promise<{ i
   const [offerResult, bookingsResult] = await Promise.all([
     supabase.from('offers').select('title,min_participants').eq('id', session.offer_id).maybeSingle(),
     supabase.from('bookings')
-      .select('booking_number,participants,status,total_price,currency,payment_status,payment_method,payment_reference', { count: 'exact' })
+      .select('id,booking_number,participants,status,total_price,currency,payment_status,payment_method,payment_reference', { count: 'exact' })
       .eq('session_id', id).eq('offer_id', session.offer_id).eq('is_test_booking', false).order('booking_number')
   ]);
   if (offerResult.error || bookingsResult.error) throw offerResult.error ?? bookingsResult.error;
@@ -65,6 +65,9 @@ export default async function RefundReviewPage({ params }: { params: Promise<{ i
               <strong>Buchung {booking.booking_number}</strong>
               <p>{formatBookingAmount(booking.total_price, booking.currency)} · {paymentMethods.get(booking.payment_method ?? '') ?? 'Zahlungsart offen'} · {paymentStatuses.get(booking.payment_status) ?? booking.payment_status}</p>
               <p>{checkPayment(booking.payment_status, booking.payment_method, booking.payment_reference)}</p>
+              {['paid', 'partially_refunded'].includes(booking.payment_status) && (
+                <p><Link href={`/admin/buchungen/rueckerstattungen/beleg/${booking.id}`}>Zahlungsbeleg abgleichen</Link></p>
+              )}
             </li>
           ))}
         </ul>
