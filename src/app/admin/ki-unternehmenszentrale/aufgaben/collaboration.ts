@@ -27,7 +27,7 @@ async function modelStep(scope: ModelCallScope,candidate: Candidate,prompt: stri
 
   const started = performance.now();
   let text: string|null;
-  try { text=(await requestModel(scope,provider,model,prompt,'confidential',references)).text; }
+  try { text=(await requestModel(scope,provider,model,prompt,'confidential',{references})).text; }
   catch (error) {
     if (error instanceof ModelCallBlocked) throw error;
     text=null;

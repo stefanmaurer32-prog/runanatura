@@ -114,9 +114,19 @@ export async function discoverProvider(provider: Provider): Promise<{ models: Mo
   };
 }
 
-export async function requestModel(scope: ModelCallScope, provider: Provider, model: Model, prompt: string, classification: Classification, references?: string) {
-  if (!permitted(provider,model,classification) || (references && provider.kind!=='local')) {
-    throw new Error('Das Modell ist für diese Datenstufe nicht freigegeben.');
+type ModelOptions = {
+  references?: string;
+  externalApproval?: {providerId:string;revision:number;classification:Classification};
+};
+
+export async function requestModel(
+  scope: ModelCallScope,provider: Provider,model: Model,prompt: string,classification: Classification,options: ModelOptions={}
+) {
+  const {references,externalApproval} = options;
+  if (!permitted(provider,model,classification)) throw new Error('Das Modell ist für diese Datenstufe nicht freigegeben.');
+  if (provider.kind!=='local' && (references || externalApproval?.providerId!==provider.id
+    || externalApproval.revision!==scope.revision || externalApproval.classification!==classification)) {
+    throw new Error('Für diesen externen Aufruf fehlt die Freigabe.');
   }
   const privacy = provider.kind === 'openrouter' ? {
     provider: { data_collection: 'deny', zdr: classification !== 'public', max_price: { prompt: 0, completion: 0, request: 0 } }

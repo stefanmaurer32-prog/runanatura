@@ -119,7 +119,10 @@ export default async function AiHubPage({ searchParams }: {
   const candidates = catalogue(config);
   const choices = (filtered: typeof candidates) => filtered.map(({key,provider,model})=>({key,label:provider.name+' · '+model.name}));
   const agentChoices = choices(candidates.filter(({provider})=>provider.enabled));
-  const comparisonChoices = choices(candidates.filter(({provider,model})=>permitted(provider,model,'public')));
+  const eligibleCandidates = candidates.filter(({provider,model})=>permitted(provider,model,'public'));
+  const comparisonChoices = choices(eligibleCandidates);
+  const externalProviders = [...new Map(eligibleCandidates.filter(({provider})=>provider.kind!=='local')
+    .map(({provider})=>[provider.id,{id:provider.id,name:provider.name}])).values()];
 
   return <section className={`${styles.members} ${local.hub}`}>
     <Link href="/admin">Zur Administration</Link>
@@ -166,7 +169,7 @@ export default async function AiHubPage({ searchParams }: {
     <section id="modellvergleich" className={styles.view} aria-labelledby="vergleich-titel">
       <h2 id="vergleich-titel">Modellvergleich</h2>
       <p>Der Pilot führt lokale und verifizierte kostenlose OpenRouter-Modelle aus. Vertrauliche Aufgaben bleiben bei freigegebenen lokalen Modellen.</p>
-      {comparisonChoices.length ? <ModelComparison options={comparisonChoices}/> : <p>Aktiviere einen geeigneten Anbieter und lade seine Modellliste.</p>}
+      {comparisonChoices.length ? <ModelComparison options={comparisonChoices} revision={revision} externalProviders={externalProviders}/> : <p>Aktiviere einen geeigneten Anbieter und lade seine Modellliste.</p>}
     </section>
 
     <section id="verlauf" className={styles.view} aria-labelledby="verlauf-titel">

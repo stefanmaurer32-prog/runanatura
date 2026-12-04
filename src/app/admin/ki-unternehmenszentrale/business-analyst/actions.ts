@@ -29,6 +29,7 @@ export async function runBusinessAnalysis(revision: number,_previous: AnalysisSt
     const activity = includeActivity ? await readBusinessActivity(admin,3).catch(()=>null) : undefined;
     if (activity===null) return {error:'Die gewählten Kennzahlen konnten gerade nicht geladen werden. Versuche es erneut.'};
     const classification = includeActivity ? 'confidential' : 'internal';
+    const externalApproval = provider.kind==='local' ? undefined : {providerId:provider.id,revision,classification} as const;
     const prompt = businessAnalysisPrompt(overview,activity);
     if (!rankModels([candidate],[],'manual',classification,key,prompt).length) {
       return {error:'Das gewählte Modell kann den Kennzahlenbericht mit seiner verfügbaren Kontextlänge nicht verarbeiten.'};
@@ -37,7 +38,7 @@ export async function runBusinessAnalysis(revision: number,_previous: AnalysisSt
     const entry = {provider_id:provider.id,provider:provider.name,model:model.id};
     let result;
     try {
-      result = await requestModel({db,revision,agentId:businessAnalystAgentId},provider,model,prompt,classification);
+      result = await requestModel({db,revision,agentId:businessAnalystAgentId},provider,model,prompt,classification,{externalApproval});
     } catch (error) {
       if (error instanceof ModelCallBlocked) {
         revalidatePath(hubPath);

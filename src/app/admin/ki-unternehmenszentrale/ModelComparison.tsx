@@ -8,8 +8,10 @@ import { compareModels, rateModel } from './actions';
 
 export type ComparisonOption = { key: string; label: string };
 
-export default function ModelComparison({ options, knowledgeAgent }: { options: ComparisonOption[]; knowledgeAgent?: string }) {
-  const [state, action, pending] = useActionState(compareModels,{ replies: [] as ModelReply[] });
+export default function ModelComparison({options,revision,knowledgeAgent,externalProviders=[]}: {
+  options:ComparisonOption[];revision:number;knowledgeAgent?:string;externalProviders?:{id:string;name:string}[]
+}) {
+  const [state, action, pending] = useActionState(compareModels.bind(null,revision),{replies:[] as ModelReply[]});
   return (
     <>
       <form action={action} className={local.form}>
@@ -33,6 +35,13 @@ export default function ModelComparison({ options, knowledgeAgent }: { options: 
             {options.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}
           </select>
         </label>}
+        {!knowledgeAgent && externalProviders.length>0 && <fieldset className={local.assignment}>
+          <legend>Externe Anbieter für diesen Lauf freigeben</legend>
+          <p>Die Freigabe gilt auch für Ersatzmodelle desselben Anbieters. Vertrauliche Daten bleiben lokal.</p>
+          {externalProviders.map(({id,name})=><label className={local.toggle} key={id}>
+            <input type="checkbox" name="externalProvider" value={id}/> Auftrag an {name} senden
+          </label>)}
+        </fieldset>}
         <div className={styles.materialActions}>
           <button className={styles.primary} name="action" value="route" disabled={pending}>{knowledgeAgent ? 'Lokales Modell ausführen' : 'Geeignetes Modell ausführen'}</button>
           {options.length > 1 && <button className={styles.secondary} name="action" value="compare" disabled={pending}>Ausgewählte Modelle vergleichen</button>}

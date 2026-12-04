@@ -150,7 +150,7 @@ export default async function KnowledgePage({ searchParams }: {
             {item.source && <span>{item.source}</span>}
           </li>)}</ul>
           <h3>Aufgabe mit freigegebenem Wissen lokal testen</h3>
-          {candidateChoices.length ? <ModelComparison key={previewAgent.id} options={candidateChoices} knowledgeAgent={previewAgent.id}/>
+          {hub && candidateChoices.length ? <ModelComparison key={previewAgent.id} options={candidateChoices} revision={hub.revision} knowledgeAgent={previewAgent.id}/>
             : <p>Für diese Freigaben braucht es einen lokalen Anbieter mit passender Datenstufe unter <Link href={hubPath+'#anbieter'}>KI-Schnittstellen</Link>.</p>}
         </>}
       </>}
