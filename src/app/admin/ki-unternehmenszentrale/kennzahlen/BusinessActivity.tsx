@@ -9,8 +9,8 @@ const monthLabel = new Intl.DateTimeFormat('de-CH',{month:'short',year:'numeric'
 
 export default function BusinessActivity({activity}: {activity: Activity|null}) {
   return <section className={styles.view} aria-labelledby="activity-title">
-    <h2 id="activity-title">Lernwelt, Audiothek und Community</h2>
-    {!activity ? <p role="alert">Die Kennzahlen für Lernwelt, Audiothek und Community konnten gerade nicht geladen werden.</p> : <>
+    <h2 id="activity-title">Lernwelt, Audiothek, Community und Workshops</h2>
+    {!activity ? <p role="alert">Die Kennzahlen für Lernwelt, Audiothek, Community und Workshops konnten gerade nicht geladen werden.</p> : <>
       <p className={local.timestamp}>Stand <time dateTime={activity.snapshot_at}>{timestamp.format(new Date(activity.snapshot_at))}</time> · Schweizer Zeit</p>
       <div className={local.cards}>
         <section className={styles.card} aria-labelledby="learning-title">
@@ -40,6 +40,18 @@ export default function BusinessActivity({activity}: {activity: Activity|null}) 
         </table>
       </div>
       <p><Link href="/admin/community">Community verwalten</Link></p>
+      <h3>Workshop-Teilnahmen</h3>
+      <p>Buchungen mit bestätigter Teilnahme nach Abschlussmonat des Workshops.</p>
+      <div className={local.tableWrap} tabIndex={0} role="region" aria-label="Monatliche Workshop-Teilnahmen als Tabelle">
+        <table className={local.table}>
+          <thead><tr><th scope="col">Monat</th><th scope="col">Bestätigte Buchungen</th></tr></thead>
+          <tbody>{activity.months.map(month=><tr key={month.month}>
+            <th scope="row"><time dateTime={month.month}>{monthLabel.format(new Date(month.month+'T00:00:00Z'))}</time></th>
+            <td>{count(month.confirmed_workshop_bookings)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p><Link href="/admin/buchungen">Workshop-Teilnahmen verwalten</Link></p>
     </>}
   </section>;
 }

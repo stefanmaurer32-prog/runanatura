@@ -75,3 +75,26 @@
 .bookingList { margin: 0.65rem 0 0; padding-inline-start: 1.45rem; overflow-wrap: anywhere; }
 .bookingList li + li { margin-top: 0.35rem; }
 .status { display: inline-block; margin-block: 0.35rem 0; padding: 0.15rem 0.45rem; background: var(--leaf); border-radius: 0.35rem; font-size: 0.9rem; }
+
+.attendanceActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .65rem;
+  margin-block: .4rem .65rem;
+}
+
+.attendanceActions .status { margin: 0; }
+
+.attendanceActions button {
+  min-height: 2.75rem;
+  padding: .35rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--paper);
+  color: var(--olive);
+  font: inherit;
+  cursor: pointer;
+}
+
+.attendanceActions button:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }

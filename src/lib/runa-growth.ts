@@ -8,7 +8,7 @@ export const journalKinds = {
 } as const;
 export const growthMetrics = {
   compass:'Kompass-Auswertungen',goal:'Erreichte Ziele',course:'Absolvierte Kurse',meditation:'Abgeschlossene Meditationen',
-  workshop:'Erfasste Workshop-Teilnahmen',task:'Abgeschlossene Aufgaben',milestone:'Persönliche Meilensteine',
+  workshop:'Selbst erfasste Workshop-Teilnahmen',confirmed_workshop:'Bestätigte Workshop-Teilnahmen',task:'Abgeschlossene Aufgaben',milestone:'Persönliche Meilensteine',
   active_days:'Tage mit erfasstem Fortschritt',streak:'Aufeinanderfolgende Tage'
 } as const;
 export const growthPeriods = {week:'Woche',month:'Monat',year:'Jahr'} as const;

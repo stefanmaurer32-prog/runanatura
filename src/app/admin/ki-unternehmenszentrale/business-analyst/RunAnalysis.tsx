@@ -18,7 +18,7 @@ export default function RunAnalysis({ revision, provider, model, external, canIn
     <form action={action} className={local.form}>
       {canIncludeActivity && <label className={local.toggle}>
         <input type="checkbox" name="activity" />
-        Kennzahlen zu Lernwelt, Audiothek und Community einbeziehen
+        Kennzahlen zu Lernwelt, Audiothek, Community und Workshops einbeziehen
       </label>}
       {external && <label className={local.toggle}>
         <input type="checkbox" name="consent" required />

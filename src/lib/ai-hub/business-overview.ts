@@ -13,9 +13,9 @@ const snapshotCounts = ['open_orders','upcoming_sessions','upcoming_bookings','m
 const activityCounts = [
   'published_courses','published_workbooks','published_learning_materials','members_with_progress','published_audio','scheduled_audio'
 ] as const;
-const communityCounts = ['community_posts','community_replies'] as const;
-type CommunityMonth = Record<typeof communityCounts[number], number> & { month: string };
-export type BusinessActivity = Record<typeof activityCounts[number], number> & { snapshot_at: string; months: CommunityMonth[] };
+const activityMonthCounts = ['community_posts','community_replies','confirmed_workshop_bookings'] as const;
+type ActivityMonth = Record<typeof activityMonthCounts[number], number> & { month: string };
+export type BusinessActivity = Record<typeof activityCounts[number], number> & { snapshot_at: string; months: ActivityMonth[] };
 
 type BusinessMonth = Record<typeof monthlyCounts[number], number> & { month: string };
 export type BusinessOverview = Record<typeof snapshotCounts[number], number> & { snapshot_at: string; months: BusinessMonth[] };
@@ -53,6 +53,6 @@ export async function readBusinessOverview({supabase}: Admin, period: BusinessPe
 export async function readBusinessActivity({supabase}: Admin, period: BusinessPeriod) {
   const { data, error } = await supabase.rpc('runa_business_activity',{p_months:period});
   if (error) throw error;
-  if (!validSeries(data,period,activityCounts,communityCounts)) throw new Error('Die Nutzungskennzahlen sind unvollständig.');
+  if (!validSeries(data,period,activityCounts,activityMonthCounts)) throw new Error('Die Nutzungskennzahlen sind unvollständig.');
   return data as BusinessActivity;
 }

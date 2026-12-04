@@ -25,7 +25,7 @@ export async function runBusinessAnalysis(revision: number,_previous: AnalysisSt
     }
     const includeActivity = form.get('activity')==='on';
     if (includeActivity && !analystCanIncludeActivity(candidate)) {
-      return {error:'Die Kennzahlen für Lernwelt, Audiothek und Community brauchen ein für vertrauliche Daten freigegebenes lokales Modell.'};
+      return {error:'Die Kennzahlen für Lernwelt, Audiothek, Community und Workshops brauchen ein für vertrauliche Daten freigegebenes lokales Modell.'};
     }
     const activity = includeActivity ? await readBusinessActivity(admin,3).catch(()=>null) : undefined;
     if (activity===null) return {error:'Die gewählten Kennzahlen konnten gerade nicht geladen werden. Versuche es erneut.'};

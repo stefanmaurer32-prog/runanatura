@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { formatPrice } from '../../../../lib/public-offers';
+import { growthPath } from '../../../../lib/runa-growth';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import { calendarDateKey, formatCalendarDay, formatCalendarSessionTime } from '../../../../lib/zurich-calendar';
 import styles from '../../members.module.css';
@@ -36,6 +37,7 @@ type MemberBooking = {
   participants: number;
   total_price: number | null;
   is_test_booking: boolean;
+  workshop_attended?:boolean;
 };
 
 export default async function MemberBookings({
@@ -77,6 +79,7 @@ export default async function MemberBookings({
                 {booking.total_price !== null && ` · ${formatPrice(booking.total_price)}`}
                 {booking.is_test_booking && ' · Testbuchung'}
               </p>
+              {booking.workshop_attended && <p><strong>Workshop-Teilnahme bestätigt</strong>{' · '}<Link href={growthPath}>Meine Entwicklung</Link></p>}
               {booking.session_status === 'cancelled' && <p>Der Termin wurde abgesagt.</p>}
             </li>
           ))}

@@ -77,6 +77,10 @@ export function businessAnalysisPrompt(overview: BusinessOverview,activity?: Bus
       mitglieder_mit_fortschritt_in_aktueller_fassung:activity.members_with_progress,
       veroeffentlichte_meditationen:activity.published_audio,
       geplante_meditationsveroeffentlichungen:activity.scheduled_audio,
+      workshop_monatswerte:activity.months.map((month,index)=>({
+        monat:month.month,laufender_monat:index===activity.months.length-1,
+        buchungen_mit_bestaetigter_teilnahme:month.confirmed_workshop_bookings
+      })),
       community_monatswerte:activity.months.map((month,index)=>({
         monat:month.month,laufender_monat:index===activity.months.length-1,
         aktuell_sichtbare_beitraege:month.community_posts,aktuell_sichtbare_antworten:month.community_replies
@@ -88,7 +92,7 @@ export function businessAnalysisPrompt(overview: BusinessOverview,activity?: Bus
     'Verwende ausschliesslich die untenstehenden aggregierten Daten. Nenne bis zu zwei beobachtete Veränderungen und bis zu drei Prüfschritte. Begründe jeden Prüfschritt mit einer Kennzahl.',
     'Vergleiche nur abgeschlossene Monate miteinander. Kennzeichne den laufenden Monat als Zwischenstand. Trenne Beobachtung und mögliche Erklärung. Erfinde keine Ursachen oder Prognosen.',
     'Die Beträge in Rappen umfassen ausschliesslich als bezahlt bestätigte digitale Bestellungen. Bezeichne sie entsprechend. Gib bei fehlender Datengrundlage an, was sich noch nicht beurteilen lässt.',
-    ...(activity ? ['Kennzeichne den Lernfortschritt und die veröffentlichten Inhalte als aktuellen Bestand. Die Community-Zahlen zählen aktuell sichtbare Beiträge und Antworten in ihrem Erstellungsmonat.'] : []),
+    ...(activity ? ['Kennzeichne den Lernfortschritt und die veröffentlichten Inhalte als aktuellen Bestand. Die Community-Zahlen zählen aktuell sichtbare Beiträge und Antworten in ihrem Erstellungsmonat. Die Workshop-Zahlen zählen Buchungen mit bestätigter Teilnahme im Abschlussmonat des Workshops.'] : []),
     JSON.stringify(metrics)
   ].join('\n');
 }
