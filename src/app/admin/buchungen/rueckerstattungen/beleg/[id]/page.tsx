@@ -47,6 +47,7 @@ export default async function RefundEvidencePage({ params, searchParams }: {
         <h2>{item.title} · Buchung {item.booking_number}</h2>
         <p>Buchungsbetrag {formatBookingAmount(item.total_price, item.currency)} · {paymentMethods.get(item.payment_method ?? '') ?? 'Zahlungsart offen'} · {paymentStatuses.get(item.payment_status) ?? 'Zahlungsstatus prüfen'}</p>
         <p>Der Abgleich dokumentiert die Beträge aus dem Zahlungsbeleg. Eine Auszahlung ist ein eigener Schritt.</p>
+        <p><Link href={`/admin/buchungen/rueckerstattungen/beleg/${id}/vorschlag`}>Rückzahlungsvorschlag öffnen</Link></p>
         {item.review && <div className={styles.session}>
           <h3>Letzter Abgleich</h3>
           <p>{formatCalendarTimestamp(item.review.recorded_at)}</p>

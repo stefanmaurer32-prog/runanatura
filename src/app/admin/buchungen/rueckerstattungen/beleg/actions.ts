@@ -30,3 +30,22 @@ export async function recordRefundEvidence(id: string, revision: number, version
   if (result === 'saved') revalidatePath(path);
   redirect(`${path}?meldung=${result}`);
 }
+
+const proposalActions = new Set(['prepared', 'confirmed', 'withdrawn']);
+const proposalResults = new Set(['saved', 'changed', 'invalid', 'ineligible', 'already_open', 'course_not_cancelled']);
+
+export async function recordRefundProposal(id: string, revision: number, evidenceRevision: number, form: FormData) {
+  const { supabase } = await requireAdminSectionUser();
+  if (!isLessonId(id)) redirect('/admin/buchungen');
+  const path = `/admin/buchungen/rueckerstattungen/beleg/${id}/vorschlag`;
+  const action = form.get('action');
+  const note = form.get('note');
+  if (typeof action !== 'string' || !proposalActions.has(action) || typeof note !== 'string' || note.length > 500 ||
+      !Number.isInteger(revision) || !Number.isInteger(evidenceRevision)) redirect(`${path}?meldung=invalid`);
+  const { data, error } = await supabase.rpc('runa_record_refund_proposal', {
+    p_booking: id, p_revision: revision, p_evidence_revision: evidenceRevision, p_action: action, p_note: note
+  });
+  const result = !error && typeof data === 'string' && proposalResults.has(data) ? data : 'unavailable';
+  if (result === 'saved') revalidatePath(path);
+  redirect(`${path}?meldung=${result}`);
+}
