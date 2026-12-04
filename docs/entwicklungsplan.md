@@ -1,0 +1,23 @@
+# Runa Natura Entwicklungsplan
+
+## Audiothek
+
+- Fabienne verwaltet eigene MP3-, WAV- und M4A-Aufnahmen als Entwürfe und kann vor der Freigabe anhören. Erfasst werden Titel, Beschreibung, Stimme, Titelbild, Kategorie und automatisch erkannte Dauer.
+- Aufnahmen lassen sich zum gewünschten Zeitpunkt freigeben, ausblenden und austauschen. Die Dateien liegen in einem privaten Supabase-Storage-Bucket. Mitglieder erhalten den Stream über die Website.
+- Kostenlose Aufnahmen sind für Mitglieder abspielbar. Bei kostenpflichtigen Titeln zeigt die Audiothek den Preis. Die Administration kann den Zugriff einem Mitglied zuordnen. Eine automatische Zahlungsabwicklung ist als separater Schritt vorgesehen.
+- Die Mitglieder können suchen, nach Kategorien filtern, Favoriten und persönliche Playlists speichern. Der Player für eigene Aufnahmen bietet Tempo, Einschlaftimer und Weiterhören.
+- Insight Timer wird über offizielle Widgets und Direktlinks eingebunden. Externe Einträge bleiben kostenlos. KI-Audio ist eine mögliche spätere Quelle.
+
+### Spätere Ausbaustufen
+
+- Aufnahme über das Mikrofon in der Administration
+- Tonoptimierung und optionale Hintergrundmusik aus lizenzierten Quellen
+- Unterstützung beim Entwerfen von Meditationstexten
+- Personalisierte Empfehlungen und aggregierte Hörstatistik
+- Optionale Benachrichtigungen über neue Meditationen
+
+## Kurse und Lernmaterial
+
+- Die Administration erstellt Kurse mit geordneten Kapiteln und Lektionen. Eine Lektion kann Lerninhalt, Lernzeit und Praxisübung enthalten.
+- Der Kursentwurf wird vor der Freigabe geprüft. Mitglieder erhalten die freigegebene Fassung, ihren persönlichen Lernfortschritt und eine Möglichkeit, Kursinhalte und Übungen als Textdatei herunterzuladen.
+- Bereits freigegebene Einzelmaterialien können weiter verwendet und bei Bedarf in einen Kurs umgebaut werden.

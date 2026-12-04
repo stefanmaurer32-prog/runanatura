@@ -42,6 +42,8 @@ export default async function EditCourseMaterialPage({
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const action = changeMaterialVisibility.bind(null, slug, material.revision);
+  const chapters = material.draft.chapters;
+  const canPublish = chapters === null || (chapters.length > 0 && chapters.every(chapter => chapter.lessons.length > 0));
 
   return (
     <section className={styles.members}>
@@ -68,6 +70,18 @@ export default async function EditCourseMaterialPage({
           <h3>{material.draft.title}</h3>
           {material.draft.summary && <p>{material.draft.summary}</p>}
           <p className={styles.materialText}>{material.draft.text}</p>
+          {chapters?.map(chapter => (
+            <section className={styles.courseOutlineEditor} key={chapter.id}>
+              <h4>{chapter.title}</h4>
+              {chapter.lessons.map(lesson => (
+                <details className={styles.savedPreview} key={lesson.id}>
+                  <summary>{lesson.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</summary>
+                  <p className={styles.materialText}>{lesson.text}</p>
+                  {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
+                </details>
+              ))}
+            </section>
+          ))}
         </details>
 
         {material.visible && material.publishedAt && (
@@ -77,8 +91,9 @@ export default async function EditCourseMaterialPage({
           <p>Mitglieder sehen die zuletzt veröffentlichte Fassung.</p>
         )}
 
+        {!canPublish && <p>Für die Freigabe braucht der Kurs mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
         <div className={styles.materialActions}>
-          {(!material.visible || material.hasUnpublishedChanges) && (
+          {canPublish && (!material.visible || material.hasUnpublishedChanges) && (
             <form action={action}>
               <input type="hidden" name="operation" value="publish" />
               <button type="submit" className={styles.primary}>Gespeicherte Fassung veröffentlichen</button>

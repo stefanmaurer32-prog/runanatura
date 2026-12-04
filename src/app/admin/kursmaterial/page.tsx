@@ -7,7 +7,7 @@ import MaterialDraftForm from './MaterialDraftForm';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Kursmaterial verwalten | RUNA NATURA',
+  title: 'Kurse und Lernmaterial verwalten | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -18,11 +18,11 @@ export default async function AdminCourseMaterialsPage() {
   return (
     <section className={styles.members}>
       <a href="/admin">Administration</a>
-      <h1>Kursmaterial verwalten</h1>
-      <p>Bearbeite Lernmaterialien und bestimme, welche Fassung im Mitgliederbereich sichtbar ist.</p>
+      <h1>Kurse und Lernmaterial verwalten</h1>
+      <p>Erstelle Kurse mit Kapiteln und Lektionen. Entwürfe kannst du vor der Freigabe prüfen.</p>
 
       <section className={styles.profile} aria-labelledby="materials-list">
-        <h2 id="materials-list">Vorhandene Materialien</h2>
+        <h2 id="materials-list">Kurse und Einzelmaterialien</h2>
         {materials === null ? (
           <p role="alert">Die Kursmaterialien konnten nicht geladen werden.</p>
         ) : (
@@ -30,7 +30,7 @@ export default async function AdminCourseMaterialsPage() {
             {materials.map(material => (
               <li key={material.slug}>
                 <div>
-                  <strong>{material.draft.title}</strong>
+                  <strong>{material.draft.title}</strong> <span className={styles.materialStatus}>{material.draft.chapters ? 'Kurs' : 'Einzelmaterial'}</span>
                   <p>
                     {material.visible
                       ? material.hasUnpublishedChanges ? 'Sichtbar · Bearbeiteter Entwurf vorhanden' : 'Sichtbar'
@@ -45,11 +45,11 @@ export default async function AdminCourseMaterialsPage() {
       </section>
 
       <section className={styles.profile} aria-labelledby="create-material">
-        <h2 id="create-material">Neues Material</h2>
+        <h2 id="create-material">Neuen Kurs anlegen</h2>
         <MaterialDraftForm
           slug={crypto.randomUUID()}
           revision={null}
-          content={{ title: '', summary: '', text: '' }}
+          content={{ title: '', summary: '', text: '', chapters: [] }}
           limits={materialLimits}
         />
       </section>

@@ -2,19 +2,20 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
+import { readCourseCurriculum, type CourseChapter } from './course-curriculum';
 
-export type MaterialContent = { title: string; summary: string; text: string };
+export type MaterialContent = { title: string; summary: string; text: string; chapters: CourseChapter[] | null };
 export const materialLimits = { title: 120, summary: 360, text: 16000 };
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
-type Draft = { slug: string; title: string; summary: string; body: string; revision: number };
-type Publication = { slug: string; title: string; summary: string; body: string; visible: boolean; published_at: string; version: number };
+type Draft = { slug: string; title: string; summary: string; body: string; curriculum: unknown; revision: number };
+type Publication = { slug: string; title: string; summary: string; body: string; curriculum: unknown; visible: boolean; published_at: string; version: number };
 
 const drafts = 'runa_course_drafts';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
-const draftFields = 'slug,title,summary,body,revision';
-const publicationFields = 'slug,title,summary,body,visible,published_at,version';
+const draftFields = 'slug,title,summary,body,revision,curriculum';
+const publicationFields = 'slug,title,summary,body,visible,published_at,version,curriculum';
 
 export async function requireCourseAdmin() {
   const member = await getRunaMember();
@@ -37,11 +38,18 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
   const title = readText(form.get('title'), materialLimits.title);
   const summary = readText(form.get('summary'), materialLimits.summary);
   const text = readText(form.get('text'), materialLimits.text);
-  return title && summary !== null && text ? { title, summary, text } : null;
+  const input = form.get('curriculum');
+  let chapters: CourseChapter[] | null = null;
+  if (input !== null && input !== '') {
+    if (typeof input !== 'string' || new TextEncoder().encode(input).length > 145000) return null;
+    try { chapters = readCourseCurriculum(JSON.parse(input)); } catch { return null; }
+    if (!chapters) return null;
+  }
+  return title && summary !== null && text ? { title, summary, text, chapters } : null;
 }
 
-function materialContent(row: Pick<Draft, 'title' | 'summary' | 'body'>): MaterialContent {
-  return { title: row.title, summary: row.summary, text: row.body };
+function materialContent(row: Pick<Draft, 'title' | 'summary' | 'body' | 'curriculum'>): MaterialContent {
+  return { title: row.title, summary: row.summary, text: row.body, chapters: readCourseCurriculum(row.curriculum) };
 }
 
 function readAdminMaterial(draft: Draft, publication: Publication | null) {
@@ -53,6 +61,7 @@ function readAdminMaterial(draft: Draft, publication: Publication | null) {
     publishedAt: publication?.published_at,
     visible: publication?.visible ?? false,
     hasUnpublishedChanges: draft.title !== publication?.title || draft.summary !== publication?.summary || draft.body !== publication?.body
+      || JSON.stringify(materialContent(draft).chapters) !== JSON.stringify(publication ? materialContent(publication).chapters : null)
   };
 }
 
@@ -76,14 +85,15 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
 }
 
 export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent) {
-  const fields = { title: content.title, summary: content.summary, body: content.text };
+  const fields = { title: content.title, summary: content.summary, body: content.text, curriculum: content.chapters };
   if (revision === null) {
     const { error } = await supabase.from(drafts).insert({ slug, ...fields });
     if (!error) return true;
     if (error.code !== '23505') throw error;
-    const existing = await supabase.from(drafts).select('title,summary,body').eq('slug', slug).maybeSingle();
+    const existing = await supabase.from(drafts).select('title,summary,body,curriculum').eq('slug', slug).maybeSingle();
     if (existing.error) throw existing.error;
-    return existing.data?.title === fields.title && existing.data.summary === fields.summary && existing.data.body === fields.body;
+    return existing.data?.title === fields.title && existing.data.summary === fields.summary && existing.data.body === fields.body
+      && JSON.stringify(readCourseCurriculum(existing.data.curriculum)) === JSON.stringify(fields.curriculum);
   }
 
   const { data, error } = await supabase.from(drafts).update({ ...fields, revision: revision + 1 })
@@ -99,17 +109,24 @@ export async function setMaterialPublication({ supabase }: Member, slug: string,
 }
 
 export async function listVisibleMaterials({ supabase, user }: Member) {
-  const [materials, completed] = await Promise.all([
-    supabase.from(publications).select('slug,title,summary,version').eq('visible', true).order('published_at', { ascending: false }).order('slug'),
-    supabase.from(progress).select('slug,version').eq('user_id', user.id)
+  const [materials, completed, lessonProgress] = await Promise.all([
+    supabase.from(publications).select('slug,title,summary,version,curriculum').eq('visible', true).order('published_at', { ascending: false }).order('slug'),
+    supabase.from(progress).select('slug,version').eq('user_id', user.id),
+    supabase.rpc('runa_completed_course_lessons')
   ]);
-  if (materials.error || completed.error) throw materials.error ?? completed.error;
+  if (materials.error || completed.error || lessonProgress.error) throw materials.error ?? completed.error ?? lessonProgress.error;
   const versions = new Map(completed.data.map(row => [row.slug, row.version]));
-  return materials.data.map(row => ({
-    slug: row.slug,
-    content: { title: row.title, summary: row.summary },
-    completed: versions.get(row.slug) === row.version
-  }));
+  const completedByCourse = new Map<string, number>();
+  for (const row of lessonProgress.data ?? []) completedByCourse.set(row.slug, (completedByCourse.get(row.slug) ?? 0) + 1);
+  return materials.data.map(row => {
+    const chapters = readCourseCurriculum(row.curriculum);
+    return {
+      slug: row.slug,
+      content: { title: row.title, summary: row.summary },
+      completed: versions.get(row.slug) === row.version,
+      course: chapters ? { total: chapters.flatMap(chapter => chapter.lessons).length, completed: completedByCourse.get(row.slug) ?? 0 } : null
+    };
+  });
 }
 
 export async function getVisibleMaterial({ supabase, user }: Member, slug: string) {
@@ -119,8 +136,14 @@ export async function getVisibleMaterial({ supabase, user }: Member, slug: strin
   ]);
   if (material.error || completed.error) throw material.error ?? completed.error;
   if (!material.data) return null;
+  const content = materialContent(material.data);
+  const lessons = content.chapters
+    ? await supabase.rpc('runa_completed_course_lessons', { p_slug: slug })
+    : null;
+  if (lessons?.error) throw lessons.error;
   return {
-    content: materialContent(material.data),
+    content,
+    completedLessons: (lessons?.data ?? []).map((row: { lesson_id: string }) => row.lesson_id),
     version: material.data.version,
     completed: completed.data?.version === material.data.version
   };
@@ -139,13 +162,21 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
   if (!isMaterialSlug(slug)) return new Response('Material nicht gefunden', { status: 404, headers });
 
   try {
-    const { data, error } = await member.supabase.from(publications).select('title,summary,body')
+    const { data, error } = await member.supabase.from(publications).select('title,summary,body,curriculum')
       .eq('visible', true).eq('slug', slug).maybeSingle();
     if (error) throw error;
     if (!data) return new Response('Material nicht gefunden', { status: 404, headers });
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-    return new Response([data.title, data.summary, data.body].filter(Boolean).join('\n\n'), { headers });
+    const parts = [data.title, data.summary, data.body];
+    for (const chapter of readCourseCurriculum(data.curriculum) ?? []) {
+      parts.push(chapter.title);
+      for (const lesson of chapter.lessons) {
+        parts.push(lesson.title, lesson.text);
+        if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
+      }
+    }
+    return new Response(parts.filter(Boolean).join('\n\n'), { headers });
   } catch (error) {
     console.error('[RUNA NATURA] Kursmaterial-Download fehlgeschlagen', error);
     return new Response('Der Download ist vorübergehend nicht verfügbar.', { status: 503, headers });

@@ -18,7 +18,7 @@ export default async function MemberCourseMaterialsPage() {
   return (
     <section className={styles.members}>
       <a href="/mitglieder">Zum Mitgliederbereich</a>
-      <h1>Kursmaterial</h1>
+      <h1>Kurse und Lernmaterial</h1>
 
       {materials === null ? (
         <p role="alert">Die Kursmaterialien konnten nicht geladen werden.</p>
@@ -26,15 +26,16 @@ export default async function MemberCourseMaterialsPage() {
         <p>Es sind noch keine Kursmaterialien sichtbar.</p>
       ) : (
         <>
-          <p>{materials.filter(material => material.completed).length} von {materials.length} Materialien erledigt</p>
+
           <ul className={styles.materialCards}>
             {materials.map(material => (
               <li key={material.slug} className={styles.card}>
                 <div className={styles.materialHeader}>
                   <h2><a href={`/mitglieder/kursmaterial/${material.slug}`}>{material.content.title}</a></h2>
-                  {material.completed && <span className={styles.materialStatus}>Erledigt</span>}
+                  <span className={styles.materialStatus}>{material.course ? 'Kurs' : material.completed ? 'Erledigt' : 'Einzelmaterial'}</span>
                 </div>
                 {material.content.summary && <p>{material.content.summary}</p>}
+                {material.course && <p>{material.course.completed} von {material.course.total} Lektionen abgeschlossen</p>}
               </li>
             ))}
           </ul>

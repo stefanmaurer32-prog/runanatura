@@ -8,37 +8,49 @@ import {
   AUDIO_UPLOAD_LIMIT,
   INSIGHT_EMBED_LIMIT,
   listAudioEntries,
+  listAudioCategories,
+  listAudioEntitlements,
   requireAudioAdmin,
+  type AudioCategory,
   type AudioEntry
 } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
-import { addInsightAudio, changeAudioEntry } from './actions';
+import { addInsightAudio, changeAudioEntry, manageAudioCategory, manageAudioEntitlement } from './actions';
+import { audioDurationLabel } from '../../../lib/meditation-format';
+import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Audiothek verwalten | RUNA NATURA',
+  title: 'Meditationsbibliothek verwalten | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
 const messages = new Map([
   ['entwurf', 'Der Audioeintrag wurde als Entwurf gespeichert.'],
+  ['geplant', 'Die Meditation ist zur gewählten Zeit für Mitglieder verfügbar.'],
+  ['kategorie', 'Die Kategorien wurden aktualisiert.'],
+  ['kategorie-doppelt', 'Eine Kategorie mit diesem Namen besteht bereits.'],
+  ['zugriff', 'Die Freischaltung wurde aktualisiert.'],
+  ['mitglied-fehlt', 'Das Mitglied oder die passende Freischaltung wurde nicht gefunden.'],
+  ['bild-groesse', 'Das Titelbild darf höchstens 2 MB gross sein.'],
+  ['bild-ungueltig', 'Wähle ein Titelbild als JPG, PNG oder WebP.'],
   ['gespeichert', 'Der Audioeintrag wurde aktualisiert.'],
   ['sichtbar', 'Der Audioeintrag ist in der Audiothek für Mitglieder sichtbar.'],
   ['verborgen', 'Der Audioeintrag wurde in der Audiothek ausgeblendet.'],
   ['widget', 'Prüfe den iframe-Code aus dem Insight Timer Publish-Tool und den Titel.'],
   ['quelle', 'Öffne denselben Inhalt auf Insight Timer und kopiere die vollständige Adresse aus der Browserzeile.'],
   ['titellink', 'Hinterlege unter «Angaben bearbeiten» den Direktlink zur Meditation, bevor du sie freigibst.'],
-  ['upload-groesse', 'Die MP3-Datei ist grösser als 20 MB.'],
-  ['upload-ungueltig', 'Prüfe den Titel und die ausgewählte MP3-Datei.'],
-  ['upload-andere-datei', 'Wähle zum Fortsetzen dieselbe MP3-Datei wie beim ersten Upload.'],
-  ['upload-fortsetzen', 'Der Entwurf ist gespeichert. Wähle die MP3-Datei erneut, um den Upload abzuschliessen.'],
+  ['upload-groesse', 'Die Audiodatei ist grösser als 40 MB.'],
+  ['upload-ungueltig', 'Prüfe den Titel und die ausgewählte Audiodatei.'],
+  ['upload-andere-datei', 'Wähle zum Fortsetzen dieselbe Audiodatei wie beim ersten Upload.'],
+  ['upload-fortsetzen', 'Der Entwurf ist gespeichert. Wähle die Audiodatei erneut, um den Upload abzuschliessen.'],
   ['konflikt', 'Der Audioeintrag wurde zwischenzeitlich geändert. Prüfe den aktuellen Stand.'],
   ['ungueltig', 'Überprüfe die Eingaben.'],
   ['fehler', 'Die Änderung konnte nicht bestätigt werden.']
 ]);
 
-function DescriptionFields({ entry, optionalTitle = false }: { entry?: AudioEntry; optionalTitle?: boolean }) {
+function DescriptionFields({ entry, categories, optionalTitle = false }: { entry?: AudioEntry; categories: AudioCategory[]; optionalTitle?: boolean }) {
   return (
     <>
       <label>
@@ -53,6 +65,13 @@ function DescriptionFields({ entry, optionalTitle = false }: { entry?: AudioEntr
         <span>Kurzbeschreibung</span>
         <textarea name="description" rows={2} defaultValue={entry?.description} maxLength={AUDIO_DESCRIPTION_LIMIT} />
       </label>
+      <label>
+        <span>Kategorie</span>
+        <select name="category" defaultValue={entry?.category_id ?? ''}>
+          <option value="">Ohne Kategorie</option>
+          {categories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
+        </select>
+      </label>
     </>
   );
 }
@@ -66,11 +85,11 @@ function InsightSourceField({ value }: { value?: string | null }) {
   );
 }
 
-function Mp3FileField() {
+function AudioFileField() {
   return (
     <label>
-      <span>MP3-Datei (bis {AUDIO_UPLOAD_LIMIT / (1024 * 1024)} MB)</span>
-      <input type="file" name="audio" accept=".mp3,audio/mpeg" required />
+      <span>Audiodatei (MP3, WAV oder M4A, bis {AUDIO_UPLOAD_LIMIT / (1024 * 1024)} MB)</span>
+      <input type="file" name="audio" accept=".mp3,.wav,.m4a,audio/mpeg,audio/wav,audio/mp4" required />
     </label>
   );
 }
@@ -81,16 +100,45 @@ export default async function AdminAudioPage({
   searchParams: Promise<{ meldung?: string | string[] }>;
 }) {
   const member = await requireAudioAdmin();
-  const [{ meldung }, entries] = await Promise.all([searchParams, listAudioEntries(member, true).catch(() => null)]);
+  const [{ meldung }, entries, categories, entitlements] = await Promise.all([
+    searchParams, listAudioEntries(member, true).catch(() => null),
+    listAudioCategories(member).catch(() => null), listAudioEntitlements(member, true).catch(() => null)
+  ]);
   const message = typeof meldung === 'string' ? messages.get(meldung) : undefined;
 
   return (
     <section className={styles.members}>
       <a href="/admin">Administration</a>
-      <h1>Audiothek verwalten</h1>
-      <p>Hinterlege eigene MP3-Aufnahmen oder offizielle Player von Insight Timer und gib sie für Mitglieder frei.</p>
+      <h1>Meditationsbibliothek</h1>
+      <p>Verwalte eigene Aufnahmen und Insight-Timer-Hörproben für den Mitgliederbereich.</p>
 
       {message && <p className={styles.notice} role="status">{message}</p>}
+
+      <section className={styles.profile} id="kategorien" aria-labelledby="categories-heading">
+        <h2 id="categories-heading">Kategorien</h2>
+        {categories === null ? <p role="alert">Kategorien konnten nicht geladen werden.</p> : (
+          <>
+            <form action={manageAudioCategory}>
+              <input type="hidden" name="operation" value="create" />
+              <label><span>Neue Kategorie</span><input name="name" maxLength={90} required /></label>
+              <button type="submit" className={styles.secondary}>Kategorie hinzufügen</button>
+            </form>
+            <details className={styles.savedPreview}>
+              <summary>Kategorien bearbeiten</summary>
+              {categories.map(category => (
+                <form action={manageAudioCategory} className={styles.materialActions} key={category.id}>
+                  <input type="hidden" name="id" value={category.id} />
+                  <label><span>Kategoriename</span><input name="name" defaultValue={category.name} maxLength={90} required /></label>
+                  <div className={styles.materialActions}>
+                    <button name="operation" value="rename" className={styles.secondary}>Umbenennen</button>
+                    <button name="operation" value="delete" className={styles.secondary} formNoValidate>Entfernen</button>
+                  </div>
+                </form>
+              ))}
+            </details>
+          </>
+        )}
+      </section>
 
       <section className={styles.profile} aria-labelledby="add-insight">
         <h2 id="add-insight">Insight Timer hinzufügen</h2>
@@ -102,19 +150,19 @@ export default async function AdminAudioPage({
             <textarea name="embed" required rows={3} maxLength={INSIGHT_EMBED_LIMIT} />
           </label>
           <InsightSourceField />
-          <DescriptionFields optionalTitle />
+          <DescriptionFields categories={categories ?? []} optionalTitle />
           <button type="submit" className={styles.primary}>Insight-Timer-Entwurf speichern</button>
         </form>
       </section>
 
       <section className={styles.profile} aria-labelledby="add-mp3">
-        <h2 id="add-mp3">Eigene MP3 hochladen</h2>
+        <h2 id="add-mp3">Eigene Meditation hochladen</h2>
         <p>Die hochgeladene Datei ist nach der Freigabe in voller Länge abspielbar.</p>
         <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
           <input type="hidden" name="id" value={crypto.randomUUID()} />
-          <DescriptionFields />
-          <Mp3FileField />
-          <button type="submit" className={styles.primary}>MP3 als Entwurf speichern</button>
+          <DescriptionFields categories={categories ?? []} />
+          <AudioFileField />
+          <button type="submit" className={styles.primary}>Aufnahme als Entwurf speichern</button>
         </form>
       </section>
 
@@ -126,19 +174,21 @@ export default async function AdminAudioPage({
           <ul className={styles.materialCards}>
             {entries.map(entry => {
               const action = changeAudioEntry.bind(null, entry.id, entry.revision);
-              const pendingUpload = entry.kind === 'mp3' && !entry.uploaded_at;
+              const pendingUpload = entry.kind !== 'insight' && !entry.uploaded_at;
+              const scheduled = entry.visible && entry.release_at && Date.parse(entry.release_at) > Date.now();
+              const grants = entitlements?.filter(item => item.entry_id === entry.id);
               return (
                 <li key={entry.id} id={`audio-${entry.id}`} className={styles.card}>
                   <div className={styles.materialHeader}>
                     <h3>{entry.title}</h3>
-                    <span className={styles.materialStatus}>{pendingUpload ? 'Datei fehlt' : entry.visible ? 'Sichtbar' : 'Ausgeblendet'}</span>
+                    <span className={styles.materialStatus}>{pendingUpload ? 'Datei fehlt' : scheduled ? 'Geplant' : entry.visible ? 'Sichtbar' : 'Entwurf / ausgeblendet'}</span>
                   </div>
-                  <p>{entry.kind === 'insight' ? 'Insight Timer' : 'MP3'}{entry.author ? ` · ${entry.author}` : ''}</p>
+                  <p>{entry.kind === 'insight' ? 'Insight Timer' : entry.kind.toUpperCase()}{entry.author ? ` · ${entry.author}` : ''}{entry.duration_seconds ? ` · ${audioDurationLabel(entry.duration_seconds)}` : ''}</p>
                   {pendingUpload ? (
                     <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
                       <input type="hidden" name="id" value={entry.id} />
                       <input type="hidden" name="operation" value="retry" />
-                      <Mp3FileField />
+                      <AudioFileField />
                       <button type="submit" className={styles.secondary}>Upload fortsetzen</button>
                     </form>
                   ) : <details className={styles.savedPreview}>
@@ -149,15 +199,73 @@ export default async function AdminAudioPage({
                     <summary>Angaben bearbeiten</summary>
                     <form action={action}>
                       <input type="hidden" name="operation" value="save" />
-                      <DescriptionFields entry={entry} />
+                      <DescriptionFields entry={entry} categories={categories ?? []} />
+                      <label>
+                        <span>Freigabe planen (Schweizer Zeit)</span>
+                        <input name="releaseAt" type="datetime-local" defaultValue={entry.release_at ? formatZurichLocalTime(entry.release_at) : ''} />
+                      </label>
+                      {entry.kind !== 'insight' && (
+                        <label>
+                          <span>Preis in CHF (0 für kostenlos)</span>
+                          <input name="price" type="number" min="0" max="1000" step="0.01" defaultValue={(entry.price_rappen ?? 0) / 100} />
+                        </label>
+                      )}
                       {entry.kind === 'insight' && <InsightSourceField value={entry.source_url} />}
                       <button type="submit" className={styles.secondary}>Angaben speichern</button>
                     </form>
                   </details>
+                  <details className={styles.savedPreview}>
+                    <summary>Titelbild {entry.cover_key ? 'ersetzen' : 'hinzufügen'}</summary>
+                    {entry.cover_key && <img className={styles.audioCoverPreview} src={`/mitglieder/audiothek/${entry.id}/titelbild?vorschau=1`} alt="" />}
+                    <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
+                      <input type="hidden" name="id" value={entry.id} />
+                      <input type="hidden" name="revision" value={entry.revision} />
+                      <input type="hidden" name="operation" value="cover" />
+                      <label><span>JPG, PNG oder WebP (bis 2 MB)</span><input type="file" name="cover" required accept="image/jpeg,image/png,image/webp" /></label>
+                      <button className={styles.secondary}>Titelbild speichern</button>
+                    </form>
+                  </details>
+                  {entry.kind !== 'insight' && !pendingUpload && (
+                    <details className={styles.savedPreview}>
+                      <summary>Audiodatei austauschen</summary>
+                      <form method="post" action="/admin/audio/hochladen" encType="multipart/form-data">
+                        <input type="hidden" name="id" value={entry.id} />
+                        <input type="hidden" name="revision" value={entry.revision} />
+                        <input type="hidden" name="operation" value="replace" />
+                        <AudioFileField />
+                        <button className={styles.secondary}>Datei austauschen</button>
+                      </form>
+                    </details>
+                  )}
+                  {(entry.price_rappen > 0 || Boolean(grants?.length)) && (
+                    <details className={styles.savedPreview}>
+                      <summary>Freischaltungen</summary>
+                      {entry.price_rappen > 0 && (
+                        <form action={manageAudioEntitlement.bind(null, entry.id)}>
+                          <input type="hidden" name="operation" value="grant" />
+                          <label><span>E-Mail-Adresse des Mitglieds</span><input type="email" name="email" required maxLength={254} /></label>
+                          <button className={styles.secondary}>Zugriff freischalten</button>
+                        </form>
+                      )}
+                      {grants === undefined && <p role="alert">Freischaltungen konnten nicht geladen werden.</p>}
+                      <ul className={styles.materialList}>
+                        {grants?.map(grant => (
+                          <li key={grant.email}>
+                            <span>{grant.email}</span>
+                            <form action={manageAudioEntitlement.bind(null, entry.id)}>
+                              <input type="hidden" name="email" value={grant.email} />
+                              <input type="hidden" name="operation" value="revoke" />
+                              <button className={styles.secondary}>Entziehen</button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                   {!pendingUpload && <form action={action}>
                     <input type="hidden" name="operation" value={entry.visible ? 'hide' : 'show'} />
                     <button type="submit" className={styles.secondary} aria-label={`${entry.title} ${entry.visible ? 'ausblenden' : 'freigeben'}`}>
-                      {entry.visible ? 'Ausblenden' : 'In Audiothek anzeigen'}
+                      {entry.visible ? 'Ausblenden' : entry.release_at && Date.parse(entry.release_at) > Date.now() ? 'Freigabe planen' : 'In Audiothek anzeigen'}
                     </button>
                   </form>}
                 </li>

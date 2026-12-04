@@ -2,17 +2,19 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
+import type { RecordingFormat } from './meditation-format';
 
 export const AUDIO_TITLE_LIMIT = 140;
 export const AUDIO_AUTHOR_LIMIT = 100;
 export const AUDIO_DESCRIPTION_LIMIT = 700;
 export const INSIGHT_EMBED_LIMIT = 4500;
-export const AUDIO_UPLOAD_LIMIT = 20 * 1024 * 1024;
+export const AUDIO_UPLOAD_LIMIT = 40 * 1024 * 1024;
+export const COVER_UPLOAD_LIMIT = 2 * 1024 * 1024;
 export const AUDIO_BUCKET = 'meditations';
 
 export type AudioEntry = {
   id: string;
-  kind: 'insight' | 'mp3';
+  kind: 'insight' | RecordingFormat;
   title: string;
   author: string;
   description: string;
@@ -22,12 +24,18 @@ export type AudioEntry = {
   visible: boolean;
   uploaded_at: string | null;
   revision: number;
+  category_id: string | null;
+  duration_seconds: number | null;
+  cover_key: string | null;
+  release_at: string | null;
+  price_rappen: number;
 };
 
-type AudioMetadata = Pick<AudioEntry, 'title' | 'author' | 'description'>;
+type AudioMetadata = Pick<AudioEntry, 'title' | 'author' | 'description' | 'category_id'>;
+export type AudioCategory = { id: string; name: string };
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
-type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: 'mp3'; audioKey: string };
-const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision';
+type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: RecordingFormat; audioKey: string; duration: number };
+const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision, category_id, cover_key, duration_seconds, release_at, price_rappen';
 const entries = 'runa_audio_entries';
 
 export function isAudioAdmin(member: Awaited<ReturnType<typeof getRunaMember>>): member is Member & { role: 'admin' | 'superadmin' } {
@@ -41,10 +49,14 @@ export async function requireAudioAdmin() {
   return member;
 }
 
+export function isAudioUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
+}
+
 export function isAudioId(value: unknown): value is string {
   return typeof value === 'string' && (
     ['waldspaziergang-schweizerdeutsch', 'achtsamkeit-auf-schweizerdeutsch'].includes(value) ||
-    /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value)
+    isAudioUuid(value)
   );
 }
 
@@ -63,7 +75,9 @@ export function readAudioMetadata(form: FormData, suggestedTitle = ''): AudioMet
 
   const resolvedTitle = title || suggestedTitle.trim();
   if (!resolvedTitle || resolvedTitle.length > AUDIO_TITLE_LIMIT) return null;
-  return { title: resolvedTitle, author, description };
+  const categoryId = form.get('category');
+  if (categoryId !== null && categoryId !== '' && !isAudioUuid(categoryId)) return null;
+  return { title: resolvedTitle, author, description, category_id: categoryId || null };
 }
 
 function readHttpsUrl(value: string, allowedHosts: string[]) {
@@ -129,7 +143,7 @@ export function needsTrackLink(widgetUrl: string | null, sourceUrl: string | nul
 
 export async function listAudioEntries({ supabase }: Member, allowDrafts = false) {
   let query = supabase.from(entries).select(entryFields).order('created_at', { ascending: false }).order('id', { ascending: false });
-  if (!allowDrafts) query = query.eq('visible', true);
+  if (!allowDrafts) query = query.eq('visible', true).or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`);
   const { data, error } = await query;
   if (error) throw error;
   return data as AudioEntry[];
@@ -137,7 +151,7 @@ export async function listAudioEntries({ supabase }: Member, allowDrafts = false
 
 export async function getAudioEntry({ supabase }: Member, id: string, allowDraft = false) {
   let query = supabase.from(entries).select(entryFields).eq('id', id);
-  if (!allowDraft) query = query.eq('visible', true);
+  if (!allowDraft) query = query.eq('visible', true).or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`);
   const { data, error } = await query.maybeSingle();
   if (error) throw error;
   return data as AudioEntry | null;
@@ -149,7 +163,8 @@ export async function createAudioEntry(member: Member, id: string, metadata: Aud
     kind: source.kind,
     source_url: source.kind === 'insight' ? source.sourceUrl : null,
     widget_url: source.kind === 'insight' ? source.widgetUrl : null,
-    audio_key: source.kind === 'mp3' ? source.audioKey : null
+    audio_key: source.kind === 'insight' ? null : source.audioKey,
+    duration_seconds: source.kind === 'insight' ? null : source.duration
   };
   const { error } = await member.supabase.from(entries).insert({ id, ...fields });
   if (!error) return true;
@@ -158,7 +173,7 @@ export async function createAudioEntry(member: Member, id: string, metadata: Aud
   const existing = await getAudioEntry(member, id, true);
   return existing !== null && existing.kind === fields.kind && existing.title === fields.title
     && existing.author === fields.author && existing.description === fields.description
-    && existing.source_url === fields.source_url && existing.widget_url === fields.widget_url && existing.audio_key === fields.audio_key;
+    && existing.category_id === fields.category_id && existing.source_url === fields.source_url && existing.widget_url === fields.widget_url && existing.audio_key === fields.audio_key;
 }
 
 export async function confirmAudioUpload({ supabase }: Member, id: string, key: string) {
@@ -167,7 +182,7 @@ export async function confirmAudioUpload({ supabase }: Member, id: string, key: 
   return data === true;
 }
 
-export async function editAudioEntry({ supabase }: Member, id: string, revision: number, metadata: AudioMetadata, sourceUrl?: string | null) {
+export async function editAudioEntry({ supabase }: Member, id: string, revision: number, metadata: AudioMetadata & { price_rappen: number; release_at: string | null }, sourceUrl?: string | null) {
   const { data, error } = await supabase.from(entries).update({
     ...metadata, ...(sourceUrl === undefined ? {} : { source_url: sourceUrl }), revision: revision + 1
   }).eq('id', id).eq('revision', revision).select('id').maybeSingle();
@@ -180,4 +195,36 @@ export async function setAudioVisibility({ supabase }: Member, id: string, revis
     .eq('id', id).eq('revision', revision).neq('visible', visible).select('id').maybeSingle();
   if (error) throw error;
   return data !== null;
+}
+
+export async function listAudioCategories({ supabase }: Member) {
+  const { data, error } = await supabase.from('runa_audio_categories').select('id,name').order('name');
+  if (error) throw error;
+  return data as AudioCategory[];
+}
+
+export async function listAudioEntitlements({ supabase, user }: Member, admin = false) {
+  let query = supabase.from('runa_audio_entitlements').select('entry_id,email');
+  if (!admin) query = query.eq('user_id', user.id);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as { entry_id: string; email: string }[];
+}
+
+export async function canPlayAudio(member: Member, entry: AudioEntry) {
+  if (!entry.price_rappen || isAudioAdmin(member)) return true;
+  const { data, error } = await member.supabase.from('runa_audio_entitlements').select('entry_id')
+    .eq('entry_id', entry.id).eq('user_id', member.user.id).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+export async function replaceAudioAsset({ supabase }: Member, id: string, revision: number,
+  key: string, kind: RecordingFormat | 'cover', duration: number | null
+) {
+  const { error, data } = await supabase.rpc('runa_replace_audio_asset', {
+    p_id: id, p_revision: revision, p_key: key, p_kind: kind, p_duration_seconds: duration
+  });
+  if (error) throw error;
+  return data === true;
 }

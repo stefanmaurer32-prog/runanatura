@@ -1,0 +1,81 @@
+import Link from 'next/link';
+import type { CourseChapter } from '../../../../../lib/course-curriculum';
+import styles from '../../../members.module.css';
+import { changeLessonProgress } from './actions';
+
+export default function LessonCourse({
+  slug, version, chapters, completed, current
+}: {
+  slug: string;
+  version: number;
+  chapters: CourseChapter[];
+  completed: string[];
+  current: string | string[] | undefined;
+}) {
+  const base = `/mitglieder/kursmaterial/${slug}`;
+  const lessonHref = (id: string) => `${base}?lektion=${id}`;
+  const allLessons = chapters.flatMap(chapter => chapter.lessons);
+  const selectedIndex = allLessons.findIndex(lesson => lesson.id === current);
+  const selected = allLessons[selectedIndex];
+  const upcoming = allLessons.find(lesson => !completed.includes(lesson.id));
+  const selectedChapter = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
+  const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
+  const next = selected ? allLessons[selectedIndex + 1] : null;
+  const isComplete = selected ? completed.includes(selected.id) : false;
+
+  return (
+    <div className={styles.courseLayout}>
+      <section className={styles.courseContents} aria-label="Kursinhalt">
+        <p><strong>{completed.length} von {allLessons.length} Lektionen abgeschlossen</strong></p>
+        {allLessons.length > 0 && <progress max={allLessons.length} value={completed.length} aria-label="Kursfortschritt" />}
+        {chapters.map(chapter => (
+          <section key={chapter.id}>
+            <h2>{chapter.title}</h2>
+            <ol>
+              {chapter.lessons.map(lesson => (
+                <li key={lesson.id}>
+                  <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
+                  {completed.includes(lesson.id) && <span className={styles.courseComplete}>Erledigt</span>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </section>
+
+      <article className={styles.card}>
+        {selected ? (
+          <>
+            <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
+            <h2>{selected.title}</h2>
+            <p className={styles.materialText}>{selected.text}</p>
+            {selected.exercise && (
+              <section className={styles.notice}>
+                <h3>Praxisübung</h3>
+                <p className={styles.materialText}>{selected.exercise}</p>
+              </section>
+            )}
+            <div className={styles.materialActions}>
+              <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
+                <button className={isComplete ? styles.secondary : styles.primary}>
+                  {isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'}
+                </button>
+              </form>
+              {previous && <Link href={lessonHref(previous.id)}>Vorherige Lektion</Link>}
+              {next && <Link href={lessonHref(next.id)}>Nächste Lektion</Link>}
+              <Link href={base}>Kursübersicht</Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>Kursübersicht</h2>
+            {upcoming ? (
+              <p><Link href={lessonHref(upcoming.id)}>{completed.length ? 'Kurs fortsetzen' : 'Kurs starten'} · {upcoming.title}</Link></p>
+            ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
+            <Link href={`${base}/download`}>Kurstexte und Übungen herunterladen</Link>
+          </>
+        )}
+      </article>
+    </div>
+  );
+}

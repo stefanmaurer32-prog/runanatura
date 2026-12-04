@@ -26,8 +26,8 @@ export default async function MembersPage() {
           <a href="/mitglieder/audiothek">Audiothek öffnen</a>
         </section>
         <section className={styles.card}>
-          <h2>Kursmaterial</h2>
-          <p>Lies Naturimpulse und halte deinen Lernfortschritt fest.</p>
+          <h2>Kurse und Lernmaterial</h2>
+          <p>Bearbeite Lektionen und Praxisübungen in deinem Tempo.</p>
           <a href="/mitglieder/kursmaterial">Kursmaterial öffnen</a>
         </section>
         <section className={styles.card}>

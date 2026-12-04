@@ -58,7 +58,7 @@ const modules: AdminModule[] = [
   {
     icon: '📚',
     title: 'Kursmaterial',
-    description: 'Lernmaterial entwerfen, prüfen und freigeben',
+    description: 'Kurse mit Kapiteln, Lektionen und Praxisübungen erstellen',
     href: '/admin/kursmaterial'
   },
   {

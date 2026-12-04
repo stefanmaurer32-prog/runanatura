@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { isMaterialSlug, setMaterialCompletion } from '../../../../../lib/runa-courses';
+import { isLessonId } from '../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../lib/runa-member';
 
 export async function changeMaterialProgress(slug: string, version: number, completed: boolean, _form: FormData) {
@@ -18,4 +19,16 @@ export async function changeMaterialProgress(slug: string, version: number, comp
     status = 'fehler';
   }
   redirect(`/mitglieder/kursmaterial/${slug}?meldung=${status}`);
+}
+
+export async function changeLessonProgress(slug: string, lessonId: string, version: number, completed: boolean, _form: FormData) {
+  const { supabase } = await requireRunaMember();
+  if (!isMaterialSlug(slug) || !isLessonId(lessonId) || !Number.isInteger(version)
+      || version < 1 || version > 2147483647 || typeof completed !== 'boolean') redirect('/mitglieder/kursmaterial');
+
+  const { data, error } = await supabase.rpc('runa_set_course_lesson', {
+    p_slug: slug, p_lesson: lessonId, p_version: version, p_completed: completed
+  });
+  const status = error ? 'fehler' : !data ? 'konflikt' : completed ? 'erledigt' : 'offen';
+  redirect(`/mitglieder/kursmaterial/${slug}?lektion=${lessonId}&meldung=${status}`);
 }

@@ -5,6 +5,7 @@ import { useActionState, useState } from 'react';
 import type { MaterialContent } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
+import CourseOutlineEditor from './CourseOutlineEditor';
 
 const initialState: SaveMaterialState = { error: null };
 
@@ -17,7 +18,7 @@ export default function MaterialDraftForm({
   slug: string;
   revision: number | null;
   content: MaterialContent;
-  limits: Record<keyof MaterialContent, number>;
+  limits: Record<'title' | 'summary' | 'text', number>;
 }) {
   const [draft, setDraft] = useState(content);
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision), initialState);
@@ -33,9 +34,17 @@ export default function MaterialDraftForm({
         <textarea name="summary" rows={2} value={draft.summary} onChange={event => setDraft({ ...draft, summary: event.target.value })} maxLength={limits.summary} />
       </label>
       <label>
-        <span>Inhalt</span>
+        <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />
       </label>
+      <input type="hidden" name="curriculum" value={draft.chapters ? JSON.stringify(draft.chapters) : ''} />
+      {draft.chapters ? (
+        <CourseOutlineEditor chapters={draft.chapters} onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
+      ) : (
+        <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>
+          Kurs mit Lektionen daraus machen
+        </button>
+      )}
       <button type="submit" className={styles.primary} disabled={pending}>
         {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
       </button>
