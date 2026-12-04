@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { agentsFor, hubPath, providerId } from '../../../../lib/ai-hub/config';
 import { hubStore, readHub } from '../../../../lib/ai-hub/store';
+import { listTaskReviews, reviewMessages } from '../../../../lib/ai-hub/task-reviews';
 import {
   eventPageSize,listTaskAssignees,listTasks,priorities,readTask,readTaskEvents,taskActions,taskPageSize,taskStatuses,taskTransitions,tasksPath,
   type Task,type TaskEvent,type TaskStatus
@@ -10,6 +11,7 @@ import {
 import styles from '../../../mitglieder/members.module.css';
 import local from '../hub.module.css';
 import { moveTask, saveTask } from './actions';
+import Collaboration from './Collaboration';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {title:'Aufgaben & Freigaben | RUNA NATURA',robots:{index:false,follow:false},referrer:'no-referrer'};
@@ -65,27 +67,30 @@ function showOwner(labels: Labels,id: string|null) {
 }
 
 export default async function TasksPage({searchParams}: {searchParams:Promise<{
-  status?:string;q?:string;seite?:string;aufgabe?:string;verlauf?:string;meldung?:string
+  status?:string;q?:string;seite?:string;aufgabe?:string;verlauf?:string;laeufe?:string;meldung?:string;agentenlauf?:string
 }>}) {
   const admin = await requireAdminSectionUser();
   const params = await searchParams;
   const status = typeof params.status==='string' && Object.hasOwn(taskStatuses,params.status) ? params.status as TaskStatus : undefined;
   const query = typeof params.q==='string' ? params.q.trim().slice(0,100) : '';
-  const page = pageNumber(params.seite), historyPage = pageNumber(params.verlauf);
+  const page = pageNumber(params.seite), historyPage = pageNumber(params.verlauf), runPage = pageNumber(params.laeufe);
   const id = typeof params.aufgabe==='string' && providerId(params.aufgabe) ? params.aufgabe : '';
-  const [listing,task,history,assignees,hub] = await Promise.all([
+  const [listing,task,history,assignees,hub,reviews] = await Promise.all([
     listTasks(admin,{status,query,page}).catch(()=>null),
     id ? readTask(admin,id).catch(()=>null) : null,
     id ? readTaskEvents(admin,id,historyPage).catch(()=>null) : null,
     listTaskAssignees(admin).catch(()=>null),
-    hubStore().then(readHub).catch(()=>null)
+    hubStore().then(readHub).catch(()=>null),
+    id ? listTaskReviews(admin,id,runPage).catch(()=>null) : null
   ]);
   const labels: Labels = {admin:new Map(assignees?.map(account=>[account.id,account.label])),
     agents:new Map(agentsFor(hub?.config??{agents:{},providers:[],changes:[]}).map(agent=>[agent.id,agent.settings.name]))};
-  const message = typeof params.meldung==='string' ? summary.get(params.meldung) : undefined;
+  const message = typeof params.agentenlauf==='string' && Object.hasOwn(reviewMessages,params.agentenlauf)
+    ? reviewMessages[params.agentenlauf as keyof typeof reviewMessages]
+    : typeof params.meldung==='string' ? summary.get(params.meldung) : undefined;
   const editable = task?.status==='recommendation'||task?.status==='review';
-  const href = ({ nextStatus=status,nextPage=1,taskId='',eventPage=1 }: {
-    nextStatus?:TaskStatus|null;nextPage?:number;taskId?:string;eventPage?:number
+  const href = ({ nextStatus=status,nextPage=1,taskId='',eventPage=1,reviewPage }: {
+    nextStatus?:TaskStatus|null;nextPage?:number;taskId?:string;eventPage?:number;reviewPage?:number
   }={}) => {
     const url = new URLSearchParams();
     if (nextStatus) url.set('status',nextStatus);
@@ -93,7 +98,8 @@ export default async function TasksPage({searchParams}: {searchParams:Promise<{
     if (nextPage>1) url.set('seite',String(nextPage));
     if (taskId) url.set('aufgabe',taskId);
     if (eventPage>1) url.set('verlauf',String(eventPage));
-    return tasksPath+(url.size?'?'+url:'')+(eventPage>1?'#verlauf':taskId?'#aufgabe':'#aufgabenliste');
+    if (reviewPage && reviewPage>1) url.set('laeufe',String(reviewPage));
+    return tasksPath+(url.size?'?'+url:'')+(reviewPage?'#agentenlauf':eventPage>1?'#verlauf':taskId?'#aufgabe':'#aufgabenliste');
   };
   return <section className={`${styles.members} ${local.hub}`}>
     <Link href={hubPath}>Zur KI-Unternehmenszentrale</Link>
@@ -123,6 +129,8 @@ export default async function TasksPage({searchParams}: {searchParams:Promise<{
           <button className={styles.secondary}>Status aktualisieren</button>
         </form>
       </section>}
+      {task && <Collaboration task={task} hub={hub} history={reviews} page={runPage}
+        pageHref={reviewPage=>href({taskId:task.id,reviewPage})} agentNames={labels.agents}/>}
       {task && <section id="verlauf" aria-labelledby="aufgabe-verlauf">
         <h3 id="aufgabe-verlauf">Verlauf</h3>
         {history ? <ul className={local.log}>{history.rows.map(event=><li key={event.id}>
