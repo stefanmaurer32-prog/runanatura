@@ -49,6 +49,7 @@ export default async function CourseRunDecisionPage({ params, searchParams }: {
           <p>{formatCalendarDay(day)} · {formatCalendarSessionTime(item.starts_at, item.ends_at)}</p>
           <p>{item.confirmed} bestätigt · Mindestzahl {item.minimum} · Kapazität {item.capacity}</p>
           <p className={styles.status}>{courseRunDecisionStatus(item)}</p>
+          <p><Link href={`/admin/buchungen/durchfuehrung/${id}/absage`}>Auswirkungen einer Absage prüfen</Link></p>
           {item.needs_review && <p>Der bisherige Entscheid passt nicht mehr zum aktuellen Termin, zur Mindestzahl, zur Kapazität oder zu den bestätigten Plätzen.</p>}
           {item.eligible ? (
             <form action={recordCourseRunDecision.bind(null, id, item.revision, item.check_version)}>

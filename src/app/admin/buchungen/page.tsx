@@ -99,6 +99,9 @@ export default async function AdminBookingCalendar({ searchParams }: { searchPar
                   <h3>{session.title ?? 'Termin'}</h3>
                   <p>{formatCalendarSessionTime(session.starts_at, session.ends_at)}{session.location ? ` · ${session.location}` : ''}</p>
                   <span className={styles.status}>{sessionStatuses.get(session.status) ?? session.status}</span>
+                  {(session.status === 'scheduled' || session.status === 'cancelled') && (
+                    <p><Link href={`/admin/buchungen/durchfuehrung/${session.id}/absage`}>Auswirkungen einer Absage prüfen</Link></p>
+                  )}
                   {session.bookings.length > 0 && (session.status === 'scheduled' || session.status === 'cancelled') && (
                     <p><Link href={`/admin/buchungen/rueckerstattungen/${session.id}`}>Rückerstattungen prüfen</Link></p>
                   )}

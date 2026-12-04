@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../../lib/admin-section-user';
+import { formatBookingAmount, paymentMethods, paymentStatuses } from '../../../../../lib/booking-payment-review';
 import { isLessonId } from '../../../../../lib/course-curriculum';
 import { calendarDateKey, formatCalendarDay, formatCalendarSessionTime, getCalendarWeek } from '../../../../../lib/zurich-calendar';
 import styles from '../../../admin-sections.module.css';
@@ -9,14 +10,6 @@ import styles from '../../../admin-sections.module.css';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Rückerstattungsprüfung | RUNA NATURA', robots: { index: false, follow: false } };
 
-const paymentMethods = new Map([
-  ['stripe', 'Stripe'], ['twint', 'TWINT'], ['cash', 'Bar'], ['invoice', 'Rechnung'],
-  ['bank_transfer', 'Banküberweisung'], ['free', 'Kostenlos']
-]);
-const paymentStatuses = new Map([
-  ['unpaid', 'Unbezahlt'], ['pending', 'Ausstehend'], ['paid', 'Bezahlt'], ['partially_refunded', 'Teilweise erstattet'],
-  ['refunded', 'Erstattet'], ['failed', 'Fehlgeschlagen'], ['not_required', 'Keine Zahlung nötig']
-]);
 const participantStatuses = new Set(['confirmed', 'completed', 'no_show']);
 
 function checkPayment(status: string, method: string | null, reference: string | null) {
@@ -28,11 +21,6 @@ function checkPayment(status: string, method: string | null, reference: string |
     return 'Manuelle Prüfung von Zahlung und Erstattungsweg';
   }
   return 'Anbieterbeleg und bisherige Rückzahlungen prüfen';
-}
-
-function formatBookingAmount(value: number | null, currency: string | null) {
-  if (value === null || !Number.isFinite(value) || !currency || !/^[A-Z]{3}$/.test(currency)) return 'Betrag fehlt';
-  return new Intl.NumberFormat('de-CH', { style: 'currency', currency }).format(value);
 }
 
 export default async function RefundReviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -65,6 +53,7 @@ export default async function RefundReviewPage({ params }: { params: Promise<{ i
       <h1>Rückerstattungen prüfen</h1>
       <h2>{offerResult.data.title}</h2>
       <p>{formatCalendarDay(day)} · {formatCalendarSessionTime(session.starts_at, session.ends_at)}</p>
+      <p><Link href={`/admin/buchungen/durchfuehrung/${id}/absage`}>Zur Absageprüfung</Link></p>
       <p>{activeParticipants} {truncated ? 'angezeigte' : 'bestätigte'} Teilnehmende · Mindestzahl {offerResult.data.min_participants}</p>
       {session.status === 'cancelled' && <p>Dieser Termin ist abgesagt.</p>}
       <p>Die Übersicht zeigt den Buchungsbetrag und den gespeicherten Zahlungsstatus. Ein bestätigter Anbieterbeleg ist für eine Rückzahlung erforderlich.</p>

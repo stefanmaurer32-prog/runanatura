@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../../lib/admin-section-user';
+import { canPreviewCourseCancellation } from '../../../../../lib/course-cancellation';
 import { isLessonId } from '../../../../../lib/course-curriculum';
 import { readBookingEmailPreview } from '../../../../../lib/email-preview-data';
 import { bookingEmailTestQueuePath } from '../../../../../lib/email-test-queue';
@@ -41,6 +42,8 @@ export default async function BookingEmailPreviewPage({ params }: { params: Prom
       <div className={styles.materialActions}>
         <Link href="/admin/e-mail/regeln">Versandregeln verwalten</Link>
         <Link href={bookingEmailTestQueuePath(id)}>Testwarteschlange zur Buchung</Link>
+        {canPreviewCourseCancellation(session.status, booking.status, booking.is_test_booking)
+          && <Link href={`/admin/e-mail/vorschau/${id}/absage`}>Absage-E-Mail ansehen</Link>}
         {messages.length > 0 && !truncated && !attendanceError && (
           <form action={checkBookingEmailTests.bind(null, id)}>
             <button type="submit" className={styles.secondary}>Alle Regeln gemeinsam prüfen</button>
