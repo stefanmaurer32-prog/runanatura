@@ -18,6 +18,7 @@ const draftVersions = 'runa_course_draft_versions';
 const releaseSchedule = 'runa_course_release_schedule';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
+const favorites = 'runa_course_favorites';
 const contentFields = 'title,summary,body,curriculum,is_workbook,details';
 const draftFields = `slug,revision,is_template,${contentFields}` as const;
 const publicationFields = `slug,visible,published_at,version,${contentFields}` as const;
@@ -312,6 +313,20 @@ export async function setMaterialCompletion({ supabase }: Member, slug: string, 
   const result = await supabase.rpc('runa_set_course_progress', { p_slug: slug, p_version: version, p_completed: completed });
   if (result.error) throw result.error;
   return result.data === true;
+}
+
+export async function getCourseFavorites({ supabase, user }: Member, slug?: string) {
+  const query = supabase.from(favorites).select('slug').eq('user_id', user.id);
+  const { data, error } = await (slug ? query.eq('slug', slug) : query);
+  if (error) throw error;
+  return new Set(data.map(item => item.slug as string));
+}
+
+export async function setCourseFavorite({ supabase, user }: Member, slug: string, favorite: boolean) {
+  const { error } = favorite
+    ? await supabase.from(favorites).upsert({ slug }, { onConflict: 'user_id,slug', ignoreDuplicates: true })
+    : await supabase.from(favorites).delete().eq('user_id', user.id).eq('slug', slug);
+  if (error) throw error;
 }
 
 export async function downloadCourseMaterial(slug: string, filename = `runa-kursmaterial-${slug}.txt`) {

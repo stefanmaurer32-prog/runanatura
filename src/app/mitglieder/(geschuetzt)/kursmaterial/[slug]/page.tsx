@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getCourseCatalogue, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
+import { getCourseCatalogue, getCourseFavorites, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
 import { getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
 import CourseOffer from '../CourseOffer';
+import CourseFavorite, { FavoriteNotice } from '../CourseFavorite';
 import CoursePresentation from '../../../../../components/CoursePresentation';
 import { readCourseDetails } from '../../../../../lib/course-details';
 
@@ -35,13 +36,18 @@ export default async function MemberCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; lektion?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; lektion?: string | string[]; favorit?: string | string[] }>;
 }) {
-  const [{ slug }, { meldung, lektion }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, lektion, favorit }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
 
   const member = await requireRunaMember();
-  const material = await getVisibleMaterial(member, slug);
+  const [material, favoriteIds] = await Promise.all([
+    getVisibleMaterial(member, slug), !lektion ? getCourseFavorites(member, slug).catch(() => null) : null
+  ]);
+  function renderFavorite(title: string) {
+    return favoriteIds && <CourseFavorite slug={slug} title={title} active={favoriteIds.has(slug)} returnTo="detail" />;
+  }
   if (!material) {
     const [offer] = await getCourseCatalogue(member, slug);
     if (!offer) notFound();
@@ -49,6 +55,8 @@ export default async function MemberCourseMaterialPage({
       <section className={styles.members}>
         <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
         <h1>{offer.title}</h1>
+        <FavoriteNotice status={favorit} />
+        {renderFavorite(offer.title)}
         {offer.is_workbook && <p>Digitales Arbeitsbuch</p>}
         {offer.summary && <p>{offer.summary}</p>}
         <CoursePresentation details={readCourseDetails(offer.details) ?? {}} />
@@ -78,6 +86,8 @@ export default async function MemberCourseMaterialPage({
     <section className={styles.members}>
       <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
       <h1>{material.content.title}</h1>
+      <FavoriteNotice status={favorit} />
+      {renderFavorite(material.content.title)}
       {material.content.summary && <p>{material.content.summary}</p>}
       {!lektion && <CoursePresentation details={material.content.details} />}
       {workbook?.is_workbook && <section className={styles.card} aria-labelledby="linked-workbook">
