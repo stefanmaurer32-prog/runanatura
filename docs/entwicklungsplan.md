@@ -91,3 +91,9 @@
 - Fabienne ordnet Menüpunkte ausdrücklich der Hauptnavigation, dem Hamburger-Menü, dem Footer und dem Mitgliederbereich zu. Die Reihenfolge und Untermenüs gelten jeweils für den zugeordneten Bereich. Nicht zugeordnete Einträge bleiben im Entwurf verfügbar.
 - Das Smartphone kann das konfigurierte Hamburger-Menü, eine Zusammenführung ohne doppelte Links oder eine eigene Navigation anzeigen. Sichtbarkeit lässt sich pro Gerät, Anmeldestatus und Mitgliedschaftspaket einstellen.
 - Die Verwaltung bietet eine Geräte- und Zielgruppenvorschau, Entwurfsspeicherung und eine bewusste Veröffentlichung. Die vorherige veröffentlichte Struktur lässt sich als Entwurf übernehmen.
+
+## KI-Unternehmenszentrale
+
+- Die Verwaltung unter `/admin/ki-unternehmenszentrale` verwendet den vorhandenen Runa-Adminzugang. 15 Agentenprofile, Modellzuordnungen und Anbieter werden für Runa Natura in Supabase gespeichert. Das Aktivitätsprotokoll erfasst Einstellungen und technische Modellaufrufe ohne Aufgaben- oder Antworttexte.
+- OpenRouter, kompatible HTTPS-Dienste und freigegebene lokale Dienste verwenden denselben Modellkatalog. API-Schlüssel werden serverseitig verschlüsselt. Bei einem Wechsel der Anbieteradresse muss der Schlüssel neu hinterlegt werden. Externe API-Ursprünge ausserhalb von OpenRouter benötigen eine Freigabe in `RUNA_AI_PROVIDER_ORIGINS`; lokale Dienste in der Render-Installation benötigen einen freigegebenen HTTPS-Ursprung in `RUNA_AI_LOCAL_ORIGINS`.
+- Manuelle Modellaufrufe und Parallelvergleiche setzen eine explizite Datenstufe voraus. Der Pilot lässt nur lokale Aufrufe und eindeutig kostenlose OpenRouter-Modelle zu. Geplante Agentenläufe, Zugriff auf Unternehmensdaten und die Verarbeitung kostenpflichtiger Aufrufe sind weitere Arbeitsschritte.

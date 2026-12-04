@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/supabase/server';
+import { hubPath } from '../../lib/ai-hub/config';
 import { offerAdmin, websiteAdmin } from './admin-sections';
 import './admin.css';
 
@@ -84,6 +85,12 @@ const modules: AdminModule[] = [
     icon: '✉️',
     title: 'Newsletter',
     description: 'Newsletter und Abonnenten verwalten'
+  },
+  {
+    icon: '✦',
+    title: 'KI-Unternehmenszentrale',
+    description: 'KI-Team, Anbieter und Modellvergleich verwalten',
+    href: hubPath
   },
   {
     icon: '📊',
