@@ -20,8 +20,11 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
       <div className={styles.cards}>
         <section className={styles.card}>
           <h2>Runa Natur Kompass</h2>
-          <p>Sechs Fragen und ein Impuls zu dem, was dir gerade guttun könnte.</p>
-          <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
+          <p>Fragen und Impulse zu dem, was dir gerade guttun könnte.</p>
+          <div className={styles.materialActions}>
+            <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
+            <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
+          </div>
         </section>
         <section className={styles.card}>
           <h2>Audiothek</h2>

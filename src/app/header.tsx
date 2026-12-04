@@ -16,6 +16,7 @@ type HeaderProps = {
   logoUrl?: string;
   siteName?: string;
   siteClaim?: string;
+  compassNav?: { title: string; href: string }[];
 };
 
 const defaultNavigation: NavigationItem[] = [
@@ -85,7 +86,8 @@ function validUrl(value: unknown): value is string {
 export default function Header({
   logoUrl = '/images/logo.png',
   siteName = 'RUNA NATURA',
-  siteClaim = 'Zurück zu dir.'
+  siteClaim = 'Zurück zu dir.',
+  compassNav = []
 }: HeaderProps) {
 
   const [open, setOpen] = useState(false);
@@ -94,6 +96,8 @@ export default function Header({
     useState<NavigationItem[]>(defaultNavigation);
 
   const pathname = usePathname();
+  const menu = [...navigation, ...compassNav.filter(item=>!navigation.some(existing=>existing.href===item.href))
+    .map(item=>({ ...item,id:'kompass:'+item.href }))];
 
   const logoAlt = [siteName, siteClaim]
     .filter(Boolean)
@@ -205,7 +209,7 @@ export default function Header({
 
       <header>
         <nav aria-label="Hauptnavigation">
-          {navigation.map((item) => (
+          {menu.map((item) => (
             <Link
               key={item.id}
               href={item.href}
@@ -276,7 +280,7 @@ export default function Header({
               />
             </Link>
 
-            {navigation.map((item) => (
+            {menu.map((item) => (
               <Link
                 key={item.id}
                 href={item.href}

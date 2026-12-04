@@ -69,6 +69,12 @@ const modules: AdminModule[] = [
     href: '/admin/kursmaterial'
   },
   {
+    icon: '🌿',
+    title: 'Runa Natur Kompass',
+    description: 'Fragen, Themen und Empfehlungen bearbeiten',
+    href: '/admin/natur-kompass'
+  },
+  {
     icon: '💬',
     title: 'Community',
     description: 'Themengruppen, Beiträge und Antworten verwalten',

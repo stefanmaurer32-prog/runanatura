@@ -1,5 +1,6 @@
 
 import './style.css';
+import { publicCompassFeatures } from '../lib/runa-compass';
 import Header from './header';
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
@@ -159,10 +160,11 @@ export default async function Layout({
   children: ReactNode;
 }) {
 
-  const [design, footerNavigation] =
+  const [design, footerNavigation, compasses] =
     await Promise.all([
       getPublishedDesign(),
       getFooterNavigation(),
+      publicCompassFeatures(),
     ]);
 
   const designVariables =
@@ -181,6 +183,7 @@ export default async function Layout({
           logoUrl={design.logo_url}
           siteName={design.site_name}
           siteClaim={design.site_claim}
+          compassNav={compasses.filter(item=>item.navigation)}
         />
 
         {/* HAUPTINHALT */}

@@ -17,6 +17,15 @@
 - Die Meditationsbibliothek bündelt alle Einträge und die Ansichten für veröffentlichte, geplante, archivierte und gelöschte Meditationen sowie Entwürfe. Die Suche lässt sich mit Kategorie, Status, Zugangsart und Erstellungsdatum kombinieren.
 - Fabienne kann Titelbilder entfernen und Meditationen inklusive ihrer Medien als unabhängige Entwürfe duplizieren. Der Papierkorb lässt sich wiederherstellen. Bei Archivierung, Papierkorb und Wiederherstellung wird eine geplante oder laufende Freigabe aufgehoben.
 
+### Runa Audio-Studio
+
+- Die vorhandene Meditationsverwaltung, den Mikrofonrecorder, die Tonbearbeitung und die Textentwürfe weiterverwenden. Unterbereiche wie Musik, Klangwelten, Studio, Planung, Statistiken und Einstellungen innerhalb der Meditationsbibliothek bündeln.
+- Eine private Bibliothek für eigene und manuell importierte Musik und Naturgeräusche vorsehen. Pro Titel Herkunft, Lizenznachweis, Bearbeitungsrecht, kommerzielle Nutzung und Namensnennung erfassen. Die Freigabe daraus abgeleiteter Meditationen an dokumentierte Rechte binden.
+- Vor einer direkten Anbindung die API-Bedingungen und die Rechte am einzelnen Titel getrennt prüfen. Freesound nennt eine gesonderte Lizenz für die kommerzielle API-Nutzung. Pixabay unterscheidet bearbeitete Werke von der Weitergabe einzelner Dateien. Mixkit führt eigene Bedingungen pro Medientyp. [Freesound API](https://freesound.org/docs/api/terms_of_use.html) · [Pixabay-Lizenz](https://pixabay.com/service/license-summary/) · [Mixkit-Musiklizenz](https://mixkit.co/license/modal/musicFree/)
+- Wellenform und Zeitleiste zuerst mit nicht-destruktivem Schnitt, Blenden und Pegelsteuerung ergänzen. Danach mehrere Spuren, sprachgesteuerte Musikabsenkung, Vorlagen und wiederherstellbare Arbeitsstände vorsehen.
+- Papierkorb mit bestätigter endgültiger Löschung, Referenzprüfung für Kurse, Käufe und Vorlagen, Protokoll und Speicherübersicht erweitern. Fristen mit einem serverseitigen Prozess verbinden, nachdem Vorschau und Abhängigkeitsprüfung funktionieren.
+- Nutzung und Speicherbedarf zusammengefasst auswerten. Sprachgenerierung, Transkription und KI-Optimierung erst nach Prüfung von Kosten, Datenschutz und Freigabe anbinden.
+
 ### Spätere Ausbaustufen
 - Freie KI-gestützte Textentwürfe mit redaktioneller Prüfung
 - Personalisierte Empfehlungen und aggregierte Hörstatistik
@@ -32,6 +41,14 @@
 - Auf den bestehenden Kursentwürfen, Freigaben und Lernfortschritten aufbauen. Die Lernwelt soll eigenständig erstellte Online-Kurse, Coaching-Programme, digitale Arbeitsbücher und Lernmaterialien bündeln.
 - Kurse und einzelne Lernmaterialien können kostenlos, zum Einzelpreis, im Paket oder über beide Zugangswege angeboten werden. Freischaltungen steuern Lektionen, Lernfortschritt und Textdownloads. Für Mitglieder ohne Zugang zeigt die Lernwelt die Beschreibung und die verfügbaren Angebote.
 
+### Offene Lernwelt-Module
+
+- Den bestehenden Kurseditor um visuelle Inhaltsblöcke, wiederverwendbare Medien, Modulreihenfolge, Kursvorlagen und zeitgesteuerte Freigaben erweitern. Meditationen und Materialdateien referenzieren, damit bereits hochgeladene Dateien mehrfach genutzt werden können.
+- Private Arbeitsbücher, geführte Aufgaben, ein persönliches Tagebuch und Lernziele als eigene Mitgliederfunktionen umsetzen. Beteiligte entscheiden selbst über einzelne Freigaben an Fabienne. Export und Löschung pro Person einplanen.
+- Druckoptimierte Arbeitsblätter und Begleithefte, PDF-Vorschau, persönliche Teilnahmebestätigungen und zusammengefasste Kursstatistiken ergänzen.
+- Den Beispielkurs «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» als fachlich zu prüfenden Entwurf mit sechs vollständig ausgearbeiteten Modulen, Übungen und Aufnahmetexten anlegen, sobald Arbeitsbuch- und Inhaltsformate vorhanden sind.
+- Die Anbindung an Workshops und Coaching nach der vorhandenen Berechtigungslogik umsetzen. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen eine ausdrückliche Freigabe voraus.
+
 ## Registrierung, Mitgliedschaften und Verkauf
 
 - Angemeldete Mitglieder können unter «Mein Konto» ihre Profil- und Kontaktangaben ändern und die Einlösung eines Einladungscodes aufrufen.
@@ -42,6 +59,13 @@
 - In der Administration lassen sich Mitgliedschaftspakete mit Beschreibung, CHF-Preis und Anzeige für einmalige, monatliche oder jährliche Abrechnung erstellen. Pakete können ausgewählte eigene Meditationen enthalten. Fabienne kann Pakete manuell und bei Bedarf befristet freischalten oder entziehen.
 - Einzelpreis und Zugang über ein Paket können beim selben Titel kombiniert werden. Titel können auch ausschliesslich in einem Paket angeboten werden. Bereits bestehende Einzelfreischaltungen bleiben gültig. Das Ausblenden eines Pakets verhindert neue Freischaltungen und lässt bestehende Zuweisungen bis zum Ablauf oder Entzug wirksam.
 - Fabienne kann Kurse gemeinsam mit Meditationen in ein Mitgliedschaftspaket aufnehmen. Einzelfreischaltungen für Kurse lassen sich unabhängig vom Paket vergeben und entziehen. Mitglieder können verfügbare Kurse, Meditationen und Pakete unverbindlich anfragen. Die Administration erfasst einen bestätigten Zahlungseingang und schaltet den Zugang im selben Schritt frei. Die Anfrage bewahrt den angezeigten Preis. Automatische Online-Zahlungen folgen separat.
+
+## Runa Natur Kompass
+
+- Öffentlicher Ablauf unter `/natur-kompass` und derselbe Kompass im Mitgliederbereich. Gäste erhalten ihre Auswertung direkt im Browser. Mitglieder können Schwerpunkte und ausgewählte Ziele privat speichern und wieder ansehen.
+- Fabienne kann mehrere Kompasse als Entwürfe anlegen, duplizieren, testen und veröffentlichen. Titel, Einleitung, Themen, Ziele, Fragen, Gewichtung, Bedingungen und Empfehlungen sind redaktionell bearbeitbar. Öffentliche Kompasse können in der Hauptnavigation und auf der Startseite erscheinen.
+- Empfehlungen können veröffentlichte Seiten, verfügbare Angebote, Lerninhalte, Meditationen und Pakete verlinken. Preise und Zugangsstatus stammen aus den jeweiligen Angebotsdaten. Buchungslinks werden nur bei aktiver Online-Buchung und buchbarem Termin angeboten.
+- Die freiwillige Übernahme einer Gästeauswertung in ein neues Konto, Zeitverläufe und persönliche Entwicklungspläne separat ergänzen. Shopprodukte und Arbeitsbücher anschliessen, sobald ihre Angebotsdaten verfügbar sind.
 
 ## Persönlicher Naturzykluskompass
 

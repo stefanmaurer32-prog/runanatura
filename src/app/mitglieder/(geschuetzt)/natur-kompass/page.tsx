@@ -1,20 +1,12 @@
 import type { Metadata } from 'next';
-
 import { requireRunaMember } from '../../../../lib/runa-member';
-import styles from '../../members.module.css';
-import Compass from './Compass';
+import { primaryCompass } from '../../../../lib/compass-definition';
+import PublishedCompass from '../../../../components/compass/PublishedCompass';
 
+export const dynamic='force-dynamic';
 export const metadata: Metadata = { title: 'Runa Natur Kompass | RUNA NATURA', robots: { index: false, follow: false } };
 
-export default async function NatureCompassPage() {
+export default async function MemberCompass() {
   await requireRunaMember();
-
-  return (
-    <section className={styles.members}>
-      <a href="/mitglieder">Zum Mitgliederbereich</a>
-      <h1>Runa Natur Kompass</h1>
-      <p>Sechs Fragen helfen dir herauszufinden, was dir gerade guttun könnte. Wähle jeweils die Antwort, die am besten zu dir passt.</p>
-      <Compass />
-    </section>
-  );
+  return <PublishedCompass slug={primaryCompass} />;
 }

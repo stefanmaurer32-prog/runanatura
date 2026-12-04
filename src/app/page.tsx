@@ -1,5 +1,7 @@
 
 import Link from 'next/link';
+import { publicCompassFeatures } from '../lib/runa-compass';
+import styles from './mitglieder/members.module.css';
 import Newsletter from './newsletter';
 import { createClient } from '@supabase/supabase-js';
 
@@ -149,7 +151,7 @@ async function getOffers(): Promise<Offer[]> {
 
 export default async function Home() {
 
-  const offers = await getOffers();
+  const [offers, compasses] = await Promise.all([getOffers(),publicCompassFeatures()]);
 
   return (
     <>
@@ -201,6 +203,14 @@ export default async function Home() {
         })}
 
       </section>
+
+      {compasses.filter(item=>item.home).map(item=>(
+        <section className={`${styles.members} ${styles.profile}`} key={item.href}>
+          <h2>{item.title}</h2>
+          {item.subtitle && <p>{item.subtitle}</p>}
+          <Link href={item.href}>Kompass öffnen</Link>
+        </section>
+      ))}
 
       <Newsletter />
 
