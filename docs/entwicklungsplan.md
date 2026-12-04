@@ -61,11 +61,12 @@
 - Auf den bestehenden Kursentwürfen, Freigaben und Lernfortschritten aufbauen. Die Lernwelt soll eigenständig erstellte Online-Kurse, Coaching-Programme, digitale Arbeitsbücher und Lernmaterialien bündeln.
 - Kurse und einzelne Lernmaterialien können kostenlos, zum Einzelpreis, im Paket oder über beide Zugangswege angeboten werden. Freischaltungen steuern Lektionen, Lernfortschritt und Textdownloads. Für Mitglieder ohne Zugang zeigt die Lernwelt die Beschreibung und die verfügbaren Angebote.
 - Digitale Arbeitsbücher nutzen den Kurseditor, die bestehende Veröffentlichung und dieselben Zugangs- und Verkaufsregeln. In der Lernwelt haben sie eine eigene Übersicht. Berechtigte Mitglieder können Übungen lesen, ihren Lernfortschritt speichern und das gesamte Arbeitsbuch mit Platz für handschriftliche Antworten drucken oder als PDF speichern.
+- Mitglieder können private Antworten direkt in digitalen Arbeitsbüchern speichern. Die Antworten bleiben im eigenen Konto lesbar, exportierbar und löschbar, wenn die ursprüngliche Übung geändert oder aus dem Angebot genommen wird.
 
 ### Offene Lernwelt-Module
 
 - Den bestehenden Kurseditor um visuelle Inhaltsblöcke, wiederverwendbare Medien, Modulreihenfolge, Kursvorlagen und zeitgesteuerte Freigaben erweitern. Meditationen und Materialdateien referenzieren, damit bereits hochgeladene Dateien mehrfach genutzt werden können.
-- Private Antworten zu Arbeitsbüchern, geführte Aufgaben, ein persönliches Tagebuch und Lernziele als eigene Mitgliederfunktionen umsetzen. Beteiligte entscheiden selbst über einzelne Freigaben an Fabienne. Export und Löschung pro Person einplanen.
+- Geführte Aufgaben, ein persönliches Tagebuch, Lernziele und die freiwillige Freigabe einzelner Antworten an Fabienne erweitern. Export und Löschung pro Person einplanen.
 - Hochladbare Begleithefte mit PDF-Vorschau, persönliche Teilnahmebestätigungen und zusammengefasste Kursstatistiken ergänzen.
 - Den Beispielkurs «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» als fachlich zu prüfenden Entwurf mit sechs vollständig ausgearbeiteten Modulen, Übungen und Aufnahmetexten anlegen, sobald Arbeitsbuch- und Inhaltsformate vorhanden sind.
 - Die Anbindung an Workshops und Coaching nach der vorhandenen Berechtigungslogik umsetzen. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen eine ausdrückliche Freigabe voraus.

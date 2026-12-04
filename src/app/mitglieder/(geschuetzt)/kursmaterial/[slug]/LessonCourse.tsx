@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import type { CourseChapter } from '../../../../../lib/course-curriculum';
+import type { WorkbookAnswer } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeLessonProgress } from './actions';
+import WorkbookAnswerForm from './WorkbookAnswerForm';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook
+  slug, version, chapters, completed, current, workbook, answer
 }: {
   slug: string;
   version: number;
@@ -12,6 +14,7 @@ export default function LessonCourse({
   completed: string[];
   current: string | string[] | undefined;
   workbook: boolean;
+  answer: { exerciseHash: string; saved: WorkbookAnswer | null } | { error: true } | null;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -57,6 +60,12 @@ export default function LessonCourse({
                 <p className={styles.materialText}>{selected.exercise}</p>
               </section>
             )}
+            {answer && ('error' in answer ? (
+              <p className={styles.notice} role="alert">Deine private Antwort konnte gerade nicht geladen werden.</p>
+            ) : (
+              <WorkbookAnswerForm key={`${selected.id}-${answer.saved?.revision ?? 'new'}`}
+                slug={slug} lessonId={selected.id} exerciseHash={answer.exerciseHash} saved={answer.saved} />
+            ))}
             <div className={styles.materialActions}>
               <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
                 <button className={isComplete ? styles.secondary : styles.primary}>

@@ -1,0 +1,39 @@
+import 'server-only';
+
+import { createHash } from 'node:crypto';
+import type { requireRunaMember } from './runa-member';
+
+type Member = Awaited<ReturnType<typeof requireRunaMember>>;
+
+export type WorkbookAnswer = {
+  id: string;
+  slug: string;
+  lesson_id: string;
+  workbook_title: string;
+  lesson_title: string;
+  answer: string;
+  exercise_hash: string;
+  revision: string;
+  updated_at: string;
+};
+
+const fields = 'id,slug,lesson_id,workbook_title,lesson_title,answer,exercise_hash,revision,updated_at';
+
+export function workbookExerciseHash(exercise: string) {
+  return createHash('sha256').update(exercise).digest('hex');
+}
+
+export async function getWorkbookAnswer({ supabase, user }: Member, slug: string, lessonId: string) {
+  const { data, error } = await supabase.from('runa_workbook_answers').select(fields)
+    .eq('user_id', user.id).eq('slug', slug).eq('lesson_id', lessonId).maybeSingle();
+  if (error) throw error;
+  return data as WorkbookAnswer | null;
+}
+
+export async function listWorkbookAnswers({ supabase, user }: Member, after: string | null, limit: number) {
+  const query = supabase.from('runa_workbook_answers').select(fields).eq('user_id', user.id).order('id').limit(limit);
+  if (after) query.gt('id', after);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as WorkbookAnswer[];
+}

@@ -1,0 +1,42 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { isLessonId } from '../../../../lib/course-curriculum';
+import { isMaterialSlug } from '../../../../lib/runa-courses';
+import { requireRunaMember } from '../../../../lib/runa-member';
+
+const library = '/mitglieder/kursmaterial';
+const answers = `${library}/antworten`;
+
+export async function saveWorkbookAnswer(
+  slug: string, lessonId: string, exerciseHash: string, revision: string | null, _status: string, form: FormData
+) {
+  const { supabase } = await requireRunaMember();
+  if (!isMaterialSlug(slug) || !isLessonId(lessonId) || !/^[0-9a-f]{64}$/.test(exerciseHash)
+    || (revision !== null && !isLessonId(revision))) return 'Diese Übung konnte nicht gefunden werden.';
+
+  const raw = form.get('answer');
+  if (typeof raw !== 'string' || raw.length > 5000 || !raw.trim() || raw.includes('\u0000')) {
+    return 'Schreibe eine Antwort mit höchstens 5’000 Zeichen.';
+  }
+
+  const { data, error } = await supabase.rpc('runa_save_workbook_answer', {
+    p_slug: slug, p_lesson: lessonId, p_exercise_hash: exerciseHash, p_revision: revision, p_answer: raw.trim()
+  });
+  if (error) return 'Deine Antwort konnte gerade nicht gespeichert werden.';
+  if (data !== true) return 'Die Übung oder deine gespeicherte Antwort hat sich geändert. Kopiere deinen Entwurf vor dem Neuladen.';
+  redirect(`${library}/${slug}?lektion=${lessonId}&meldung=antwort-gespeichert#meine-antwort`);
+}
+
+export async function deleteWorkbookAnswer(id: string, revision: string, lessonSlug: string | null, lessonId: string | null) {
+  const { supabase, user } = await requireRunaMember();
+  if (!isLessonId(id) || !isLessonId(revision)) redirect(answers);
+
+  const { data, error } = await supabase.from('runa_workbook_answers').delete()
+    .eq('user_id', user.id).eq('id', id).eq('revision', revision).select('id').maybeSingle();
+  const status = error ? 'antwort-fehler' : data ? 'antwort-geloescht' : 'antwort-konflikt';
+  if (isMaterialSlug(lessonSlug) && isLessonId(lessonId)) {
+    redirect(`${library}/${lessonSlug}?lektion=${lessonId}&meldung=${status}#meine-antwort`);
+  }
+  redirect(`${answers}?meldung=${status}`);
+}

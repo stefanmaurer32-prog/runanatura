@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { getCourseCatalogue, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
+import { getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
@@ -20,7 +21,11 @@ const notices = new Map([
   ['erledigt', 'Der Lernfortschritt wurde gespeichert.'],
   ['offen', 'Das Material wurde wieder als offen markiert.'],
   ['konflikt', 'Das Material wurde geändert. Prüfe die aktuelle Fassung.'],
-  ['fehler', 'Der Lernfortschritt konnte nicht gespeichert werden.']
+  ['fehler', 'Der Lernfortschritt konnte nicht gespeichert werden.'],
+  ['antwort-gespeichert', 'Deine private Antwort wurde gespeichert.'],
+  ['antwort-geloescht', 'Deine private Antwort wurde gelöscht.'],
+  ['antwort-konflikt', 'Deine Antwort hat sich inzwischen geändert. Prüfe die aktuelle Fassung.'],
+  ['antwort-fehler', 'Deine Antwort konnte gerade nicht gelöscht werden.']
 ]);
 
 export default async function MemberCourseMaterialPage({
@@ -54,6 +59,13 @@ export default async function MemberCourseMaterialPage({
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const action = changeMaterialProgress.bind(null, slug, material.version, !material.completed);
+  const lesson = material.content.workbook && material.content.chapters
+    ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
+  const answer = lesson && lesson.exercise
+    ? await getWorkbookAnswer(member, slug, lesson.id)
+      .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
+      .catch(() => ({ error: true as const }))
+    : null;
 
   return (
     <section className={styles.members}>
@@ -62,6 +74,7 @@ export default async function MemberCourseMaterialPage({
       {material.content.summary && <p>{material.content.summary}</p>}
       {material.content.workbook && <div className={styles.materialActions}>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
+        <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
       </div>}
 
       {message && <p className={styles.notice} role="status">{message}</p>}
@@ -69,7 +82,7 @@ export default async function MemberCourseMaterialPage({
       {material.content.chapters ? (
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
-          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} current={lektion} workbook={material.content.workbook} />
+          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} current={lektion} workbook={material.content.workbook} answer={answer} />
         </>
       ) : (
         <>

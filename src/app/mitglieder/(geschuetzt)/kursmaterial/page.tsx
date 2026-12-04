@@ -60,6 +60,7 @@ export default async function MemberCourseMaterialsPage() {
       <Link href="/mitglieder">Zum Mitgliederbereich</Link>
       <h1>Runa Lernwelt</h1>
       <p>Raum für dein persönliches Wachstum</p>
+      <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
 
       {items === null ? <p role="alert">Die Lerninhalte konnten nicht geladen werden.</p> : (
         <>
