@@ -77,6 +77,7 @@ export default async function AdminBookingCalendar({ searchParams }: { searchPar
   return (
     <section className={styles.page}>
       <h1>Kalender & Buchungen</h1>
+      <p><Link href="/admin/buchungen/durchfuehrung">Kursdurchführung prüfen</Link></p>
       <nav className={styles.weekLinks} aria-label="Kalenderwoche auswählen">
         <Link href={`/admin/buchungen?woche=${week.previous}`}>Vorige Woche</Link>
         <Link href="/admin/buchungen">Diese Woche</Link>

@@ -32,6 +32,8 @@ type OfferForm = {
   duration_minutes: number;
   min_participants: number;
   max_participants: number;
+  run_warning_days: number | null;
+  run_decision_days: number | null;
   booking_enabled: boolean;
   waitlist_enabled: boolean;
   booking_notice_hours: number;
@@ -62,6 +64,8 @@ const initialForm: OfferForm = {
   duration_minutes: 60,
   min_participants: 1,
   max_participants: 1,
+  run_warning_days: null,
+  run_decision_days: null,
   booking_enabled: false,
   waitlist_enabled: false,
   booking_notice_hours: 24,
@@ -376,6 +380,9 @@ export default function OfferEditor() {
             max_participants:
               offer.max_participants,
 
+            run_warning_days: offer.run_warning_days ?? null,
+            run_decision_days: offer.run_decision_days ?? null,
+
             booking_enabled:
               offer.booking_enabled,
 
@@ -610,6 +617,15 @@ export default function OfferEditor() {
 
     }
 
+    if (form.run_warning_days !== null && (
+      form.run_decision_days === null ||
+      !Number.isInteger(form.run_warning_days) || !Number.isInteger(form.run_decision_days) ||
+      form.run_decision_days < 0 || form.run_warning_days > 32767 ||
+      form.run_warning_days < form.run_decision_days
+    )) {
+      return 'Die Vorwarnung muss am Tag der Entscheidungsfrist oder früher beginnen. Gib beide Fristen in ganzen Tagen an.';
+    }
+
     if (
       !Number.isInteger(
         form.booking_notice_hours
@@ -841,6 +857,10 @@ export default function OfferEditor() {
           `/admin/angebote/${result.data.id}`
         );
 
+      } else {
+
+        router.refresh();
+
       }
 
     } catch (error: any) {
@@ -984,7 +1004,8 @@ export default function OfferEditor() {
     label: string,
     key: keyof OfferForm,
     min = 0,
-    step = 1
+    step = 1,
+    max?: number
   ) {
 
     return (
@@ -1004,6 +1025,7 @@ export default function OfferEditor() {
         <input
           type="number"
           min={min}
+          max={max}
           step={step}
           value={
             Number.isFinite(Number(form[key]))
@@ -1546,6 +1568,32 @@ export default function OfferEditor() {
 
         </div>
 
+
+        <div style={panel} id="durchfuehrung">
+          <h2>Durchführungsprüfung</h2>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1rem' }}>
+            <input
+              type="checkbox"
+              checked={form.run_warning_days !== null}
+              onChange={event => {
+                const enabled = event.target.checked;
+                setForm(previous => ({
+                  ...previous,
+                  run_warning_days: enabled ? 7 : null,
+                  run_decision_days: enabled ? 5 : null
+                }));
+                setDirty(true);
+              }}
+            />
+            Mindestteilnahme bei kommenden Terminen prüfen
+          </label>
+          {form.run_warning_days !== null && <div style={grid}>
+            {numberField('Vorwarnung · Tage vor Kursbeginn', 'run_warning_days', 0, 1, 32767)}
+            {numberField('Entscheidungsfrist · Tage vor Kursbeginn', 'run_decision_days', 0, 1, 32767)}
+          </div>}
+          <p>Die Prüfung verwendet die Mindestzahl oben und zeigt im Buchungskalender an, wenn bestätigte Plätze fehlen. Die Fristen zählen nach Schweizer Kalendertagen.</p>
+          <Link href="/admin/buchungen/durchfuehrung" prefetch={false}>Übersicht zur Kursdurchführung</Link>
+        </div>
 
         {/* VERANSTALTUNGSORT */}
 
