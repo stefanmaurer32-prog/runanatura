@@ -41,7 +41,7 @@
 - Einladungscodes optional halten und ihre nachträgliche Einlösung im Konto ermöglichen. Mitglieder sollen persönliche Kontodaten verwalten und eine Kontolöschung veranlassen können.
 - In der Administration lassen sich Mitgliedschaftspakete mit Beschreibung, CHF-Preis und Anzeige für einmalige, monatliche oder jährliche Abrechnung erstellen. Pakete können ausgewählte eigene Meditationen enthalten. Fabienne kann Pakete manuell und bei Bedarf befristet freischalten oder entziehen.
 - Einzelpreis und Zugang über ein Paket können beim selben Titel kombiniert werden. Titel können auch ausschliesslich in einem Paket angeboten werden. Bereits bestehende Einzelfreischaltungen bleiben gültig. Das Ausblenden eines Pakets verhindert neue Freischaltungen und lässt bestehende Zuweisungen bis zum Ablauf oder Entzug wirksam.
-- Fabienne kann Kurse gemeinsam mit Meditationen in ein Mitgliedschaftspaket aufnehmen. Einzelfreischaltungen für Kurse lassen sich unabhängig vom Paket vergeben und entziehen. Automatische Zahlungen für Einzelkauf und Pakete folgen separat.
+- Fabienne kann Kurse gemeinsam mit Meditationen in ein Mitgliedschaftspaket aufnehmen. Einzelfreischaltungen für Kurse lassen sich unabhängig vom Paket vergeben und entziehen. Mitglieder können verfügbare Kurse, Meditationen und Pakete unverbindlich anfragen. Die Administration erfasst einen bestätigten Zahlungseingang und schaltet den Zugang im selben Schritt frei. Die Anfrage bewahrt den angezeigten Preis. Automatische Online-Zahlungen folgen separat.
 
 ## Persönlicher Naturzykluskompass
 

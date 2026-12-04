@@ -30,7 +30,8 @@ const modules: AdminModule[] = [
   {
     icon: '📦',
     title: 'Bestellungen',
-    description: 'Bestellungen und Versand bearbeiten'
+    description: 'Digitale Bestellanfragen bearbeiten',
+    href: '/admin/bestellungen'
   },
   {
     icon: '🧾',
@@ -305,7 +306,7 @@ export default async function AdminPage() {
           </article>
 
           <article>
-            <span>📦 Bestellungen</span>
+            <Link href="/admin/bestellungen">📦 Bestellanfragen</Link>
             <strong>–</strong>
           </article>
 

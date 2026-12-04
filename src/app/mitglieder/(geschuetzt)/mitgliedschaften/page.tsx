@@ -40,7 +40,12 @@ export default async function MemberPackagesPage() {
                   <div className={styles.materialActions}>
                     <Link href="/mitglieder/audiothek">Zur Audiothek</Link>
                     <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+                    {item.listed && item.price_rappen > 0 && assignment.expires_at && (
+                      <Link href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}`}>Verlängerung anfragen</Link>
+                    )}
                   </div>
+                ) : item.price_rappen > 0 ? (
+                  <Link href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}`}>Paket anfragen</Link>
                 ) : <Link href="/kontakt">Paket anfragen</Link>}
               </li>
             ))}

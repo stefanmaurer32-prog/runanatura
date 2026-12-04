@@ -27,7 +27,7 @@ function CourseCard({ item }: { item: LearningItem }) {
           && <span className={styles.materialStatus}>Abgeschlossen</span>}
       </div>
       {content.summary && <p>{content.summary}</p>}
-      {!item.canOpen && <CourseOffer price={item.price} packageOnly={item.packageOnly} packageNames={item.packageNames} />}
+      {!item.canOpen && <CourseOffer slug={slug} price={item.price} packageOnly={item.packageOnly} packageNames={item.packageNames} />}
       {course && (
         <>
           {course.total > 0 && (

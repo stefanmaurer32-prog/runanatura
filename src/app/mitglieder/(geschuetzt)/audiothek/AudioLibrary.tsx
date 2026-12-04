@@ -166,7 +166,10 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
                       : resume > 0 ? `Weiterhören ab ${audioDurationLabel(resume)}` : 'Anhören'}
                   </button>
                 )}
-                {!playable && (track.price || track.packageOnly) && <a href="/kontakt">Zugang anfragen</a>}
+                {!playable && track.price && (
+                  <a href={`/mitglieder/bestellungen/anfragen?art=audio&angebot=${track.id}`}>Meditation einzeln anfragen</a>
+                )}
+                {!playable && track.packageOnly && <a href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete ansehen</a>}
                 <button type="button" className={styles.secondary} aria-pressed={Boolean(mark?.favorite)} onClick={() => favorite(track)}>
                   {mark?.favorite ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}
                 </button>

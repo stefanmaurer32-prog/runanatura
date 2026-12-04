@@ -33,7 +33,10 @@ export default async function MemberAccountPage({ searchParams }: {
     <section className={styles.members}>
       <Link href="/mitglieder">Zum Mitgliederbereich</Link>
       <h1>Mein Konto</h1>
-      <p><Link href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</Link></p>
+      <div className={styles.materialActions}>
+        <Link href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</Link>
+        <Link href="/mitglieder/bestellungen">Meine Bestellanfragen</Link>
+      </div>
       <section className={styles.profile} aria-labelledby="member-profile-heading">
         <h2 id="member-profile-heading">Persönliche Angaben</h2>
         <p>Anmelde-E-Mail <strong>{user.email}</strong></p>

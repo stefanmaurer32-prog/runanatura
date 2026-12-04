@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { formatPrice } from '../../../../lib/public-offers';
 import styles from '../../members.module.css';
 
-export default function CourseOffer({ price, packageOnly, packageNames }: {
+export default function CourseOffer({ slug, price, packageOnly, packageNames }: {
+  slug: string;
   price: number;
   packageOnly: boolean;
   packageNames: string[];
@@ -13,7 +14,8 @@ export default function CourseOffer({ price, packageOnly, packageNames }: {
       {packageNames.length > 0 && <p>Enthalten in {packageNames.join(', ')}</p>}
       <div className={styles.materialActions}>
         {packageNames.length > 0 && <Link href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete ansehen</Link>}
-        <Link href="/kontakt">{packageOnly && packageNames.length ? 'Paket anfragen' : 'Zugang anfragen'}</Link>
+        {price > 0 ? <Link href={`/mitglieder/bestellungen/anfragen?art=course&angebot=${slug}`}>Lerninhalt einzeln anfragen</Link>
+          : (!packageOnly || packageNames.length === 0) && <Link href="/kontakt">Zugang anfragen</Link>}
       </div>
     </>
   );

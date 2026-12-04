@@ -44,7 +44,7 @@ export default async function MemberCourseMaterialPage({
         {offer.summary && <p>{offer.summary}</p>}
         <section className={styles.profile}>
           <h2>Freischaltung erforderlich</h2>
-          <CourseOffer price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />
+          <CourseOffer slug={slug} price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />
         </section>
       </section>
     );
