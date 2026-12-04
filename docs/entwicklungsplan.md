@@ -67,6 +67,7 @@
 ## Runa Natur Kompass
 
 - Öffentlicher Ablauf unter `/natur-kompass` und derselbe Kompass im Mitgliederbereich. Gäste erhalten ihre Auswertung direkt im Browser. Mitglieder können Schwerpunkte und ausgewählte Ziele privat speichern und wieder ansehen.
+- Einzelauswahl, Skalen, Ja-/Nein- und Bildfragen führen nach der Antwort direkt weiter. Der Zurück-Button bleibt verfügbar. Freiwillige Einzelauswahlen lassen sich überspringen. Mehrfachauswahl, Ziele und Freitext werden bewusst bestätigt.
 - Fabienne kann mehrere Kompasse als Entwürfe anlegen, duplizieren, testen und veröffentlichen. Titel, Einleitung, Themen, Ziele, Fragen, Gewichtung, Bedingungen und Empfehlungen sind redaktionell bearbeitbar. Öffentliche Kompasse können in der Hauptnavigation und auf der Startseite erscheinen.
 - Empfehlungen können veröffentlichte Seiten, verfügbare Angebote, Lerninhalte, Meditationen und Pakete verlinken. Preise und Zugangsstatus stammen aus den jeweiligen Angebotsdaten. Buchungslinks werden nur bei aktiver Online-Buchung und buchbarem Termin angeboten.
 - Aus gespeicherten Auswertungen können Mitglieder gewählte Ziele, Vorschläge oder Schwerpunkte einzeln in ihren privaten Entwicklungsplan übernehmen. Sie können auch eigene Ziele und nächste Schritte erfassen. Datierte Fortschrittseinträge und persönliche Notizen bilden den Verlauf für jedes Ziel.

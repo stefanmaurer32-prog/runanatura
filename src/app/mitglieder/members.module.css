@@ -169,7 +169,7 @@ audio.audioPlayer { display: block; }
   min-inline-size: 0;
 }
 
-.compassChoices label {
+.compassChoices :is(label, button) {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -181,9 +181,38 @@ audio.audioPlayer { display: block; }
   cursor: pointer;
 }
 
-.compassChoices label:has(input:checked) {
+.compassChoices :is(label:has(input:checked), button[aria-current='true']) {
   border-color: var(--olive);
   background: #edf2e7;
+}
+
+.compassChoices button {
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.compassChoices button::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--olive);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.compassChoices button[aria-current='true']::before {
+  background: var(--olive);
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.compassChoices button:focus-visible {
+  outline: 3px solid var(--olive);
+  outline-offset: 2px;
 }
 
 .compassChoices input {

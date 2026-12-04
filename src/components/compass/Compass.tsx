@@ -91,33 +91,60 @@ export default function Compass({ definition, destinations, registrationHref, sa
 
   const values=answers[question.id]??[];
   const multiple=question.kind==='multiple'||question.kind==='goals';
+  const automatic=!multiple && question.kind!=='text';
   const valid=!question.required || values.some(value=>value.trim());
-  const choose=(choice: string) => setAnswers(previous=>{
-    const selected=previous[question.id]??[];
-    return {...previous,[question.id]:multiple ? selected.includes(choice) ? selected.filter(i=>i!==choice) : [...selected,choice] : [choice]};
-  });
+
+  function selectAndAdvance(value: string[]) {
+    setAnswers(previous=>({...previous,[question.id]:value}));
+    setStep(step+1);
+  }
+
+  function toggleChoice(choice: string) {
+    setAnswers(previous=>{
+      const selected=previous[question.id]??[];
+      const updated=selected.includes(choice) ? selected.filter(id=>id!==choice) : [...selected,choice];
+      return {...previous,[question.id]:updated};
+    });
+  }
 
   return (
     <form className={styles.view} onSubmit={event=>{event.preventDefault();if(valid)setStep(step+1);}}>
       <label className={styles.compassProgress}><span>Frage {step+1} von {questions.length}</span><progress value={step+1} max={questions.length} /></label>
       <h2 id="compass-question" ref={title} tabIndex={-1}>{question.title}</h2>
       {!question.required && <p>Freiwillige Frage</p>}
+      {automatic && <p id="compass-auto-help">Mit deiner Auswahl geht es direkt weiter.</p>}
       {question.kind==='text' ? (
-        <label>Deine Gedanken<textarea maxLength={1500} rows={5} value={values[0]??''} onChange={e=>choose(e.target.value)} /></label>
+        <label>Deine Gedanken<textarea maxLength={1500} rows={5} value={values[0]??''}
+          onChange={event=>{
+            const value=event.target.value;
+            setAnswers(previous=>({...previous,[question.id]:[value]}));
+          }} /></label>
       ) : (
-        <fieldset className={styles.compassChoices} aria-labelledby="compass-question" key={question.id}>
-          {questionOptions(question,definition.goals).map(choice=>(
-            <label key={choice.id}>
-              <input type={multiple ? 'checkbox' : 'radio'} name={question.id} checked={values.includes(choice.id)} onChange={()=>choose(choice.id)} />
+        <fieldset className={styles.compassChoices} aria-labelledby="compass-question"
+          aria-describedby={automatic ? 'compass-auto-help' : undefined} key={question.id}>
+          {questionOptions(question,definition.goals).map(choice=>{
+            const selected=values.includes(choice.id);
+            const content=<>
               {choice.image && <img className={styles.compassIllustration} src={choice.image} alt="" />}
               {choice.label}
-            </label>
-          ))}
+            </>;
+            return automatic
+              ? <button key={choice.id} type="button" aria-current={selected ? 'true' : undefined}
+                onClick={()=>selectAndAdvance([choice.id])}>{content}</button>
+              : <label key={choice.id}>
+                <input type="checkbox" name={question.id} checked={selected} onChange={()=>toggleChoice(choice.id)} />
+                {content}
+              </label>;
+          })}
         </fieldset>
       )}
       <div className={styles.materialActions}>
         <button type="button" className={styles.secondary} onClick={()=>setStep(step-1)}>Zurück</button>
-        <button type="submit" className={styles.primary} disabled={!valid}>{step===questions.length-1 ? 'Ergebnis anzeigen' : 'Weiter'}</button>
+        {automatic ? !question.required && <button type="button" className={styles.secondary} onClick={()=>selectAndAdvance([])}>
+          Frage überspringen
+        </button> : <button type="submit" className={styles.primary} disabled={!valid}>
+          {step===questions.length-1 ? 'Ergebnis anzeigen' : 'Weiter'}
+        </button>}
       </div>
     </form>
   );
