@@ -17,9 +17,10 @@ export const metadata: Metadata = {
 };
 
 type LearningItem = Awaited<ReturnType<typeof listVisibleMaterials>>['items'][number];
-type View = Exclude<CourseFavoriteSource, 'detail'>;
+type CardView = Exclude<CourseFavoriteSource, 'detail'>;
+type View = CardView | 'downloads';
 
-function CourseCard({ item, favorite, view }: { item: LearningItem; favorite: boolean | null; view: View }) {
+function CourseCard({ item, favorite, view }: { item: LearningItem; favorite: boolean | null; view: CardView }) {
   const { content, course, slug } = item;
   const href = `/mitglieder/kursmaterial/${slug}`;
   const hasStarted = Boolean(course?.completed || course?.lastOpened);
@@ -58,6 +59,36 @@ function CourseCard({ item, favorite, view }: { item: LearningItem; favorite: bo
   );
 }
 
+function CourseDownloads({ items }: { items: LearningItem[] }) {
+  const available = items.filter(item => item.canOpen);
+  return (
+    <section aria-labelledby="learning-downloads">
+      <h2 id="learning-downloads">Meine Downloads</h2>
+      {available.length ? (
+        <ul className={styles.materialCards}>{available.map(item => {
+          const path = `/mitglieder/kursmaterial/${item.slug}`;
+          const title = item.content.title;
+          return (
+            <li className={styles.card} key={item.slug}>
+              <h3><Link href={path}>{title}</Link></h3>
+              <div className={styles.materialActions}>
+                <a href={`${path}/download`} aria-label={`Text herunterladen · ${title}`}>Text herunterladen</a>
+                {item.isWorkbook && item.course && (
+                  <>
+                    <Link href={`${path}/druckansicht`} prefetch={false} aria-label={`Druckansicht öffnen · ${title}`}>Druckansicht öffnen</Link>
+                    <Link href={`${path}/druckansicht?antworten=eigene`} prefetch={false}
+                      aria-label={`Mit eigenen Antworten drucken · ${title}`}>Mit eigenen Antworten drucken</Link>
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}</ul>
+      ) : <p>Für deine freigeschalteten Lerninhalte sind noch keine Downloads verfügbar.</p>}
+    </section>
+  );
+}
+
 export default async function MemberCourseMaterialsPage({ searchParams }: {
   searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[] }>;
 }) {
@@ -65,7 +96,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   const [learning, favoriteIds] = await Promise.all([
     listVisibleMaterials(member).catch(() => null), getCourseFavorites(member).catch(() => null)
   ]);
-  const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent' : 'list';
+  const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent' : ansicht === 'downloads' ? 'downloads' : 'list';
   const items = learning?.items ?? [];
   const savedItems = items.filter(item => favoriteIds?.has(item.slug));
   const recent = items.flatMap(item => {
@@ -76,9 +107,9 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   const workbooks = items.filter(item => item.isWorkbook);
   const materials = items.filter(item => !item.isCourse);
   const path = '/mitglieder/kursmaterial';
-  function renderCards(cards: LearningItem[]) {
+  function renderCards(cards: LearningItem[], cardView: CardView = 'list') {
     return <ul className={styles.materialCards}>{cards.map(item => (
-      <CourseCard key={item.slug} item={item} favorite={favoriteIds?.has(item.slug) ?? null} view={view} />
+      <CourseCard key={item.slug} item={item} favorite={favoriteIds?.has(item.slug) ?? null} view={cardView} />
     ))}</ul>;
   }
 
@@ -91,6 +122,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         <Link href={path} aria-current={view === 'list' ? 'page' : undefined}>Alle Lerninhalte</Link>
         <Link href={`${path}?ansicht=zuletzt`} aria-current={view === 'recent' ? 'page' : undefined}>Zuletzt geöffnet</Link>
         <Link href={`${path}?ansicht=favoriten`} aria-current={view === 'favorites' ? 'page' : undefined}>Meine Favoriten</Link>
+        <Link href={`${path}?ansicht=downloads`} aria-current={view === 'downloads' ? 'page' : undefined}>Meine Downloads</Link>
         <Link href={`${path}/antworten`}>Meine Arbeitsbuchantworten</Link>
       </nav>
       <FavoriteNotice status={favorit} />
@@ -99,15 +131,15 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
       {learning === null ? <p role="alert">Die Lerninhalte konnten nicht geladen werden.</p> : view === 'favorites' ? (
         <section aria-labelledby="learning-favorites">
           <h2 id="learning-favorites">Meine Favoriten</h2>
-          {favoriteIds !== null && (savedItems.length ? renderCards(savedItems) : <p>Hier erscheinen deine verfügbaren Favoriten.</p>)}
+          {favoriteIds !== null && (savedItems.length ? renderCards(savedItems, 'favorites') : <p>Hier erscheinen deine verfügbaren Favoriten.</p>)}
         </section>
       ) : view === 'recent' ? (
         <section aria-labelledby="learning-recent">
           <h2 id="learning-recent">Zuletzt geöffnet</h2>
           {!learning.readingAvailable ? <p role="alert">Zuletzt geöffnete Lektionen konnten gerade nicht geladen werden.</p>
-            : recent.length ? renderCards(recent) : <p>Hier erscheinen Kurse und Arbeitsbücher, in denen du eine Lektion geöffnet hast.</p>}
+            : recent.length ? renderCards(recent, 'recent') : <p>Hier erscheinen Kurse und Arbeitsbücher, in denen du eine Lektion geöffnet hast.</p>}
         </section>
-      ) : (
+      ) : view === 'downloads' ? <CourseDownloads items={items} /> : (
         <>
           <section aria-labelledby="learning-courses">
             <h2 id="learning-courses">Kurse</h2>
