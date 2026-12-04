@@ -45,6 +45,8 @@ export function getCalendarWeek(input: unknown, now = new Date()) {
 
 export const formatCalendarDay = (date: string) => dayFormatter.format(noon(date));
 
+export const formatCalendarTimestamp = (value: string) => timestampFormatter.format(new Date(value));
+
 export function formatCalendarSessionTime(start: string, end: string) {
   if (calendarDateKey(start) === calendarDateKey(end)) {
     return `${timeFormatter.format(new Date(start))}–${timeFormatter.format(new Date(end))}`;

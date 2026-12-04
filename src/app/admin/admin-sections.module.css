@@ -98,3 +98,18 @@
 }
 
 .attendanceActions button:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+
+.decisionNote {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 40rem);
+  margin-top: .35rem;
+  padding: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  color: var(--forest);
+  background: white;
+  font: inherit;
+  resize: vertical;
+}
+.decisionNote:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
