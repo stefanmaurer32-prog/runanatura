@@ -3,6 +3,10 @@ import type { EmailRuleMessage } from './email-rule-preview';
 
 export const emailTestQueuePath = '/admin/e-mail/testwarteschlange/uebersicht';
 
+export function bookingEmailTestQueuePath(bookingId: string) {
+  return `${emailTestQueuePath}?buchung=${bookingId}`;
+}
+
 export const queueKinds = {
   booking: 'Buchung', order: 'Bestellanfrage', account: 'Konto', membership: 'Mitgliedschaft'
 } as const;
