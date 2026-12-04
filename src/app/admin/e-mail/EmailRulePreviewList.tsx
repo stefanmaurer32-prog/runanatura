@@ -3,8 +3,10 @@ import { emailPreviewDateTime, type EmailRuleMessage } from '../../../lib/email-
 import { offsetLabel, ruleEvents } from '../../../lib/email-schedule';
 import styles from '../../mitglieder/members.module.css';
 import EmailPreviewCard from './EmailPreviewCard';
+import type { EmailTestContext } from '../../../lib/email-test-queue';
+import { recordEmailTest } from './testwarteschlange/actions';
 
-export default function EmailRulePreviewList({ messages, empty }: { messages: EmailRuleMessage[]; empty: string }) {
+export default function EmailRulePreviewList({ messages, empty, testContext }: { messages: EmailRuleMessage[]; empty: string; testContext: EmailTestContext }) {
   if (messages.length === 0) return <p>{empty}</p>;
   return (
     <ul className={styles.materialCards}>
@@ -19,6 +21,9 @@ export default function EmailRulePreviewList({ messages, empty }: { messages: Em
             : <p>{template?.trashed_at ? 'Die Vorlage liegt im Papierkorb.' : 'Die Vorlage ist nicht verfügbar.'}</p>}
           {issues.length > 0 && <ul aria-label="Hinweise zum Vorlageninhalt">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
           {draft && content && <details><summary>Nachricht ansehen</summary><EmailPreviewCard draft={draft} content={content} showButtonTarget /></details>}
+          <form action={recordEmailTest.bind(null, testContext, rule.id)}>
+            <button type="submit" className={styles.secondary}>Testeintrag speichern</button>
+          </form>
         </li>
       ))}
     </ul>
