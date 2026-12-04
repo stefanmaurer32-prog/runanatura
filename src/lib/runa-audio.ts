@@ -32,6 +32,7 @@ export type AudioEntry = {
   release_at: string | null;
   price_rappen: number;
   package_only: boolean;
+  sound_track_id: string | null;
 };
 
 export type ManagedAudioEntry = AudioEntry & { lifecycle: AudioLifecycle; created_at: string };
@@ -39,8 +40,8 @@ export type ManagedAudioEntry = AudioEntry & { lifecycle: AudioLifecycle; create
 type AudioMetadata = Pick<AudioEntry, 'title' | 'author' | 'description' | 'category_id'>;
 export type AudioCategory = { id: string; name: string };
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
-type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: RecordingFormat; audioKey: string; duration: number };
-const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision, category_id, cover_key, duration_seconds, release_at, price_rappen, package_only';
+type AudioSource = { kind: 'insight'; sourceUrl: string | null; widgetUrl: string } | { kind: RecordingFormat; audioKey: string; duration: number; soundTrackId?: string };
+const entryFields = 'id, kind, title, author, description, source_url, widget_url, audio_key, visible, uploaded_at, revision, category_id, cover_key, duration_seconds, release_at, price_rappen, package_only, sound_track_id';
 const managedEntryFields = `${entryFields}, lifecycle, created_at` as const;
 const entries = 'runa_audio_entries';
 
@@ -211,7 +212,8 @@ export async function createAudioEntry(member: Member, id: string, metadata: Aud
     source_url: source.kind === 'insight' ? source.sourceUrl : null,
     widget_url: source.kind === 'insight' ? source.widgetUrl : null,
     audio_key: source.kind === 'insight' ? null : source.audioKey,
-    duration_seconds: source.kind === 'insight' ? null : source.duration
+    duration_seconds: source.kind === 'insight' ? null : source.duration,
+    sound_track_id: source.kind === 'insight' ? null : source.soundTrackId ?? null
   };
   const { error } = await member.supabase.from(entries).insert({ id, ...fields });
   if (!error) return true;
@@ -220,7 +222,8 @@ export async function createAudioEntry(member: Member, id: string, metadata: Aud
   const existing = await getAudioEntry(member, id, true);
   return existing !== null && existing.kind === fields.kind && existing.title === fields.title
     && existing.author === fields.author && existing.description === fields.description
-    && existing.category_id === fields.category_id && existing.source_url === fields.source_url && existing.widget_url === fields.widget_url && existing.audio_key === fields.audio_key;
+    && existing.category_id === fields.category_id && existing.source_url === fields.source_url && existing.widget_url === fields.widget_url && existing.audio_key === fields.audio_key
+    && (existing.sound_track_id ?? null) === fields.sound_track_id;
 }
 
 export async function confirmAudioUpload({ supabase }: Member, id: string, key: string) {

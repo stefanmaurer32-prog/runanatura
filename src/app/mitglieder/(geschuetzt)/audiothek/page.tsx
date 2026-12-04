@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { listAudioCategories, listAudioEntries, listPlayableAudio, isAudioAdmin, readInsightEmbed, readInsightSource } from '../../../../lib/runa-audio';
 import { getMembershipPackages } from '../../../../lib/runa-memberships';
 import { requireRunaMember } from '../../../../lib/runa-member';
+import type { SoundCredits } from '../../../../lib/sound-library';
 import { formatPrice } from '../../../../lib/public-offers';
 import styles from '../../members.module.css';
 import AudioLibrary, { type LibraryTrack } from './AudioLibrary';
@@ -18,19 +19,21 @@ export default async function AudioLibraryPage() {
     getMembershipPackages(member, user.id).catch(() => null),
     supabase.from('runa_audio_listening').select('entry_id,favorite,resume_seconds,media_version').eq('user_id', user.id),
     supabase.from('runa_audio_playlists').select('id,name').eq('user_id', user.id).order('created_at'),
-    supabase.from('runa_audio_playlist_items').select('playlist_id,entry_id').order('added_at')
+    supabase.from('runa_audio_playlist_items').select('playlist_id,entry_id').order('added_at'),
+    supabase.rpc('runa_audio_sound_credits')
   ]).catch(() => null);
   let library: React.ReactNode = <p role="alert">Die Audiothek konnte nicht geladen werden.</p>;
   if (data) {
-    const [entries, categories, playable, memberships, listening, playlists, items] = data;
+    const [entries, categories, playable, memberships, listening, playlists, items, soundCredits] = data;
     if (!listening.error && !playlists.error && !items.error) {
+      const credits=new Map(((soundCredits.data ?? []) as SoundCredits[]).map(item=>[item.entry_id,item]));
       const packages = new Map(memberships?.packages.map(item => [item.id, item.name]));
       const included = new Map<string, string[]>();
       for (const item of memberships?.audio ?? []) {
         const name = packages.get(item.package_id);
         if (name) included.set(item.entry_id, [...(included.get(item.entry_id) ?? []), name]);
       }
-      const tracks: LibraryTrack[] = entries.map(entry => {
+      const tracks: LibraryTrack[] = entries.filter(entry => !soundCredits.error || !entry.sound_track_id).map(entry => {
         const widget = entry.kind === 'insight' ? readInsightEmbed(entry.widget_url) : null;
         return {
           id: entry.id, kind: entry.kind === 'insight' ? 'insight' : 'recording', title: entry.title,
@@ -38,6 +41,7 @@ export default async function AudioLibraryPage() {
           duration: entry.duration_seconds, hasCover: Boolean(entry.cover_key),
           canPlay: Boolean(entry.uploaded_at) && (playable.has(entry.id) || isAudioAdmin(member)),
           price: entry.price_rappen ? formatPrice(entry.price_rappen / 100) : null,
+          soundCredit: credits.get(entry.id) ?? null,
           packageOnly: entry.package_only, packages: included.get(entry.id) ?? [],
           version: entry.uploaded_at ?? '',
           widgetUrl: widget?.widgetUrl ?? null,

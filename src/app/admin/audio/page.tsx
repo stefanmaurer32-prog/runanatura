@@ -41,6 +41,7 @@ const messages = new Map([
   ['mitglied-fehlt', 'Das Mitglied oder die passende Freischaltung wurde nicht gefunden.'],
   ['bild-groesse', 'Das Titelbild darf höchstens 2 MB gross sein.'],
   ['bild-ungueltig', 'Wähle ein Titelbild als JPG, PNG oder WebP.'],
+  ['klang-lizenz', 'Prüfe die Lizenz und die Freigabe für die gewählte Zugangsart in der Klangbibliothek.'],
   ['gespeichert', 'Der Audioeintrag wurde aktualisiert.'],
   ['sichtbar', 'Der Audioeintrag ist in der Audiothek für Mitglieder sichtbar.'],
   ['verborgen', 'Der Audioeintrag wurde in der Audiothek ausgeblendet.'],
@@ -99,6 +100,7 @@ export default async function AdminAudioPage({
       <h1>Meditationsbibliothek</h1>
       <div className={styles.materialActions}>
         <Link href="/admin/audio/skripte">Meditationstexte verfassen</Link>
+        <Link href="/admin/audio/klangbibliothek">Klangbibliothek</Link>
         <Link href="/admin/mitgliedschaften">Mitgliedschaftspakete verwalten</Link>
       </div>
       <p>Verwalte eigene Aufnahmen und Insight-Timer-Hörproben für den Mitgliederbereich.</p>

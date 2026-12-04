@@ -1,5 +1,5 @@
 type DraftUpload = { id: string; file: File; retry: boolean; seconds?: number };
-type Result = { status: 'saved'; redirectTo: string } | { status: 'retry' | 'denied' | 'invalid' | 'failed' };
+type Result = { status: 'saved'; redirectTo: string } | { status: 'retry' | 'denied' | 'invalid' | 'license' | 'failed' };
 
 export async function uploadAudioDraft(form: FormData, draft: DraftUpload): Promise<Result> {
   form.set('id', draft.id);
@@ -18,6 +18,7 @@ export async function uploadAudioDraft(form: FormData, draft: DraftUpload): Prom
   const status = destination.searchParams.get('meldung');
   if (status === 'entwurf') return { status: 'saved', redirectTo: destination.pathname + destination.search + '#audio-' + draft.id };
   if (status === 'upload-fortsetzen') return { status: 'retry' };
+  if (status === 'klang-lizenz') return { status: 'license' };
   if (status === 'upload-ungueltig') return { status: 'invalid' };
   return { status: 'failed' };
 }

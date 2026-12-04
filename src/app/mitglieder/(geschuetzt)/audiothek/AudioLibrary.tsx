@@ -10,6 +10,7 @@ import OwnMeditationPlayer from './OwnMeditationPlayer';
 export type LibraryTrack = {
   id: string; kind: 'recording' | 'insight'; title: string; author: string; description: string;
   categoryId: string | null; duration: number | null; hasCover: boolean; canPlay: boolean; price: string | null;
+  soundCredit: { credit: string; source_url: string | null; license: string } | null;
   packageOnly: boolean; packages: string[];
   version: string; widgetUrl: string | null; sourceUrl: string | null;
 };
@@ -155,6 +156,10 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
                 </div>
               </div>
               {track.description && <p>{track.description}</p>}
+              {track.soundCredit && <p className={styles.meditationMeta}>
+                Klang · {track.soundCredit.credit} · {track.soundCredit.license}
+                {track.soundCredit.source_url && <> · <a href={track.soundCredit.source_url} target="_blank" rel="noreferrer">Quelle</a></>}
+              </p>}
               {(track.packageOnly || track.price) && track.packages.length > 0 && (
                 <p>Enthalten in <a href="/mitglieder/mitgliedschaften">{track.packages.join(', ')}</a></p>
               )}

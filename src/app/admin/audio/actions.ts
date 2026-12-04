@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 
 import { createAudioEntry, duplicateAudioEntry, editAudioEntry, getAudioEntry, isAudioId, isAudioUuid, moveAudioEntry, needsTrackLink, readAudioMetadata, readInsightEmbed, readInsightSource, removeAudioCover, requireAudioAdmin, setAudioVisibility } from '../../../lib/runa-audio';
+import { getSoundTrack } from '../../../lib/sound-library';
 import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
 
 export async function addInsightAudio(id: string, form: FormData) {
@@ -40,12 +41,15 @@ export async function changeAudioEntry(id: string, revision: number, form: FormD
       const priceRappen = !price ? 0 : /^\d{1,4}([.]\d{1,2})?$/.test(price) ? Math.round(Number(price) * 100) : -1;
       const packageOnly = form.get('packageOnly') === 'on';
       const sourceInput = form.get('source');
-      const entry = sourceInput === null ? null : await getAudioEntry(member, id, true);
+      const entry = await getAudioEntry(member, id, true);
+      const track = entry?.sound_track_id ? await getSoundTrack(member,entry.sound_track_id) : null;
       const sourceUrl = entry?.widget_url ? readInsightSource(sourceInput, entry.widget_url) : undefined;
       if (sourceInput !== null && sourceUrl === undefined) {
         status = 'quelle';
       } else if (entry?.visible && needsTrackLink(entry.widget_url, sourceUrl ?? null)) {
         status = 'titellink';
+      } else if (entry?.visible && entry.sound_track_id && (!track?.stored || !track.reviewed || ((packageOnly || priceRappen>0) && !track.paid))) {
+        status = 'klang-lizenz';
       } else if (!metadata || releaseAt === undefined || priceRappen < 0 || priceRappen > 100000 || (packageOnly && (priceRappen > 0 || sourceInput !== null))) {
         status = 'ungueltig';
       } else if (await editAudioEntry(member, id, revision, { ...metadata, release_at: releaseAt, price_rappen: priceRappen, package_only: packageOnly }, sourceUrl)) {
@@ -54,7 +58,10 @@ export async function changeAudioEntry(id: string, revision: number, form: FormD
     } else if (operation === 'show' || operation === 'hide') {
       const visible = operation === 'show';
       const entry = visible ? await getAudioEntry(member, id, true) : null;
-      if (entry && entry.kind !== 'insight' && !entry.uploaded_at) {
+      const track = entry?.sound_track_id ? await getSoundTrack(member,entry.sound_track_id) : null;
+      if (entry?.sound_track_id && (!track?.stored || !track.reviewed || ((entry.package_only || entry.price_rappen>0) && !track.paid))) {
+        status = 'klang-lizenz';
+      } else if (entry && entry.kind !== 'insight' && !entry.uploaded_at) {
         status = 'upload-fortsetzen';
       } else if (entry && needsTrackLink(entry.widget_url, entry.source_url)) {
         status = 'titellink';

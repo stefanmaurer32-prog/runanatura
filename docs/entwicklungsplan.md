@@ -10,7 +10,7 @@
 
 - Fabienne kann eine Meditation direkt im Browser aufnehmen, pausieren, anhören und als Entwurf speichern. Sie kann die Aufnahme vor dem Speichern herunterladen.
 
-- Fabienne kann bestehende Aufnahmen im Browser bearbeiten, den Pegel angleichen und bei Sprache tiefe Störgeräusche reduzieren. Eine eigene oder lizenzierte Musikdatei lässt sich leise untermischen. Die bearbeitete Vorschau kann sie als MP3 herunterladen oder als neuen Entwurf speichern.
+- Fabienne kann bestehende Aufnahmen im Browser bearbeiten, den Pegel angleichen und bei Sprache tiefe Störgeräusche reduzieren. Die Vorschau lässt sich als MP3 herunterladen. Zum Speichern einer Mischung als neuer Entwurf verwendet Fabienne einen freigegebenen Titel aus der privaten Klangbibliothek.
 
 - Meditationstexte lassen sich mit thematischen Vorlagen, Zieldauer und Pausenmarken als private Entwürfe vorbereiten. Die Sprechansicht enthält den gespeicherten Text und die Mikrofonaufnahme, die den Titel des Entwurfs übernimmt.
 
@@ -20,7 +20,7 @@
 ### Runa Audio-Studio
 
 - Die vorhandene Meditationsverwaltung, den Mikrofonrecorder, die Tonbearbeitung und die Textentwürfe weiterverwenden. Unterbereiche wie Musik, Klangwelten, Studio, Planung, Statistiken und Einstellungen innerhalb der Meditationsbibliothek bündeln.
-- Eine private Bibliothek für eigene und manuell importierte Musik und Naturgeräusche vorsehen. Pro Titel Herkunft, Lizenznachweis, Bearbeitungsrecht, kommerzielle Nutzung und Namensnennung erfassen. Die Freigabe daraus abgeleiteter Meditationen an dokumentierte Rechte binden.
+- In der privaten Klangbibliothek lädt Fabienne Musik und Naturgeräusche hoch, hört sie an und dokumentiert Herkunft, Lizenznachweis, Bearbeitungsrecht, kommerzielle Nutzung, bezahlte Verbreitung und Namensnennung. Die Veröffentlichung einer daraus gemischten Meditation setzt eine geprüfte Lizenz voraus. Verlangte Namensnennungen erscheinen bei der Meditation. Nach Rücknahme der Lizenzfreigabe wird die Aufnahme für Mitglieder ausgeblendet.
 - Vor einer direkten Anbindung die API-Bedingungen und die Rechte am einzelnen Titel getrennt prüfen. Freesound nennt eine gesonderte Lizenz für die kommerzielle API-Nutzung. Pixabay unterscheidet bearbeitete Werke von der Weitergabe einzelner Dateien. Mixkit führt eigene Bedingungen pro Medientyp. [Freesound API](https://freesound.org/docs/api/terms_of_use.html) · [Pixabay-Lizenz](https://pixabay.com/service/license-summary/) · [Mixkit-Musiklizenz](https://mixkit.co/license/modal/musicFree/)
 - Wellenform und Zeitleiste zuerst mit nicht-destruktivem Schnitt, Blenden und Pegelsteuerung ergänzen. Danach mehrere Spuren, sprachgesteuerte Musikabsenkung, Vorlagen und wiederherstellbare Arbeitsstände vorsehen.
 - Papierkorb mit bestätigter endgültiger Löschung, Referenzprüfung für Kurse, Käufe und Vorlagen, Protokoll und Speicherübersicht erweitern. Fristen mit einem serverseitigen Prozess verbinden, nachdem Vorschau und Abhängigkeitsprüfung funktionieren.

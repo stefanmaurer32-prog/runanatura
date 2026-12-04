@@ -1,17 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import type { SoundOption } from '../../../../../lib/sound-library';
 import styles from '../../../../mitglieder/members.module.css';
 import { uploadAudioDraft } from '../../audio-draft-upload';
 import { PROCESSING_LIMIT_MINUTES, processRecording, type AudioPreset } from './audio-processing';
 
-type Preview = { id: string; file: File; url: string; retry: boolean };
+type Preview = { id: string; file: File; url: string; retry: boolean; trackId: string | null; localOnly: boolean };
 
 export default function AudioProcessingForm({
-  sourceUrl, sourceSeconds, children
+  sourceUrl, sourceSeconds, sourceId, sounds, inherited, children
 }: {
   sourceUrl: string;
   sourceSeconds: number | null;
+  sourceId: string;
+  sounds: SoundOption[];
+  inherited: string | null;
   children: ReactNode;
 }) {
   const task = useRef<AbortController | null>(null);
@@ -21,6 +25,7 @@ export default function AudioProcessingForm({
   const previewPlayer = useRef<HTMLAudioElement>(null);
 
   const [preset, setPreset] = useState<AudioPreset>('voice');
+  const [selected, setSelected] = useState('');
   const [music, setMusic] = useState<File | null>(null);
   const [musicLevel, setMusicLevel] = useState(12);
   const [progress, setProgress] = useState<number | null>(null);
@@ -28,6 +33,7 @@ export default function AudioProcessingForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const libraryTrack = sounds.find(track=>track.id===selected);
   const busy = progress !== null || saving;
   const tooLong = (sourceSeconds ?? 0) > PROCESSING_LIMIT_MINUTES * 60;
 
@@ -62,15 +68,22 @@ export default function AudioProcessingForm({
     task.current = controller;
     setProgress(0);
     try {
+      let background = music;
+      if (libraryTrack && musicLevel>0) {
+        const response=await fetch(`/admin/audio/klangbibliothek/${libraryTrack.id}/datei`,{cache:'no-store',signal:controller.signal});
+        if (!response.ok) throw new Error('Die Klangdatei konnte nicht geladen werden.');
+        background=new File([await response.blob()],libraryTrack.title);
+      }
       const file = await processRecording({
-        sourceUrl, sourceSeconds, music, musicLevel: musicLevel / 100, preset,
+        sourceUrl, sourceSeconds, music:background, musicLevel: musicLevel / 100, preset,
         signal: controller.signal, onProgress: setProgress
       });
       if (controller.signal.aborted) return;
       clearPreview();
       const url = URL.createObjectURL(file);
       previewUrl.current = url;
-      setPreview({ id: crypto.randomUUID(), file, url, retry: false });
+      setPreview({ id: crypto.randomUUID(), file, url, retry: false,
+        trackId:libraryTrack && musicLevel>0?libraryTrack.id:null, localOnly:Boolean(music && musicLevel>0) });
     } catch (problem) {
       if (!controller.signal.aborted) {
         setError(problem instanceof Error && !(problem instanceof DOMException)
@@ -86,9 +99,11 @@ export default function AudioProcessingForm({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!preview || saving || progress !== null) return;
+    if (!preview || preview.localOnly || saving || progress !== null) return;
 
     const form = new FormData(event.currentTarget);
+    form.set('sourceEntry',sourceId);
+    if (preview.trackId) form.set('soundTrack',preview.trackId);
     setError('');
     setSaving(true);
     try {
@@ -101,6 +116,8 @@ export default function AudioProcessingForm({
       if (result.status === 'retry') {
         setPreview({ ...preview, retry: true });
         setError('Der Entwurf ist angelegt. Setze den Upload mit derselben Vorschau fort.');
+      } else if (result.status === 'license') {
+        setError('Die Lizenzfreigabe hat sich geändert. Prüfe sie in der Klangbibliothek.');
       } else if (result.status === 'denied') {
         setError('Der Upload wurde abgewiesen. Lade die Vorschau als Datei herunter und prüfe deine Anmeldung.');
       } else {
@@ -135,13 +152,33 @@ export default function AudioProcessingForm({
         </fieldset>
 
         <div className={styles.processingMusic}>
-          <label>
-            <span>Hintergrundmusik (optional)</span>
-            <input type="file" accept=".mp3,.m4a,.wav,.webm,audio/*" disabled={busy || tooLong}
-              onChange={event => { setMusic(event.target.files?.[0] ?? null); clearPreview(); }} />
-          </label>
-          <p>Verwende eigene Musik oder eine Datei, für die du die nötigen Nutzungsrechte hast.</p>
-          {music && (
+          {inherited ? <p>Enthaltener Klang · {inherited}</p> : (
+            <>
+              <p><a href="/admin/audio/klangbibliothek">Klangbibliothek verwalten</a></p>
+              <label>
+                <span>Hintergrundmusik aus der Klangbibliothek</span>
+                <select value={selected} disabled={busy || tooLong}
+                  onChange={e=>{setSelected(e.target.value);setMusic(null);clearPreview();}}>
+                  <option value="">Ohne Hintergrundmusik</option>
+                  {sounds.map(track=><option key={track.id} value={track.id}>{track.title}{track.artist?` · ${track.artist}`:''} · {track.category}</option>)}
+                </select>
+              </label>
+              {libraryTrack && (
+                <>
+                  <audio controls preload="none" src={`/admin/audio/klangbibliothek/${libraryTrack.id}/datei`}
+                    aria-label="Ausgewählte Hintergrundmusik anhören"/>
+                  {!libraryTrack.paid && <p>Dieser Titel ist für frei zugängliche Meditationen freigegeben.</p>}
+                </>
+              )}
+              {!selected && <label>
+                <span>Hintergrundmusik (optional)</span>
+                <input type="file" accept=".mp3,.m4a,.wav,.ogg,.flac,.webm,audio/*" disabled={busy || tooLong}
+                  onChange={event => { setMusic(event.target.files?.[0] ?? null); clearPreview(); }} />
+              </label>}
+              {!selected && <p>Lokale Dateien lassen sich als Vorschau mischen. Importiere den Titel für das Speichern in Runa Natura zuerst mit Lizenzangaben in die Klangbibliothek.</p>}
+            </>
+          )}
+          {(music || libraryTrack) && (
             <>
               <p>Kurze Musikstücke werden mit weichen Übergängen wiederholt.</p>
               <label>
@@ -172,12 +209,12 @@ export default function AudioProcessingForm({
           <audio ref={previewPlayer} controls preload="metadata" src={preview.url} className={styles.audioPlayer}
             aria-label="Bearbeitete Aufnahme anhören" onPlay={() => originalPlayer.current?.pause()} />
           <p><a href={preview.url} download={preview.file.name}>MP3 herunterladen</a></p>
-          <form onSubmit={save}>
+          {preview.localOnly ? <p>Zum Speichern in Runa Natura wähle den Hintergrund aus der Klangbibliothek.</p> : <form onSubmit={save}>
             {children}
             <button type="submit" className={styles.primary} disabled={busy}>
               {saving ? 'Wird gespeichert …' : preview.retry ? 'Übertragung fortsetzen' : 'Als neuen Entwurf speichern'}
             </button>
-          </form>
+          </form>}
         </section>
       )}
       <details className={styles.savedPreview}>

@@ -1,6 +1,7 @@
 import { AUDIO_BUCKET, AUDIO_UPLOAD_LIMIT, COVER_UPLOAD_LIMIT, confirmAudioUpload, createAudioEntry, getAudioEntry, isAudioAdmin, isAudioId, isAudioUuid, readAudioMetadata, replaceAudioAsset } from '../../../../lib/runa-audio';
 import { audioMimeTypes, coverMimeTypes } from '../../../../lib/meditation-format';
-import { readCoverExtension, readRecordingFile } from '../../../../lib/meditation-upload';
+import { readAudioMultipart, readCoverExtension, readRecordingFile, sameOriginAudioPost } from '../../../../lib/meditation-upload';
+import { getSoundTrack } from '../../../../lib/sound-library';
 import { getRunaMember } from '../../../../lib/runa-member';
 
 const requestLimit = AUDIO_UPLOAD_LIMIT + 64 * 1024;
@@ -13,32 +14,13 @@ function goBack(status: string, id?: string) {
 
 export async function POST(request: Request) {
   const member = await getRunaMember();
-  const requestUrl = new URL(request.url);
-  const host = request.headers.get('host') ?? requestUrl.host;
-  const origin = request.headers.get('origin');
-  if (!isAudioAdmin(member) || !origin || (origin !== `https://${host}` && origin !== `${requestUrl.protocol}//${host}`)) {
+  if (!isAudioAdmin(member) || !sameOriginAudioPost(request)) {
     return new Response('Zugriff nicht möglich', { status: 403 });
   }
 
-  const contentType = request.headers.get('content-type');
-  if (!request.body || !contentType?.startsWith('multipart/form-data;')) return goBack('upload-ungueltig');
-  if (Number(request.headers.get('content-length')) > requestLimit) return goBack('upload-groesse');
-
-  let size = 0;
-  const body = request.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      size += chunk.byteLength;
-      if (size > requestLimit) throw new RangeError('Upload zu gross');
-      controller.enqueue(chunk);
-    }
-  }));
-
-  let form: FormData;
-  try {
-    form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData();
-  } catch {
-    return goBack(size > requestLimit ? 'upload-groesse' : 'upload-ungueltig');
-  }
+  const data = await readAudioMultipart(request,requestLimit);
+  if ('error' in data) return goBack(data.error);
+  const {form}=data;
 
   const id = form.get('id');
   const operation = form.get('operation');
@@ -99,7 +81,24 @@ export async function POST(request: Request) {
     } else {
       const metadata = readAudioMetadata(form);
       if (!metadata) return goBack('upload-ungueltig');
-      if (!await createAudioEntry(member, id, metadata, { kind, audioKey, duration })) return goBack('konflikt');
+      const previousId = form.get('sourceEntry');
+      const chosenId = form.get('soundTrack');
+      if ((previousId !== null && !isAudioId(previousId)) || (chosenId !== null && !isAudioUuid(chosenId))) {
+        return goBack('upload-ungueltig');
+      }
+      const previous = previousId ? await getAudioEntry(member, previousId, true) : null;
+      if (previousId && (!previous || previous.kind==='insight' || previous.lifecycle!=='active' || !previous.uploaded_at)) {
+        return goBack('konflikt',id);
+      }
+      if (chosenId && previous?.sound_track_id && chosenId!==previous.sound_track_id) return goBack('klang-lizenz',id);
+      const trackId = previous?.sound_track_id ?? chosenId ?? undefined;
+      if (trackId) {
+        const track=await getSoundTrack(member,trackId);
+        if (!track?.stored || !track.reviewed || (chosenId && track.archived && !previous?.sound_track_id)) {
+          return goBack('klang-lizenz',id);
+        }
+      }
+      if (!await createAudioEntry(member, id, metadata, { kind, audioKey, duration, soundTrackId:trackId })) return goBack('konflikt');
       reserved = true;
     }
 

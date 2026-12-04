@@ -39,3 +39,31 @@ export function readCoverExtension(bytes: Uint8Array) {
   if (head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP') return 'webp';
   return null;
 }
+
+export async function readAudioMultipart(request:Request,limit:number): Promise<
+  {form:FormData}|{error:'upload-ungueltig'|'upload-groesse'}
+> {
+  const contentType=request.headers.get('content-type');
+  if (!request.body || !contentType?.startsWith('multipart/form-data;')) return {error:'upload-ungueltig'} as const;
+  if (Number(request.headers.get('content-length'))>limit) return {error:'upload-groesse'} as const;
+  let size=0;
+  const stream=request.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+    transform(chunk,controller) {
+      size+=chunk.byteLength;
+      if (size>limit) throw new RangeError('Upload zu gross');
+      controller.enqueue(chunk);
+    }
+  }));
+  try {
+    return {form:await new Response(stream,{headers:{'Content-Type':contentType}}).formData()} as const;
+  } catch {
+    return {error:size>limit?'upload-groesse':'upload-ungueltig'} as const;
+  }
+}
+
+export function sameOriginAudioPost(request:Request) {
+  const url=new URL(request.url);
+  const host=request.headers.get('host')??url.host;
+  const origin=request.headers.get('origin');
+  return Boolean(origin && (origin===`https://${host}` || origin===`${url.protocol}//${host}`));
+}

@@ -96,9 +96,13 @@ async function memberOfferDestinations(rules: CompassDefinition['recommendations
   const [courses,courseRules,audio,packages,courseAccess,audioAccess,assignments,linkedCourses,linkedAudio]=await Promise.all([
     courseIds.length ? admin.from('runa_course_publications').select('slug').in('slug',courseIds).eq('visible',true) : null,
     courseIds.length ? admin.from('runa_course_access_settings').select('slug,price_rappen,package_only').in('slug',courseIds) : null,
-    audioIds.length ? admin.from('runa_audio_entries').select('id,price_rappen,package_only').in('id',audioIds)
+    audioIds.length ? admin.from('runa_audio_entries').select('id,price_rappen,package_only,sound_track_id,runa_sound_tracks(reviewed,stored,paid)').in('id',audioIds)
       .eq('visible',true).eq('lifecycle','active').not('uploaded_at','is',null)
-      .or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`) : null,
+      .or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`)
+      .overrideTypes<Array<{
+        id:string; price_rappen:number; package_only:boolean; sound_track_id:string|null;
+        runa_sound_tracks:{reviewed:boolean;stored:boolean;paid:boolean}|null;
+      }>,{merge:false}>() : null,
     packageIds.length ? admin.from('runa_membership_packages').select('id,price_rappen').in('id',packageIds).eq('listed',true) : null,
     member && courseIds.length ? getCourseCatalogue(member).catch(()=>[]) : [],
     member && audioIds.length ? listPlayableAudio(member).catch(()=>new Set<string>()) : new Set<string>(),
@@ -112,7 +116,11 @@ async function memberOfferDestinations(rules: CompassDefinition['recommendations
   ]);
   const availableCourses=new Set(courses?.data?.map(row=>row.slug));
   const prices=new Map(courseRules?.data?.map(row=>[row.slug,row]));
-  const clips=new Map(audio?.data?.map(row=>[row.id,row]));
+  const clips=new Map(audio?.data?.filter(row=>{
+    if (!row.sound_track_id) return true;
+    const track=row.runa_sound_tracks;
+    return track?.reviewed && track.stored && (track.paid || (!row.package_only && row.price_rappen===0));
+  }).map(row=>[row.id,row]));
   const packs=new Map(packages?.data?.map(row=>[row.id,row]));
   const activePackages=new Set(assignments?.data?.map(row=>row.package_id));
   const allowedCourses=new Set(courseAccess.filter(row=>row.can_open).map(row=>row.slug));
