@@ -28,6 +28,7 @@ export default async function EmailAdminPage({ searchParams }: { searchParams: P
         <Link href="/admin/e-mail" aria-current={!trash ? 'page' : undefined}>Vorlagen</Link>
         <Link href="/admin/e-mail?ansicht=papierkorb" aria-current={trash ? 'page' : undefined}>Papierkorb</Link>
         <Link href="/admin/e-mail/neu">Vorlage erstellen</Link>
+        <Link href="/admin/e-mail/regeln">Versandregeln vorbereiten</Link>
       </nav>
       {error ? <p role="alert">Die Vorlagen konnten gerade nicht geladen werden.</p> : rows.length === 0 ? (
         <p>{trash ? 'Der Papierkorb ist leer.' : 'Es sind noch keine Vorlagen vorhanden.'}</p>

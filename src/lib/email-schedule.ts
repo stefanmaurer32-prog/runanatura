@@ -1,0 +1,30 @@
+import { formatZurichLocalTime, parseZurichLocalTime } from './zurich-local-time';
+
+export const ruleEvents = {
+  course_start: { label: 'Kursbeginn', condition: 'booking_confirmed', conditionLabel: 'Buchung bestätigt', scoped: true },
+  course_end: { label: 'Kursende', condition: 'participation_confirmed', conditionLabel: 'Teilnahme bestätigt', scoped: true },
+  waitlist_expires: { label: 'Nachrückfrist endet', condition: 'reservation_open', conditionLabel: 'Reservierung weiterhin offen', scoped: true },
+  order_placed: { label: 'Bestellung erfasst', condition: 'order_open', conditionLabel: 'Bestellung noch offen', scoped: false },
+  member_confirmed: { label: 'Konto bestätigt', condition: 'account_confirmed', conditionLabel: 'Konto bestätigt', scoped: false }
+} as const;
+
+export const offsetUnits = { minutes: 'Minuten', hours: 'Stunden', days: 'Tage' } as const;
+export type RuleEvent = keyof typeof ruleEvents;
+export type OffsetUnit = keyof typeof offsetUnits;
+
+export function emailScheduleTime(eventLocal: string, offset: number, unit: OffsetUnit) {
+  const stamp = parseZurichLocalTime(eventLocal);
+  if (!stamp || !Number.isInteger(offset) || Math.abs(offset) > 365) return null;
+  if (unit === 'days') {
+    const nominalDate = new Date(Date.parse(eventLocal + ':00Z') + offset * 86_400_000);
+    const converted = parseZurichLocalTime(nominalDate.toISOString().slice(0, 16));
+    return converted ? formatZurichLocalTime(converted) : null;
+  }
+  const duration = unit === 'hours' ? 3_600_000 : 60_000;
+  return formatZurichLocalTime(new Date(Date.parse(stamp) + offset * duration).toISOString());
+}
+
+export function offsetLabel(amount: number, unit: OffsetUnit) {
+  if (!amount) return 'Beim Ereignis';
+  return `${Math.abs(amount)} ${offsetUnits[unit]} ${amount < 0 ? 'vorher' : 'danach'}`;
+}
