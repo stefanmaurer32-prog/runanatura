@@ -8,6 +8,7 @@ import { hubStore, readHub } from '../../../../lib/ai-hub/store';
 import styles from '../../../mitglieder/members.module.css';
 import local from '../hub.module.css';
 import RunAnalysis from './RunAnalysis';
+import { adoptFinding } from '../aufgaben/actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Business-Analyst | RUNA NATURA', robots: {index:false,follow:false},referrer:'no-referrer' };
@@ -27,6 +28,9 @@ export default async function BusinessAnalystPage() {
       {!overview ? <p role="alert">Die Kennzahlen konnten gerade nicht geladen werden.</p>
         : findings.length ? <ul className={local.overview}>{findings.map(finding=><li className={styles.card} key={finding.id}>
           <h3>{finding.title}</h3><p>{finding.evidence}</p><Link href={finding.href}>{finding.link}</Link>
+          <form className={styles.materialActions} action={adoptFinding.bind(null,finding.id)}>
+            <button className={styles.secondary}>Als Aufgabe übernehmen</button>
+          </form>
         </li>)}</ul> : <p>Die geprüften Kennzahlen ergeben derzeit keinen Hinweis.</p>}
       <Link href={businessOverviewPath}>Alle Kennzahlen ansehen</Link>
     </section>

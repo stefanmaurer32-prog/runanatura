@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import styles from '../../../mitglieder/members.module.css';
 import local from '../hub.module.css';
+import { adoptModelReport } from '../aufgaben/actions';
 import { runBusinessAnalysis, type AnalysisState } from './actions';
 
 const initialState: AnalysisState = {};
@@ -27,6 +28,10 @@ export default function RunAnalysis({ revision, provider, model, external }: {
       <h3>Modellbericht</h3>
       <p>{state.report.model} · Datenstand <time dateTime={state.report.date}>{date.format(new Date(state.report.date))}</time></p>
       <p className={styles.materialText}>{state.report.text}</p>
+      <form action={adoptModelReport}>
+        <input type="hidden" name="report" value={state.report.text} />
+        <button className={styles.secondary}>Bericht als Aufgabe übernehmen</button>
+      </form>
     </article>}
   </>;
 }

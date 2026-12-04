@@ -84,3 +84,18 @@
 .log {
   padding-inline-start: 1.25rem;
 }
+
+.taskSearch {
+  margin-top: 1rem;
+}
+
+.taskTabs [aria-current="page"] {
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.4rem;
+  background: #e7efdd;
+  font-weight: 700;
+}
+
+.taskSearch + ul {
+  margin-top: 1rem;
+}

@@ -8,6 +8,7 @@ import { hubStore, readHub, recentRuns } from '../../../lib/ai-hub/store';
 import { knowledgePath } from '../../../lib/ai-hub/knowledge';
 import { businessOverviewPath } from '../../../lib/ai-hub/business-overview';
 import { businessAnalystAgentId, businessAnalystPath } from '../../../lib/ai-hub/business-analyst';
+import { tasksPath } from '../../../lib/ai-hub/tasks';
 import styles from '../../mitglieder/members.module.css';
 import local from './hub.module.css';
 import ModelComparison, { type ComparisonOption } from './ModelComparison';
@@ -106,6 +107,7 @@ export default async function AiHubPage({ searchParams }: {
     <nav className={styles.materialActions} aria-label="KI-Unternehmenszentrale">
       <Link href={businessOverviewPath}>Kennzahlen</Link>
       <Link href={businessAnalystPath}>Business-Analyst</Link>
+      <Link href={tasksPath}>Aufgaben &amp; Freigaben</Link>
       <a href="#ki-team">Mein KI-Team</a>
       <Link href={knowledgePath}>Unternehmenswissen</Link>
       <a href="#anbieter">KI-Schnittstellen</a>
