@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, type DragEvent } from 'react';
-import { courseLimits, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { useRef, useState, type DragEvent } from 'react';
+import MediaPicker from '../../../components/MediaPicker';
+import { copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import styles from '../../mitglieder/members.module.css';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
@@ -16,11 +17,6 @@ type DragItem = { chapter: string; lesson?: string };
 
 function insertAt<T>(items: T[], value: T, index: number) {
   return [...items.slice(0,index),value,...items.slice(index)];
-}
-
-function copyLesson(lesson: CourseLesson, withSuffix=false): CourseLesson {
-  return { ...lesson, id:crypto.randomUUID(),
-    title:withSuffix ? lesson.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)' : lesson.title };
 }
 
 export default function CourseOutlineEditor({
@@ -101,7 +97,7 @@ export default function CourseOutlineEditor({
               disabled={chapters.length>=courseLimits.chapters || total+chapter.lessons.length>courseLimits.lessons}
               onClick={()=>onChange(insertAt(chapters,{
                 ...chapter,id:crypto.randomUUID(),title:chapter.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)',
-                lessons:chapter.lessons.map(lesson=>copyLesson(lesson))
+                lessons:chapter.lessons.map(lesson=>copyCourseLesson(lesson))
               },index+1))}>Kapitel duplizieren</button>
             <button className={styles.secondary} type="button" onClick={() => {
               if (window.confirm('Dieses Kapitel mit seinen Lektionen aus dem Entwurf entfernen?')) onChange(chapters.filter(row => row.id !== chapter.id));
@@ -129,8 +125,10 @@ export default function CourseOutlineEditor({
               </label>
               <label>
                 <span>Lerninhalt</span>
-                <textarea value={lesson.text} onChange={event => changeLesson(chapter, lesson.id, { text: event.target.value })} required rows={5} maxLength={courseLimits.text} />
+                <textarea value={lesson.text} onChange={event => changeLesson(chapter, lesson.id, { text: event.target.value })}
+                  required={!lesson.blocks?.some(block => block.kind !== 'divider')} rows={5} maxLength={courseLimits.text} />
               </label>
+              <LessonBlocksEditor blocks={lesson.blocks ?? []} onChange={blocks => changeLesson(chapter, lesson.id, { blocks })} />
               <label>
                 <span>Praxisübung (optional)</span>
                 <textarea value={lesson.exercise} onChange={event => changeLesson(chapter, lesson.id, { exercise: event.target.value })} rows={3} maxLength={courseLimits.exercise} />
@@ -139,7 +137,8 @@ export default function CourseOutlineEditor({
                 <button className={styles.secondary} type="button" disabled={lessonIndex === 0} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, -1) })}>Nach oben</button>
                 <button className={styles.secondary} type="button" disabled={lessonIndex === chapter.lessons.length - 1} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, 1) })}>Nach unten</button>
                 <button className={styles.secondary} type="button" disabled={total>=courseLimits.lessons || chapter.lessons.length>=courseLimits.lessonsPerChapter}
-                  onClick={()=>changeChapter(chapter.id,{lessons:insertAt(chapter.lessons,copyLesson(lesson,true),lessonIndex+1)})}>Lektion duplizieren</button>
+                  onClick={()=>changeChapter(chapter.id,{lessons:insertAt(chapter.lessons,
+                    copyCourseLesson(lesson,lesson.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)'),lessonIndex+1)})}>Lektion duplizieren</button>
                 <button className={styles.secondary} type="button" onClick={() => {
                   if (window.confirm('Diese Lektion aus dem Entwurf entfernen?')) changeChapter(chapter.id, { lessons: chapter.lessons.filter(row => row.id !== lesson.id) });
                 }}>Lektion entfernen</button>
@@ -164,5 +163,50 @@ export default function CourseOutlineEditor({
         Kapitel hinzufügen
       </button>
     </section>
+  );
+}
+
+function LessonBlocksEditor({ blocks, onChange }: { blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void }) {
+  const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
+
+  return (
+    <fieldset className={styles.courseOutlineEditor}>
+      <legend>Inhaltsblöcke</legend>
+      {blocks.map((block, index) => (
+        <div className={styles.courseBlockEditor} key={block.id}>
+          {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
+            <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext' : courseBlockKinds[block.kind]}</span>
+            <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required
+              maxLength={courseBlockMaxLength(block.kind)} onChange={event =>
+                onChange(blocks.map(row => row.id === block.id ? { ...row, text: event.target.value } : row))} />
+          </label>}
+          {block.kind === 'image' && <MediaPicker value={block.url ?? ''}
+            onChange={url => onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />}
+          {block.kind === 'link' && <label>Linkadresse
+            <input value={block.url ?? ''} maxLength={1400} required onChange={event =>
+              onChange(blocks.map(row => row.id === block.id ? { ...row, url: event.target.value } : row))} />
+          </label>}
+          {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
+          <div className={styles.materialActions}>
+            <button type="button" className={styles.secondary} disabled={index === 0}
+              onClick={() => onChange(move(blocks, index, -1))} aria-label={`${courseBlockKinds[block.kind]} nach oben`}>Nach oben</button>
+            <button type="button" className={styles.secondary} disabled={index === blocks.length - 1}
+              onClick={() => onChange(move(blocks, index, 1))} aria-label={`${courseBlockKinds[block.kind]} nach unten`}>Nach unten</button>
+            <button type="button" className={styles.secondary}
+              onClick={() => onChange(blocks.filter(row => row.id !== block.id))}
+              aria-label={`${courseBlockKinds[block.kind]} entfernen`}>Entfernen</button>
+          </div>
+        </div>
+      ))}
+      <div className={styles.materialActions}>
+        <label>Blocktyp
+          <select value={kind} onChange={event => setKind(event.target.value as CourseBlock['kind'])}>
+            {Object.entries(courseBlockKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit}
+          onClick={() => onChange([...blocks, { id: crypto.randomUUID(), kind, text: '' }])}>Block hinzufügen</button>
+      </div>
+    </fieldset>
   );
 }

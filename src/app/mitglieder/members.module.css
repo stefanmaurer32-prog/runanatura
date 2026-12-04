@@ -307,6 +307,17 @@ audio.audioPlayer { display: block; }
   border-radius: .7rem;
 }
 
+.courseBlockEditor { padding: .65rem; border: 1px solid var(--sage); border-radius: .55rem; }
+.courseBlockEditor p { margin: 0; }
+.courseBlockList { display: grid; gap: .9rem; margin-block: 1rem; overflow-wrap: anywhere; }
+.courseBlockList > *, .courseBlockList :is(blockquote, .courseCallout) p { margin: 0; }
+.courseBlockList :is(blockquote, .courseCallout) p + p { margin-top: .35rem; }
+.courseQuote { padding: .6rem .85rem; border-inline-start: .2rem solid var(--olive); }
+.courseCallout { padding: .7rem .85rem; border-radius: .55rem; border: 1px solid var(--sage); background: #edf2e7; }
+.courseChecklist { padding-inline-start: 1.4rem; list-style-type: square; }
+.courseDivider { border: 0; border-top: 1px solid var(--sage); width: 100%; }
+.courseBlockImage { display: block; max-width: 100%; max-height: 30rem; object-fit: contain; border-radius: .6rem; }
+
 .courseLayout {
   display: grid;
   grid-template-columns: minmax(12rem, .9fr) minmax(0, 2fr);
@@ -688,7 +699,7 @@ audio.audioPlayer { display: block; }
   }
 
   .workbookBrand { margin-top: 0; color: black; }
-  .workbookPrint :is(h1, h2, h3, h4) { break-after: avoid; }
+  .workbookPrint :is(h1, h2, h3, h4, h5) { break-after: avoid; }
   .workbookExercise { border-color: #737373; }
   .workbookLines { break-inside: avoid; }
 }

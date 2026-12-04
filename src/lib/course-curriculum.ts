@@ -1,10 +1,79 @@
-export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null };
+import { menuUrl } from './site-navigation';
+
+export const courseBlockKinds = {
+  paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
+  info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
+  image: 'Bild', link: 'Link'
+} as const;
+
+type BlockKind = keyof typeof courseBlockKinds;
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string };
+export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
 export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, title: 120, text: 8000, exercise: 3000 };
+export const courseBlockLimit = 12;
+
+export function courseBlockMaxLength(kind: BlockKind) {
+  return kind === 'heading' || kind === 'image' || kind === 'link' ? courseLimits.title : 3000;
+}
+
+export function courseChecklistItems(text: string) {
+  return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+}
+
+export function courseBlockText(block: CourseBlock) {
+  switch (block.kind) {
+    case 'divider': return '---';
+    case 'checklist': return courseChecklistItems(block.text).map(item => `[ ] ${item}`).join('\n');
+    case 'quote': return `«${block.text}»`;
+    case 'info':
+    case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
+    case 'image':
+    case 'link': return `${block.text}\n${block.url}`;
+    default: return block.text;
+  }
+}
+
+function safeCourseBlockUrl(value: unknown, image: boolean): value is string {
+  if (!menuUrl(value) || /^http:/i.test(value)) return false;
+  if (!image) return true;
+  if (value.startsWith('/')) return /^\/images\/[a-z0-9][a-z0-9._-]*\.(?:avif|png|jpe?g|webp|gif)$/i.test(value);
+  const storage = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!storage) return false;
+  const url = new URL(value);
+  return url.origin === new URL(storage).origin && url.pathname.startsWith('/storage/v1/object/public/cms-media/');
+}
 
 export function isLessonId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+}
+
+export function copyCourseLesson(lesson: CourseLesson, title = lesson.title): CourseLesson {
+  return {
+    ...lesson, id: crypto.randomUUID(), title,
+    ...(lesson.blocks && { blocks: lesson.blocks.map(block => ({ ...block, id: crypto.randomUUID() })) })
+  };
+}
+
+function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > courseBlockLimit) return null;
+  const blocks: CourseBlock[] = [];
+  for (const block of value) {
+    if (!block || !isLessonId(block.id) || usedIds.has(block.id) ||
+        typeof block.kind !== 'string' || !Object.hasOwn(courseBlockKinds, block.kind) ||
+        typeof block.text !== 'string') return null;
+    const kind: BlockKind = block.kind;
+    const text = block.text.trim();
+    if (block.text.length > courseBlockMaxLength(kind) || (kind === 'divider' ? text !== '' : !text)) return null;
+    if (kind === 'checklist' && courseChecklistItems(text).length > 20) return null;
+    const usesUrl = kind === 'image' || kind === 'link';
+    if (usesUrl && !safeCourseBlockUrl(block.url, kind === 'image')) return null;
+    usedIds.add(block.id);
+    blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }) });
+  }
+  return blocks;
 }
 
 export function readCourseCurriculum(value: unknown): CourseChapter[] | null {
@@ -22,11 +91,14 @@ export function readCourseCurriculum(value: unknown): CourseChapter[] | null {
     for (const lesson of chapter.lessons) {
       if (!lesson || !isLessonId(lesson.id) || usedIds.has(lesson.id)
         || typeof lesson.title !== 'string' || !lesson.title.trim() || lesson.title.length > courseLimits.title
-        || typeof lesson.text !== 'string' || !lesson.text.trim() || lesson.text.length > courseLimits.text
+        || typeof lesson.text !== 'string' || lesson.text.length > courseLimits.text
         || typeof lesson.exercise !== 'string' || lesson.exercise.length > courseLimits.exercise
         || (lesson.minutes !== null && (!Number.isInteger(lesson.minutes) || lesson.minutes < 1 || lesson.minutes > 600))) return null;
       usedIds.add(lesson.id);
-      lessons.push({ id: lesson.id, title: lesson.title.trim(), text: lesson.text.trim(), exercise: lesson.exercise.trim(), minutes: lesson.minutes });
+      const blocks = readCourseBlocks(lesson.blocks, usedIds);
+      if (!blocks || (!lesson.text.trim() && !blocks.some(block => block.kind !== 'divider'))) return null;
+      lessons.push({ id: lesson.id, title: lesson.title.trim(), text: lesson.text.trim(), exercise: lesson.exercise.trim(), minutes: lesson.minutes,
+        ...(blocks.length > 0 && { blocks }) });
       lessonCount++;
       if (lessonCount > courseLimits.lessons) return null;
     }

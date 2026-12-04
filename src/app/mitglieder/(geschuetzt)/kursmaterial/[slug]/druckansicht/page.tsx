@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import CourseBlocks from '../../../../../../components/CourseBlocks';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
 import { getWorkbookPrintAnswers, workbookExerciseHash } from '../../../../../../lib/runa-workbook-answers';
@@ -50,7 +51,8 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
             const current = saved?.exercise_hash === workbookExerciseHash(lesson.exercise) ? saved : undefined;
             return <article key={lesson.id}>
               <h3>{lesson.title}</h3>
-              <p className={styles.materialText}>{lesson.text}</p>
+              {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
+              <CourseBlocks blocks={lesson.blocks} heading="h4" />
               {lesson.exercise && (
                 <section className={styles.workbookExercise}>
                   <h4>Praxisübung</h4>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import CourseBlocks from '../../../../components/CourseBlocks';
 
 import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, materialLimits, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
@@ -89,7 +90,8 @@ export default async function EditCourseMaterialPage({
               {chapter.lessons.map(lesson => (
                 <details className={styles.savedPreview} key={lesson.id}>
                   <summary>{lesson.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</summary>
-                  <p className={styles.materialText}>{lesson.text}</p>
+                  {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
+                  <CourseBlocks blocks={lesson.blocks} heading="h5" />
                   {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
                 </details>
               ))}

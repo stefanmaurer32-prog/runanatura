@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { readCourseCurriculum, type CourseChapter } from './course-curriculum';
+import { courseBlockText, readCourseCurriculum, type CourseChapter } from './course-curriculum';
 
 export type MaterialContent = { title: string; summary: string; text: string; chapters: CourseChapter[] | null; workbook: boolean };
 export const materialLimits = { title: 120, summary: 360, text: 16000 };
@@ -239,6 +239,7 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
       parts.push(chapter.title);
       for (const lesson of chapter.lessons) {
         parts.push(lesson.title, lesson.text);
+        if (lesson.blocks) parts.push(...lesson.blocks.map(courseBlockText));
         if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
       }
     }

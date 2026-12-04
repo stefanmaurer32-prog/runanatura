@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CourseBlocks from '../../../../../components/CourseBlocks';
 import type { CourseChapter } from '../../../../../lib/course-curriculum';
 import type { WorkbookAnswer } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
@@ -53,7 +54,8 @@ export default function LessonCourse({
           <>
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2>{selected.title}</h2>
-            <p className={styles.materialText}>{selected.text}</p>
+            {selected.text && <p className={styles.materialText}>{selected.text}</p>}
+            <CourseBlocks blocks={selected.blocks} />
             {selected.exercise && (
               <section className={styles.notice}>
                 <h3>Praxisübung</h3>

@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { copyCourseLesson } from '../../../lib/course-curriculum';
 
 import {
   getAdminMaterial,
@@ -26,7 +27,7 @@ export async function saveMaterial(
   }
 
   const content = parseMaterialContent(form);
-  if (!content) return { error: 'Überprüfe Titel, Kurzbeschreibung und Inhalt.' };
+  if (!content) return { error: 'Überprüfe Titel, Kurzbeschreibung, Lerninhalt und Inhaltsblöcke.' };
 
   try {
     const changed = await saveMaterialDraft(member, slug, revision, content);
@@ -75,7 +76,7 @@ export async function duplicateMaterial(source: string, target: string, expected
     const saved=await saveMaterialDraft(member,target,null,{
       ...draft,title:draft.title.slice(0,112).trimEnd()+' (Kopie)',
       chapters:draft.chapters?.map(chapter=>({...chapter,id:crypto.randomUUID(),
-        lessons:chapter.lessons.map(lesson=>({...lesson,id:crypto.randomUUID()}))
+        lessons:chapter.lessons.map(lesson=>copyCourseLesson(lesson))
       }))??null
     });
     if (!saved && !await getAdminMaterial(member,target)) throw new Error('Course draft was not duplicated');
