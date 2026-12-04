@@ -5,6 +5,7 @@ import {
   type AgentSettings, type Provider
 } from '../../../lib/ai-hub/config';
 import { hubStore, readHub, recentRuns } from '../../../lib/ai-hub/store';
+import { knowledgePath } from '../../../lib/ai-hub/knowledge';
 import styles from '../../mitglieder/members.module.css';
 import local from './hub.module.css';
 import ModelComparison, { type ComparisonOption } from './ModelComparison';
@@ -102,6 +103,7 @@ export default async function AiHubPage({ searchParams }: {
     <h1>KI-Unternehmenszentrale</h1>
     <nav className={styles.materialActions} aria-label="KI-Unternehmenszentrale">
       <a href="#ki-team">Mein KI-Team</a>
+      <Link href={knowledgePath}>Unternehmenswissen</Link>
       <a href="#anbieter">KI-Schnittstellen</a>
       <a href="#modellvergleich">Modellvergleich</a>
       <a href="#verlauf">Aktivitätsprotokoll</a>
@@ -112,6 +114,7 @@ export default async function AiHubPage({ searchParams }: {
       <h2 id="team-titel">Mein KI-Team</h2>
       <p>Hier legst du Aufgaben, Modelle und Budgets fest. Geplante Agentenläufe sind noch nicht aktiv.</p>
       {selectedAgent && <AgentForm key={selectedAgent.id+revision} id={selectedAgent.id} settings={selectedAgent.settings} revision={revision} options={agentChoices} />}
+      {selectedAgent && <p><Link href={knowledgePath+'?vorschau='+selectedAgent.id+'#agentenvorschau'}>Freigegebenes Wissen für {selectedAgent.settings.name} ansehen</Link></p>}
       <ul className={local.overview}>
         {agents.map(({id,settings})=><li key={id} className={styles.card}>
           <Link href={hubPath+'?agent='+id+'#ki-team'}>{settings.name}</Link>

@@ -8,11 +8,12 @@ import { compareModels, rateModel } from './actions';
 
 export type ComparisonOption = { key: string; label: string };
 
-export default function ModelComparison({ options }: { options: ComparisonOption[] }) {
+export default function ModelComparison({ options, knowledgeAgent }: { options: ComparisonOption[]; knowledgeAgent?: string }) {
   const [state, action, pending] = useActionState(compareModels,{ replies: [] as ModelReply[] });
   return (
     <>
       <form action={action} className={local.form}>
+        {knowledgeAgent && <input type="hidden" name="knowledgeAgent" value={knowledgeAgent} />}
         <label>Aufgabe<textarea name="prompt" maxLength={4000} rows={4} required placeholder="Aufgabe mit freigegebenen Daten eingeben" /></label>
         <div className={local.columns}>
           <label>Datenstufe<select name="privacy" defaultValue="" required>
@@ -33,7 +34,7 @@ export default function ModelComparison({ options }: { options: ComparisonOption
           </select>
         </label>}
         <div className={styles.materialActions}>
-          <button className={styles.primary} name="action" value="route" disabled={pending}>Geeignetes Modell ausführen</button>
+          <button className={styles.primary} name="action" value="route" disabled={pending}>{knowledgeAgent ? 'Lokales Modell ausführen' : 'Geeignetes Modell ausführen'}</button>
           {options.length > 1 && <button className={styles.secondary} name="action" value="compare" disabled={pending}>Ausgewählte Modelle vergleichen</button>}
         </div>
         {pending && <p role="status">Modelle werden angefragt …</p>}

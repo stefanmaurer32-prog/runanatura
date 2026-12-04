@@ -68,6 +68,15 @@
   gap: 0.55rem;
 }
 
+.assignment {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--sage);
+  border-radius: 0.5rem;
+}
+
 .results {
   margin-top: 1rem;
 }

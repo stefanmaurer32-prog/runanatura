@@ -10,6 +10,7 @@ import {
 } from '../../../lib/ai-hub/config';
 import { discoverProvider, encryptProviderKey, endpointFor, requestModel } from '../../../lib/ai-hub/provider-server';
 import { hubStore, readHub, recentRuns, recordRun, saveHub, type HubStore } from '../../../lib/ai-hub/store';
+import { approvedKnowledge, prepareKnowledge } from '../../../lib/ai-hub/knowledge';
 
 type ReplyState = { error?: string; replies: ModelReply[] };
 
@@ -140,19 +141,34 @@ export async function rateModel(form: FormData) {
   notify('modellvergleich',message);
 }
 
-async function ask(db: HubStore, candidate: Candidate, classification: Classification, prompt: string): Promise<ModelReply> {
+type ModelTask = { prompt: string; classification: Classification; knowledgeAgent: string };
+
+async function taskContext(db: HubStore, config: Awaited<ReturnType<typeof readHub>>['config'], task: ModelTask) {
+  if (!task.knowledgeAgent) return { classification:task.classification, references:undefined };
+  const agent = agentsFor(config).find(item=>item.id===task.knowledgeAgent);
+  if (!agent?.settings.enabled) throw new HubInputError('Dieser Agent ist nicht für einen Wissensaufruf aktiviert.');
+  const entries = await approvedKnowledge(db,agent.id);
+  if (!entries.length) throw new HubInputError('Dieser Agent hat keine freigegebenen Wissenseinträge.');
+  const context = prepareKnowledge(entries,task.classification);
+  return { classification:context.classification, references:JSON.stringify(context.references) };
+}
+
+async function ask(db: HubStore, candidate: Candidate, task: ModelTask): Promise<ModelReply> {
   const started = performance.now();
   // Recheck the current credentials and classification after every failed attempt.
   const { config } = await readHub(db);
   const provider = config.providers.find(item => item.id === candidate.provider.id);
   const model = provider?.models.find(item => item.id === candidate.model.id);
   const item = { key: candidate.key, provider: candidate.provider.name, model: candidate.model.name };
-  if (!provider || !model || !permitted(provider,model,classification) || provider.kind !== candidate.provider.kind ||
+  const context = await taskContext(db,config,task);
+  const estimatedSize = new TextEncoder().encode(task.prompt+(context.references??'')).length+544;
+  if (!provider || !model || !permitted(provider,model,context.classification) || provider.kind !== candidate.provider.kind ||
+    (task.knowledgeAgent && provider.kind!=='local') || (context.references && model.context && estimatedSize>model.context) ||
     provider.endpoint !== candidate.provider.endpoint || provider.secret !== candidate.provider.secret) {
     return { ...item, error: 'Das Modell ist für diesen Auftrag nicht mehr freigegeben.' };
   }
   let output;
-  try { output = await requestModel(provider,model,prompt,classification); }
+  try { output = await requestModel(provider,model,task.prompt,context.classification,context.references); }
   catch {
     await recordRun(db,{
       provider_id: provider.id, provider: provider.name, model: model.id, ms: Math.round(performance.now()-started),
@@ -173,27 +189,30 @@ export async function compareModels(_previous: ReplyState, form: FormData): Prom
   const mode = (action === 'compare' ? 'balanced' : input(form,'mode')) as RoutingMode;
   if (!Object.hasOwn(routingModes,mode) || !['compare','route'].includes(action)) return { replies: [], error: 'Wähle einen gültigen Routingmodus.' };
   try {
+    const task = { prompt,classification,knowledgeAgent:input(form,'knowledgeAgent') };
     const [{ config }, runs] = await Promise.all([readHub(db),recentRuns(db)]);
-    const ranked = rankModels(catalogue(config),runs,mode,classification,input(form,'model'),prompt);
+    const context = await taskContext(db,config,task);
+    const candidates = catalogue(config).filter(candidate=>!task.knowledgeAgent || candidate.provider.kind==='local');
+    const ranked = rankModels(candidates,runs,mode,context.classification,input(form,'model'),prompt+(context.references??''));
     if (action === 'compare') {
       const selected = [...new Set(form.getAll('comparison').filter((value):value is string=>typeof value==='string'))];
       const eligible = ranked.filter(candidate=>selected.includes(candidate.key));
       if (selected.length < 2 || selected.length > 4) return { replies: [], error: 'Wähle zwei bis vier Modelle aus.' };
       if (eligible.length !== selected.length) return { replies: [], error: 'Mindestens ein Modell ist für diese Datenstufe nicht freigegeben.' };
-      const replies = await Promise.all(eligible.map(candidate=>ask(db,candidate,classification,prompt)));
+      const replies = await Promise.all(eligible.map(candidate=>ask(db,candidate,task)));
       revalidatePath(hubPath);
       return { replies };
     }
     if (!ranked.length) return { replies: [], error: 'Für diese Aufgabe ist kein geeignetes Modell freigegeben.' };
     const attempts: ModelReply[] = [];
     for (const candidate of ranked.slice(0,3)) {
-      const reply = await ask(db,candidate,classification,prompt);
+      const reply = await ask(db,candidate,task);
       attempts.push(reply);
       if (!reply.error) break;
     }
     revalidatePath(hubPath);
     return { replies: attempts };
-  } catch {
-    return { replies: [], error: 'Der Modellaufruf konnte nicht abgeschlossen werden.' };
+  } catch (error) {
+    return { replies: [], error: error instanceof HubInputError ? error.message : 'Der Modellaufruf konnte nicht abgeschlossen werden.' };
   }
 }
