@@ -136,6 +136,10 @@
 - Die Verwaltung bietet eine Geräte- und Zielgruppenvorschau, Entwurfsspeicherung und eine bewusste Veröffentlichung. Die vorherige veröffentlichte Struktur lässt sich als Entwurf übernehmen.
 - Entspricht die Bezeichnung eines Menüpunktes einer eindeutigen veröffentlichten Seite, kann die Menüverwaltung deren Adresse automatisch übernehmen. Fabienne kann das Ziel auch direkt festlegen.
 
+## Medienbibliothek
+
+- Die Medienbibliothek enthält die Website-Originale. Vor dem Löschen eines Eintrags kann Fabienne die Verwendung aller Dateitypen prüfen. Aktuelle Inhalte, Entwürfe, Versionen und fest eingebundene Standarddateien bleiben geschützt. Bei ungenutzten Uploads wird die gespeicherte Datei vor dem Eintrag entfernt.
+
 ## KI-Unternehmenszentrale
 
 - Die Verwaltung unter `/admin/ki-unternehmenszentrale` verwendet den vorhandenen Runa-Adminzugang. 15 Agentenprofile, Modellzuordnungen und Anbieter werden für Runa Natura in Supabase gespeichert. Das Aktivitätsprotokoll erfasst Einstellungen und technische Modellaufrufe ohne Aufgaben- oder Antworttexte.

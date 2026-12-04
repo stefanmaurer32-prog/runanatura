@@ -18,6 +18,8 @@ type Media = {
   folder: string;
 };
 
+type MediaUsage = { id: string; used_by: string[]; stored: boolean };
+
 const buckets = [
   { id: 'cms-media', label: 'Webseitenbilder', public: true },
   { id: 'public-downloads', label: 'Kostenlose Downloads', public: true },
@@ -56,6 +58,7 @@ export default function MedienPage() {
   const [altText, setAltText] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [usage, setUsage] = useState<MediaUsage | null>(null);
 
   async function loadMedia() {
     const { data, error } = await supabase
@@ -251,9 +254,31 @@ export default function MedienPage() {
     await loadMedia();
   }
 
-  async function deleteMedia(item: Media) {
-    if (isWebsiteOriginal(item)) return;
+  async function readUsage(item: Media): Promise<MediaUsage> {
+    const { data, error } = await supabase.rpc('runa_media_usage', { p_media: item.id });
+    if (error || !data || !Array.isArray(data.used_by) || typeof data.stored !== 'boolean') {
+      throw new Error('Die Verwendung der Datei konnte gerade nicht geprüft werden.');
+    }
+    const checked = { id: item.id, used_by: data.used_by as string[], stored: data.stored };
+    setUsage(checked);
+    return checked;
+  }
 
+  async function checkUsage(item: Media) {
+    setBusy(true);
+    setUsage(null);
+    setError('');
+    setMessage('');
+    try {
+      await readUsage(item);
+    } catch {
+      setError('Die Verwendung der Datei konnte gerade nicht geprüft werden.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteMedia(item: Media) {
     if (
       !window.confirm(
         `Möchtest du "${item.file_name}" wirklich löschen?`
@@ -267,30 +292,37 @@ export default function MedienPage() {
     setBusy(true);
 
     try {
-      const { error: storageError } =
-        await supabase.storage
-          .from(item.folder)
-          .remove([item.file_path]);
+      const current = await readUsage(item);
+      if (current.used_by.length) return;
 
-      if (storageError) {
-        setError('Datei konnte nicht gelöscht werden.');
-        return;
+      if (current.stored) {
+        const { error: storageError } = await supabase.storage.from(item.folder).remove([item.file_path]);
+        const after = await readUsage(item);
+        if (after.used_by.length) return;
+        if (storageError || after.stored) {
+          setError('Die Datei konnte im Speicher gerade nicht gelöscht werden.');
+          return;
+        }
       }
 
-      const { error: dbError } = await supabase
+      const { data, error: dbError } = await supabase
         .from('cms_media')
         .delete()
-        .eq('id', item.id);
+        .eq('id', item.id)
+        .select('id')
+        .maybeSingle();
 
-      if (dbError) {
-        setError(
-          'Datei gelöscht, aber Datenbankeintrag konnte nicht entfernt werden.'
-        );
+      if (dbError || !data) {
+        await readUsage(item);
+        setError('Der Eintrag konnte gerade nicht entfernt werden. Prüfe seine Verwendung erneut.');
         return;
       }
 
+      setUsage(null);
       setMessage('Datei erfolgreich gelöscht.');
       await loadMedia();
+    } catch {
+      setError('Die Datei konnte gerade nicht gelöscht werden.');
     } finally {
       setBusy(false);
     }
@@ -613,7 +645,11 @@ export default function MedienPage() {
                 </button>
               )}
 
-              {!isWebsiteOriginal(item) && <button
+              <button type="button" onClick={() => checkUsage(item)} disabled={busy}>
+                Verwendung prüfen
+              </button>
+              {usage?.id === item.id && usage.used_by.length === 0 && <button
+                type="button"
                 onClick={() => deleteMedia(item)}
                 disabled={busy}
                 style={{
@@ -625,9 +661,17 @@ export default function MedienPage() {
                   cursor: 'pointer',
                 }}
               >
-                Löschen
+                Datei löschen
               </button>}
             </div>
+            {usage?.id === item.id && (
+              <div role="status">
+                {usage.used_by.length > 0 ? <>
+                  <p>Die Datei wird hier verwendet und ist vor dem Löschen geschützt.</p>
+                  <ul>{usage.used_by.map(source => <li key={source}>{source}</li>)}</ul>
+                </> : <p>Keine Verwendung gefunden. Die Datei kann gelöscht werden.</p>}
+              </div>
+            )}
           </article>
         ))}
       </div>
