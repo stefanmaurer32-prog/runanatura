@@ -5,6 +5,7 @@ import { listSoundTracks } from '../../../../../lib/sound-library';
 import DescriptionFields from '../../DescriptionFields';
 import styles from '../../../../mitglieder/members.module.css';
 import AudioProcessingForm from './AudioProcessingForm';
+import { studioStateSelect, studioStateTable, type StudioState } from './studio-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,12 +18,15 @@ export default async function AudioProcessingPage({ params }: { params: Promise<
   const member = await requireAudioAdmin();
   const { id } = await params;
   if (!isAudioId(id)) notFound();
-  const [entry, categories, sounds] = await Promise.all([
+  const [entry, categories, sounds, workStates] = await Promise.all([
     getAudioEntry(member, id, true),
     listAudioCategories(member),
-    listSoundTracks(member).catch(() => [])
+    listSoundTracks(member).catch(() => []),
+    member.supabase.from(studioStateTable).select(studioStateSelect)
+      .eq('entry_id', id).order('created_at', { ascending: false }).order('id', { ascending: false })
   ]);
-  if (!entry || entry.lifecycle !== 'active' || entry.kind === 'insight' || !entry.uploaded_at) notFound();
+  const sourceVersion = entry?.audio_key?.split('/').at(-1);
+  if (!entry || entry.lifecycle !== 'active' || entry.kind === 'insight' || !entry.uploaded_at || !sourceVersion) notFound();
 
   const titleSuffix = ' – bearbeitet';
   const draftTitle = entry.title.slice(0, AUDIO_TITLE_LIMIT - titleSuffix.length).trimEnd() + titleSuffix;
@@ -36,7 +40,8 @@ export default async function AudioProcessingPage({ params }: { params: Promise<
       <a href={`/admin/audio#audio-${id}`}>Zur Meditationsbibliothek</a>
       <h1>Ton bearbeiten</h1>
       <p>{entry.title}</p>
-      <AudioProcessingForm sourceUrl={sourceUrl} sourceSeconds={entry.duration_seconds} sourceId={entry.id}
+      <AudioProcessingForm key={`${entry.id}:${sourceVersion}`} sourceUrl={sourceUrl} sourceSeconds={entry.duration_seconds} sourceId={entry.id}
+        sourceVersion={sourceVersion} workStates={workStates.error ? null : workStates.data as StudioState[]}
         inherited={entry.sound_track_id ? inherited?.title ?? 'Klang aus der Bibliothek' : null} sounds={options}>
         <DescriptionFields entry={{ ...entry, title: draftTitle }} categories={categories} />
       </AudioProcessingForm>

@@ -4,20 +4,24 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import type { SoundOption } from '../../../../../lib/sound-library';
 import styles from '../../../../mitglieder/members.module.css';
 import { uploadAudioDraft } from '../../audio-draft-upload';
-import { clipProblem, fullClip, initialClipDraft, readClipDraft, type ClipDraft } from './audio-clip';
-import { inspectRecording, PROCESSING_LIMIT_MINUTES, processRecording, type AudioPreset, type RecordingWaveform } from './audio-processing';
+import { clipProblem, initialClipDraft, PROCESSING_LIMIT_MINUTES, readClipDraft, type ClipDraft } from './audio-clip';
+import { inspectRecording, processRecording, type AudioPreset, type RecordingWaveform } from './audio-processing';
 import AudioTimeline from './AudioTimeline';
+import StudioWork from './StudioWork';
+import type { StudioState, StudioSettings } from './studio-state';
 
 type Preview = { id: string; file: File; url: string; retry: boolean; trackId: string | null; localOnly: boolean };
 
 export default function AudioProcessingForm({
-  sourceUrl, sourceSeconds, sourceId, sounds, inherited, children
+  sourceUrl, sourceSeconds, sourceId, sourceVersion, sounds, inherited, workStates, children
 }: {
   sourceUrl: string;
   sourceSeconds: number | null;
   sourceId: string;
+  sourceVersion: string;
   sounds: SoundOption[];
   inherited: string | null;
+  workStates: StudioState[] | null;
   children: ReactNode;
 }) {
   const task = useRef<AbortController | null>(null);
@@ -26,6 +30,7 @@ export default function AudioProcessingForm({
   const originalPlayer = useRef<HTMLAudioElement>(null);
   const previewPlayer = useRef<HTMLAudioElement>(null);
   const sourceFile = useRef<Blob | null>(null);
+  const musicInput = useRef<HTMLInputElement>(null);
   const excerptEnd = useRef<number | null>(null);
 
   const [preset, setPreset] = useState<AudioPreset>('voice');
@@ -49,8 +54,15 @@ export default function AudioProcessingForm({
   const sourceLevelLabel = preset === 'voice' && !inherited ? 'Stimmpegel' : 'Pegel der Originalaufnahme';
   const busy = progress !== null || saving || analyzing;
   const tooLong = (sourceSeconds ?? 0) > PROCESSING_LIMIT_MINUTES * 60;
-  const clip = waveform ? readClipDraft(clipDraft) : fullClip;
+  const clip = readClipDraft(clipDraft);
   const rangeProblem = waveform ? clipProblem(clip, waveform.duration) : null;
+  const settings: StudioSettings = {
+    clip_start: clip.start, clip_end: clip.end, fade_in: clip.fadeIn, fade_out: clip.fadeOut,
+    preset, source_level_db: sourceLevelDb, music_level: musicLevel, ducking_db: duckingDb,
+    music_track_id: libraryTrack?.id ?? null
+  };
+  const saveProblem = tooLong ? `Arbeitsstände sind für Aufnahmen bis ${PROCESSING_LIMIT_MINUTES} Minuten verfügbar.`
+    : rangeProblem ?? (music ? 'Wähle die Musik aus der Klangbibliothek oder entferne die lokale Datei, um den Arbeitsstand zu speichern.' : null);
 
   useEffect(() => () => {
     task.current?.abort();
@@ -72,6 +84,37 @@ export default function AudioProcessingForm({
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = null;
     setPreview(null);
+  }
+
+  function removeLocalMusic() {
+    if (musicInput.current) musicInput.current.value = '';
+    setMusic(null);
+    clearPreview();
+  }
+
+  function restoreWork(state: StudioState) {
+    if (busy || tooLong || state.source_version !== sourceVersion) return 'Dieser Arbeitsstand gehört zu einer früheren Audiodatei.';
+    originalPlayer.current?.pause();
+    setError('');
+    setWaveformError('');
+    removeLocalMusic();
+    setClipDraft({
+      start: String(state.clip_start),
+      end: state.clip_end === null ? '' : String(state.clip_end),
+      fadeIn: String(state.fade_in),
+      fadeOut: String(state.fade_out)
+    });
+    const track = sounds.find(item => item.id === state.music_track_id);
+    setSelected(track?.id ?? '');
+    setPreset(state.preset);
+    setSourceLevelDb(state.source_level_db);
+    setMusicLevel(state.music_level);
+    setDuckingDb(state.ducking_db);
+    if (!waveform && (state.clip_start > 0 || state.clip_end !== null || state.fade_in > 0 || state.fade_out > 0)) {
+      void loadTimeline();
+    }
+    const opened = `«${state.name}» wurde geöffnet.`;
+    return state.music_track_id && !track ? opened + ' Der bisherige Musiktitel ist derzeit nicht verfügbar.' : opened;
   }
 
   function changeClip(field?: keyof ClipDraft, value = '') {
@@ -262,9 +305,10 @@ export default function AudioProcessingForm({
               )}
               {!selected && <label>
                 <span>Hintergrundmusik (optional)</span>
-                <input type="file" accept=".mp3,.m4a,.wav,.ogg,.flac,.webm,audio/*" disabled={busy || tooLong}
+                <input ref={musicInput} type="file" accept=".mp3,.m4a,.wav,.ogg,.flac,.webm,audio/*" disabled={busy || tooLong}
                   onChange={event => { setMusic(event.target.files?.[0] ?? null); clearPreview(); }} />
               </label>}
+              {music && <button type="button" className={styles.secondary} disabled={busy} onClick={removeLocalMusic}>Lokale Datei entfernen</button>}
               {!selected && <p>Lokale Dateien lassen sich als Vorschau mischen. Importiere den Titel für das Speichern in Runa Natura zuerst mit Lizenzangaben in die Klangbibliothek.</p>}
             </>
           )}
@@ -308,6 +352,9 @@ export default function AudioProcessingForm({
         {tooLong && <p>Die Tonbearbeitung ist für Aufnahmen bis {PROCESSING_LIMIT_MINUTES} Minuten verfügbar.</p>}
         {error && <p className={styles.notice} role="alert">{error}</p>}
       </section>
+
+      <StudioWork entryId={sourceId} sourceVersion={sourceVersion} settings={settings} initialStates={workStates}
+        disabled={busy} saveProblem={saveProblem} onRestore={restoreWork}/>
 
       {preview && (
         <section className={styles.profile} aria-labelledby="processed-heading">

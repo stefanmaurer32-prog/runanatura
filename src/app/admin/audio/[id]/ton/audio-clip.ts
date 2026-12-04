@@ -1,3 +1,5 @@
+export const PROCESSING_LIMIT_MINUTES = 30;
+
 export type AudioClip = {
   start: number;
   end: number | null;
@@ -7,7 +9,6 @@ export type AudioClip = {
 
 export const minimumClipSeconds = 0.1;
 export const maxFadeSeconds = 10;
-export const fullClip: AudioClip = { start: 0, end: null, fadeIn: 0, fadeOut: 0 };
 
 export type ClipDraft = Record<keyof AudioClip, string>;
 export const initialClipDraft: ClipDraft = { start: '0', end: '', fadeIn: '0', fadeOut: '0' };

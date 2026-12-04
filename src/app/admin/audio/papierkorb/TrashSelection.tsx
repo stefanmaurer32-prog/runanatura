@@ -13,7 +13,8 @@ const dependencyLabels: Record<string, string> = {
   orders: 'offene oder abgeschlossene Bestellungen',
   courses: 'Kurse',
   compass: 'Kompass-Empfehlungen',
-  scripts: 'Meditationstexte'
+  scripts: 'Meditationstexte',
+  studio: 'Audio-Arbeitsstände'
 };
 
 function DeleteButton({ enabled }: { enabled: boolean }) {
@@ -45,7 +46,12 @@ export default function TrashSelection({ items }: { items: AudioTrashEntry[] }) 
               <h3>{item.title}</h3>
               <p>{audioFileSummary(item.file_count, item.bytes)}</p>
               {blocked ? (
-                <p>Wird verwendet in {item.blockers.map(reason => dependencyLabels[reason] ?? 'einem verknüpften Inhalt').join(', ')}.</p>
+                <>
+                  <p>Wird verwendet in {item.blockers.map(reason => dependencyLabels[reason] ?? 'einem verknüpften Inhalt').join(', ')}.</p>
+                  {item.blockers.includes('studio') && <p>
+                    <a href={`/admin/audio?ansicht=papierkorb#audio-${item.entry_id}`}>Meditation zum Bearbeiten der Arbeitsstände wiederherstellen</a>
+                  </p>}
+                </>
               ) : (
                 <label className={styles.memberConsent}>
                   <input type="checkbox" name="target" value={`${item.entry_id}:${item.revision}`}

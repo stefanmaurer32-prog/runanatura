@@ -1,7 +1,6 @@
 import { AUDIO_UPLOAD_LIMIT } from '../../../../../lib/meditation-format';
-import { clipProblem, type AudioClip } from './audio-clip';
+import { clipProblem, PROCESSING_LIMIT_MINUTES, type AudioClip } from './audio-clip';
 
-export const PROCESSING_LIMIT_MINUTES = 30;
 const sampleRate = 32000;
 const maxSeconds = PROCESSING_LIMIT_MINUTES * 60;
 const maxCombinedSeconds = 40 * 60;
