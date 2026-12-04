@@ -5,16 +5,12 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createClient } from '../../../lib/supabase/client';
+import CategoryForm from './CategoryForm';
+import type { OfferCategory } from './offer-category';
 
-type Category = {
-  id: string;
-  name: string;
-  slug: string;
-  icon: string | null;
-  image_url: string | null;
-  active: boolean;
-  sort_order: number;
-};
+const nameOrder = new Intl.Collator('de-CH');
+const categoryOrder = (a: OfferCategory, b: OfferCategory) =>
+  a.sort_order - b.sort_order || nameOrder.compare(a.name, b.name);
 
 type Offer = {
   id: string;
@@ -148,7 +144,8 @@ export default function OffersPage() {
   );
 
   const [categories, setCategories] =
-    useState<Category[]>([]);
+    useState<OfferCategory[]>([]);
+  const [categoryEditor, setCategoryEditor] = useState<string | null>(null);
 
   const [offers, setOffers] =
     useState<Offer[]>([]);
@@ -271,7 +268,7 @@ export default function OffersPage() {
       }
 
       setCategories(
-        categoryResult.data || []
+        (categoryResult.data || []).sort(categoryOrder)
       );
 
       setOffers(
@@ -303,6 +300,20 @@ export default function OffersPage() {
   useEffect(() => {
     void loadData();
   }, []);
+
+  useEffect(() => {
+    if (!loading && window.location.hash === '#angebotskategorien') {
+      document.getElementById('angebotskategorien')?.scrollIntoView();
+    }
+  }, [loading]);
+
+  function categorySaved(category: OfferCategory) {
+    setCategories(existing => [...existing.filter(item => item.id !== category.id), category].sort(categoryOrder));
+    setCategoryEditor(null);
+    setMessage(`Kategorie «${category.name}» gespeichert.`);
+    setMessageError(false);
+    document.getElementById('angebotskategorien')?.focus();
+  }
 
 
   // ========================================
@@ -760,9 +771,26 @@ export default function OffersPage() {
 
       {/* KATEGORIEN */}
 
-      <h2 style={{ marginBottom: '20px' }}>
-        Angebotskategorien
-      </h2>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px' }}>
+        <h2 id="angebotskategorien" tabIndex={-1} style={{ margin: 0 }}>Angebotskategorien</h2>
+        <button type="button" style={buttonStyle} onClick={() => setCategoryEditor('new')}>+ Kategorie hinzufügen</button>
+      </div>
+
+      {categoryEditor && (
+        <CategoryForm
+          key={categoryEditor}
+          category={categories.find(item => item.id === categoryEditor) ?? null}
+          nextOrder={Math.min(99999, Math.max(0, ...categories.map(item => item.sort_order)) + 10)}
+          onSaved={categorySaved}
+          onClose={() => {
+            setCategoryEditor(null);
+            document.getElementById('angebotskategorien')?.focus();
+          }}
+          panelStyle={panelStyle}
+          fieldStyle={fieldStyle}
+          buttonStyle={buttonStyle}
+        />
+      )}
 
       <div
         style={{
@@ -784,9 +812,10 @@ export default function OffersPage() {
 
           return (
 
+            <div key={category.id} style={{ display: 'grid', gridTemplateRows: '1fr auto', gap: '8px' }}>
             <button
               type="button"
-              key={category.id}
+              aria-pressed={categoryFilter === category.id}
               onClick={() => {
                 setCategoryFilter(
                   categoryFilter === category.id
@@ -860,6 +889,15 @@ export default function OffersPage() {
               )}
 
             </button>
+            <button
+              type="button"
+              style={{ ...buttonStyle, background: 'transparent', color: colors.olive, border: `1px solid ${colors.sage}` }}
+              aria-label={`Kategorie «${category.name}» bearbeiten`}
+              onClick={() => setCategoryEditor(category.id)}
+            >
+              Bearbeiten
+            </button>
+            </div>
 
           );
 

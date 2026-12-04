@@ -1,5 +1,9 @@
 # Runa Natura Entwicklungsplan
 
+## Coaching & Workshops
+
+- Fabienne kann Angebotskategorien direkt in der Angebotsübersicht anlegen und bearbeiten. Die Bezeichnung, interne Beschreibung, das Symbol, die Reihenfolge und die Sichtbarkeit sind einstellbar. Bestehende Zuordnungen und Kategorieverweise bleiben beim Umbenennen erhalten. Neue aktive Kategorien stehen im Angebotseditor zur Auswahl.
+
 ## Audiothek
 
 - Fabienne verwaltet eigene MP3-, WAV- und M4A-Aufnahmen als Entwürfe und kann vor der Freigabe anhören. Erfasst werden Titel, Beschreibung, Stimme, Titelbild, Kategorie und automatisch erkannte Dauer.

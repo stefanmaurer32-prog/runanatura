@@ -233,6 +233,13 @@ export default function OfferEditor() {
   useEffect(() => {
 
     let active = true;
+    const readCategories = () => supabase.from('offer_categories').select('id,name,active')
+      .order('sort_order').order('name');
+
+    async function refreshCategories() {
+      const { data, error } = await readCategories();
+      if (active && !error) setCategories(data ?? []);
+    }
 
     async function loadData() {
 
@@ -286,10 +293,7 @@ export default function OfferEditor() {
         const {
           data: categoryData,
           error: categoryError
-        } = await supabase
-          .from('offer_categories')
-          .select('id,name,active')
-          .order('sort_order');
+        } = await readCategories();
 
         if (categoryError) {
           throw categoryError;
@@ -449,9 +453,11 @@ export default function OfferEditor() {
     }
 
     void loadData();
+    window.addEventListener('focus', refreshCategories);
 
     return () => {
       active = false;
+      window.removeEventListener('focus', refreshCategories);
     };
 
   }, [id, isNew, supabase]);
@@ -1316,7 +1322,7 @@ export default function OfferEditor() {
           <label
             style={{
               display: 'block',
-              marginBottom: '16px'
+              marginBottom: '7px'
             }}
           >
 
@@ -1364,6 +1370,12 @@ export default function OfferEditor() {
             </select>
 
           </label>
+
+          <p style={{ margin: '0 0 16px' }}>
+            <Link href="/admin/angebote#angebotskategorien" target="_blank" rel="noopener">
+              Kategorien verwalten (neuer Tab)
+            </Link>
+          </p>
 
           {textField(
             'URL-Bezeichnung *',
