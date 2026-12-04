@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import CourseBlocks from '../../../../components/CourseBlocks';
-import CoursePresentation from '../../../../components/CoursePresentation';
 
-import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, materialLimits, requireCourseAdmin } from '../../../../lib/runa-courses';
+import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
 import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
 import CourseAccessForm from '../CourseAccessForm';
+import MaterialHistory from '../MaterialHistory';
+import MaterialPreview from '../MaterialPreview';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +27,9 @@ const notices = new Map([
   ['vorlage-gespeichert','Die Kopie wurde als Vorlage gespeichert.'],
   ['kopie-fehler','Der Lerninhalt konnte nicht dupliziert werden.'],
   ['gespeichert', 'Der Entwurf wurde gespeichert.'],
+  ['fassung-wiederhergestellt', 'Die Fassung wurde als neuer Entwurf übernommen. Der letzte gespeicherte Entwurf ist im Verlauf verfügbar.'],
+  ['fassung-konflikt', 'Die Fassung konnte nicht übernommen werden. Prüfe den aktuellen Entwurf und den Versionsverlauf.'],
+  ['fassung-fehler', 'Beim Wiederherstellen ist ein Fehler aufgetreten. Versuche es erneut.'],
   ['veroeffentlicht', 'Die gespeicherte Fassung ist im Mitgliederbereich sichtbar.'],
   ['ausgeblendet', 'Das Material wurde im Mitgliederbereich ausgeblendet.'],
   ['konflikt', 'Das Material wurde zwischenzeitlich geändert. Prüfe die aktuelle Fassung.'],
@@ -44,10 +47,10 @@ export default async function EditCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[] }>;
 }) {
   const member = await requireCourseAdmin();
-  const [{ slug }, { meldung }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, fassung, vor }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const [material, access] = await Promise.all([getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null)]);
   if (!material) notFound();
@@ -84,23 +87,7 @@ export default async function EditCourseMaterialPage({
         <h2 id="material-preview">{material.isTemplate ? 'Gespeicherte Vorlage' : 'Gespeicherter Entwurf'}</h2>
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
-          <h3>{material.draft.title}</h3>
-          {material.draft.summary && <p>{material.draft.summary}</p>}
-          <CoursePresentation details={material.draft.details} />
-          <p className={styles.materialText}>{material.draft.text}</p>
-          {chapters?.map(chapter => (
-            <section className={styles.courseOutlineEditor} key={chapter.id}>
-              <h4>{chapter.title}</h4>
-              {chapter.lessons.map(lesson => (
-                <details className={styles.savedPreview} key={lesson.id}>
-                  <summary>{lesson.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</summary>
-                  {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-                  <CourseBlocks blocks={lesson.blocks} heading="h5" />
-                  {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
-                </details>
-              ))}
-            </section>
-          ))}
+          <MaterialPreview content={material.draft} />
         </details>
 
         {material.visible && material.publishedAt && (
@@ -137,6 +124,8 @@ export default async function EditCourseMaterialPage({
           {material.visible && material.published?.workbook && <a href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht der aktiven Fassung</a>}
         </div>
       </section>
+      <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
+        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} />
     </section>
   );
 }

@@ -1,0 +1,72 @@
+import Link from 'next/link';
+import { getMaterialVersion, listMaterialVersions, sameCourseContent, type MaterialContent } from '../../../lib/runa-courses';
+import styles from '../../mitglieder/members.module.css';
+import { restoreVersion } from './actions';
+import MaterialPreview from './MaterialPreview';
+import RestoreVersionForm from './RestoreVersionForm';
+
+const dateFormatter = new Intl.DateTimeFormat('de-CH', {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+  timeZone: 'Europe/Zurich'
+});
+
+export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId }: {
+  member: Parameters<typeof listMaterialVersions>[0];
+  slug: string;
+  revision: number;
+  draft: MaterialContent;
+  before: number | null;
+  selectedId: number | null;
+}) {
+  const path = `/admin/kursmaterial/${slug}`;
+  const listSearch = before === null ? '' : `?vor=${before}`;
+  const previewSearch = before === null ? '?' : `${listSearch}&`;
+  const anchor = '#versionsverlauf';
+  const [historyResult, previewResult] = await Promise.allSettled([
+    listMaterialVersions(member, slug, before),
+    selectedId === null ? Promise.resolve(null) : getMaterialVersion(member, slug, selectedId)
+  ]);
+  const history = historyResult.status === 'fulfilled' ? historyResult.value : null;
+  const selected = previewResult.status === 'fulfilled' ? previewResult.value : null;
+
+  return (
+    <section id="versionsverlauf" className={styles.profile} aria-labelledby="course-history">
+      <h2 id="course-history">Versionsverlauf</h2>
+      {history ? (
+        <>
+          {history.versions.length ? (
+            <ul className={styles.materialList}>
+              {history.versions.map(version => (
+                <li key={version.id}>
+                  <div><strong>{version.title}</strong><br />
+                    <time dateTime={version.saved_at}>{dateFormatter.format(new Date(version.saved_at))}</time>
+                  </div>
+                  <Link href={`${path}${previewSearch}fassung=${version.id}${anchor}`}
+                    aria-current={version.id === selectedId ? 'true' : undefined} prefetch={false}>Fassung ansehen</Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p>Auf dieser Seite sind keine Fassungen vorhanden.</p>}
+          <div className={styles.materialActions}>
+            {before !== null && <Link href={`${path}${anchor}`}>Neueste Fassungen</Link>}
+            {history.olderThan !== null && <Link href={`${path}?vor=${history.olderThan}${anchor}`}>Ältere Fassungen</Link>}
+          </div>
+        </>
+      ) : <p role="alert">Der Versionsverlauf konnte gerade nicht geladen werden.</p>}
+      {selectedId !== null && (
+        <div className={styles.card}>
+          {selected ? (
+            <>
+              <p>Fassung vom <time dateTime={selected.savedAt}>{dateFormatter.format(new Date(selected.savedAt))}</time></p>
+              <MaterialPreview content={selected.content} />
+              {sameCourseContent(draft, selected.content) ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p>
+                : <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />}
+            </>
+          ) : <p role="alert">Diese Fassung konnte nicht geladen werden.</p>}
+          <Link href={`${path}${listSearch}${anchor}`}>Vorschau schliessen</Link>
+        </div>
+      )}
+    </section>
+  );
+}

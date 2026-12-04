@@ -14,6 +14,7 @@ type Draft = MaterialRow & { slug: string; revision: number; is_template: boolea
 type Publication = MaterialRow & { visible: boolean; published_at: string; version: number };
 
 const drafts = 'runa_course_drafts';
+const draftVersions = 'runa_course_draft_versions';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
 const contentFields = 'title,summary,body,curriculum,is_workbook,details';
@@ -99,6 +100,11 @@ function sameCourseDetails(a: CourseDetails, b: CourseDetails) {
     && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo;
 }
 
+export function sameCourseContent(a: MaterialContent, b: MaterialContent) {
+  return a.title === b.title && a.summary === b.summary && a.text === b.text && a.workbook === b.workbook
+    && sameCourseDetails(a.details, b.details) && JSON.stringify(a.chapters) === JSON.stringify(b.chapters);
+}
+
 function readAdminMaterial(draft: Draft, publication: Publication | null) {
   const draftContent = materialContent(draft);
   const published = publication ? materialContent(publication) : null;
@@ -134,6 +140,38 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
   ]);
   if (draftResult.error || publishedResult.error) throw draftResult.error ?? publishedResult.error;
   return draftResult.data ? readAdminMaterial(draftResult.data, publishedResult.data) : null;
+}
+
+const historyPageSize = 15;
+
+export function readMaterialVersionId(value: unknown) {
+  if (typeof value !== 'string' || !/^[1-9]\d{0,15}$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+export async function listMaterialVersions({ supabase }: Member, slug: string, before: number | null) {
+  const query = supabase.from(draftVersions).select('id,saved_at,title').eq('slug', slug)
+    .order('id', { ascending: false }).limit(historyPageSize + 1);
+  const { data, error } = await (before === null ? query : query.lt('id', before));
+  if (error) throw error;
+  const versions = data.slice(0, historyPageSize);
+  return { versions, olderThan: data.length > historyPageSize ? versions[historyPageSize - 1].id : null };
+}
+
+export async function getMaterialVersion({ supabase }: Member, slug: string, id: number) {
+  const { data, error } = await supabase.from(draftVersions).select(`id,saved_at,${contentFields}`)
+    .eq('slug', slug).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? { id: data.id, savedAt: data.saved_at, content: materialContent(data) } : null;
+}
+
+export async function restoreMaterialVersion({ supabase }: Member, slug: string, revision: number, versionId: number) {
+  const { data, error } = await supabase.rpc('runa_restore_course_draft_version', {
+    p_slug: slug, p_revision: revision, p_version_id: versionId
+  });
+  if (error) throw error;
+  return data === true;
 }
 
 export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent, asTemplate = false) {

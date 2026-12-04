@@ -8,6 +8,7 @@ import {
   isMaterialSlug,
   parseMaterialContent,
   requireCourseAdmin,
+  restoreMaterialVersion,
   saveMaterialDraft,
   setMaterialPublication
 } from '../../../lib/runa-courses';
@@ -61,6 +62,25 @@ export async function changeMaterialVisibility(slug: string, revision: number, f
   }
 
   redirect(`/admin/kursmaterial/${slug}?meldung=${status}`);
+}
+
+export async function restoreVersion(slug: string, revision: number, versionId: number) {
+  const member = await requireCourseAdmin();
+  if (!isMaterialSlug(slug)) redirect('/admin/kursmaterial');
+
+  let result = 'fassung-konflikt';
+  try {
+    if (Number.isSafeInteger(revision) && revision > 0 && revision < 2147483647
+      && Number.isSafeInteger(versionId) && versionId > 0
+      && await restoreMaterialVersion(member, slug, revision, versionId)) {
+      result = 'fassung-wiederhergestellt';
+    }
+  } catch (error) {
+    console.error('[RUNA NATURA] Kursfassung konnte nicht wiederhergestellt werden', error);
+    result = 'fassung-fehler';
+  }
+
+  redirect(`/admin/kursmaterial/${slug}?meldung=${result}`);
 }
 
 export async function duplicateMaterial(source: string, target: string, expectedRevision: number, asTemplate: boolean) {
