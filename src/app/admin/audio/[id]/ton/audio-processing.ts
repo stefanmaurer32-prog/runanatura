@@ -14,6 +14,8 @@ export type AudioEncodingJob = {
   sampleRate: number;
   preset: AudioPreset;
   musicLevel: number;
+  sourceLevelDb: number;
+  duckingDb: number;
   startFrame: number;
   endFrame: number;
   fadeIn: number;
@@ -155,7 +157,7 @@ function encodeMp3(job: AudioEncodingJob, signal: AbortSignal, onProgress: (prog
 }
 
 export async function processRecording({
-  sourceUrl, sourceSeconds, sourceFile, clip, music, musicLevel, preset, signal, onProgress
+  sourceUrl, sourceSeconds, sourceFile, clip, music, musicLevel, sourceLevelDb, duckingDb, preset, signal, onProgress
 }: {
   sourceUrl: string;
   sourceSeconds: number | null;
@@ -163,6 +165,8 @@ export async function processRecording({
   clip: AudioClip;
   music: File | null;
   musicLevel: number;
+  sourceLevelDb: number;
+  duckingDb: number;
   preset: AudioPreset;
   signal: AbortSignal;
   onProgress: (progress: number) => void;
@@ -205,7 +209,7 @@ export async function processRecording({
 
   onProgress(12);
   const bytes = await encodeMp3({
-    source, background, sampleRate, preset, musicLevel, startFrame, endFrame,
+    source, background, sampleRate, preset, musicLevel, sourceLevelDb, duckingDb, startFrame, endFrame,
     fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
   }, signal, onProgress);
   if (!bytes.length || bytes.length > AUDIO_UPLOAD_LIMIT) {

@@ -32,6 +32,8 @@ export default function AudioProcessingForm({
   const [selected, setSelected] = useState('');
   const [music, setMusic] = useState<File | null>(null);
   const [musicLevel, setMusicLevel] = useState(12);
+  const [sourceLevelDb, setSourceLevelDb] = useState(0);
+  const [duckingDb, setDuckingDb] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [saving, setSaving] = useState(false);
@@ -43,6 +45,8 @@ export default function AudioProcessingForm({
   const [clipDraft, setClipDraft] = useState(initialClipDraft);
 
   const libraryTrack = sounds.find(track=>track.id===selected);
+  const hasMusic = Boolean(music || libraryTrack);
+  const sourceLevelLabel = preset === 'voice' && !inherited ? 'Stimmpegel' : 'Pegel der Originalaufnahme';
   const busy = progress !== null || saving || analyzing;
   const tooLong = (sourceSeconds ?? 0) > PROCESSING_LIMIT_MINUTES * 60;
   const clip = waveform ? readClipDraft(clipDraft) : fullClip;
@@ -138,7 +142,8 @@ export default function AudioProcessingForm({
         background=new File([await response.blob()],libraryTrack.title);
       }
       const file = await processRecording({
-        sourceUrl, sourceSeconds, sourceFile: sourceFile.current, clip, music:background, musicLevel: musicLevel / 100, preset,
+        sourceUrl, sourceSeconds, sourceFile: sourceFile.current, clip, music:background,
+        sourceLevelDb, musicLevel: musicLevel / 100, duckingDb, preset,
         signal: controller.signal, onProgress: setProgress
       });
       if (controller.signal.aborted) return;
@@ -228,6 +233,15 @@ export default function AudioProcessingForm({
         </fieldset>
 
         <div className={styles.processingMusic}>
+          <label>
+            <span>{sourceLevelLabel} · {sourceLevelDb > 0 ? '+' : ''}{sourceLevelDb} dB</span>
+            <input type="range" aria-label={sourceLevelLabel} aria-valuetext={`${sourceLevelDb} Dezibel`}
+              min={-12} max={6} value={sourceLevelDb} disabled={busy || tooLong}
+              onChange={event => { setSourceLevelDb(event.target.valueAsNumber); clearPreview(); }} />
+          </label>
+        </div>
+
+        <div className={styles.processingMusic}>
           {inherited ? <p>Enthaltener Klang · {inherited}</p> : (
             <>
               <p><a href="/admin/audio/klangbibliothek">Klangbibliothek verwalten</a></p>
@@ -241,7 +255,7 @@ export default function AudioProcessingForm({
               </label>
               {libraryTrack && (
                 <>
-                  <audio controls preload="none" src={`/admin/audio/klangbibliothek/${libraryTrack.id}/datei`}
+                  <audio controls preload="none" className={styles.audioPlayer} src={`/admin/audio/klangbibliothek/${libraryTrack.id}/datei`}
                     aria-label="Ausgewählte Hintergrundmusik anhören"/>
                   {!libraryTrack.paid && <p>Dieser Titel ist für frei zugängliche Meditationen freigegeben.</p>}
                 </>
@@ -254,14 +268,30 @@ export default function AudioProcessingForm({
               {!selected && <p>Lokale Dateien lassen sich als Vorschau mischen. Importiere den Titel für das Speichern in Runa Natura zuerst mit Lizenzangaben in die Klangbibliothek.</p>}
             </>
           )}
-          {(music || libraryTrack) && (
+          {hasMusic && (
             <>
               <p>Kurze Musikstücke werden mit weichen Übergängen wiederholt.</p>
               <label>
                 <span>Musiklautstärke · {musicLevel} %</span>
                 <input type="range" min={0} max={35} value={musicLevel} disabled={busy || tooLong}
-                  onChange={event => { setMusicLevel(Number(event.target.value)); clearPreview(); }} />
+                  onChange={event => { setMusicLevel(event.target.valueAsNumber); clearPreview(); }} />
               </label>
+              {preset === 'voice' && musicLevel > 0 && (
+                <div className={styles.processingMusic}>
+                  <label>Musik beim Sprechen absenken
+                    <select value={duckingDb} disabled={busy || tooLong} aria-describedby="music-ducking-hint"
+                      onChange={event => { setDuckingDb(Number(event.target.value)); clearPreview(); }}>
+                      <option value={0}>Aus</option>
+                      <option value={6}>Sanft · 6 dB</option>
+                      <option value={10}>Mittel · 10 dB</option>
+                      <option value={15}>Stark · 15 dB</option>
+                    </select>
+                  </label>
+                  <p id="music-ducking-hint" className={styles.scriptHint}>
+                    Die Musik wird bei höherem Stimmpegel leiser und kehrt in längeren Sprechpausen sanft zurück.
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>

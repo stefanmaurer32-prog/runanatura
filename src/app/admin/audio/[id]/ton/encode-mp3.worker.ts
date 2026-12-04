@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { duckingGainAt, makeDuckingEnvelope } from './audio-ducking';
 import type { AudioEncodingJob } from './audio-processing';
 
 const scope = self as DedicatedWorkerGlobalScope;
@@ -60,10 +61,14 @@ function encode(job: AudioEncodingJob, Mp3Encoder: typeof import('@breezystack/l
   const source = job.source.map(channel => channel.subarray(job.startFrame, job.endFrame));
   const sampleCount = source[0].length;
   if (preset === 'voice') removeRumble(source, sampleRate);
-  const sourceGain = levelGain(source, sampleRate, preset === 'voice' ? 4 : 2);
+  const normalizedGain = levelGain(source, sampleRate, preset === 'voice' ? 4 : 2);
+  const sourceGain = normalizedGain * 10 ** (job.sourceLevelDb / 20);
   const backgroundGain = background ? levelGain(background, sampleRate, 2) * musicLevel : 0;
   const channelCount = source.length === 2 || background?.length === 2 ? 2 : 1;
   const musicLength = background?.[0].length ?? 0;
+  const ducking = musicLength && preset === 'voice' && job.duckingDb > 0
+    ? makeDuckingEnvelope(source, sampleRate, normalizedGain, job.duckingDb)
+    : null;
   const transition = Math.min(Math.round(sampleRate * 0.07), Math.floor(musicLength / 5));
   const repeats = musicLength > 0 && musicLength < sampleCount;
   const step = musicLength - transition;
@@ -80,7 +85,8 @@ function encode(job: AudioEncodingJob, Mp3Encoder: typeof import('@breezystack/l
     const blend = repeats && index >= step && offset < transition ? 1 - offset / transition : 0;
     const music = blend ? track[offset] * (1 - blend) + track[step + offset] * blend : track[offset];
     const envelope = Math.min(1, index / fade, (sampleCount - 1 - index) / fade);
-    return (voice + music * envelope * backgroundGain) * gain;
+    const duckGain = ducking ? duckingGainAt(ducking, index) : 1;
+    return (voice + music * envelope * duckGain * backgroundGain) * gain;
   }
 
   let peak = 0;
