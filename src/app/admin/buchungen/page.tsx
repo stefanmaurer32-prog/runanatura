@@ -94,10 +94,13 @@ export default async function AdminBookingCalendar({ searchParams }: { searchPar
             <section className={styles.card} key={day} aria-labelledby={`calendar-${day}`}>
               <h2 id={`calendar-${day}`}>{formatCalendarDay(day)}</h2>
               {sessions.map(session => (
-                <article className={styles.session} key={session.id}>
+                <article className={styles.session} key={session.id} id={`termin-${session.id}`}>
                   <h3>{session.title ?? 'Termin'}</h3>
                   <p>{formatCalendarSessionTime(session.starts_at, session.ends_at)}{session.location ? ` · ${session.location}` : ''}</p>
                   <span className={styles.status}>{sessionStatuses.get(session.status) ?? session.status}</span>
+                  {session.bookings.length > 0 && (session.status === 'scheduled' || session.status === 'cancelled') && (
+                    <p><Link href={`/admin/buchungen/rueckerstattungen/${session.id}`}>Rückerstattungen prüfen</Link></p>
+                  )}
                   {session.bookings.length === 0 ? <p>Keine Buchungen angezeigt.</p> : (
                     <ul className={styles.bookingList} aria-label="Buchungen">
                       {session.bookings.map(booking => (
