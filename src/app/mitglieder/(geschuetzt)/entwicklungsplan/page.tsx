@@ -6,6 +6,7 @@ import { developmentCheckInTable, developmentGoalTable, developmentPage, develop
 import styles from '../../members.module.css';
 import { createDevelopmentGoal } from './actions';
 import GoalFields from './GoalFields';
+import GrowthSharing from '../entwicklung/GrowthSharing';
 import PlanPages from './PlanPages';
 
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,8 @@ export default async function DevelopmentPlan({ searchParams }: {
   return <section className={styles.members}>
     <Link href="/mitglieder/kompass-ergebnisse">Meine Kompass-Auswertungen</Link>
     <h1>Mein Entwicklungsplan</h1>
+    <Link href="/mitglieder/entwicklung">Entwicklungsverlauf und Auszeichnungen</Link>
+    <GrowthSharing/>
     {message && <p className={styles.notice} role="status">{message}</p>}
     <section className={styles.profile} aria-labelledby="new-development-goal">
       <h2 id="new-development-goal">Eigenes Ziel erfassen</h2>

@@ -71,6 +71,12 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
     if (error) setNotice('Die Hörposition konnte gerade nicht gespeichert werden.');
   }
 
+  async function markCompleted(track: LibraryTrack) {
+    const {error}=await supabase.from('runa_growth_audio_completions')
+      .upsert({entry_id:track.id},{onConflict:'user_id,entry_id',ignoreDuplicates:true});
+    if (error) setNotice('Die abgeschlossene Meditation konnte gerade nicht erfasst werden.');
+  }
+
   async function newPlaylist(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -192,7 +198,7 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
               </div>
               {active === track.id && track.kind === 'recording' && track.canPlay && (
                 <OwnMeditationPlayer id={track.id} title={track.title} start={resume} duration={track.duration}
-                  savePosition={seconds => { void savePosition(track, seconds); }} />
+                  savePosition={seconds => { void savePosition(track, seconds); }} onComplete={()=>{void markCompleted(track);}} />
               )}
               {active === track.id && track.kind === 'insight' && track.widgetUrl && (
                 <InsightTimerPlayer title={track.title} widgetUrl={track.widgetUrl} sourceUrl={track.sourceUrl} />

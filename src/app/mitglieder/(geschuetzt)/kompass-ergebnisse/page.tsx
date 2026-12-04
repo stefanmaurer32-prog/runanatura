@@ -39,6 +39,7 @@ export default async function SavedCompassResults({searchParams}: {
     <div className={styles.materialActions}>
       <Link href="/mitglieder/natur-kompass">Kompass erneut durchführen</Link>
       <Link href={developmentPlanPath}>Mein Entwicklungsplan</Link>
+      <Link href="/mitglieder/entwicklung">Meine Entwicklung</Link>
     </div>
     {message&&<p className={styles.notice} role="status">{message}</p>}
     {error ? <p role="alert">Die Auswertungen konnten nicht geladen werden.</p>

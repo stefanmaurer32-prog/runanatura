@@ -28,6 +28,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
             <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
             <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
             <a href={developmentPlanPath}>Mein Entwicklungsplan</a>
+            <a href="/mitglieder/entwicklung">Meine Entwicklung</a>
             {pendingCompass&&<a href={compassTransferPath}>Vorgemerkte Auswertung übernehmen</a>}
           </div>
         </section>

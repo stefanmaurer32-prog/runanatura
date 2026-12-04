@@ -8,13 +8,14 @@ const speeds = [0.75, 1, 1.25, 1.5, 2];
 const sleepOptions = [0, 5, 10, 15, 30, 60];
 
 export default function OwnMeditationPlayer({
-  id, title, start, duration, savePosition
+  id, title, start, duration, savePosition, onComplete
 }: {
   id: string;
   title: string;
   start: number;
   duration: number | null;
   savePosition: (seconds: number) => void;
+  onComplete?: () => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const position = useRef(start);
@@ -79,7 +80,7 @@ export default function OwnMeditationPlayer({
         onPause={event => {
           if (dirty.current && !event.currentTarget.ended) save();
         }}
-        onEnded={() => { position.current = 0; save(); }}
+        onEnded={() => { position.current = 0; save(); onComplete?.(); }}
       />
       <div className={styles.audioOptions}>
         <label>

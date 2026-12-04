@@ -66,6 +66,9 @@
 
 ## Runa Natur Kompass
 
+- «Meine Entwicklung» verbindet Wochen-, Monats- und Jahresrückblicke mit Kompass-Vergleich, erreichten Zielen, abgeschlossenen Kursen und Meditationen sowie einem privaten Tagebuch. Workshops und zusätzliche Aufgaben werden von Mitgliedern selbst erfasst. Eigene Meditationen zählen beim Ende der Wiedergabe.
+- Fabienne verwaltet Name, Symbol, Begleittext und Bedingung der Auszeichnungen im Kompass-Adminbereich. Aktive Regeln werden beim Öffnen der Entwicklungsübersicht ausgewertet. Karten werden im Browser als PNG oder JPG mit Runa-Natura-Logo und einem QR-Code zum öffentlichen Kompass erstellt. Persönliche Angaben sind freiwillig. Das Teilen wird bewusst vom Mitglied ausgelöst.
+
 - Öffentlicher Ablauf unter `/natur-kompass` und derselbe Kompass im Mitgliederbereich. Gäste erhalten ihre Auswertung direkt im Browser. Mitglieder können Schwerpunkte und ausgewählte Ziele privat speichern und wieder ansehen.
 - Einzelauswahl, Skalen, Ja-/Nein- und Bildfragen führen nach der Antwort direkt weiter. Der Zurück-Button bleibt verfügbar. Freiwillige Einzelauswahlen lassen sich überspringen. Mehrfachauswahl, Ziele und Freitext werden bewusst bestätigt.
 - Fabienne kann mehrere Kompasse als Entwürfe anlegen, duplizieren, testen und veröffentlichen. Titel, Einleitung, Themen, Ziele, Fragen, Gewichtung, Bedingungen und Empfehlungen sind redaktionell bearbeitbar. Öffentliche Kompasse können in der Hauptnavigation und auf der Startseite erscheinen.
