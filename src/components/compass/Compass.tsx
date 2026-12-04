@@ -139,7 +139,7 @@ export default function Compass({ definition, destinations, registrationHref, sa
         </fieldset>
       )}
       <div className={styles.materialActions}>
-        <button type="button" className={styles.secondary} onClick={()=>setStep(step-1)}>Zurück</button>
+        <button type="button" className={styles.primary} onClick={()=>setStep(step-1)}>Zurück</button>
         {automatic ? !question.required && <button type="button" className={styles.secondary} onClick={()=>selectAndAdvance([])}>
           Frage überspringen
         </button> : <button type="submit" className={styles.primary} disabled={!valid}>
