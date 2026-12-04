@@ -36,7 +36,8 @@
 
 - Angemeldete Mitglieder können unter «Mein Konto» ihre Profil- und Kontaktangaben ändern und die Einlösung eines Einladungscodes aufrufen.
 
-- Öffentliche kostenlose Registrierung mit Vor- und Nachnamen, E-Mail, Passwort und E-Mail-Bestätigung vorbereiten. Die Zustimmung zu den jeweils gültigen AGB und Datenschutzinformationen erfassen. Passwort-Reset, Willkommens-E-Mail und Freischaltung kostenloser Mitgliederinhalte vorsehen.
+- Die kostenlose Registrierung ohne Einladung und das Zurücksetzen des Passworts sind vorbereitet. Bei der Anmeldung werden Vor- und Nachname, E-Mail und die bestätigten Dokumentversionen von AGB und Datenschutzerklärung erfasst. Sobald die E-Mail-Adresse bestätigt ist, erhält das Konto die vorhandene Rolle für kostenlose Mitgliederinhalte. Eine separate Willkommens-E-Mail ist noch vorgesehen.
+- Der Start auf Render setzt freigegebene AGB- und Datenschutzfassungen, bestätigungspflichtige E-Mail-Anmeldung und einen verifizierten Versand für Bestätigung und Passwort-Reset in Supabase voraus. Für die Freischaltung `RUNA_PUBLIC_REGISTRATION_ENABLED=true`, `RUNA_AUTH_SITE_URL` und die dazugehörige Supabase-Weiterleitung `/mitglieder/auth/bestaetigen` konfigurieren. Die E-Mail-Vorlagen müssen die Bestätigungs- und Reset-Links über die Supabase-Bestätigungsadresse zustellen. Versand und E-Mail-Weiterleitung mit einem freigegebenen Testkonto prüfen.
 - Einladungscodes optional halten und ihre nachträgliche Einlösung im Konto ermöglichen. Mitglieder sollen persönliche Kontodaten verwalten und eine Kontolöschung veranlassen können.
 - Fabienne soll Preise, einzelne digitale Angebote, Mitgliedschaftspakete und die Freischaltungen pro Angebot verwalten. Einzelerwerb und Zugang über ein Paket sollen auf dasselbe Angebot verweisen. Bestehende manuelle Freischaltungen und Rollen in die Regelung einbeziehen.
 

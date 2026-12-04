@@ -6,13 +6,15 @@ import styles from '../members.module.css';
 
 export const metadata: Metadata = { title: 'Mitgliederbereich | RUNA NATURA', robots: { index: false, follow: false } };
 
-export default async function MembersPage() {
+export default async function MembersPage({ searchParams }: { searchParams: Promise<{ status?: string | string[] }> }) {
   const { supabase, user } = await requireRunaMember();
+  const { status } = await searchParams;
   const { data: profile } = await supabase.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
 
   return (
     <section className={styles.members}>
       <h1>Mitgliederbereich</h1>
+      {status === 'willkommen' && <p role="status" className={styles.notice}>Dein Zugang ist bereit. Willkommen bei Runa Natura.</p>}
       {profile?.first_name && <p>Willkommen, {profile.first_name}.</p>}
       <p><a href="/mitglieder/konto">Mein Konto</a></p>
       <div className={styles.cards}>

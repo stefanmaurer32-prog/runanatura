@@ -471,3 +471,17 @@ audio.audioPlayer { display: block; }
   width: 100%;
   accent-color: var(--olive);
 }
+
+.profile form label.memberConsent {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: .5rem;
+  max-width: 100%;
+}
+
+.profile form .memberConsent input {
+  width: auto;
+  margin-top: .23rem;
+  accent-color: var(--olive);
+}
