@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { agentsFor, hubPath, providerId } from '../../../../lib/ai-hub/config';
 import { hubStore, readHub } from '../../../../lib/ai-hub/store';
+import { schedulesPath } from '../../../../lib/ai-hub/schedules';
 import { listTaskReviews, reviewMessages } from '../../../../lib/ai-hub/task-reviews';
 import {
   eventPageSize,listTaskAssignees,listTasks,priorities,readTask,readTaskEvents,taskActions,taskPageSize,taskStatuses,taskTransitions,tasksPath,
@@ -20,6 +21,7 @@ const day = new Intl.DateTimeFormat('de-CH',{dateStyle:'medium',timeZone:'UTC'})
 const summary = new Map([
   ['gespeichert','Die Aufgabe wurde gespeichert.'],
   ['status','Der Status der Aufgabe wurde aktualisiert.'],
+  ['zeitplan','Der Termin wurde als Empfehlung übernommen.'],
   ['uebernommen','Der Hinweis ist als Aufgabe verfügbar. Ein bereits offener Eintrag wird weiterverwendet.'],
   ['hinweis-fehlt','Der Hinweis ist nicht mehr verfügbar.'],
   ['bereits-offen','Für diesen Hinweis gibt es bereits eine offene Aufgabe.'],
@@ -104,6 +106,7 @@ export default async function TasksPage({searchParams}: {searchParams:Promise<{
   return <section className={`${styles.members} ${local.hub}`}>
     <Link href={hubPath}>Zur KI-Unternehmenszentrale</Link>
     <h1>Aufgaben &amp; Freigaben</h1>
+    <Link href={schedulesPath}>Zur Laufplanung</Link>
     <p>Aufgaben werden manuell bearbeitet. Eine Freigabe setzt die Aufgabe auf Geplant.</p>
     {message && <p className={styles.notice} role="status">{message}</p>}
     <div className={styles.materialActions}><Link href={href({taskId:'neu'})}>Aufgabe anlegen</Link></div>

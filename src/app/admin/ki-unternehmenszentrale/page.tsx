@@ -10,6 +10,7 @@ import { businessOverviewPath } from '../../../lib/ai-hub/business-overview';
 import { businessAnalystAgentId, businessAnalystPath } from '../../../lib/ai-hub/business-analyst';
 import { readMonthlyUsage } from '../../../lib/ai-hub/model-usage';
 import { formatSwissInteger } from '../../../lib/format-swiss-integer';
+import { schedulesPath } from '../../../lib/ai-hub/schedules';
 import { tasksPath } from '../../../lib/ai-hub/tasks';
 import styles from '../../mitglieder/members.module.css';
 import local from './hub.module.css';
@@ -127,6 +128,7 @@ export default async function AiHubPage({ searchParams }: {
       <Link href={businessOverviewPath}>Kennzahlen</Link>
       <Link href={businessAnalystPath}>Business-Analyst</Link>
       <Link href={tasksPath}>Aufgaben &amp; Freigaben</Link>
+      <Link href={schedulesPath}>Laufplanung</Link>
       <a href="#ki-team">Mein KI-Team</a>
       <Link href={knowledgePath}>Unternehmenswissen</Link>
       <a href="#anbieter">KI-Schnittstellen</a>
