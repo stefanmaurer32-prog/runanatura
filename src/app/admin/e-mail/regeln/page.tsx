@@ -31,6 +31,7 @@ export default async function EmailRulesPage({ searchParams }: {
       <nav className={styles.materialActions} aria-label="Nachrichtenvorschau">
         <Link href="/admin/buchungen">E-Mail-Vorschau bei einer Buchung öffnen</Link>
         <Link href="/admin/bestellungen">E-Mail-Vorschau bei einer Bestellung öffnen</Link>
+        <Link href="/admin/mitgliedschaften#konto-vorschau">E-Mail-Vorschau für Konten und Mitgliedschaften öffnen</Link>
       </nav>
       {notice && <p role="status">{notice}</p>}
       {rules.error || templates.error || offers.error ? <p role="alert">Die Versandregeln konnten gerade nicht geladen werden.</p> : (

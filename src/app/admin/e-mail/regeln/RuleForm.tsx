@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { emailScheduleTime, offsetUnits, ruleEvents, usesOrderResolution, type OffsetUnit, type RuleEvent } from '../../../../lib/email-schedule';
+import { allowsRuleDirection, emailScheduleTime, offsetUnits, ruleEvents, type OffsetUnit, type RuleEvent } from '../../../../lib/email-schedule';
 import styles from '../../../mitglieder/members.module.css';
 import formStyles from '../email.module.css';
 import { removeEmailRule, saveEmailRule } from './actions';
@@ -39,7 +39,7 @@ export default function RuleForm({ existing, templates, offers }: {
           <label>Auslöser<select name="event" value={event} onChange={change => {
             const next = change.target.value as RuleEvent;
             setEvent(next);
-            if (usesOrderResolution(next) && direction < 0) setDirection(0);
+            if (!allowsRuleDirection(next, direction)) setDirection(0);
           }}>
             {Object.entries(ruleEvents).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
           </select></label>
@@ -49,8 +49,9 @@ export default function RuleForm({ existing, templates, offers }: {
             {offers.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select></label>}
           <label>Versandzeitpunkt<select name="direction" value={direction} onChange={change => setDirection(Number(change.target.value))}>
-            {!usesOrderResolution(event) && <option value={-1}>Vor dem Ereignis</option>}
-            <option value={0}>Beim Ereignis</option><option value={1}>Nach dem Ereignis</option>
+            {allowsRuleDirection(event, -1) && <option value={-1}>Vor dem Ereignis</option>}
+            <option value={0}>Beim Ereignis</option>
+            {allowsRuleDirection(event, 1) && <option value={1}>Nach dem Ereignis</option>}
           </select></label>
           {direction !== 0 && <div className={formStyles.columns}>
             <label>Zeitlicher Abstand

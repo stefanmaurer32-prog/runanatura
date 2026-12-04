@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { isLessonId } from '../../../../lib/course-curriculum';
-import { offsetUnits, ruleEvents, usesOrderResolution, type RuleEvent } from '../../../../lib/email-schedule';
+import { allowsRuleDirection, offsetUnits, ruleEvents, type RuleEvent } from '../../../../lib/email-schedule';
 
 const base = '/admin/e-mail/regeln';
 
@@ -20,8 +20,9 @@ export async function saveEmailRule(id: string | null, revision: number | null, 
     || Math.abs(amount) > 365) return 'Prüfe den Namen, die Vorlage und den zeitlichen Abstand.';
 
   const config = ruleEvents[event as RuleEvent];
-  if (usesOrderResolution(event as RuleEvent) && amount < 0) {
-    return 'Wähle den Ereigniszeitpunkt oder einen Zeitpunkt danach.';
+  if (!allowsRuleDirection(event as RuleEvent, amount)) {
+    return amount > 0 ? 'Wähle den Ereigniszeitpunkt oder einen Zeitpunkt davor.'
+      : 'Wähle den Ereigniszeitpunkt oder einen Zeitpunkt danach.';
   }
   if (config.scoped && rawOffer !== '' && !isLessonId(rawOffer)) return 'Wähle ein gültiges Angebot.';
   const offerId = config.scoped && isLessonId(rawOffer) ? rawOffer : null;

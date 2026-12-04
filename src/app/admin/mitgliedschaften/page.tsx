@@ -4,7 +4,7 @@ import { requireAudioAdmin } from '../../../lib/runa-audio';
 import { assignmentIsCurrent, getMembershipPackages, packagePrice, periodLabels, type MembershipPackage } from '../../../lib/runa-memberships';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import styles from '../../mitglieder/members.module.css';
-import { changePackageAudio, changePackageCourse, grantPackage, revokePackage, savePackage } from './actions';
+import { changePackageAudio, changePackageCourse, grantPackage, openMemberEmailPreview, revokePackage, savePackage } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Mitgliedschaften verwalten | RUNA NATURA', robots: { index: false, follow: false } };
@@ -17,6 +17,8 @@ const messages = new Map([
   ['freigeschaltet', 'Das Paket wurde für das Mitglied freigeschaltet.'],
   ['entzogen', 'Die Paketfreischaltung wurde entzogen.'],
   ['mitglied-fehlt', 'Prüfe die E-Mail-Adresse des Mitglieds und ob das Paket für Freischaltungen geöffnet ist.'],
+  ['konto-vorschau-fehlt', 'Zu dieser E-Mail-Adresse wurde kein Runa-Natura-Konto gefunden.'],
+  ['konto-vorschau-fehler', 'Die Konto-Vorschau konnte gerade nicht geladen werden.'],
   ['konflikt', 'Das Paket wurde zwischenzeitlich geändert. Lade die aktuelle Fassung.'],
   ['ungueltig', 'Prüfe die Eingaben.'],
   ['fehler', 'Die Änderung konnte nicht bestätigt werden.']
@@ -62,6 +64,13 @@ export default async function MembershipAdmin({ searchParams }: { searchParams: 
       <h1>Mitgliedschaftspakete</h1>
       <p><Link href="/admin/audio">Zur Meditationsbibliothek</Link></p>
       {message && <p className={styles.notice} role="status">{message}</p>}
+      <section className={styles.profile} id="konto-vorschau">
+        <h2>E-Mail-Vorschau zur Kontobestätigung</h2>
+        <form action={openMemberEmailPreview}>
+          <label>E-Mail-Adresse des Kontos<input name="email" type="email" maxLength={254} required /></label>
+          <button type="submit" className={styles.secondary}>Konto-Vorschau öffnen</button>
+        </form>
+      </section>
       <section className={styles.profile}>
         <h2>Neues Paket</h2>
         <PackageForm />
@@ -134,6 +143,7 @@ export default async function MembershipAdmin({ searchParams }: { searchParams: 
                   <strong>{grant.email}</strong>
                   <p>{grant.revoked_at ? 'Entzogen' : assignmentIsCurrent(grant, now) ? 'Aktiv' : 'Abgelaufen'}
                     {grant.expires_at ? ` · Bis ${formatZurichLocalTime(grant.expires_at).replace('T', ' ')}` : ''}</p>
+                  <Link href={`/admin/mitgliedschaften/vorschau/${grant.user_id}?paket=${item.id}`}>E-Mail-Vorschau</Link>
                 </div>
                 {!grant.revoked_at && <form action={revokePackage.bind(null, item.id, grant.user_id)}>
                   <button type="submit" className={styles.secondary}>Paket entziehen</button>

@@ -19,7 +19,9 @@ export const emailPlaceholderSources = {
   alternative_kursangebote: { label: 'Kurs · Alternative Angebote', kind: 'link' },
   rueckerstattungsinformationen: { label: 'Zahlung · Rückerstattungsinformationen', kind: 'text' },
   bestaetigungslink: { label: 'Konto · Persönlicher Bestätigungslink', kind: 'link' },
-  passwortlink: { label: 'Konto · Persönlicher Passwortlink', kind: 'link' }
+  passwortlink: { label: 'Konto · Persönlicher Passwortlink', kind: 'link' },
+  mitgliedschaftsname: { label: 'Mitgliedschaft · Name des Pakets', kind: 'text' },
+  mitgliedschaftsende: { label: 'Mitgliedschaft · Gültig bis', kind: 'text' }
 } as const;
 
 export const protectedLinkSources = new Set<PlaceholderSource>([

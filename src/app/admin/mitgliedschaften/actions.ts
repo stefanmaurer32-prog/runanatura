@@ -81,3 +81,15 @@ export async function revokePackage(id: string, user: string) {
     .eq('package_id', id).eq('user_id', user).is('revoked_at', null);
   result(error ? 'fehler' : 'entzogen', id);
 }
+
+export async function openMemberEmailPreview(form: FormData) {
+  const { supabase } = await requireAudioAdmin();
+  const input = form.get('email');
+  const email = typeof input === 'string' ? input.trim().toLowerCase() : '';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) result('ungueltig');
+  const { data, error } = await supabase.rpc('runa_email_preview_member', { p_user: null, p_email: email });
+  if (error) result('konto-vorschau-fehler');
+  const account = data?.[0];
+  if (!isAudioUuid(account?.user_id)) result('konto-vorschau-fehlt');
+  redirect(`/admin/mitgliedschaften/vorschau/${account.user_id}`);
+}

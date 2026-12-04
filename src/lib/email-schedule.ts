@@ -7,7 +7,10 @@ export const ruleEvents = {
   order_placed: { label: 'Bestellung erfasst', condition: 'order_open', conditionLabel: 'Bestellung noch offen', scoped: false },
   order_paid: { label: 'Zahlung bestätigt', condition: 'order_completed', conditionLabel: 'Zugang freigeschaltet', scoped: false },
   order_cancelled: { label: 'Bestellung storniert', condition: 'order_cancelled', conditionLabel: 'Bestellung geschlossen', scoped: false },
-  member_confirmed: { label: 'Konto bestätigt', condition: 'account_confirmed', conditionLabel: 'Konto bestätigt', scoped: false }
+  member_confirmed: { label: 'Konto bestätigt', condition: 'account_confirmed', conditionLabel: 'Konto bestätigt', scoped: false },
+  membership_started: { label: 'Mitgliedschaft beginnt', condition: 'membership_active', conditionLabel: 'Mitgliedschaft aktiv', scoped: false },
+  membership_expiring: { label: 'Mitgliedschaft läuft ab', condition: 'membership_ends', conditionLabel: 'Aktive Mitgliedschaft mit Ablaufdatum', scoped: false },
+  membership_revoked: { label: 'Paketzugang entzogen', condition: 'membership_revoked', conditionLabel: 'Paketzugang entzogen', scoped: false }
 } as const;
 
 export const offsetUnits = { minutes: 'Minuten', hours: 'Stunden', days: 'Tage' } as const;
@@ -16,8 +19,13 @@ export type OffsetUnit = keyof typeof offsetUnits;
 export const orderEmailEvents = ['order_placed', 'order_paid', 'order_cancelled'] as const;
 export type OrderEmailEvent = typeof orderEmailEvents[number];
 
-export function usesOrderResolution(event: RuleEvent) {
-  return event === 'order_paid' || event === 'order_cancelled';
+export const membershipEmailEvents = ['membership_started', 'membership_expiring', 'membership_revoked'] as const;
+export type MemberEmailEvent = 'member_confirmed' | typeof membershipEmailEvents[number];
+
+export function allowsRuleDirection(event: RuleEvent, direction: number) {
+  if (event === 'membership_expiring') return direction <= 0;
+  if (['order_paid', 'order_cancelled', 'membership_started', 'membership_revoked'].includes(event)) return direction >= 0;
+  return true;
 }
 
 export function emailScheduleTime(eventLocal: string, offset: number, unit: OffsetUnit) {
