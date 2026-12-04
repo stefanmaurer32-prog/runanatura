@@ -2,23 +2,19 @@ import type { Metadata } from 'next';
 
 import AudioEntryPlayer from '../../../components/AudioEntryPlayer';
 import {
-  AUDIO_AUTHOR_LIMIT,
-  AUDIO_DESCRIPTION_LIMIT,
-  AUDIO_TITLE_LIMIT,
   AUDIO_UPLOAD_LIMIT,
   INSIGHT_EMBED_LIMIT,
   listAudioEntries,
   listAudioCategories,
   listAudioEntitlements,
-  requireAudioAdmin,
-  type AudioCategory,
-  type AudioEntry
+  requireAudioAdmin
 } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import { addInsightAudio, changeAudioEntry, manageAudioCategory, manageAudioEntitlement } from './actions';
 import { audioDurationLabel } from '../../../lib/meditation-format';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import MicrophoneRecorder from './MicrophoneRecorder';
+import DescriptionFields from './DescriptionFields';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,32 +46,6 @@ const messages = new Map([
   ['ungueltig', 'Überprüfe die Eingaben.'],
   ['fehler', 'Die Änderung konnte nicht bestätigt werden.']
 ]);
-
-function DescriptionFields({ entry, categories, optionalTitle = false }: { entry?: AudioEntry; categories: AudioCategory[]; optionalTitle?: boolean }) {
-  return (
-    <>
-      <label>
-        <span>{optionalTitle ? 'Titel (optional bei iframe-Code mit Titel)' : 'Titel'}</span>
-        <input name="title" defaultValue={entry?.title} maxLength={AUDIO_TITLE_LIMIT} required={!optionalTitle} />
-      </label>
-      <label>
-        <span>Anbieter oder Stimme</span>
-        <input name="author" defaultValue={entry?.author} maxLength={AUDIO_AUTHOR_LIMIT} />
-      </label>
-      <label>
-        <span>Kurzbeschreibung</span>
-        <textarea name="description" rows={2} defaultValue={entry?.description} maxLength={AUDIO_DESCRIPTION_LIMIT} />
-      </label>
-      <label>
-        <span>Kategorie</span>
-        <select name="category" defaultValue={entry?.category_id ?? ''}>
-          <option value="">Ohne Kategorie</option>
-          {categories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
-        </select>
-      </label>
-    </>
-  );
-}
 
 function InsightSourceField({ value }: { value?: string | null }) {
   return (
@@ -200,6 +170,9 @@ export default async function AdminAudioPage({
                     <summary>Player testen</summary>
                     <AudioEntryPlayer entry={entry} preview />
                   </details>}
+                  {entry.kind !== 'insight' && !pendingUpload && (
+                    <p><a href={`/admin/audio/${entry.id}/ton`}>Ton bearbeiten</a></p>
+                  )}
                   <details className={styles.savedPreview}>
                     <summary>Angaben bearbeiten</summary>
                     <form action={action}>

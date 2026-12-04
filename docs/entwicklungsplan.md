@@ -10,8 +10,9 @@
 
 - Fabienne kann eine Meditation direkt im Browser aufnehmen, pausieren, anhören und als Entwurf speichern. Sie kann die Aufnahme vor dem Speichern herunterladen.
 
+- Fabienne kann bestehende Aufnahmen im Browser bearbeiten, den Pegel angleichen und bei Sprache tiefe Störgeräusche reduzieren. Eine eigene oder lizenzierte Musikdatei lässt sich leise untermischen. Die bearbeitete Vorschau kann sie als MP3 herunterladen oder als neuen Entwurf speichern.
+
 ### Spätere Ausbaustufen
-- Tonoptimierung und optionale Hintergrundmusik aus lizenzierten Quellen
 - Unterstützung beim Entwerfen von Meditationstexten
 - Personalisierte Empfehlungen und aggregierte Hörstatistik
 - Optionale Benachrichtigungen über neue Meditationen

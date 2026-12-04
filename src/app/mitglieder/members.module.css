@@ -331,3 +331,17 @@ audio.audioPlayer { display: block; }
 }
 
 .microphoneDraft { margin-top: 1rem; }
+
+.processingMusic {
+  margin-top: 1rem;
+}
+
+.processingMusic input[type="range"] {
+  accent-color: var(--olive);
+  padding: 0;
+}
+
+.materialActions progress {
+  width: min(12rem, 100%);
+  accent-color: var(--olive);
+}

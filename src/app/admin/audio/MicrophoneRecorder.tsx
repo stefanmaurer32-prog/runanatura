@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import { AUDIO_UPLOAD_LIMIT, audioDurationLabel } from '../../../lib/meditation-format';
 import styles from '../../mitglieder/members.module.css';
+import { uploadAudioDraft } from './audio-draft-upload';
 
 type Phase = 'idle' | 'requesting' | 'recording' | 'paused' | 'preparing' | 'review' | 'saving';
 
@@ -223,28 +224,22 @@ export default function MicrophoneRecorder({ children }: { children: ReactNode }
     event.preventDefault();
     if (!recording || phase !== 'review' || recording.file.size > AUDIO_UPLOAD_LIMIT) return;
     const form = new FormData(event.currentTarget);
-    form.set('id', recording.id);
-    form.set('audio', recording.file);
-    form.set('recordedSeconds', String(recording.seconds));
-    if (recording.retry) form.set('operation', 'retry');
     setNotice('');
     setPhase('saving');
 
     try {
-      const response = await fetch('/admin/audio/hochladen', { method: 'POST', body: form });
-      const destination = response.url ? new URL(response.url) : null;
-      const status = destination?.searchParams.get('meldung');
-      if (response.ok && destination?.origin === window.location.origin && destination.pathname === '/admin/audio' && status === 'entwurf') {
+      const result = await uploadAudioDraft(form, recording);
+      if (result.status === 'saved') {
         allowNavigation.current = true;
-        window.location.replace(destination.pathname + destination.search + '#audio-' + recording.id);
+        window.location.replace(result.redirectTo);
         return;
       }
-      if (status === 'upload-fortsetzen') {
+      if (result.status === 'retry') {
         setRecording({ ...recording, retry: true });
         setNotice('Der Entwurf ist angelegt. Speichere die Aufnahme nochmals, um die Übertragung fortzusetzen.');
-      } else if (response.status === 403) {
+      } else if (result.status === 'denied') {
         setNotice('Der Upload wurde abgewiesen. Lade die Aufnahme als Datei herunter und prüfe deine Anmeldung im Adminbereich.');
-      } else if (status === 'upload-ungueltig') {
+      } else if (result.status === 'invalid') {
         setNotice('Die Aufnahme konnte nicht gespeichert werden. Lade sie als Datei herunter oder versuche eine neue Aufnahme.');
       } else {
         setNotice('Das Speichern konnte nicht bestätigt werden. Versuche es erneut oder lade die Aufnahme als Datei herunter.');
