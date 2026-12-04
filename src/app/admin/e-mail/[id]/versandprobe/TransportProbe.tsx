@@ -2,21 +2,12 @@
 
 import { useActionState, useState } from 'react';
 import type { ProbeRun, ProbeScenario, ProbeVersion } from '../../../../../lib/email-transport-probe';
+import { probeResults, probeScenarios, probeVersions } from '../../../../../lib/email-transport-probe-labels';
 import type { TransportResult } from '../../../../../lib/transactional-email-transport';
 import { formatCalendarTimestamp } from '../../../../../lib/zurich-calendar';
 import styles from '../../../../mitglieder/members.module.css';
 import editorStyles from '../../email.module.css';
 import { startTransportProbe } from './actions';
-
-const scenarios = {
-  accepted: 'Anfrage angenommen',
-  throttled: 'Vorübergehend gedrosselt',
-  rejected: 'Anfrage abgelehnt',
-  timeout: 'Zeitüberschreitung'
-};
-
-const historyResults = { accepted: 'Angenommen', throttled: 'Gedrosselt', rejected: 'Abgelehnt', uncertain: 'Unklar' };
-const versions = { draft: 'Gespeicherter Entwurf', released: 'Freigegebene Fassung' };
 
 function describeResult(result: TransportResult) {
   switch (result.code) {
@@ -38,11 +29,11 @@ export default function TransportProbe({ id, hasRelease, history }: { id: string
         <fieldset disabled={pending} className={editorStyles.fields}>
           <div className={editorStyles.columns}>
             <label>Fassung<select name="version" value={version} onChange={event => setVersion(event.target.value as ProbeVersion)}>
-              <option value="draft">{versions.draft}</option>
-              {hasRelease && <option value="released">{versions.released}</option>}
+              <option value="draft">{probeVersions.draft}</option>
+              {hasRelease && <option value="released">{probeVersions.released}</option>}
             </select></label>
             <label>Simulierte Anbieterantwort<select name="scenario" value={scenario} onChange={event => setScenario(event.target.value as ProbeScenario)}>
-              {Object.entries(scenarios).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {Object.entries(probeScenarios).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></label>
           </div>
           <button className={styles.primary} type="submit">{pending ? 'Wird geprüft …' : 'Versandprobe starten'}</button>
@@ -52,7 +43,7 @@ export default function TransportProbe({ id, hasRelease, history }: { id: string
       {result?.kind === 'transport' && <section className={styles.view} aria-labelledby="probe-result">
         <h2 id="probe-result">Ergebnis der Versandprobe</h2>
         <p role="status">{describeResult(result.result)}{result.result.httpStatus && ` (HTTP ${result.result.httpStatus})`}</p>
-        <p>{versions[result.version]} · {result.subject}</p>
+        <p>{probeVersions[result.version]} · {result.subject}</p>
         {!result.logged && <p role="alert">Das Ergebnis konnte gerade nicht im Protokoll gespeichert werden.</p>}
       </section>}
       <section className={styles.view}>
@@ -61,7 +52,7 @@ export default function TransportProbe({ id, hasRelease, history }: { id: string
           : history.length === 0 ? <p>Für diese Vorlage sind noch keine Versandproben protokolliert.</p>
           : <ul>
             {history.map(run => <li key={run.id}>
-              {formatCalendarTimestamp(run.created_at)} · {versions[run.version]} · {scenarios[run.scenario]} · {historyResults[run.result_code]}
+              {formatCalendarTimestamp(run.created_at)} · {probeVersions[run.version]} · {probeScenarios[run.scenario]} · {probeResults[run.result_code]}
               {run.http_status && ` (HTTP ${run.http_status})`}
             </li>)}
           </ul>}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { emailTestQueuePath } from '../../../lib/email-test-queue';
+import { probeLogPath } from '../../../lib/email-transport-probe-labels';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
 import { segments, type EmailPurpose, type EmailSegment } from '../../../lib/email-template';
 import styles from '../../mitglieder/members.module.css';
@@ -32,6 +33,7 @@ export default async function EmailAdminPage({ searchParams }: { searchParams: P
         <Link href="/admin/e-mail/platzhalter">Platzhalter</Link>
         <Link href="/admin/e-mail/regeln">Versandregeln vorbereiten</Link>
         <Link href={emailTestQueuePath}>Testwarteschlange</Link>
+        <Link href={probeLogPath}>Versandprotokoll</Link>
       </nav>
       {error ? <p role="alert">Die Vorlagen konnten gerade nicht geladen werden.</p> : rows.length === 0 ? (
         <p>{trash ? 'Der Papierkorb ist leer.' : 'Es sind noch keine Vorlagen vorhanden.'}</p>

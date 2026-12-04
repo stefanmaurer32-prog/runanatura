@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../../lib/admin-section-user';
 import { isLessonId } from '../../../../../lib/course-curriculum';
 import { readProbeHistory, readProbeTemplate } from '../../../../../lib/email-transport-probe';
+import { probeLogPath } from '../../../../../lib/email-transport-probe-labels';
 import styles from '../../../../mitglieder/members.module.css';
 import TransportProbe from './TransportProbe';
 
@@ -24,6 +25,7 @@ export default async function TransportProbePage({ params }: { params: Promise<{
       <h1>Versandprobe</h1>
       {!template ? <p role="alert">Die Vorlage konnte gerade nicht geladen werden.</p> : <>
         <h2>{template.draft.title}</h2>
+        <p><Link href={`${probeLogPath}?vorlage=${id}`}>Alle Proben zu dieser Vorlage</Link></p>
         <p className={styles.notice}>Die Probe verwendet Beispieldaten und simuliert die Anbieterantwort innerhalb von Runa Natura.</p>
         <TransportProbe id={id} hasRelease={Boolean(template.released)} history={history} />
       </>}

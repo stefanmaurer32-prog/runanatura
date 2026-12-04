@@ -38,6 +38,44 @@ export async function readProbeHistory(supabase: Database, id: string) {
   return (data ?? []) as ProbeRun[];
 }
 
+type LogFilters = {
+  page: number;
+  templateId?: string;
+  result?: ProbeRun['result_code'];
+  version?: ProbeVersion;
+  since?: string;
+};
+
+type LogRun = ProbeRun & { template_id: string; retry_after: number | null };
+type LogTemplate = { id: string; title: string | null; trashed_at: string | null };
+
+export async function readProbeLog(supabase: Database, filters: LogFilters) {
+  const pageSize = 20;
+  const start = (filters.page - 1) * pageSize;
+  const query = supabase.from('runa_email_transport_probe_runs')
+    .select('id,template_id,version,scenario,result_code,http_status,retry_after,created_at');
+  if (filters.templateId) query.eq('template_id', filters.templateId);
+  if (filters.result) query.eq('result_code', filters.result);
+  if (filters.version) query.eq('version', filters.version);
+  if (filters.since) query.gte('created_at', filters.since);
+
+  const { data, error } = await query.order('created_at', { ascending: false }).order('id')
+    .range(start, start + pageSize);
+  if (error && error.code !== 'PGRST103') throw error;
+  const matches = (data ?? []) as LogRun[];
+  const runs = matches.slice(0, pageSize);
+  const ids = new Set(runs.map(run => run.template_id));
+  if (filters.templateId) ids.add(filters.templateId);
+  const templates = new Map<string, LogTemplate>();
+  if (ids.size > 0) {
+    const { data: rows, error: templateError } = await supabase.from('runa_email_templates')
+      .select('id,title:draft->>title,trashed_at').in('id', [...ids]);
+    if (templateError) throw templateError;
+    for (const row of rows ?? []) templates.set(row.id, row as unknown as LogTemplate);
+  }
+  return { runs, templates, hasNext: matches.length > pageSize };
+}
+
 export async function runEmailTransportProbe(supabase: Database, id: string, version: ProbeVersion, scenario: ProbeScenario): Promise<ProbeResult> {
   const [template, placeholders] = await Promise.all([readProbeTemplate(supabase, id), loadEmailPlaceholders(supabase)]);
   const selected = template?.[version];
