@@ -108,7 +108,8 @@ export default function CompassEditor({draft,packages,targets}: {
             <option value="">Bitte auswählen</option>{packages.map(pkg=><option value={pkg.id} key={pkg.id}>{pkg.name}</option>)}
           </select>
         </label>}
-        <label className={styles.memberConsent}><input name="navigation" type="checkbox" defaultChecked={draft.in_navigation} /><span>Öffentlichen Kompass in der Hauptnavigation anzeigen</span></label>
+        <input type="hidden" name="navigation" value={draft.in_navigation?'on':''}/>
+        <p><a href="/admin/menue">Kompass in der Menüverwaltung zuordnen</a></p>
         <label className={styles.memberConsent}><input name="home" type="checkbox" defaultChecked={draft.on_home} /><span>Öffentlichen Kompass auf der Startseite vorstellen</span></label>
       </EditorSection>
       <EditorSection title="Themen und Auswertung">

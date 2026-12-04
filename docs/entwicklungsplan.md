@@ -81,3 +81,9 @@
 
 - Für den Einstieg die bestehende Website und das gemeinsame Konto nutzen. Der geschützte Teil erhält eigene Berechtigungen und einen getrennten Datenbestand. Die Offline-Funktion zunächst auf öffentliche Oberflächenelemente beschränken. Synchronisierung, Aufbewahrung, Löschung aus Sicherungskopien und Betriebskosten vor einer Freigabe mit echten Gesundheitsdaten festlegen.
 - Für einen technischen Prototyp die astronomischen Berechnungen lokal ausführen und redaktionelle Impulse regelbasiert zuordnen. Hosting, Datenbank, Sicherungen, E-Mail und Wartung sind die wesentlichen laufenden Kostenpositionen. Eine Aufwandsschätzung für die erste Version braucht einen definierten Umfang für Journal, Kalender, redaktionelle Verwaltung, Export und Löschung.
+
+## Menüverwaltung
+
+- Fabienne ordnet Menüpunkte ausdrücklich der Hauptnavigation, dem Hamburger-Menü, dem Footer und dem Mitgliederbereich zu. Die Reihenfolge und Untermenüs gelten jeweils für den zugeordneten Bereich. Nicht zugeordnete Einträge bleiben im Entwurf verfügbar.
+- Das Smartphone kann das konfigurierte Hamburger-Menü, eine Zusammenführung ohne doppelte Links oder eine eigene Navigation anzeigen. Sichtbarkeit lässt sich pro Gerät, Anmeldestatus und Mitgliedschaftspaket einstellen.
+- Die Verwaltung bietet eine Geräte- und Zielgruppenvorschau, Entwurfsspeicherung und eine bewusste Veröffentlichung. Die vorherige veröffentlichte Struktur lässt sich als Entwurf übernehmen.

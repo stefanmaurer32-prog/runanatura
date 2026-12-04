@@ -1303,3 +1303,97 @@ aside:not(.rn-admin-sidebar) {
    ENDE DYNAMISCHE DESIGNVERWALTUNG
 ======================================== */
 
+
+/* Menüs aus der Webseitenverwaltung */
+.site-header { z-index: 3; }
+.site-nav-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.site-links > .site-nav-tree {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.5rem clamp(0.65rem, 1.6vw, 1.55rem);
+}
+.site-nav-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.site-nav-entry > a, .site-preview-link { overflow-wrap: anywhere; }
+.site-nav-icon { margin-inline-end: 0.35em; }
+.site-nav-children > summary {
+  cursor: pointer;
+  list-style: none;
+  display: grid;
+  place-items: center;
+  min-width: 1.65rem;
+  min-height: 1.65rem;
+  color: var(--green);
+}
+.site-nav-children > summary::-webkit-details-marker { display: none; }
+.site-links-main .site-nav-children > .site-nav-tree {
+  position: absolute;
+  top: 100%;
+  inset-inline-end: 0;
+  width: max-content;
+  max-width: min(18rem, 85vw);
+  padding: 0.45rem 0.65rem;
+  z-index: 25;
+  border: 1px solid #b6c0a1;
+  border-radius: 0.65rem;
+  background: var(--cream);
+  box-shadow: 0 5px 15px #293c201c;
+}
+.site-links-main .site-nav-children .site-nav-children > .site-nav-tree {
+  position: static;
+  width: auto;
+  padding: 0 0 0.35rem 0.5rem;
+  border: 0;
+  box-shadow: none;
+}
+.site-links-main .site-nav-children li { padding-block: 0.25rem; }
+.site-links-hamburger > .site-nav-tree { display: block; width: 100%; }
+.site-links-hamburger .site-nav-entry,
+.site-links-footer .site-nav-entry,
+.site-links-members .site-nav-entry {
+  flex-wrap: wrap;
+}
+.site-links-hamburger .site-nav-entry > a { flex: 1; }
+.site-links-hamburger details[open] { flex-basis: 100%; }
+.site-links-hamburger .site-nav-children .site-nav-tree { padding-inline-start: 1.05rem; }
+.site-links-footer .site-nav-tree .site-nav-tree,
+.site-links-members .site-nav-tree .site-nav-tree {
+  padding-inline-start: 0.7rem;
+}
+.site-links-footer { padding-block: 0.75rem; }
+.site-links-footer a, .site-links-members a {
+  font-size: inherit;
+  text-transform: none;
+}
+.site-links-members {
+  max-width: 57rem;
+  margin: 0 auto 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #b6c0a1;
+  border-radius: 0.7rem;
+  background: var(--cream);
+}
+.site-header:not(:has(.site-links-main)) { justify-content: flex-end; }
+.site-links.site-device-desktop { display: flex; }
+.site-device-tablet, .site-device-phone { display: none; }
+@media (max-width: 1100px) {
+  .site-device-desktop, .site-links.site-device-desktop { display: none; }
+  .site-device-tablet { display: initial; }
+  .site-links.site-device-tablet { display: flex; }
+}
+@media (max-width: 760px) {
+  .site-device-tablet, .site-links.site-device-tablet { display: none; }
+  .site-device-phone { display: initial; }
+  .site-links.site-device-phone { display: flex; }
+}
