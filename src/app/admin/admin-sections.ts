@@ -24,6 +24,7 @@ export const offerAdmin: AdminSectionGroup = {
   sections: [
     { title: 'Coaching & Workshops', href: '/admin/angebote', description: 'Angebote, Preise und Buchungseinstellungen verwalten' },
     { title: 'Kalender & Buchungen', href: '/admin/buchungen', description: 'Termine, Teilnehmende und Wartelisten nach Woche ansehen' },
+    { title: 'Kursdurchführung prüfen', href: '/admin/buchungen/durchfuehrung', description: 'Mindestteilnahme, Vorwarnungen und interne Durchführungsentscheide prüfen' },
     { title: 'Terminverwaltung', href: '/admin/termine', description: 'Einzeltermine planen und bearbeiten' },
     { title: 'Terminserien', href: '/admin/termine/serien', description: 'Wiederkehrende Termine planen und bearbeiten' }
   ]

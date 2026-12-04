@@ -14,6 +14,10 @@
 .sectionNav .breadcrumbs { color: var(--olive); }
 .sectionNav ul { list-style: none; padding: 0; margin: 0.45rem 0 0; }
 
+@media (max-width: 760px) {
+  .sectionNav { display: block; }
+}
+
 .sectionNav ul,
 .breadcrumbs,
 .weekLinks {
