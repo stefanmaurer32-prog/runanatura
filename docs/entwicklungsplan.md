@@ -69,7 +69,8 @@
 - Fabienne kann mehrere Kompasse als Entwürfe anlegen, duplizieren, testen und veröffentlichen. Titel, Einleitung, Themen, Ziele, Fragen, Gewichtung, Bedingungen und Empfehlungen sind redaktionell bearbeitbar. Öffentliche Kompasse können in der Hauptnavigation und auf der Startseite erscheinen.
 - Empfehlungen können veröffentlichte Seiten, verfügbare Angebote, Lerninhalte, Meditationen und Pakete verlinken. Preise und Zugangsstatus stammen aus den jeweiligen Angebotsdaten. Buchungslinks werden nur bei aktiver Online-Buchung und buchbarem Termin angeboten.
 - Aus gespeicherten Auswertungen können Mitglieder gewählte Ziele, Vorschläge oder Schwerpunkte einzeln in ihren privaten Entwicklungsplan übernehmen. Sie können auch eigene Ziele und nächste Schritte erfassen. Datierte Fortschrittseinträge und persönliche Notizen bilden den Verlauf für jedes Ziel.
-- Die freiwillige Übernahme einer Gästeauswertung in ein neues Konto und der Vergleich mehrerer Kompass-Auswertungen folgen separat. Shopprodukte und Arbeitsbücher anschliessen, sobald ihre Angebotsdaten verfügbar sind.
+- Gäste können eine berechnete Auswertung auf demselben Browser bis zu 24 Stunden vormerken. Nach der Anmeldung oder einer verfügbaren Registrierung speichern sie diese auf ausdrücklichen Wunsch im eigenen Konto. Bei einer neu veröffentlichten Kompass-Fassung können sie die Auswertung erneut durchführen.
+- Den Vergleich mehrerer Kompass-Auswertungen separat ergänzen. Shopprodukte und Arbeitsbücher anschliessen, sobald ihre Angebotsdaten verfügbar sind.
 
 ## Persönlicher Naturzykluskompass
 

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getRunaMember } from '../../../../lib/runa-member';
 import { getMemberAuthOrigin, recoveryCookie } from '../../../../lib/runa-registration';
 import { createClient } from '../../../../lib/supabase/server';
+import { compassTransferPath, readCompassTransfer } from '../../../../lib/compass-transfer';
 
 export async function GET(request: Request) {
   const origin = getMemberAuthOrigin();
@@ -29,6 +30,6 @@ export async function GET(request: Request) {
   }
 
   const member = await getRunaMember();
-  if (member) return next('/mitglieder?status=willkommen');
+  if (member) return next(await readCompassTransfer()?compassTransferPath:'/mitglieder?status=willkommen');
   return next('/mitglieder/anmelden?status=zugang');
 }

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { createClient } from '../lib/supabase/client';
 
-export default function PasswordLogin({ title, destination }: { title: string; destination: '/admin' | '/mitglieder' | '/mitglieder/einladung' }) {
+export default function PasswordLogin({ title, destination }: { title: string; destination: '/admin' | '/mitglieder' | '/mitglieder/einladung' | '/mitglieder/kompass-uebernehmen' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

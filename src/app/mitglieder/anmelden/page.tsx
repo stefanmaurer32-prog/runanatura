@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getMemberAuthOrigin, getRegistrationDocuments } from '../../../lib/runa-registration';
 import styles from '../members.module.css';
+import { compassTransferPath, readCompassTransfer } from '../../../lib/compass-transfer';
+import { discardCompassResult } from '../../natur-kompass/transfer-actions';
 import PasswordLogin from '../../../components/PasswordLogin';
 
 export const metadata: Metadata = { title: 'Mitgliederanmeldung | RUNA NATURA', robots: { index: false, follow: false } };
@@ -13,7 +15,9 @@ export default async function MemberLogin({
 }) {
   const { weiter, status } = await searchParams;
   const authReady = Boolean(getMemberAuthOrigin());
+  const pending = await readCompassTransfer();
   const registrationReady = authReady && Boolean(await getRegistrationDocuments());
+  const destination=weiter==='einladung'?'/mitglieder/einladung':pending||weiter==='kompass'?compassTransferPath:'/mitglieder';
   const message = status === 'link' ? 'Der Link konnte in diesem Browser nicht verwendet werden. Falls du die E-Mail-Adresse bereits bestätigt hast, versuche dich anzumelden.'
     : status === 'passwort' ? 'Dein Passwort wurde geändert. Melde dich mit dem neuen Passwort an.'
     : status === 'zugang' ? 'Die E-Mail-Adresse ist bestätigt. Falls der Zugang noch fehlt, wende dich an Runa Natura.' : null;
@@ -21,7 +25,11 @@ export default async function MemberLogin({
   return (
     <>
       {message && <p className={styles.notice} role="status">{message}</p>}
-      <PasswordLogin title="Mitgliederbereich" destination={weiter === 'einladung' ? '/mitglieder/einladung' : '/mitglieder'} />
+      {pending && <section className={styles.members}>
+        <p role="status" className={styles.notice}>Deine Kompass-Auswertung ist in diesem Browser vorgemerkt.</p>
+        <form action={discardCompassResult}><button className={styles.secondary}>Vormerkung entfernen</button></form>
+      </section>}
+      <PasswordLogin title="Mitgliederbereich" destination={destination} />
       <nav className={`${styles.members} ${styles.materialActions}`} aria-label="Weitere Möglichkeiten zur Anmeldung">
         {registrationReady && <Link href="/mitglieder/registrieren">Kostenlos registrieren</Link>}
         {authReady && <Link href="/mitglieder/passwort-vergessen">Passwort vergessen</Link>}

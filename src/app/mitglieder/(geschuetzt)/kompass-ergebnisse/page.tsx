@@ -17,7 +17,9 @@ export default async function SavedCompassResults({searchParams}: {searchParams:
     searchParams,supabase.from('runa_compass_results').select('id,created_at,summary')
       .eq('user_id',user.id).order('created_at',{ascending:false}).limit(40)
   ]);
-  const message=meldung==='gespeichert'?'Deine Auswertung wurde gespeichert.'
+  const message=meldung==='uebernommen'?'Deine vorgemerkte Auswertung wurde übernommen.'
+    :meldung==='verworfen'?'Deine Vormerkung wurde entfernt.'
+    :meldung==='gespeichert'?'Deine Auswertung wurde gespeichert.'
     :meldung==='entfernt'?'Die Auswertung wurde entfernt.'
     :meldung==='konflikt'?'Der Kompass wurde geändert. Starte eine neue Auswertung.'
     :meldung==='fehler'?'Die Auswertung konnte nicht aktualisiert werden.'

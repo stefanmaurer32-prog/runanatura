@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { compassScore, questionOptions, visibleQuestions, type CompassAnswers, type CompassDefinition, type CompassDestination } from '../../lib/compass-definition';
 import { saveCompassResult } from '../../app/mitglieder/(geschuetzt)/kompass-ergebnisse/actions';
 import styles from '../../app/mitglieder/members.module.css';
+import CompassTransferForm from './CompassTransferForm';
 
-export default function Compass({ definition, destinations, registrationHref, savedResult }: {
+export default function Compass({ definition, destinations, registrationHref, savedResult, guestResult }: {
   definition: CompassDefinition;
   destinations: Record<string,CompassDestination>;
   registrationHref?: string;
   savedResult?: { slug: string; revision: number };
+  guestResult?: { slug: string; revision: number; registration: boolean };
 }) {
   const [step,setStep]=useState(-1);
   const [answers,setAnswers]=useState<CompassAnswers>({});
@@ -35,6 +37,9 @@ export default function Compass({ definition, destinations, registrationHref, sa
     const results=definition.themes.filter(t=>t.enabled && (scores.get(t.id)??0)>0)
       .sort((a,b)=>(scores.get(b.id)??0)-(scores.get(a.id)??0));
     const links=recommendations.filter(rule=>destinations[rule.id]).slice(0,definition.resultLimit);
+    const scoredAnswers=JSON.stringify(Object.fromEntries(
+      questions.filter(q=>q.kind!=='text').map(q=>[q.id,answers[q.id]??[]])
+    ));
     return (
       <section className={styles.view}>
         <h2 ref={title} tabIndex={-1}>Deine Auswertung</h2>
@@ -70,12 +75,11 @@ export default function Compass({ definition, destinations, registrationHref, sa
         )}
         {definition.closing && <p className={styles.materialText}>{definition.closing}</p>}
         {savedResult && <form action={saveCompassResult.bind(null,savedResult.slug,savedResult.revision)} className={styles.materialActions}>
-          <input type="hidden" name="answers" value={JSON.stringify(Object.fromEntries(
-            questions.filter(q=>q.kind!=='text').map(q=>[q.id,answers[q.id]??[]])
-          ))} />
+          <input type="hidden" name="answers" value={scoredAnswers} />
           <button type="submit" className={styles.primary}>Auswertung speichern</button>
           <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
         </form>}
+        {guestResult&&<CompassTransferForm {...guestResult} answers={scoredAnswers}/>}
         <div className={styles.materialActions}>
           {questions.length>0 && <button type="button" className={styles.secondary} onClick={()=>setStep(questions.length-1)}>Antworten prüfen</button>}
           <button type="button" className={styles.secondary} onClick={()=>{setAnswers({});setStep(-1);}}>Neu beginnen</button>

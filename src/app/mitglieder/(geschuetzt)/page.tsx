@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { requireRunaMember } from '../../../lib/runa-member';
 import { developmentPlanPath } from '../../../lib/runa-development-plan';
+import { compassTransferPath,readCompassTransfer } from '../../../lib/compass-transfer';
 import { memberLogout } from '../actions';
 import styles from '../members.module.css';
 
@@ -9,8 +10,9 @@ export const metadata: Metadata = { title: 'Mitgliederbereich | RUNA NATURA', ro
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ status?: string | string[] }> }) {
   const { supabase, user } = await requireRunaMember();
-  const { status } = await searchParams;
-  const { data: profile } = await supabase.from('profiles').select('first_name').eq('id', user.id).maybeSingle();
+  const [{ status },{ data:profile },pendingCompass]=await Promise.all([
+    searchParams,supabase.from('profiles').select('first_name').eq('id',user.id).maybeSingle(),readCompassTransfer()
+  ]);
 
   return (
     <section className={styles.members}>
@@ -26,6 +28,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
             <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
             <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
             <a href={developmentPlanPath}>Mein Entwicklungsplan</a>
+            {pendingCompass&&<a href={compassTransferPath}>Vorgemerkte Auswertung übernehmen</a>}
           </div>
         </section>
         <section className={styles.card}>
