@@ -13,7 +13,7 @@ export type CompassTheme = { id: string; title: string; description: string; pro
 export type CompassGoal = { id: string; title: string; topicId: string; enabled: boolean };
 export const recommendationKinds = {
   page:'Veröffentlichte Webseite',offer:'Coaching- oder Workshopangebot',
-  course:'Runa Lernwelt',audio:'Meditation',package:'Mitgliedschaftspaket'
+  course:'Kurs oder Lernmaterial',workbook:'Digitales Arbeitsbuch',audio:'Meditation',package:'Mitgliedschaftspaket'
 } as const;
 export type CompassRecommendation = {
   id: string; label: string; text: string; kind: keyof typeof recommendationKinds; reference: string; enabled: boolean;

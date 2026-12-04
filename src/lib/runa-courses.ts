@@ -4,18 +4,20 @@ import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import { readCourseCurriculum, type CourseChapter } from './course-curriculum';
 
-export type MaterialContent = { title: string; summary: string; text: string; chapters: CourseChapter[] | null };
+export type MaterialContent = { title: string; summary: string; text: string; chapters: CourseChapter[] | null; workbook: boolean };
 export const materialLimits = { title: 120, summary: 360, text: 16000 };
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
-type Draft = { slug: string; title: string; summary: string; body: string; curriculum: unknown; revision: number };
-type Publication = { slug: string; title: string; summary: string; body: string; curriculum: unknown; visible: boolean; published_at: string; version: number };
+type MaterialRow = { title: string; summary: string; body: string; curriculum: unknown; is_workbook: boolean };
+type Draft = MaterialRow & { slug: string; revision: number };
+type Publication = MaterialRow & { visible: boolean; published_at: string; version: number };
 
 const drafts = 'runa_course_drafts';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
-const draftFields = 'slug,title,summary,body,revision,curriculum';
-const publicationFields = 'slug,title,summary,body,visible,published_at,version,curriculum';
+const contentFields = 'title,summary,body,curriculum,is_workbook';
+const draftFields = `slug,revision,${contentFields}` as const;
+const publicationFields = `slug,visible,published_at,version,${contentFields}` as const;
 
 export async function requireCourseAdmin() {
   const member = await getRunaMember();
@@ -29,6 +31,7 @@ type CourseCatalogueItem = {
   title: string;
   summary: string;
   is_course: boolean;
+  is_workbook: boolean;
   price_rappen: number;
   package_only: boolean;
   can_open: boolean;
@@ -65,6 +68,9 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
   const title = readText(form.get('title'), materialLimits.title);
   const summary = readText(form.get('summary'), materialLimits.summary);
   const text = readText(form.get('text'), materialLimits.text);
+  const format = form.get('format');
+  if (format !== null && format !== 'lesson' && format !== 'workbook') return null;
+  const workbook = format === 'workbook';
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
   if (input !== null && input !== '') {
@@ -72,11 +78,11 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     try { chapters = readCourseCurriculum(JSON.parse(input)); } catch { return null; }
     if (!chapters) return null;
   }
-  return title && summary !== null && text ? { title, summary, text, chapters } : null;
+  return title && summary !== null && text && (!workbook || chapters) ? { title, summary, text, chapters, workbook } : null;
 }
 
-function materialContent(row: Pick<Draft, 'title' | 'summary' | 'body' | 'curriculum'>): MaterialContent {
-  return { title: row.title, summary: row.summary, text: row.body, chapters: readCourseCurriculum(row.curriculum) };
+function materialContent(row: MaterialRow): MaterialContent {
+  return { title: row.title, summary: row.summary, text: row.body, chapters: readCourseCurriculum(row.curriculum), workbook: row.is_workbook === true };
 }
 
 function readAdminMaterial(draft: Draft, publication: Publication | null) {
@@ -88,6 +94,7 @@ function readAdminMaterial(draft: Draft, publication: Publication | null) {
     publishedAt: publication?.published_at,
     visible: publication?.visible ?? false,
     hasUnpublishedChanges: draft.title !== publication?.title || draft.summary !== publication?.summary || draft.body !== publication?.body
+      || draft.is_workbook !== publication?.is_workbook
       || JSON.stringify(materialContent(draft).chapters) !== JSON.stringify(publication ? materialContent(publication).chapters : null)
   };
 }
@@ -112,14 +119,15 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
 }
 
 export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent) {
-  const fields = { title: content.title, summary: content.summary, body: content.text, curriculum: content.chapters };
+  const fields = { title: content.title, summary: content.summary, body: content.text, curriculum: content.chapters, is_workbook: content.workbook };
   if (revision === null) {
     const { error } = await supabase.from(drafts).insert({ slug, ...fields });
     if (!error) return true;
     if (error.code !== '23505') throw error;
-    const existing = await supabase.from(drafts).select('title,summary,body,curriculum').eq('slug', slug).maybeSingle();
+    const existing = await supabase.from(drafts).select(contentFields).eq('slug', slug).maybeSingle();
     if (existing.error) throw existing.error;
     return existing.data?.title === fields.title && existing.data.summary === fields.summary && existing.data.body === fields.body
+      && (existing.data.is_workbook === true) === fields.is_workbook
       && JSON.stringify(readCourseCurriculum(existing.data.curriculum)) === JSON.stringify(fields.curriculum);
   }
 
@@ -164,6 +172,7 @@ export async function listVisibleMaterials(member: Member) {
       content: { title: item.title, summary: item.summary },
       canOpen,
       isCourse: item.is_course,
+      isWorkbook: item.is_workbook === true,
       price: item.price_rappen,
       packageOnly: item.package_only,
       packageNames: item.package_names,
@@ -195,6 +204,15 @@ export async function getVisibleMaterial({ supabase, user }: Member, slug: strin
     version: material.data.version,
     completed: completed.data?.version === material.data.version
   };
+}
+
+export async function getVisibleWorkbook({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.from(publications).select(contentFields)
+    .eq('slug', slug).eq('visible', true).eq('is_workbook', true).maybeSingle();
+  if (error) throw error;
+  if (data?.is_workbook !== true) return null;
+  const chapters = readCourseCurriculum(data.curriculum);
+  return chapters ? { title: data.title, summary: data.summary, text: data.body, chapters } : null;
 }
 
 export async function setMaterialCompletion({ supabase }: Member, slug: string, version: number, completed: boolean) {

@@ -4,13 +4,14 @@ import styles from '../../../members.module.css';
 import { changeLessonProgress } from './actions';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current
+  slug, version, chapters, completed, current, workbook
 }: {
   slug: string;
   version: number;
   chapters: CourseChapter[];
   completed: string[];
   current: string | string[] | undefined;
+  workbook: boolean;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -22,12 +23,13 @@ export default function LessonCourse({
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
   const isComplete = selected ? completed.includes(selected.id) : false;
+  const overview = workbook ? 'Arbeitsbuch-Übersicht' : 'Kursübersicht';
 
   return (
     <div className={styles.courseLayout}>
-      <section className={styles.courseContents} aria-label="Kursinhalt">
+      <section className={styles.courseContents} aria-label={workbook ? 'Inhalt des Arbeitsbuchs' : 'Kursinhalt'}>
         <p><strong>{completed.length} von {allLessons.length} Lektionen abgeschlossen</strong></p>
-        {allLessons.length > 0 && <progress max={allLessons.length} value={completed.length} aria-label="Kursfortschritt" />}
+        {allLessons.length > 0 && <progress max={allLessons.length} value={completed.length} aria-label="Lernfortschritt" />}
         {chapters.map(chapter => (
           <section key={chapter.id}>
             <h2>{chapter.title}</h2>
@@ -63,16 +65,18 @@ export default function LessonCourse({
               </form>
               {previous && <Link href={lessonHref(previous.id)}>Vorherige Lektion</Link>}
               {next && <Link href={lessonHref(next.id)}>Nächste Lektion</Link>}
-              <Link href={base}>Kursübersicht</Link>
+              <Link href={base}>{overview}</Link>
             </div>
           </>
         ) : (
           <>
-            <h2>Kursübersicht</h2>
+            <h2>{overview}</h2>
             {upcoming ? (
-              <p><Link href={lessonHref(upcoming.id)}>{completed.length ? 'Kurs fortsetzen' : 'Kurs starten'} · {upcoming.title}</Link></p>
+              <p><Link href={lessonHref(upcoming.id)}>{workbook
+                ? (completed.length ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
+                : (completed.length ? 'Kurs fortsetzen' : 'Kurs starten')} · {upcoming.title}</Link></p>
             ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
-            <Link href={`${base}/download`}>Kurstexte und Übungen herunterladen</Link>
+            <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
           </>
         )}
       </article>

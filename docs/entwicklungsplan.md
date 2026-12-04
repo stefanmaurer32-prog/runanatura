@@ -43,12 +43,13 @@
 - In der Mitgliederübersicht der Runa Lernwelt sind Kurse und Einzelmaterial getrennt zugänglich. Der Lernfortschritt zeigt abgeschlossene Lektionen und führt direkt zur nächsten offenen Lektion.
 - Auf den bestehenden Kursentwürfen, Freigaben und Lernfortschritten aufbauen. Die Lernwelt soll eigenständig erstellte Online-Kurse, Coaching-Programme, digitale Arbeitsbücher und Lernmaterialien bündeln.
 - Kurse und einzelne Lernmaterialien können kostenlos, zum Einzelpreis, im Paket oder über beide Zugangswege angeboten werden. Freischaltungen steuern Lektionen, Lernfortschritt und Textdownloads. Für Mitglieder ohne Zugang zeigt die Lernwelt die Beschreibung und die verfügbaren Angebote.
+- Digitale Arbeitsbücher nutzen den Kurseditor, die bestehende Veröffentlichung und dieselben Zugangs- und Verkaufsregeln. In der Lernwelt haben sie eine eigene Übersicht. Berechtigte Mitglieder können Übungen lesen, ihren Lernfortschritt speichern und das gesamte Arbeitsbuch mit Platz für handschriftliche Antworten drucken oder als PDF speichern.
 
 ### Offene Lernwelt-Module
 
 - Den bestehenden Kurseditor um visuelle Inhaltsblöcke, wiederverwendbare Medien, Modulreihenfolge, Kursvorlagen und zeitgesteuerte Freigaben erweitern. Meditationen und Materialdateien referenzieren, damit bereits hochgeladene Dateien mehrfach genutzt werden können.
-- Private Arbeitsbücher, geführte Aufgaben, ein persönliches Tagebuch und Lernziele als eigene Mitgliederfunktionen umsetzen. Beteiligte entscheiden selbst über einzelne Freigaben an Fabienne. Export und Löschung pro Person einplanen.
-- Druckoptimierte Arbeitsblätter und Begleithefte, PDF-Vorschau, persönliche Teilnahmebestätigungen und zusammengefasste Kursstatistiken ergänzen.
+- Private Antworten zu Arbeitsbüchern, geführte Aufgaben, ein persönliches Tagebuch und Lernziele als eigene Mitgliederfunktionen umsetzen. Beteiligte entscheiden selbst über einzelne Freigaben an Fabienne. Export und Löschung pro Person einplanen.
+- Hochladbare Begleithefte mit PDF-Vorschau, persönliche Teilnahmebestätigungen und zusammengefasste Kursstatistiken ergänzen.
 - Den Beispielkurs «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» als fachlich zu prüfenden Entwurf mit sechs vollständig ausgearbeiteten Modulen, Übungen und Aufnahmetexten anlegen, sobald Arbeitsbuch- und Inhaltsformate vorhanden sind.
 - Die Anbindung an Workshops und Coaching nach der vorhandenen Berechtigungslogik umsetzen. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen eine ausdrückliche Freigabe voraus.
 
@@ -71,7 +72,7 @@
 - Aus gespeicherten Auswertungen können Mitglieder gewählte Ziele, Vorschläge oder Schwerpunkte einzeln in ihren privaten Entwicklungsplan übernehmen. Sie können auch eigene Ziele und nächste Schritte erfassen. Datierte Fortschrittseinträge und persönliche Notizen bilden den Verlauf für jedes Ziel.
 - Gäste können eine berechnete Auswertung auf demselben Browser bis zu 24 Stunden vormerken. Nach der Anmeldung oder einer verfügbaren Registrierung speichern sie diese auf ausdrücklichen Wunsch im eigenen Konto. Bei einer neu veröffentlichten Kompass-Fassung können sie die Auswertung erneut durchführen.
 - Mitglieder können zwei der jüngsten 40 gespeicherten Auswertungen desselben Kompasses vergleichen. Die Ansicht zeigt Schwerpunkte und gewählte Ziele. Punktedifferenzen werden nur für vergleichbare Schwerpunkte derselben Kompass-Fassung angezeigt.
-- Shopprodukte und Arbeitsbücher anschliessen, sobald ihre Angebotsdaten verfügbar sind.
+- Veröffentlichte digitale Arbeitsbücher können im Kompass einzeln ausgewählt werden. Die Empfehlungen übernehmen ihre Preise und die Freischaltungen aus der Lernwelt. Shopprodukte anschliessen, sobald ein Produktkatalog verfügbar ist.
 
 ## Persönlicher Naturzykluskompass
 

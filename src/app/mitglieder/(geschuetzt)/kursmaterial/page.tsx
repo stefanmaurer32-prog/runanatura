@@ -38,7 +38,8 @@ function CourseCard({ item }: { item: LearningItem }) {
           )}
           {course.upcoming && (
             <p><Link href={`${href}?lektion=${course.upcoming.id}`}>
-              {course.completed > 0 ? 'Kurs fortsetzen' : 'Kurs starten'} · {course.upcoming.title}
+              {item.isWorkbook ? (course.completed > 0 ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
+                : (course.completed > 0 ? 'Kurs fortsetzen' : 'Kurs starten')} · {course.upcoming.title}
             </Link>{course.upcoming.minutes ? ` · ${course.upcoming.minutes} Min.` : ''}</p>
           )}
         </>
@@ -50,7 +51,8 @@ function CourseCard({ item }: { item: LearningItem }) {
 export default async function MemberCourseMaterialsPage() {
   const member = await requireRunaMember();
   const items = await listVisibleMaterials(member).catch(() => null);
-  const courses = items?.filter(item => item.isCourse) ?? [];
+  const courses = items?.filter(item => item.isCourse && !item.isWorkbook) ?? [];
+  const workbooks = items?.filter(item => item.isWorkbook) ?? [];
   const materials = items?.filter(item => !item.isCourse) ?? [];
 
   return (
@@ -67,6 +69,13 @@ export default async function MemberCourseMaterialsPage() {
               <ul className={styles.materialCards}>{courses.map(item => <CourseCard key={item.slug} item={item} />)}</ul>
             ) : <p>Es sind noch keine Kurse verfügbar.</p>}
           </section>
+
+          {workbooks.length > 0 && (
+            <section aria-labelledby="learning-workbooks">
+              <h2 id="learning-workbooks">Digitale Arbeitsbücher</h2>
+              <ul className={styles.materialCards}>{workbooks.map(item => <CourseCard key={item.slug} item={item} />)}</ul>
+            </section>
+          )}
 
           {materials.length > 0 && (
             <section aria-labelledby="learning-materials">

@@ -28,6 +28,17 @@ export default function MaterialDraftForm({
 
   return (
     <form action={action}>
+      {draft.chapters && <label>
+        Lernformat
+        <select name="format" value={draft.workbook ? 'workbook' : 'lesson'} onChange={event => {
+          const workbook = event.target.value === 'workbook';
+          setDraft(current => ({ ...current, workbook }));
+        }}>
+          <option value="lesson">Kurs</option>
+          <option value="workbook">Arbeitsbuch</option>
+        </select>
+      </label>}
+      {draft.workbook && <p>Füge mindestens eine Praxisübung hinzu. In der Druckansicht erscheint unter jeder Übung Platz für handschriftliche Antworten.</p>}
       <label>
         <span>Titel</span>
         <input name="title" value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} maxLength={limits.title} required />
@@ -45,7 +56,7 @@ export default function MaterialDraftForm({
         <CourseOutlineEditor chapters={draft.chapters} onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
       ) : (
         <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>
-          Kurs mit Lektionen daraus machen
+          In Kurs oder Arbeitsbuch umwandeln
         </button>
       )}
       <button type="submit" className={styles.primary} disabled={pending}>

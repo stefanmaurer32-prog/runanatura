@@ -19,10 +19,10 @@ export default async function AdminCourseMaterialsPage() {
     <section className={styles.members}>
       <a href="/admin">Administration</a>
       <h1>Runa Lernwelt verwalten</h1>
-      <p>Erstelle Kurse mit Kapiteln und Lektionen. Entwürfe kannst du vor der Freigabe prüfen.</p>
+      <p>Erstelle Kurse und Arbeitsbücher mit Kapiteln und Übungen. Entwürfe kannst du vor der Freigabe prüfen.</p>
 
       <section className={styles.profile} aria-labelledby="materials-list">
-        <h2 id="materials-list">Kurse und Einzelmaterialien</h2>
+        <h2 id="materials-list">Kurse, Arbeitsbücher und Einzelmaterialien</h2>
         {materials === null ? (
           <p role="alert">Die Kursmaterialien konnten nicht geladen werden.</p>
         ) : (
@@ -30,7 +30,7 @@ export default async function AdminCourseMaterialsPage() {
             {materials.map(material => (
               <li key={material.slug}>
                 <div>
-                  <strong>{material.draft.title}</strong> <span className={styles.materialStatus}>{material.draft.chapters ? 'Kurs' : 'Einzelmaterial'}</span>
+                  <strong>{material.draft.title}</strong> <span className={styles.materialStatus}>{material.draft.workbook ? 'Arbeitsbuch' : material.draft.chapters ? 'Kurs' : 'Einzelmaterial'}</span>
                   <p>
                     {material.visible
                       ? material.hasUnpublishedChanges ? 'Sichtbar · Bearbeiteter Entwurf vorhanden' : 'Sichtbar'
@@ -45,11 +45,11 @@ export default async function AdminCourseMaterialsPage() {
       </section>
 
       <section className={styles.profile} aria-labelledby="create-material">
-        <h2 id="create-material">Neuen Kurs anlegen</h2>
+        <h2 id="create-material">Kurs oder Arbeitsbuch anlegen</h2>
         <MaterialDraftForm
           slug={crypto.randomUUID()}
           revision={null}
-          content={{ title: '', summary: '', text: '', chapters: [] }}
+          content={{ title: '', summary: '', text: '', chapters: [], workbook: false }}
           limits={materialLimits}
         />
       </section>

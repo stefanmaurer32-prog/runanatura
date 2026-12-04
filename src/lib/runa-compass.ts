@@ -6,7 +6,7 @@ import { compassSlugValid, primaryCompass, readCompass, type CompassDefinition, 
 import { createClient } from './supabase/server';
 import { createAdminClient } from './supabase/admin';
 import { getRunaMember } from './runa-member';
-import { getCourseCatalogue } from './runa-courses';
+import { getCourseCatalogue, isMaterialSlug } from './runa-courses';
 import { listPlayableAudio, requireAudioAdmin } from './runa-audio';
 import { formatPrice, getPublicOffers } from './public-offers';
 
@@ -69,7 +69,7 @@ export async function compassEditorTargets() {
   const [pages,offers,courses,audio,packages]=await Promise.all([
     supabase.from('cms_published_pages').select('slug').order('slug'),
     getPublicOffers().catch(()=>[]),
-    supabase.from('runa_course_publications').select('slug,title').eq('visible',true).order('title'),
+    supabase.from('runa_course_publications').select('slug,title,is_workbook').eq('visible',true).order('title'),
     supabase.from('runa_audio_entries').select('id,title').eq('visible',true).eq('lifecycle','active')
       .not('uploaded_at','is',null).or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`).order('title'),
     supabase.from('runa_membership_packages').select('id,name').eq('listed',true).order('name')
@@ -79,7 +79,8 @@ export async function compassEditorTargets() {
   return {
     page:publicPaths.map(path=>({value:path,label:path})),
     offer:offers.map(item=>({value:item.slug,label:item.title})),
-    course:(courses.data??[]).map(item=>({value:item.slug,label:item.title})),
+    course:(courses.data??[]).filter(item=>!item.is_workbook).map(item=>({value:item.slug,label:item.title})),
+    workbook:(courses.data??[]).filter(item=>item.is_workbook).map(item=>({value:item.slug,label:item.title})),
     audio:(audio.data??[]).map(item=>({value:item.id,label:item.title})),
     package:(packages.data??[]).map(item=>({value:item.id,label:item.name}))
   };
@@ -87,14 +88,15 @@ export async function compassEditorTargets() {
 
 async function memberOfferDestinations(rules: CompassDefinition['recommendations']) {
   const ids=(kind: 'course'|'audio'|'package')=>[...new Set(rules.filter(rule=>rule.kind===kind).map(rule=>rule.reference))];
-  const courseIds=ids('course'), audioIds=ids('audio'), packageIds=ids('package')
+  const courseIds=[...new Set(rules.filter(rule=>rule.kind==='course'||rule.kind==='workbook').map(rule=>rule.reference))].filter(isMaterialSlug);
+  const audioIds=ids('audio'), packageIds=ids('package')
     .filter(id=>/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id));
   if (!courseIds.length && !audioIds.length && !packageIds.length) return {};
 
   const admin=createAdminClient();
   const member=await getRunaMember();
   const [courses,courseRules,audio,packages,courseAccess,audioAccess,assignments,linkedCourses,linkedAudio]=await Promise.all([
-    courseIds.length ? admin.from('runa_course_publications').select('slug').in('slug',courseIds).eq('visible',true) : null,
+    courseIds.length ? admin.from('runa_course_publications').select('slug,is_workbook').in('slug',courseIds).eq('visible',true) : null,
     courseIds.length ? admin.from('runa_course_access_settings').select('slug,price_rappen,package_only').in('slug',courseIds) : null,
     audioIds.length ? admin.from('runa_audio_entries').select('id,price_rappen,package_only,sound_track_id,runa_sound_tracks(reviewed,stored,paid)').in('id',audioIds)
       .eq('visible',true).eq('lifecycle','active').not('uploaded_at','is',null)
@@ -114,7 +116,7 @@ async function memberOfferDestinations(rules: CompassDefinition['recommendations
     audioIds.length ? admin.from('runa_membership_audio').select('entry_id,runa_membership_packages!inner(listed)')
       .in('entry_id',audioIds).eq('runa_membership_packages.listed',true) : null
   ]);
-  const availableCourses=new Set(courses?.data?.map(row=>row.slug));
+  const availableCourses=new Map(courses?.data?.map(row=>[row.slug,row]));
   const prices=new Map(courseRules?.data?.map(row=>[row.slug,row]));
   const clips=new Map(audio?.data?.filter(row=>{
     if (!row.sound_track_id) return true;
@@ -128,10 +130,12 @@ async function memberOfferDestinations(rules: CompassDefinition['recommendations
 
   for (const rule of rules) {
     const reference=rule.reference;
-    const course=rule.kind==='course' && availableCourses.has(reference);
+    const course=rule.kind==='course' || rule.kind==='workbook' ? availableCourses.get(reference) : null;
     const clip=rule.kind==='audio'?clips.get(reference):null;
     const pack=rule.kind==='package'?packs.get(reference):null;
     if (!course && !clip && !pack) continue;
+    if (course && courseRules?.error) continue;
+    if (rule.kind==='workbook' && !course?.is_workbook) continue;
     const settings=course?prices.get(reference):null;
     const price=settings?.price_rappen ?? clip?.price_rappen ?? pack?.price_rappen ?? 0;
     const unlocked=course?allowedCourses.has(reference):clip?audioAccess.has(reference):activePackages.has(reference);
@@ -140,10 +144,10 @@ async function memberOfferDestinations(rules: CompassDefinition['recommendations
       ? linkedCourses?.data?.some(link=>link.slug===reference)
       : linkedAudio?.data?.some(link=>link.entry_id===reference))) continue;
     const href=course ? '/mitglieder/kursmaterial/'+reference : clip ? '/mitglieder/audiothek' : '/mitglieder/mitgliedschaften';
-    const orderPath='/mitglieder/bestellungen/anfragen?art='+rule.kind+'&angebot='+reference;
+    const orderPath='/mitglieder/bestellungen/anfragen?art='+(course?'course':rule.kind)+'&angebot='+reference;
     destinations[rule.id]={
       href:unlocked || price===0 || packageOnly ? href : orderPath,
-      label:unlocked ? 'Im Mitgliederbereich öffnen' : rule.label.trim() || (price>0?'Angebot anfragen':'Mehr erfahren'),
+      label:unlocked ? 'Im Mitgliederbereich öffnen' : rule.label.trim() || (price>0?'Angebot anfragen':course?.is_workbook?'Arbeitsbuch entdecken':'Mehr erfahren'),
       price:price>0&&!unlocked?formatPrice(price/100):undefined,
       unlocked
     };

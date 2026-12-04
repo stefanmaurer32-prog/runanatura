@@ -52,7 +52,9 @@ export default async function EditCourseMaterialPage({
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const action = changeMaterialVisibility.bind(null, slug, material.revision);
   const chapters = material.draft.chapters;
-  const canPublish = chapters === null || (chapters.length > 0 && chapters.every(chapter => chapter.lessons.length > 0));
+  const incomplete = chapters !== null && (!chapters.length || chapters.some(chapter => !chapter.lessons.length));
+  const needsExercise = material.draft.workbook && !chapters?.some(chapter => chapter.lessons.some(lesson => lesson.exercise.trim()));
+  const canPublish = !incomplete && !needsExercise;
 
   return (
     <section className={styles.members}>
@@ -102,7 +104,8 @@ export default async function EditCourseMaterialPage({
           <p>Mitglieder sehen die zuletzt veröffentlichte Fassung.</p>
         )}
 
-        {!canPublish && <p>Für die Freigabe braucht der Kurs mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
+        {incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
+        {needsExercise && <p>Füge vor der Veröffentlichung mindestens eine Praxisübung hinzu.</p>}
         <div className={styles.materialActions}>
           {canPublish && (!material.visible || material.hasUnpublishedChanges) && (
             <form action={action}>
@@ -120,6 +123,7 @@ export default async function EditCourseMaterialPage({
             <button type="submit" className={styles.secondary}>Gespeicherten Inhalt duplizieren</button>
           </form>
           {material.visible && <a href={`/mitglieder/kursmaterial/${slug}`}>Aktive Fassung ansehen</a>}
+          {material.visible && material.published?.workbook && <a href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht der aktiven Fassung</a>}
         </div>
       </section>
     </section>

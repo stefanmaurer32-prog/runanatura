@@ -620,3 +620,43 @@ audio.audioPlayer { display: block; }
 
 .comparisonGoals h5 { margin: 0; font-size: 1rem; }
 .comparisonGoals ul { margin: 0.45rem 0 0; padding-inline-start: 1.15rem; }
+
+.workbookBrand {
+  margin-top: 2rem;
+  color: var(--olive);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.workbookPrint { overflow-wrap: anywhere; }
+.workbookChapter { border-top: 1px solid var(--sage); margin-top: 1.4rem; padding-top: 1rem; }
+.workbookChapter article { margin: 1.2rem 0; }
+.workbookExercise { padding: 0.8rem; border: 1px solid var(--sage); border-radius: 0.6rem; }
+.workbookExercise h4 { margin: 0; }
+.workbookLines i { display: block; height: 1.7rem; border-bottom: 1px solid #738267; }
+
+@media print {
+  body:has(.workbookPrint),
+  main:has(> .workbookPrint) {
+    background: white !important;
+    margin: 0;
+    padding: 0;
+  }
+
+  body:has(.workbookPrint) > :not(main),
+  main:has(> .workbookPrint) > :not(.workbookPrint),
+  .workbookControls { display: none !important; }
+
+  .workbookPrint {
+    max-width: none;
+    padding: 0;
+    color: black;
+    font-size: 11pt;
+    font-family: Georgia, serif;
+  }
+
+  .workbookBrand { margin-top: 0; color: black; }
+  .workbookPrint :is(h1, h2, h3, h4) { break-after: avoid; }
+  .workbookExercise { border-color: #737373; }
+  .workbookLines { break-inside: avoid; }
+}

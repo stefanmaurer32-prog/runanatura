@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { getCourseCatalogue, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
@@ -41,6 +42,7 @@ export default async function MemberCourseMaterialPage({
       <section className={styles.members}>
         <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
         <h1>{offer.title}</h1>
+        {offer.is_workbook && <p>Digitales Arbeitsbuch</p>}
         {offer.summary && <p>{offer.summary}</p>}
         <section className={styles.profile}>
           <h2>Freischaltung erforderlich</h2>
@@ -58,13 +60,16 @@ export default async function MemberCourseMaterialPage({
       <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
       <h1>{material.content.title}</h1>
       {material.content.summary && <p>{material.content.summary}</p>}
+      {material.content.workbook && <div className={styles.materialActions}>
+        <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
+      </div>}
 
       {message && <p className={styles.notice} role="status">{message}</p>}
 
       {material.content.chapters ? (
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
-          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} current={lektion} />
+          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} current={lektion} workbook={material.content.workbook} />
         </>
       ) : (
         <>
