@@ -1,9 +1,21 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { isMaterialSlug, setMaterialCompletion } from '../../../../../lib/runa-courses';
+import { isMaterialSlug, recordCourseOpening, setMaterialCompletion } from '../../../../../lib/runa-courses';
 import { isLessonId } from '../../../../../lib/course-curriculum';
-import { requireRunaMember } from '../../../../../lib/runa-member';
+import { getRunaMember, requireRunaMember } from '../../../../../lib/runa-member';
+
+export async function rememberOpenedLesson(slug: string, lessonId: string, version: number) {
+  if (!isMaterialSlug(slug) || !isLessonId(lessonId) || !Number.isInteger(version)
+      || version < 1 || version > 2147483647) return;
+  const member = await getRunaMember();
+  if (!member) return;
+  try {
+    await recordCourseOpening(member, slug, lessonId, version);
+  } catch (error) {
+    console.error('[RUNA NATURA] Geöffnete Lektion konnte nicht gespeichert werden', error);
+  }
+}
 
 export async function changeMaterialProgress(slug: string, version: number, completed: boolean, _form: FormData) {
   const member = await requireRunaMember();

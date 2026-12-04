@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseBlockText, readCourseCurriculum, type CourseChapter } from './course-curriculum';
+import { courseBlockText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
 export type MaterialContent = { title: string; summary: string; text: string; chapters: CourseChapter[] | null; workbook: boolean; details: CourseDetails };
@@ -19,6 +19,7 @@ const releaseSchedule = 'runa_course_release_schedule';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
 const favorites = 'runa_course_favorites';
+const readingPositions = 'runa_course_reading_positions';
 const contentFields = 'title,summary,body,curriculum,is_workbook,details';
 const draftFields = `slug,revision,is_template,${contentFields}` as const;
 const publicationFields = `slug,visible,published_at,version,${contentFields}` as const;
@@ -237,13 +238,40 @@ export async function setMaterialPublication({ supabase }: Member, slug: string,
   return data === true;
 }
 
+export type CourseReadingPosition = { lesson_id: string; opened_at: string };
+
+export async function getCourseReadingPositions({ supabase, user }: Member, slug?: string) {
+  const query = supabase.from(readingPositions).select('slug,lesson_id,opened_at').eq('user_id', user.id);
+  const { data, error } = await (slug ? query.eq('slug', slug) : query);
+  if (error) throw error;
+  return new Map((data as (CourseReadingPosition & { slug: string })[]).map(row => [row.slug, row]));
+}
+
+export async function recordCourseOpening({ supabase }: Member, slug: string, lessonId: string, version: number) {
+  const { error } = await supabase.rpc('runa_record_course_opening', {
+    p_slug: slug, p_lesson: lessonId, p_version: version
+  });
+  if (error) throw error;
+}
+
+export function selectCourseReadingLesson(lessons: CourseLesson[], completedIds: Set<string> | undefined, position?: CourseReadingPosition) {
+  const previous = position && lessons.find(lesson => lesson.id === position.lesson_id);
+  const lastOpened = previous && position
+    ? { id: previous.id, title: previous.title, openedAt: position.opened_at }
+    : null;
+  const next = previous && !completedIds?.has(previous.id) ? previous
+    : lessons.find(lesson => !completedIds?.has(lesson.id));
+  return { lastOpened, next };
+}
+
 export async function listVisibleMaterials(member: Member) {
   const { supabase, user } = member;
-  const [catalogue, materials, completed, lessonProgress] = await Promise.all([
+  const [catalogue, materials, completed, lessonProgress, positions] = await Promise.all([
     getCourseCatalogue(member),
     supabase.from(publications).select('slug,version,curriculum').eq('visible', true),
     supabase.from(progress).select('slug,version').eq('user_id', user.id),
-    supabase.rpc('runa_completed_course_lessons')
+    supabase.rpc('runa_completed_course_lessons'),
+    getCourseReadingPositions(member).catch(() => null)
   ]);
   if (materials.error || completed.error || lessonProgress.error) throw materials.error ?? completed.error ?? lessonProgress.error;
   const versions = new Map(completed.data.map(row => [row.slug, row.version]));
@@ -254,13 +282,13 @@ export async function listVisibleMaterials(member: Member) {
     completedByCourse.set(row.slug, ids);
   }
   const published = new Map(materials.data.map(row => [row.slug, row]));
-  return catalogue.map(item => {
+  const items = catalogue.map(item => {
     const row = published.get(item.slug);
     const canOpen = item.can_open && Boolean(row);
     const chapters = canOpen ? readCourseCurriculum(row?.curriculum) : null;
     const lessons = chapters?.flatMap(chapter => chapter.lessons);
     const completedIds = completedByCourse.get(item.slug);
-    const upcoming = lessons?.find(lesson => !completedIds?.has(lesson.id));
+    const reading = lessons ? selectCourseReadingLesson(lessons, completedIds, positions?.get(item.slug)) : null;
     return {
       slug: item.slug,
       content: { title: item.title, summary: item.summary, details: readCourseDetails(item.details) ?? {} },
@@ -271,13 +299,15 @@ export async function listVisibleMaterials(member: Member) {
       packageOnly: item.package_only,
       packageNames: item.package_names,
       completed: canOpen && versions.get(item.slug) === row?.version,
-      course: lessons ? {
+      course: lessons && reading ? {
         total: lessons.length,
         completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,
-        upcoming: upcoming ? { id: upcoming.id, title: upcoming.title, minutes: upcoming.minutes } : null
+        lastOpened: reading.lastOpened,
+        upcoming: reading.next ? { id: reading.next.id, title: reading.next.title, minutes: reading.next.minutes } : null
       } : null
     };
   });
+  return { items, readingAvailable: positions !== null };
 }
 
 export async function getVisibleMaterial({ supabase, user }: Member, slug: string) {

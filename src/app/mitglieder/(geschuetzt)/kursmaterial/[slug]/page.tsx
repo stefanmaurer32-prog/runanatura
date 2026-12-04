@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getCourseCatalogue, getCourseFavorites, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
+import { getCourseCatalogue, getCourseFavorites, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
 import { getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
@@ -42,8 +42,10 @@ export default async function MemberCourseMaterialPage({
   if (!isMaterialSlug(slug)) notFound();
 
   const member = await requireRunaMember();
-  const [material, favoriteIds] = await Promise.all([
-    getVisibleMaterial(member, slug), !lektion ? getCourseFavorites(member, slug).catch(() => null) : null
+  const [material, favoriteIds, readingPositions] = await Promise.all([
+    getVisibleMaterial(member, slug),
+    !lektion ? getCourseFavorites(member, slug).catch(() => null) : null,
+    !lektion ? getCourseReadingPositions(member, slug).catch(() => null) : null
   ]);
   function renderFavorite(title: string) {
     return favoriteIds && <CourseFavorite slug={slug} title={title} active={favoriteIds.has(slug)} returnTo="detail" />;
@@ -109,7 +111,8 @@ export default async function MemberCourseMaterialPage({
       {material.content.chapters ? (
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
-          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} current={lektion} workbook={material.content.workbook} answer={answer} />
+          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
+            current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)} />
         </>
       ) : (
         <>

@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import type { CourseChapter } from '../../../../../lib/course-curriculum';
+import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
 import type { WorkbookAnswer } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeLessonProgress } from './actions';
 import WorkbookAnswerForm from './WorkbookAnswerForm';
+import RememberOpenedLesson from './RememberOpenedLesson';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook, answer
+  slug, version, chapters, completed, current, workbook, answer, readingPosition
 }: {
   slug: string;
   version: number;
@@ -16,13 +18,15 @@ export default function LessonCourse({
   current: string | string[] | undefined;
   workbook: boolean;
   answer: { exerciseHash: string; saved: WorkbookAnswer | null } | { error: true } | null;
+  readingPosition?: CourseReadingPosition;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
   const allLessons = chapters.flatMap(chapter => chapter.lessons);
   const selectedIndex = allLessons.findIndex(lesson => lesson.id === current);
   const selected = allLessons[selectedIndex];
-  const upcoming = allLessons.find(lesson => !completed.includes(lesson.id));
+  const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, new Set(completed), readingPosition);
+  const hasStarted = Boolean(completed.length || lastOpened);
   const selectedChapter = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
@@ -52,6 +56,7 @@ export default function LessonCourse({
       <article className={styles.card}>
         {selected ? (
           <>
+            <RememberOpenedLesson slug={slug} lessonId={selected.id} version={version} />
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2>{selected.title}</h2>
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
@@ -84,9 +89,11 @@ export default function LessonCourse({
             <h2>{overview}</h2>
             {upcoming ? (
               <p><Link href={lessonHref(upcoming.id)}>{workbook
-                ? (completed.length ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
-                : (completed.length ? 'Kurs fortsetzen' : 'Kurs starten')} · {upcoming.title}</Link></p>
+                ? (hasStarted ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
+                : (hasStarted ? 'Kurs fortsetzen' : 'Kurs starten')} · {upcoming.title}</Link></p>
             ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
+            {lastOpened && lastOpened.id !== upcoming?.id &&
+              <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
             <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
           </>
         )}

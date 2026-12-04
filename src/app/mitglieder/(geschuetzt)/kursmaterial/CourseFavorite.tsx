@@ -1,5 +1,5 @@
 import styles from '../../members.module.css';
-import { changeCourseFavorite } from './favorite-actions';
+import { changeCourseFavorite, type CourseFavoriteSource } from './favorite-actions';
 
 export function FavoriteNotice({ status }: { status?: string | string[] }) {
   if (status === 'gemerkt') return <p className={styles.notice} role="status">Zu deinen Favoriten hinzugefügt.</p>;
@@ -12,7 +12,7 @@ export default function CourseFavorite({ slug, title, active, returnTo }: {
   slug: string;
   title: string;
   active: boolean;
-  returnTo: 'list' | 'favorites' | 'detail';
+  returnTo: CourseFavoriteSource;
 }) {
   const label = active ? 'Aus Favoriten entfernen' : 'Als Favorit merken';
   return (
