@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/client';
+import { websitePageSlug as createSlug } from '../../../lib/website-page-slug';
 
 type CmsPage = {
   id: string;
@@ -44,20 +45,6 @@ const cardStyle = {
   padding: '25px',
   marginBottom: '20px',
 };
-
-function createSlug(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/ä/g, 'ae')
-    .replace(/ö/g, 'oe')
-    .replace(/ü/g, 'ue')
-    .replace(/ß/g, 'ss')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
 
 function databaseError(error: {
   code?: string;

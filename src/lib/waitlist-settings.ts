@@ -37,3 +37,23 @@ export type WaitlistPreview = Settings & {
   simulated_expiry: string;
   reminder_at: string | null;
 };
+
+export const waitlistReviewStates = {
+  proposed: 'Zur internen Prüfung vorgemerkt',
+  confirmed: 'Intern geprüft',
+  withdrawn: 'Zurückgestellt'
+} as const;
+
+type ReviewState = keyof typeof waitlistReviewStates;
+
+export type WaitlistReview = {
+  preview: WaitlistPreview;
+  version: string;
+  revision: number;
+  decision: ReviewState | null;
+  stale: boolean;
+  history: {
+    revision: number; decision: ReviewState; booking_number: string; participants: number;
+    free_places: number; starts_at: string; recorded_at: string; note: string;
+  }[];
+};

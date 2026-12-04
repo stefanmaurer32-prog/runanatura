@@ -1,4 +1,5 @@
-import { menuHasAncestor, menuSiblings, type MenuArea, type MenuItem } from '../../../lib/site-navigation';
+import { menuHasAncestor, menuSiblings, menuUrl, type MenuArea, type MenuItem } from '../../../lib/site-navigation';
+import { websitePageSlug } from '../../../lib/website-page-slug';
 
 export type EditArea = MenuArea|'unassigned';
 export function assign(items: MenuItem[], id: string, area: MenuArea, enabled: boolean) {
@@ -66,4 +67,14 @@ export function sortUnassigned(items: MenuItem[], id: string, beforeId?: string)
   rows.splice(to,0,item);
   let position=0;
   return items.map(row=>Object.keys(row.placements).length ? row : rows[position++]);
+}
+export type MenuPageLink = { label: string; url: string };
+
+export function matchMenuPage(label: string, pages: MenuPageLink[]) {
+  const slug = websitePageSlug(label);
+  if (!slug) return null;
+  const internal = pages.filter(page => page.url.startsWith('/') && menuUrl(page.url));
+  const matching = new Set(internal.filter(page => websitePageSlug(page.label) === slug).map(page => page.url));
+  if (matching.size > 0) return matching.size === 1 ? [...matching][0] : null;
+  return internal.find(page => page.url === `/${slug}`)?.url ?? null;
 }

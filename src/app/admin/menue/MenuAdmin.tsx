@@ -6,7 +6,7 @@ import {
   mobileModeLabels, readSiteMenu, type MenuArea, type MenuConfiguration, type MenuItem, type SiteMenu
 } from '../../../lib/site-navigation';
 import { updateSiteMenu } from './actions';
-import { assign, flattenedMenu, moveArea, setPosition, sortUnassigned, type EditArea } from './menu-editing';
+import { assign, flattenedMenu, matchMenuPage, moveArea, setPosition, sortUnassigned, type EditArea, type MenuPageLink } from './menu-editing';
 import MenuPreview, { type PackageOption } from './MenuPreview';
 import styles from './menu.module.css';
 
@@ -18,7 +18,7 @@ const messages = {
 };
 
 export default function MenuAdmin({ initial, pages, packages }: {
-  initial: MenuConfiguration; pages:{ label:string;url:string }[]; packages:PackageOption[];
+  initial: MenuConfiguration; pages:MenuPageLink[]; packages:PackageOption[];
 }) {
   const [stored,setStored]=useState(initial);
   const [menu,setMenu]=useState<SiteMenu>(initial.draft);
@@ -30,6 +30,10 @@ export default function MenuAdmin({ initial, pages, packages }: {
   const dirty=JSON.stringify(menu)!==JSON.stringify(stored.draft);
   const pending=JSON.stringify(stored.draft)!==JSON.stringify(stored.published);
   const item=menu.items.find(row=>row.id===selected);
+  const linkByLabel = item?.linkMode
+    ? item.linkMode === 'label'
+    : Boolean(item && (!item.url || pages.some(page => page.url === item.url)));
+  const linkedPage = item && linkByLabel ? matchMenuPage(item.label, pages) : null;
   const rows=flattenedMenu(menu.items,area);
   const editableAreas=(Object.keys(editLabels) as EditArea[]).filter(key=>key!=='mobile'||menu.mobileMode==='custom');
 
@@ -57,7 +61,7 @@ export default function MenuAdmin({ initial, pages, packages }: {
   function create() {
     if (menu.items.length>=menuLimit) return;
     const id=crypto.randomUUID();
-    updateItems([...menu.items,{id,label:'',url:'',active:true,audience:'all',packageId:null,devices:[...devices],icon:'none',placements:{}}]);
+    updateItems([...menu.items,{id,label:'',url:'',linkMode:'label',active:true,audience:'all',packageId:null,devices:[...devices],icon:'none',placements:{}}]);
     setArea('unassigned');
     setSelected(id);
   }
@@ -200,9 +204,22 @@ export default function MenuAdmin({ initial, pages, packages }: {
       {item&&<section className={styles.panel} aria-labelledby="edit-menu-item">
         <h2 id="edit-menu-item">Menüpunkt bearbeiten</h2>
         <fieldset className={styles.fields} disabled={busy}>
-          <label>Bezeichnung<input value={item.label} maxLength={100} onChange={event=>patch({label:event.target.value})}/></label>
+          <label>Bezeichnung<input value={item.label} maxLength={100} onChange={event=>patch({label:event.target.value})}
+            onBlur={event=>{
+              const url = linkByLabel && matchMenuPage(event.target.value, pages);
+              if (url && url !== item.url) patch({url,linkMode:'label'});
+            }}/></label>
+          <label><input type="checkbox" checked={linkByLabel} onChange={event=>{
+            if (!event.target.checked) { patch({linkMode:'manual'}); return; }
+            patch({linkMode:'label',url:matchMenuPage(item.label,pages) ?? item.url});
+          }}/> Verlinkung aus Bezeichnung übernehmen</label>
           <label>Verlinkung<input value={item.url} maxLength={1400} list="menu-live-pages"
-            onChange={event=>patch({url:event.target.value})}/></label>
+            onChange={event=>patch({url:event.target.value,linkMode:'manual'})}/></label>
+          {linkByLabel && item.label.trim() && <small>
+            {linkedPage ? `Adresse der veröffentlichten Seite · ${linkedPage}`
+              : item.url ? 'Keine eindeutige veröffentlichte Seite gefunden. Der bisherige Link bleibt gesetzt.'
+                : 'Keine eindeutige veröffentlichte Seite gefunden. Wähle ein Ziel im Feld Verlinkung.'}
+          </small>}
           <datalist id="menu-live-pages">{pages.map((page,index)=><option key={index} value={page.url}>{page.label}</option>)}</datalist>
           <label>Symbol<select value={item.icon} onChange={event=>patch({icon:event.target.value as MenuItem['icon']})}>
             {Object.entries(menuIcons).map(([key,[symbol,label]])=><option key={key} value={key}>{symbol} {label}</option>)}

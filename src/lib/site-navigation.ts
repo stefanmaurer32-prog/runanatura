@@ -24,6 +24,7 @@ export const menuIcons = {
 export type MenuPlacement = { order: number; parentId: string | null };
 export type MenuItem = {
   id: string; label: string; url: string; active: boolean; audience: keyof typeof audienceLabels;
+  linkMode?: 'label' | 'manual';
   packageId: string | null; devices: MenuDevice[]; icon: keyof typeof menuIcons;
   placements: Partial<Record<MenuArea, MenuPlacement>>;
 };
@@ -63,6 +64,7 @@ function readItem(raw: unknown): MenuItem | null {
     || !raw.devices.every(device => has(deviceLabels, device)) || new Set(raw.devices).size !== raw.devices.length
     || !record(raw.placements) || Object.keys(raw.placements).some(area => !has(menuAreas, area))) return null;
   if (raw.audience === 'package' ? !menuId(raw.packageId) : raw.packageId !== null) return null;
+  if (raw.linkMode !== undefined && raw.linkMode !== 'label' && raw.linkMode !== 'manual') return null;
   const placements: MenuItem['placements'] = {};
   for (const area of areas) {
     if (!Object.hasOwn(raw.placements, area)) continue;
@@ -72,7 +74,8 @@ function readItem(raw: unknown): MenuItem | null {
     placements[area] = { order: place.order, parentId: place.parentId };
   }
   return { id: raw.id, label: raw.label.trim(), url: raw.url, active: raw.active, audience: raw.audience,
-    packageId: raw.packageId as string | null, devices: raw.devices as MenuDevice[], icon: raw.icon, placements };
+    packageId: raw.packageId as string | null, devices: raw.devices as MenuDevice[], icon: raw.icon, placements,
+    ...(raw.linkMode ? { linkMode: raw.linkMode } : {}) };
 }
 
 export function menuHasAncestor(items: MenuItem[], area: MenuArea, item: MenuItem, id: string) {

@@ -19,6 +19,7 @@
 - Für eine spätere Versandwarteschlange die automatische Neuberechnung bei Terminänderungen und das Verwerfen bei Stornierungen integrieren.
 - Wartelisten je Kurs konfigurieren. Freie Plätze nach der gewählten Reihenfolge reservieren, zeitlich begrenzte Bestätigungs- und Absagelinks bereitstellen und nach Ablauf einmalig an die nächste berechtigte Person weitergeben. Kapazität und Platzvergabe atomar prüfen. Manuelle Platzvergabe unterstützen.
 - Pro Angebot kann Fabienne die Art der Platzvergabe, die Reihenfolge, die Dauer, eine optionale Erinnerung und die geplante Weitergabe erfassen. Die Nachrückvorschau in «Kalender & Buchungen» berücksichtigt die freien Plätze und zeigt die nächste passende Anmeldung und ihre simulierte Frist, ohne Buchungen zu ändern.
+- Fabienne kann einen Nachrückvorschlag vormerken, intern prüfen und zurückstellen. Änderungen der Belegung, der nächsten Anmeldung oder der Termin- und Nachrückregeln erfordern eine erneute Prüfung. Die Prüfschritte stehen im Verlauf der Nachrückvorschau.
 - Die Durchführungsprüfung nutzt die bestehende Mindestzahl des Angebots. Fabienne kann die Vorwarnung und die Entscheidungsfrist in Schweizer Kalendertagen einstellen. Unter «Angebote & Buchungen» öffnet «Kursdurchführung prüfen» direkt die kommenden Termine mit bestätigter Teilnehmerzahl und Terminkapazität. Termine mit Handlungsbedarf werden zuerst angezeigt.
 - Fabienne kann die Durchführung je Termin intern bestätigen, eine Absage zur Prüfung vormerken oder den Entscheid zurücknehmen. Eine Durchführung unter der Mindestzahl und eine vorgeschlagene Absage erfordern eine Begründung. Der Verlauf zeigt den zum jeweiligen Entscheid erfassten Termin, die bestätigten Plätze und die Mindestzahl. Eine Änderung der Durchführungsbedingungen oder relevante Änderungen an den bestätigten Plätzen können eine erneute Prüfung erfordern.
 - Die Kursdurchführungsprüfung hebt fällige Entscheide rot, ausgebuchte Termine grün und offene Mindestteilnahme gelb hervor.
@@ -133,6 +134,7 @@
 - Fabienne ordnet Menüpunkte ausdrücklich der Hauptnavigation, dem Hamburger-Menü, dem Footer und dem Mitgliederbereich zu. Die Reihenfolge und Untermenüs gelten jeweils für den zugeordneten Bereich. Nicht zugeordnete Einträge bleiben im Entwurf verfügbar.
 - Das Smartphone kann das konfigurierte Hamburger-Menü, eine Zusammenführung ohne doppelte Links oder eine eigene Navigation anzeigen. Sichtbarkeit lässt sich pro Gerät, Anmeldestatus und Mitgliedschaftspaket einstellen.
 - Die Verwaltung bietet eine Geräte- und Zielgruppenvorschau, Entwurfsspeicherung und eine bewusste Veröffentlichung. Die vorherige veröffentlichte Struktur lässt sich als Entwurf übernehmen.
+- Entspricht die Bezeichnung eines Menüpunktes einer eindeutigen veröffentlichten Seite, kann die Menüverwaltung deren Adresse automatisch übernehmen. Fabienne kann das Ziel auch direkt festlegen.
 
 ## KI-Unternehmenszentrale
 
