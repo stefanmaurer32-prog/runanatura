@@ -15,11 +15,11 @@ export type RoutingMode = keyof typeof routingModes;
 export type Model = { id: string; name: string; input: number | null; output: number | null; request: number | null; context: number | null; manual?: boolean; quality?: number };
 export type Provider = {
   id: string; kind: ProviderKind; name: string; endpoint: string; enabled: boolean; privacy: Classification;
-  budget: number; secret: string | null; models: Model[]; quota: { freeTier: boolean; remaining: number | null } | null;
+  budget: number; monthlyCalls?: number | null; secret: string | null; models: Model[]; quota: { freeTier: boolean; remaining: number | null } | null;
 };
 export type AgentSettings = {
   name: string; mission: string; sources: string; model: string; enabled: boolean;
-  budget: number; mode: keyof typeof agentModes; cadence: keyof typeof intervals;
+  budget: number; monthlyCalls?: number | null; mode: keyof typeof agentModes; cadence: keyof typeof intervals;
 };
 export type HubConfig = {
   agents: Record<string, AgentSettings>; providers: Provider[];
@@ -75,6 +75,14 @@ export function input(form: FormData, key: string) {
 
 export function budget(value: string) {
   return /^(?:0|[1-9]\d{0,5})(?:[.,]\d{1,2})?$/.test(value) ? Math.round(Number(value.replace(',', '.')) * 100) : null;
+}
+
+export const highestMonthlyCallLimit = 1_000_000;
+
+export function monthlyCallLimit(value: string) {
+  if (!value) return null;
+  if (!/^(0|[1-9]\d{0,6})$/.test(value) || Number(value)>highestMonthlyCallLimit) return undefined;
+  return Number(value);
 }
 
 export function permitted(provider: Provider, model: Model, classification: Classification) {

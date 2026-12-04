@@ -4,12 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
-  agentModes, agentsFor, budget, catalogue, classifications, emptyModel, hubPath, input, intervals, modelId,
+  agentModes, agentsFor, budget, catalogue, classifications, emptyModel, hubPath, input, intervals, modelId, monthlyCallLimit,
   permitted, providerId, providerKinds, rankModels, routingModes, selection,
   type AgentSettings, type Candidate, type Classification, type ModelReply, type Provider, type ProviderKind, type RoutingMode
 } from '../../../lib/ai-hub/config';
 import { discoverProvider, encryptProviderKey, endpointFor, requestModel } from '../../../lib/ai-hub/provider-server';
 import { hubStore, readHub, recentRuns, recordRun, saveHub, type HubStore } from '../../../lib/ai-hub/store';
+import { ModelCallBlocked } from '../../../lib/ai-hub/model-usage';
 import { approvedKnowledge, prepareKnowledge } from '../../../lib/ai-hub/knowledge';
 
 type ReplyState = { error?: string; replies: ModelReply[] };
@@ -37,12 +38,13 @@ export async function updateAgent(id: string, revision: number, form: FormData) 
     const name = input(form,'name'), mission = input(form,'mission'), sources = input(form,'sources'), model = input(form,'model');
     const mode = input(form,'mode') as AgentSettings['mode'], cadence = input(form,'cadence') as AgentSettings['cadence'];
     const limit = budget(input(form,'budget'));
+    const monthlyCalls = monthlyCallLimit(input(form,'monthlyCalls'));
     if (!agent || !name || name.length > 100 || !mission || mission.length > 2000 || sources.length > 1000 ||
-      !Object.hasOwn(agentModes, mode) || !Object.hasOwn(intervals, cadence) || limit === null ||
+      !Object.hasOwn(agentModes, mode) || !Object.hasOwn(intervals, cadence) || limit === null || monthlyCalls===undefined ||
       (model && model !== agent.settings.model && !catalogue(current.config).some(item => item.key === model && item.provider.enabled))) {
-      throw new HubInputError('Prüfe den Namen, den Auftrag, das Modell und das Budget.');
+      throw new HubInputError('Prüfe den Namen, den Auftrag, das Modell, das Budget und das Aufruflimit.');
     }
-    const settings: AgentSettings = { name, mission, sources, model, mode, cadence, budget: limit, enabled: form.get('enabled') === 'on' };
+    const settings: AgentSettings = { name, mission, sources, model, mode, cadence, budget: limit, monthlyCalls:form.has('monthlyCalls') ? monthlyCalls : agent.settings.monthlyCalls, enabled: form.get('enabled') === 'on' };
     current.config.agents[id] = settings;
     checkedRevision(await saveHub(db,current.config,revision,'Agent bearbeitet · '+name) ? revision : -1,revision);
   } catch (error) {
@@ -61,10 +63,11 @@ export async function updateProvider(id: string, revision: number, form: FormDat
     const existing = current.config.providers.find(item => item.id === id);
     const kind = input(form,'kind') as ProviderKind, privacy = input(form,'privacy') as Classification;
     const name = input(form,'name'), apiKey = input(form,'secret'), limit = budget(input(form,'budget'));
+    const monthlyCalls = monthlyCallLimit(input(form,'monthlyCalls'));
     const manual = [...new Set(input(form,'models').split(/[\r\n]+/).map(value=>value.trim()).filter(Boolean))];
     if ((id && !existing) || !name || name.length > 100 || !Object.hasOwn(providerKinds,kind) || !Object.hasOwn(classifications,privacy) ||
-      apiKey.length > 4096 || /[\r\n]/.test(apiKey) || limit === null || manual.length > 100 || manual.some(id => !modelId(id))) {
-      throw new HubInputError('Prüfe den Anbieter, den Schlüssel und die Modell-IDs.');
+      apiKey.length > 4096 || /[\r\n]/.test(apiKey) || limit === null || monthlyCalls===undefined || manual.length > 100 || manual.some(id => !modelId(id))) {
+      throw new HubInputError('Prüfe den Anbieter, den Schlüssel, die Modell-IDs und das Aufruflimit.');
     }
     let endpoint: string;
     try { endpoint = endpointFor(kind,input(form,'endpoint')); }
@@ -79,7 +82,7 @@ export async function updateProvider(id: string, revision: number, form: FormDat
     const models = [...discovered,...manual.filter(id => !discovered.some(model => model.id === id))
       .map(id => retained.find(model => model.id === id) ?? emptyModel(id))];
     const provider: Provider = {
-      id: key, name, kind, endpoint, secret, models, budget: limit, privacy, enabled: form.get('enabled') === 'on',
+      id: key, name, kind, endpoint, secret, models, budget: limit, monthlyCalls:form.has('monthlyCalls') ? monthlyCalls : existing?.monthlyCalls, privacy, enabled: form.get('enabled') === 'on',
       quota: !moved && secret === existing?.secret ? existing?.quota ?? null : null
     };
     current.config.providers = current.config.providers.filter(item => item.id !== key).concat(provider);
@@ -156,7 +159,7 @@ async function taskContext(db: HubStore, config: Awaited<ReturnType<typeof readH
 async function ask(db: HubStore, candidate: Candidate, task: ModelTask): Promise<ModelReply> {
   const started = performance.now();
   // Recheck the current credentials and classification after every failed attempt.
-  const { config } = await readHub(db);
+  const { config,revision } = await readHub(db);
   const provider = config.providers.find(item => item.id === candidate.provider.id);
   const model = provider?.models.find(item => item.id === candidate.model.id);
   const item = { key: candidate.key, provider: candidate.provider.name, model: candidate.model.name };
@@ -168,8 +171,9 @@ async function ask(db: HubStore, candidate: Candidate, task: ModelTask): Promise
     return { ...item, error: 'Das Modell ist für diesen Auftrag nicht mehr freigegeben.' };
   }
   let output;
-  try { output = await requestModel(provider,model,task.prompt,context.classification,context.references); }
-  catch {
+  try { output = await requestModel({db,revision,agentId:task.knowledgeAgent||undefined},provider,model,task.prompt,context.classification,context.references); }
+  catch (error) {
+    if (error instanceof ModelCallBlocked) return {...item,error:error.message};
     await recordRun(db,{
       provider_id: provider.id, provider: provider.name, model: model.id, ms: Math.round(performance.now()-started),
       cost_usd: null, success: false

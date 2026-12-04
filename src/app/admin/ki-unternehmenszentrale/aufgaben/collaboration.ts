@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { hubPath, input, providerId, rankModels, type Candidate } from '../../../../lib/ai-hub/config';
+import { ModelCallBlocked, type ModelCallScope } from '../../../../lib/ai-hub/model-usage';
 import { requestModel } from '../../../../lib/ai-hub/provider-server';
 import { hubStore, readHub, recordRun, type HubStore } from '../../../../lib/ai-hub/store';
 import { collaborationAgents,finishReview,reserveReview,reviewMessages,taskReferences, type ReviewFailure } from '../../../../lib/ai-hub/task-reviews';
@@ -20,15 +21,18 @@ const reviewPrompt = [
   'Schliesse mit einer kurzen Empfehlung für die Entscheidung durch ein menschliches Admin-Konto.'
 ].join(' ');
 
-async function modelStep(db: HubStore,candidate: Candidate,prompt: string,references: string) {
+async function modelStep(scope: ModelCallScope,candidate: Candidate,prompt: string,references: string) {
   const {provider,model,key} = candidate;
   if (provider.kind!=='local'||!rankModels([candidate],[],'local','confidential',key,prompt+references).length) return null;
 
   const started = performance.now();
   let text: string|null;
-  try { text=(await requestModel(provider,model,prompt,'confidential',references)).text; }
-  catch { text=null; }
-  await recordRun(db,{
+  try { text=(await requestModel(scope,provider,model,prompt,'confidential',references)).text; }
+  catch (error) {
+    if (error instanceof ModelCallBlocked) throw error;
+    text=null;
+  }
+  await recordRun(scope.db,{
     provider_id:provider.id,provider:provider.name,model:model.id,
     ms:Math.round(performance.now()-started),cost_usd:null,success:text!==null
   });
@@ -51,22 +55,27 @@ async function executeReview(admin: Admin,db: HubStore,id: string,revision: numb
 
   let proposal: string|null = null, review: string|null = null, failure: ReviewFailure|undefined;
   try {
-    proposal = await modelStep(db,author.candidate,draftPrompt,taskReferences(task));
+    proposal = await modelStep({db,revision:hubRevision,agentId:author.id},author.candidate,draftPrompt,taskReferences(task));
     if (!proposal) failure='draft_failed';
     else {
       const [currentTask,currentHub] = await Promise.all([readTask(admin,id),readHub(db)]);
       if (Date.parse(run.deadline)<=Date.now()) failure='expired';
       else if (!currentTask || currentTask.revision!==revision || currentTask.status!=='in_progress' || currentHub.revision!==hubRevision) failure='changed';
       else {
-        review = await modelStep(db,reviewer.candidate,reviewPrompt,taskReferences(task,proposal));
+        review = await modelStep({db,revision:hubRevision,agentId:reviewer.id},reviewer.candidate,reviewPrompt,taskReferences(task,proposal));
         if (!review) failure='review_failed';
       }
     }
-  } catch { failure=proposal ? 'review_failed' : 'draft_failed'; }
+  } catch (error) {
+    if (error instanceof ModelCallBlocked && error.reason==='changed') failure='changed';
+    else if (error instanceof ModelCallBlocked && (error.reason==='provider_limit'||error.reason==='agent_limit')) {
+      failure=proposal ? 'review_limit' : 'draft_limit';
+    } else failure=proposal ? 'review_failed' : 'draft_failed';
+  }
 
   return finishReview(db,admin.user.id,run.id,{
     failure,
-    proposal:!failure||failure==='review_failed' ? proposal??undefined : undefined,
+    proposal:!failure||failure==='review_failed'||failure==='review_limit' ? proposal??undefined : undefined,
     review:!failure ? review??undefined : undefined
   });
 }

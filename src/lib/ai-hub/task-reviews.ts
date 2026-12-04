@@ -12,6 +12,8 @@ export const reviewFailures = {
   changed:'Aufgabe oder Agenteneinstellungen wurden während des Laufs geändert.',
   draft_failed:'Der erste Agent konnte keinen Vorschlag liefern.',
   review_failed:'Der zweite Agent konnte den Vorschlag nicht prüfen.',
+  draft_limit:'Das Aufruflimit des ersten Agenten oder seines Anbieters ist erreicht.',
+  review_limit:'Das Aufruflimit des prüfenden Agenten oder seines Anbieters ist erreicht.',
   expired:'Der Lauf konnte innerhalb der vorgesehenen Zeit nicht abgeschlossen werden.'
 } as const;
 export type ReviewFailure = keyof typeof reviewFailures;
@@ -23,6 +25,8 @@ export const reviewMessages = {
   ineligible:'Wähle zwei verschiedene aktive Agenten mit freigegebenen lokalen Modellen.',
   draft_failed:'Der erste Agent konnte keinen Vorschlag liefern.',
   review_failed:'Die Prüfung ist fehlgeschlagen. Der Vorschlag bleibt in der Aufgabe sichtbar.',
+  draft_limit:reviewFailures.draft_limit,
+  review_limit:reviewFailures.review_limit+' Der Vorschlag bleibt in der Aufgabe sichtbar.',
   expired:'Der Lauf ist abgelaufen. Du kannst einen neuen Lauf starten.',
   unavailable:'Der Agentenlauf konnte gerade nicht abgeschlossen werden.'
 } as const;

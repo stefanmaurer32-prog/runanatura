@@ -2,9 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { analystCanIncludeActivity, analystModel, businessAnalysisPrompt } from '../../../../lib/ai-hub/business-analyst';
+import { analystCanIncludeActivity, analystModel, businessAnalystAgentId, businessAnalysisPrompt } from '../../../../lib/ai-hub/business-analyst';
 import { readBusinessActivity, readBusinessOverview } from '../../../../lib/ai-hub/business-overview';
 import { hubPath, rankModels } from '../../../../lib/ai-hub/config';
+import { ModelCallBlocked } from '../../../../lib/ai-hub/model-usage';
 import { requestModel } from '../../../../lib/ai-hub/provider-server';
 import { hubStore, readHub, recordRun } from '../../../../lib/ai-hub/store';
 
@@ -36,8 +37,12 @@ export async function runBusinessAnalysis(revision: number,_previous: AnalysisSt
     const entry = {provider_id:provider.id,provider:provider.name,model:model.id};
     let result;
     try {
-      result = await requestModel(provider,model,prompt,classification);
-    } catch {
+      result = await requestModel({db,revision,agentId:businessAnalystAgentId},provider,model,prompt,classification);
+    } catch (error) {
+      if (error instanceof ModelCallBlocked) {
+        revalidatePath(hubPath);
+        return {error:error.message};
+      }
       await recordRun(db,{...entry,ms:Math.round(performance.now()-started),cost_usd:null,success:false});
       revalidatePath(hubPath);
       return {error:'Das zugewiesene Modell konnte keine Analyse liefern. Prüfe den Anbieter und versuche es erneut.'};
