@@ -110,6 +110,7 @@ export default async function AdminAudioPage({
       <section className={styles.profile} aria-labelledby="audio-entries">
         <h2 id="audio-entries">Audioeinträge</h2>
         <LibraryFilters filters={filters} categories={categories ?? []} />
+        {filters.view === 'papierkorb' && <p><Link href="/admin/audio/papierkorb">Papierkorb leeren und Löschprotokoll öffnen</Link></p>}
         {listing === null ? (
           <p role="alert">Die Audioeinträge konnten nicht geladen werden.</p>
         ) : listing.entries.length === 0 ? (
