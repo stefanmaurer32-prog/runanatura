@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { isLessonId } from '../../../../lib/course-curriculum';
+import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
 import { blankDraft, segments, type EmailDraft, type EmailTemplate } from '../../../../lib/email-template';
 import styles from '../../../mitglieder/members.module.css';
 import TemplateAction from '../TemplateAction';
@@ -25,11 +26,12 @@ export default async function EmailTemplatePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ meldung?: string; vor?: string }>;
 }) {
   const [{ id }, { meldung, vor }, { supabase }] = await Promise.all([params, searchParams, requireAdminSectionUser()]);
+  const placeholders = loadEmailPlaceholders(supabase).catch(() => null);
   if (id === 'neu') {
     return <section className={styles.members}>
       <Link href="/admin/e-mail">Zu den E-Mail-Vorlagen</Link>
       <h1>Neue E-Mail-Vorlage</h1>
-      <TemplateEditor id={null} revision={null} initial={blankDraft} />
+      <TemplateEditor id={null} revision={null} initial={blankDraft} initialSegment="eigene" placeholders={await placeholders} />
     </section>;
   }
   if (!isLessonId(id)) notFound();
@@ -68,7 +70,8 @@ export default async function EmailTemplatePage({ params, searchParams }: {
           {(template.event_key === 'mitglied_email_bestaetigen' || template.event_key === 'mitglied_passwort') && (
             <p className={styles.notice}>Diese Vorlage ist ein Entwurf für die spätere Anbindung. Die aktiven Sicherheitseinstellungen des Login-Systems werden hier nicht verändert.</p>
           )}
-          <TemplateEditor key={template.revision} {...current} initial={{ ...blankDraft, ...template.draft }} />
+          <TemplateEditor key={template.revision} {...current} initial={{ ...blankDraft, ...template.draft }}
+            initialSegment={template.segment} placeholders={await placeholders} />
           <section className={styles.view}>
             <h2>Gespeicherte Vorlage verwalten</h2>
             <p>{template.released ? 'Eine Fassung ist freigegeben.' : 'Bisher ist nur ein Entwurf gespeichert.'} Die Freigabe bezieht sich auf den zuletzt gespeicherten Entwurf.</p>

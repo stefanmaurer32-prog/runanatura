@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
 import { isLessonId } from '../../../lib/course-curriculum';
+import { loadEmailPlaceholders } from '../../../lib/email-placeholder-data';
 import { blankDraft, emailReleaseIssues, readEmailDraft, segments, type EmailTemplate } from '../../../lib/email-template';
 
 const base = '/admin/e-mail';
@@ -57,7 +58,9 @@ export async function changeEmailTemplate(
       redirect(`${base}/${copy.id}?meldung=kopiert`);
     }
     case 'release': {
-      const issues = emailReleaseIssues({ ...blankDraft, ...template.draft });
+      const placeholders = await loadEmailPlaceholders(supabase).catch(() => null);
+      if (!placeholders) return 'Die Platzhalter konnten nicht geprüft werden. Versuche es erneut.';
+      const issues = emailReleaseIssues({ ...blankDraft, ...template.draft }, placeholders, template.segment);
       if (issues.length) return issues.join(' ');
       changes = { released: template.draft };
       status = 'freigegeben';

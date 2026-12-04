@@ -1,3 +1,5 @@
+import { emailPlaceholderRenderer, isEmailLink, placeholderFields, type EmailPlaceholder } from './email-placeholders';
+
 export const segments = {
   kurse: 'Kurse & Workshops', shop: 'Shop', mitglieder: 'Mitgliederbereich',
   coaching: 'Einzelcoaching', eigene: 'Eigene Vorlagen'
@@ -22,48 +24,6 @@ export const blankDraft: EmailDraft = {
 };
 
 export const emailFonts = { comfortaa: 'Comfortaa', system: 'Systemschrift', georgia: 'Georgia' } as const;
-
-const demoUrl = 'https://beispiel.example';
-export const placeholders = {
-  vorname: 'Lina', nachname: 'Muster', kursname: 'Ein Morgen im Wald', kursdatum: '12. Juni 2027',
-  kurszeit: '09.30 Uhr', kursort: 'Naturatelier, Herisau', vorbereitungsinformationen: 'Bring bitte wetterfeste Kleidung und etwas zu trinken mit.',
-  buchungslink: `${demoUrl}/platz-bestaetigen`, absagelink: `${demoUrl}/platz-freigeben`, reservierungsfrist: '5. Juni 2027 um 18.00 Uhr',
-  bestellnummer: 'RN-1005', betrag: 'CHF 45.00', zahlungslink: `${demoUrl}/zahlung`, downloadlink: `${demoUrl}/download`,
-  kundenkonto: `${demoUrl}/mitglieder`, alternative_kursangebote: `${demoUrl}/angebote`,
-  rueckerstattungsinformationen: 'Wir informieren dich persönlich über die Bearbeitung deiner Buchung.',
-  bestaetigungslink: `${demoUrl}/konto-bestaetigen`, passwortlink: `${demoUrl}/passwort-setzen`,
-  google_bewertungslink: 'https://search.google.com/local/writereview?placeid=BEISPIEL',
-  dankeschoen_text: 'eine geführte Meditation', dankeschoen_link: `${demoUrl}/dankeschoen`
-} as const;
-
-export type EmailPlaceholder = keyof typeof placeholders;
-type EmailValues = Partial<Record<EmailPlaceholder, string>>;
-const tokenPattern = /\{\{([^{}]*)\}\}/g;
-
-export function renderEmailText(text: string, values: EmailValues) {
-  const missing = new Set<string>();
-  const rendered = text.replace(tokenPattern, (original, key: string) => {
-    const value = Object.hasOwn(placeholders, key) && Object.hasOwn(values, key)
-      ? values[key as EmailPlaceholder]
-      : undefined;
-    if (typeof value === 'string') return value;
-    missing.add(key || 'leer');
-    return original;
-  });
-  if (/[{}]{2}/.test(text.replace(tokenPattern, ''))) missing.add('unvollständig');
-  return { text: rendered, missing: [...missing] };
-}
-
-export function isEmailLink(value: string) {
-  if (/[\s\\\u0000-\u001f\u007f]/u.test(value)) return false;
-  if (value.startsWith('/')) return !value.startsWith('//');
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password && Boolean(url.hostname);
-  } catch {
-    return false;
-  }
-}
 
 export function safeEmailPreviewImage(value: string) {
   if (!value || !isEmailLink(value)) return undefined;
@@ -101,15 +61,24 @@ export function readEmailDraft(form: FormData): EmailDraft | string {
     showLogo: form.get('showLogo') === 'on', accent, font };
 }
 
-export function emailReleaseIssues(draft: EmailDraft) {
+export function emailReleaseIssues(draft: EmailDraft, placeholders: EmailPlaceholder[], segment: EmailSegment) {
   const issues: string[] = [];
-  if (!draft.subject || !draft.body || !draft.senderName) issues.push('Betreff, Text und Absendername sind erforderlich.');
-  const rendered = [draft.subject, draft.preheader, draft.body, draft.buttonLabel, draft.buttonUrl]
-    .map(value => renderEmailText(value, placeholders));
-  const missing = [...new Set(rendered.flatMap(field => field.missing))];
+  const render = emailPlaceholderRenderer(placeholders, segment, 'release-check');
+  const rendered = Object.keys(placeholderFields).map(key => {
+    const field = key as keyof typeof placeholderFields;
+    return { field, ...render(draft[field]) };
+  });
+  const [subject, , body, buttonLabel, buttonLink] = rendered;
+  if (!subject.text.trim() || !body.text.trim() || !draft.senderName) issues.push('Betreff, Text und Absendername sind erforderlich.');
+  const missing = [...new Set(rendered.flatMap(result => result.missing))];
   if (missing.length) issues.push(`Prüfe diese Platzhalter: ${missing.join(', ')}.`);
-  const buttonLink = renderEmailText(draft.buttonUrl, placeholders);
-  if (draft.buttonLabel && !isEmailLink(buttonLink.text) || !draft.buttonLabel && draft.buttonUrl) {
+  const invalid = [...new Set(rendered.flatMap(result => result.invalid))];
+  if (invalid.length) issues.push(`Ungültige Platzhalterwerte: ${invalid.join(', ')}.`);
+  const longFields = rendered.filter(result => result.text.length > placeholderFields[result.field].limit
+    || result.field !== 'body' && /[\r\n]/.test(result.text));
+  if (longFields.length) issues.push(`Länge oder Zeilenumbrüche prüfen: ${longFields.map(result => placeholderFields[result.field].label).join(', ')}.`);
+  if (!buttonLabel.omitted && !buttonLink.omitted &&
+      (buttonLabel.text ? !isEmailLink(buttonLink.text) : Boolean(buttonLink.text))) {
     issues.push('Der Button braucht eine Beschriftung und einen gültigen HTTPS-Link oder eine Seitenadresse.');
   }
   return issues;
