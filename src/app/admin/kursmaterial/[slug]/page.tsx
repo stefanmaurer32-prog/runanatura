@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
+import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
 import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
 import CourseAccessForm from '../CourseAccessForm';
 import MaterialHistory from '../MaterialHistory';
 import MaterialPreview from '../MaterialPreview';
+import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,11 @@ const notices = new Map([
   ['fassung-wiederhergestellt', 'Die Fassung wurde als neuer Entwurf übernommen. Der letzte gespeicherte Entwurf ist im Verlauf verfügbar.'],
   ['fassung-konflikt', 'Die Fassung konnte nicht übernommen werden. Prüfe den aktuellen Entwurf und den Versionsverlauf.'],
   ['fassung-fehler', 'Beim Wiederherstellen ist ein Fehler aufgetreten. Versuche es erneut.'],
+  ['freigabe-geplant', 'Die gespeicherte Fassung ist zur Freigabe eingeplant.'],
+  ['freigabe-aufgehoben', 'Die geplante Freigabe wurde aufgehoben.'],
+  ['freigabe-datum', 'Gib ein gültiges Datum und eine Uhrzeit in der Zukunft ein.'],
+  ['freigabe-konflikt', 'Die Planung konnte nicht gespeichert werden. Prüfe die aktuelle Fassung und die Freigabeplanung.'],
+  ['freigabe-fehler', 'Die Freigabeplanung konnte gerade nicht geändert werden.'],
   ['veroeffentlicht', 'Die gespeicherte Fassung ist im Mitgliederbereich sichtbar.'],
   ['ausgeblendet', 'Das Material wurde im Mitgliederbereich ausgeblendet.'],
   ['konflikt', 'Das Material wurde zwischenzeitlich geändert. Prüfe die aktuelle Fassung.'],
@@ -52,9 +58,10 @@ export default async function EditCourseMaterialPage({
   const member = await requireCourseAdmin();
   const [{ slug }, { meldung, fassung, vor }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
-  const [material, access, workbooks] = await Promise.all([
+  const [material, access, workbooks, schedule] = await Promise.all([
     getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
-    listLinkableWorkbooks(member, slug).catch(() => null)
+    listLinkableWorkbooks(member, slug).catch(() => null),
+    getMaterialReleaseSchedule(member, slug).catch(() => undefined)
   ]);
   if (!material) notFound();
 
@@ -103,6 +110,7 @@ export default async function EditCourseMaterialPage({
 
         {!material.isTemplate && incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
         {!material.isTemplate && needsExercise && <p>Füge vor der Veröffentlichung mindestens eine Praxisübung hinzu.</p>}
+        {schedule && <p>Eine sofortige Veröffentlichung oder das Ausblenden hebt die geplante Freigabe auf.</p>}
         <div className={styles.materialActions}>
           {canPublish && (!material.visible || material.hasUnpublishedChanges) && (
             <form action={action}>
@@ -128,6 +136,7 @@ export default async function EditCourseMaterialPage({
           {material.visible && material.published?.workbook && <a href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht der aktiven Fassung</a>}
         </div>
       </section>
+      {!material.isTemplate && <MaterialReleaseSchedule slug={slug} revision={material.revision} canSchedule={canPublish} schedule={schedule} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} workbooks={workbooks} />
     </section>

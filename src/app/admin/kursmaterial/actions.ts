@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { copyCourseLesson } from '../../../lib/course-curriculum';
+import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
 
 import {
   getAdminMaterial,
@@ -10,7 +11,8 @@ import {
   requireCourseAdmin,
   restoreMaterialVersion,
   saveMaterialDraft,
-  setMaterialPublication
+  setMaterialPublication,
+  setMaterialReleaseSchedule
 } from '../../../lib/runa-courses';
 
 export type SaveMaterialState = { error: string | null };
@@ -82,6 +84,29 @@ export async function restoreVersion(slug: string, revision: number, versionId: 
   }
 
   redirect(`/admin/kursmaterial/${slug}?meldung=${result}`);
+}
+
+export async function changeReleaseSchedule(slug: string, revision: number, form: FormData) {
+  const member = await requireCourseAdmin();
+  if (!isMaterialSlug(slug)) redirect('/admin/kursmaterial');
+  const operation = form.get('operation');
+  const cancel = operation === 'cancel';
+  const releaseAt = cancel ? null : parseZurichLocalTime(form.get('releaseAt'));
+  let status = 'freigabe-konflikt';
+
+  if (!cancel && (operation !== 'schedule' || !releaseAt || Date.parse(releaseAt) <= Date.now())) {
+    status = 'freigabe-datum';
+  } else if (Number.isSafeInteger(revision) && revision > 0 && revision < 2147483647) {
+    try {
+      if (await setMaterialReleaseSchedule(member, slug, revision, releaseAt ?? null)) {
+        status = cancel ? 'freigabe-aufgehoben' : 'freigabe-geplant';
+      }
+    } catch (error) {
+      console.error('[RUNA NATURA] Geplante Kursfreigabe konnte nicht gespeichert werden', error);
+      status = 'freigabe-fehler';
+    }
+  }
+  redirect(`/admin/kursmaterial/${slug}?meldung=${status}#freigabeplanung`);
 }
 
 export async function duplicateMaterial(source: string, target: string, expectedRevision: number, asTemplate: boolean) {

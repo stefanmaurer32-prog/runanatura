@@ -15,11 +15,15 @@ type Publication = MaterialRow & { visible: boolean; published_at: string; versi
 
 const drafts = 'runa_course_drafts';
 const draftVersions = 'runa_course_draft_versions';
+const releaseSchedule = 'runa_course_release_schedule';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
 const contentFields = 'title,summary,body,curriculum,is_workbook,details';
 const draftFields = `slug,revision,is_template,${contentFields}` as const;
 const publicationFields = `slug,visible,published_at,version,${contentFields}` as const;
+const scheduleFields = 'slug,version_id,release_at,failed_at';
+
+export type CourseReleaseSchedule = { slug: string; version_id: number; release_at: string; failed_at: string | null };
 
 export async function requireCourseAdmin() {
   const member = await getRunaMember();
@@ -179,6 +183,26 @@ export async function getMaterialVersion({ supabase }: Member, slug: string, id:
 export async function restoreMaterialVersion({ supabase }: Member, slug: string, revision: number, versionId: number) {
   const { data, error } = await supabase.rpc('runa_restore_course_draft_version', {
     p_slug: slug, p_revision: revision, p_version_id: versionId
+  });
+  if (error) throw error;
+  return data === true;
+}
+
+export async function listMaterialReleaseSchedules({ supabase }: Member) {
+  const { data, error } = await supabase.from(releaseSchedule).select(scheduleFields);
+  if (error) throw error;
+  return data as CourseReleaseSchedule[];
+}
+
+export async function getMaterialReleaseSchedule({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.from(releaseSchedule).select(scheduleFields).eq('slug', slug).maybeSingle();
+  if (error) throw error;
+  return data as CourseReleaseSchedule | null;
+}
+
+export async function setMaterialReleaseSchedule({ supabase }: Member, slug: string, revision: number, releaseAt: string | null) {
+  const { data, error } = await supabase.rpc('runa_set_course_release_schedule', {
+    p_slug: slug, p_revision: revision, p_release_at: releaseAt
   });
   if (error) throw error;
   return data === true;
