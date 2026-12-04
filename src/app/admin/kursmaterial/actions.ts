@@ -17,6 +17,7 @@ export type SaveMaterialState = { error: string | null };
 export async function saveMaterial(
   slug: string,
   revision: number | null,
+  asTemplate: boolean,
   _previous: SaveMaterialState,
   form: FormData
 ): Promise<SaveMaterialState> {
@@ -30,7 +31,7 @@ export async function saveMaterial(
   if (!content) return { error: 'Überprüfe Titel, Kurzbeschreibung, Lerninhalt und Inhaltsblöcke.' };
 
   try {
-    const changed = await saveMaterialDraft(member, slug, revision, content);
+    const changed = await saveMaterialDraft(member, slug, revision, content, asTemplate && revision === null);
     if (!changed) {
       return { error: 'Das Material wurde zwischenzeitlich geändert. Sichere deinen Text und lade die aktuelle Fassung.' };
     }
@@ -62,27 +63,34 @@ export async function changeMaterialVisibility(slug: string, revision: number, f
   redirect(`/admin/kursmaterial/${slug}?meldung=${status}`);
 }
 
-export async function duplicateMaterial(source: string, target: string, expectedRevision: number) {
+export async function duplicateMaterial(source: string, target: string, expectedRevision: number, asTemplate: boolean) {
   const member=await requireCourseAdmin();
   if (!isMaterialSlug(source)||!isMaterialSlug(target)||source===target||target==='naturimpuls') redirect('/admin/kursmaterial');
 
   const existing=await getAdminMaterial(member,target);
-  if (existing) redirect(`/admin/kursmaterial/${target}?meldung=dupliziert`);
+  const success = asTemplate ? 'vorlage-gespeichert' : 'dupliziert';
+  if (existing) {
+    if (existing.isTemplate !== asTemplate) redirect(`/admin/kursmaterial/${source}?meldung=kopie-fehler`);
+    redirect(`/admin/kursmaterial/${target}?meldung=${success}`);
+  }
 
   const original=await getAdminMaterial(member,source);
   if (!original||original.revision!==expectedRevision) redirect(`/admin/kursmaterial/${source}?meldung=konflikt`);
   const {draft}=original;
   try {
+    const suffix = asTemplate ? ' (Vorlage)' : ' (Kopie)';
     const saved=await saveMaterialDraft(member,target,null,{
-      ...draft,title:draft.title.slice(0,112).trimEnd()+' (Kopie)',
+      ...draft,title:draft.title.slice(0,120-suffix.length).trimEnd()+suffix,
       chapters:draft.chapters?.map(chapter=>({...chapter,id:crypto.randomUUID(),
         lessons:chapter.lessons.map(lesson=>copyCourseLesson(lesson))
       }))??null
-    });
-    if (!saved && !await getAdminMaterial(member,target)) throw new Error('Course draft was not duplicated');
+    }, asTemplate);
+    if (!saved && (await getAdminMaterial(member,target))?.isTemplate !== asTemplate) {
+      throw new Error('Course draft was not duplicated');
+    }
   } catch (error) {
     console.error('[RUNA NATURA] Kurs konnte nicht dupliziert werden',error);
     redirect(`/admin/kursmaterial/${source}?meldung=kopie-fehler`);
   }
-  redirect(`/admin/kursmaterial/${target}?meldung=dupliziert`);
+  redirect(`/admin/kursmaterial/${target}?meldung=${success}`);
 }

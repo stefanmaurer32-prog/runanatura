@@ -9,14 +9,14 @@ export const materialLimits = { title: 120, summary: 360, text: 16000 };
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
 type MaterialRow = { title: string; summary: string; body: string; curriculum: unknown; is_workbook: boolean };
-type Draft = MaterialRow & { slug: string; revision: number };
+type Draft = MaterialRow & { slug: string; revision: number; is_template: boolean };
 type Publication = MaterialRow & { visible: boolean; published_at: string; version: number };
 
 const drafts = 'runa_course_drafts';
 const publications = 'runa_course_publications';
 const progress = 'runa_course_progress';
 const contentFields = 'title,summary,body,curriculum,is_workbook';
-const draftFields = `slug,revision,${contentFields}` as const;
+const draftFields = `slug,revision,is_template,${contentFields}` as const;
 const publicationFields = `slug,visible,published_at,version,${contentFields}` as const;
 
 export async function requireCourseAdmin() {
@@ -89,6 +89,7 @@ function readAdminMaterial(draft: Draft, publication: Publication | null) {
   return {
     slug: draft.slug,
     revision: draft.revision,
+    isTemplate: draft.is_template === true,
     draft: materialContent(draft),
     published: publication ? materialContent(publication) : null,
     publishedAt: publication?.published_at,
@@ -118,15 +119,16 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
   return draftResult.data ? readAdminMaterial(draftResult.data, publishedResult.data) : null;
 }
 
-export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent) {
+export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent, asTemplate = false) {
   const fields = { title: content.title, summary: content.summary, body: content.text, curriculum: content.chapters, is_workbook: content.workbook };
   if (revision === null) {
-    const { error } = await supabase.from(drafts).insert({ slug, ...fields });
+    const { error } = await supabase.from(drafts).insert({ slug, ...fields, ...(asTemplate && { is_template: true }) });
     if (!error) return true;
     if (error.code !== '23505') throw error;
-    const existing = await supabase.from(drafts).select(contentFields).eq('slug', slug).maybeSingle();
+    const existing = await supabase.from(drafts).select(draftFields).eq('slug', slug).maybeSingle();
     if (existing.error) throw existing.error;
     return existing.data?.title === fields.title && existing.data.summary === fields.summary && existing.data.body === fields.body
+      && (existing.data.is_template === true) === asTemplate
       && (existing.data.is_workbook === true) === fields.is_workbook
       && JSON.stringify(readCourseCurriculum(existing.data.curriculum)) === JSON.stringify(fields.curriculum);
   }

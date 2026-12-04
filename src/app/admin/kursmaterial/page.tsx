@@ -18,7 +18,8 @@ const views = {
   kurse: 'Kursverwaltung',
   arbeitsbuecher: 'Arbeitsbücher',
   materialien: 'Lernmaterialien',
-  zugang: 'Preise & Freischaltungen'
+  zugang: 'Preise & Freischaltungen',
+  vorlagen: 'Vorlagen'
 };
 const states = {
   alle: 'Alle Status',
@@ -46,15 +47,18 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
   const [member, { ansicht, status, suche }] = await Promise.all([requireCourseAdmin(), searchParams]);
   const materials = await listAdminMaterials(member).catch(() => null);
   const view = typeof ansicht === 'string' && Object.hasOwn(views, ansicht) ? ansicht as View : 'uebersicht';
-  const state = typeof status === 'string' && Object.hasOwn(states, status) ? status as keyof typeof states : 'alle';
+  const state = view !== 'vorlagen' && typeof status === 'string' && Object.hasOwn(states, status) ? status as keyof typeof states : 'alle';
   const search = typeof suche === 'string' ? suche.trim().slice(0, 100) : '';
   const keyword = search.toLocaleLowerCase('de-CH');
   const matches = (materials ?? []).filter(material =>
-    (view === 'uebersicht' || view === 'zugang' || format(material) === view) &&
+    (view === 'vorlagen' ? material.isTemplate : !material.isTemplate &&
+      (view === 'uebersicht' || view === 'zugang' || format(material) === view)) &&
     (state === 'alle' || visibility(material) === state) &&
     (!keyword || `${material.draft.title} ${material.draft.summary}`.toLocaleLowerCase('de-CH').includes(keyword))
   );
-  const createTitle = view === 'arbeitsbuecher' ? 'Arbeitsbuch anlegen' : view === 'materialien' ? 'Einzelmaterial anlegen' : 'Kurs oder Arbeitsbuch anlegen';
+  const createTitle = view === 'vorlagen' ? 'Vorlage anlegen'
+    : view === 'arbeitsbuecher' ? 'Arbeitsbuch anlegen'
+    : view === 'materialien' ? 'Einzelmaterial anlegen' : 'Kurs oder Arbeitsbuch anlegen';
 
   return (
     <section className={styles.members}>
@@ -79,9 +83,9 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
           <form action={overviewPath} method="get">
             {view !== 'uebersicht' && <input type="hidden" name="ansicht" value={view} />}
             <label>Lerninhalte suchen<input name="suche" type="search" maxLength={100} defaultValue={search} /></label>
-            <label>Status<select name="status" defaultValue={state}>
+            {view !== 'vorlagen' && <label>Status<select name="status" defaultValue={state}>
               {Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></label>
+            </select></label>}
             <div className={styles.materialActions}>
               <button type="submit" className={styles.secondary}>Filtern</button>
               {(search || state !== 'alle') && <Link href={viewHref(view)}>Filter zurücksetzen</Link>}
@@ -97,7 +101,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
                   <div>
                     <strong>{material.draft.title}</strong>{' '}
                     <span className={styles.materialStatus}>{material.draft.workbook ? 'Arbeitsbuch' : chapters ? 'Kurs' : 'Einzelmaterial'}</span>
-                    <p>{states[visibility(material)]}{material.visible && material.hasUnpublishedChanges && ' · Bearbeiteter Entwurf vorhanden'}</p>
+                    {!material.isTemplate && <p>{states[visibility(material)]}{material.visible && material.hasUnpublishedChanges && ' · Bearbeiteter Entwurf vorhanden'}</p>}
                     {chapters && <p>{chapters.length} Kapitel · {lessonCount} {lessonCount === 1 ? 'Lektion' : 'Lektionen'}</p>}
                   </div>
                   {view === 'zugang'
@@ -115,6 +119,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
         <MaterialDraftForm
           slug={crypto.randomUUID()}
           revision={null}
+          asTemplate={view === 'vorlagen'}
           content={{ title: '', summary: '', text: '', chapters: view === 'materialien' ? null : [], workbook: view === 'arbeitsbuecher' }}
           limits={materialLimits}
         />

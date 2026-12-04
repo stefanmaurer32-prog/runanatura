@@ -14,15 +14,17 @@ export default function MaterialDraftForm({
   slug,
   revision,
   content,
-  limits
+  limits,
+  asTemplate = false
 }: {
   slug: string;
   revision: number | null;
   content: MaterialContent;
   limits: Record<'title' | 'summary' | 'text', number>;
+  asTemplate?: boolean;
 }) {
   const [draft, setDraft] = useState(content);
-  const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision), initialState);
+  const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
   useUnsavedChanges({ hasChanges:changed, saving:pending });
 

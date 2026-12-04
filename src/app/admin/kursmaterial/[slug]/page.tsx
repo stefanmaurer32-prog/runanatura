@@ -23,6 +23,7 @@ const notices = new Map([
   ['einzeln-entzogen', 'Die Einzelfreischaltung wurde entzogen.'],
   ['mitglied-fehlt', 'Prüfe die E-Mail-Adresse und den hinterlegten Einzelpreis.'],
   ['dupliziert','Der Lerninhalt wurde als neuer Entwurf dupliziert.'],
+  ['vorlage-gespeichert','Die Kopie wurde als Vorlage gespeichert.'],
   ['kopie-fehler','Der Lerninhalt konnte nicht dupliziert werden.'],
   ['gespeichert', 'Der Entwurf wurde gespeichert.'],
   ['veroeffentlicht', 'Die gespeicherte Fassung ist im Mitgliederbereich sichtbar.'],
@@ -55,19 +56,20 @@ export default async function EditCourseMaterialPage({
   const chapters = material.draft.chapters;
   const incomplete = chapters !== null && (!chapters.length || chapters.some(chapter => !chapter.lessons.length));
   const needsExercise = material.draft.workbook && !chapters?.some(chapter => chapter.lessons.some(lesson => lesson.exercise.trim()));
-  const canPublish = !incomplete && !needsExercise;
+  const canPublish = !material.isTemplate && !incomplete && !needsExercise;
 
   return (
     <section className={styles.members}>
-      <a href="/admin/kursmaterial">Runa Lernwelt verwalten</a>
+      <a href={material.isTemplate ? '/admin/kursmaterial?ansicht=vorlagen' : '/admin/kursmaterial'}>Runa Lernwelt verwalten</a>
       <h1>{material.draft.title}</h1>
+      {material.isTemplate && <p>Vorlage</p>}
 
       {message && <p className={styles.notice} role="status">{message}</p>}
 
-      <CourseAccessForm slug={slug} access={access} />
+      {!material.isTemplate && <CourseAccessForm slug={slug} access={access} />}
 
       <section className={styles.profile} aria-labelledby="material-draft">
-        <h2 id="material-draft">Entwurf bearbeiten</h2>
+        <h2 id="material-draft">{material.isTemplate ? 'Vorlage bearbeiten' : 'Entwurf bearbeiten'}</h2>
         <MaterialDraftForm
           key={material.revision}
           slug={slug}
@@ -78,7 +80,7 @@ export default async function EditCourseMaterialPage({
       </section>
 
       <section className={styles.profile} aria-labelledby="material-preview">
-        <h2 id="material-preview">Gespeicherter Entwurf</h2>
+        <h2 id="material-preview">{material.isTemplate ? 'Gespeicherte Vorlage' : 'Gespeicherter Entwurf'}</h2>
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
           <h3>{material.draft.title}</h3>
@@ -106,8 +108,8 @@ export default async function EditCourseMaterialPage({
           <p>Mitglieder sehen die zuletzt veröffentlichte Fassung.</p>
         )}
 
-        {incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
-        {needsExercise && <p>Füge vor der Veröffentlichung mindestens eine Praxisübung hinzu.</p>}
+        {!material.isTemplate && incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
+        {!material.isTemplate && needsExercise && <p>Füge vor der Veröffentlichung mindestens eine Praxisübung hinzu.</p>}
         <div className={styles.materialActions}>
           {canPublish && (!material.visible || material.hasUnpublishedChanges) && (
             <form action={action}>
@@ -121,8 +123,13 @@ export default async function EditCourseMaterialPage({
               <button type="submit" className={styles.secondary}>Material ausblenden</button>
             </form>
           )}
-          <form action={duplicateMaterial.bind(null, slug, crypto.randomUUID(), material.revision)}>
-            <button type="submit" className={styles.secondary}>Gespeicherten Inhalt duplizieren</button>
+          <form action={duplicateMaterial.bind(null, slug, crypto.randomUUID(), material.revision, false)}>
+            <button type="submit" className={styles.secondary}>
+              {material.isTemplate ? 'Neuen Entwurf aus Vorlage erstellen' : 'Gespeicherten Inhalt duplizieren'}
+            </button>
+          </form>
+          <form action={duplicateMaterial.bind(null, slug, crypto.randomUUID(), material.revision, true)}>
+            <button type="submit" className={styles.secondary}>{material.isTemplate ? 'Vorlage duplizieren' : 'Als Vorlage kopieren'}</button>
           </form>
           {material.visible && <a href={`/mitglieder/kursmaterial/${slug}`}>Aktive Fassung ansehen</a>}
           {material.visible && material.published?.workbook && <a href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht der aktiven Fassung</a>}
