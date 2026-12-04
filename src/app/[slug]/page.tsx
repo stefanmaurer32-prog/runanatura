@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import Newsletter from '../newsletter';
+import { websiteWorkshopIndex } from '../../lib/website-page-slug';
 
 export const dynamic = 'force-dynamic';
 
@@ -1149,15 +1150,12 @@ export default async function Page({
 // WORKSHOP DETAILSEITEN
 // ============================================
 
-  if (
-    /^workshop-[0-4]$/.test(slug)
-  ) {
+  const workshopIndex = websiteWorkshopIndex(slug);
+  if (workshopIndex !== null) {
 
     const [name, img] =
 
-      workshops[
-        Number(slug.slice(-1))
-      ];
+      workshops[workshopIndex];
 
     return (
 

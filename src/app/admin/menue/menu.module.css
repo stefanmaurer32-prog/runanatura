@@ -34,6 +34,10 @@
 .secondary[aria-pressed='true'] { border-color: var(--olive); background: #e8efdf; }
 .admin button:disabled { cursor: default; opacity: 0.55; }
 .notice { margin: 0.65rem 0 0; padding: 0.55rem 0.75rem; background: #edf2e7; border-radius: 0.5rem; }
+.linkIssues { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
+.linkIssues li { padding: 0.65rem 0.75rem; border: 1px solid #d7be83; border-radius: 0.5rem; background: #fff4da; overflow-wrap: anywhere; }
+.linkIssues p { margin: 0 0 0.45rem; }
+.screenReader { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .items { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
 .row {
   display: flex;

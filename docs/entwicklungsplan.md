@@ -135,6 +135,7 @@
 - Das Smartphone kann das konfigurierte Hamburger-Menü, eine Zusammenführung ohne doppelte Links oder eine eigene Navigation anzeigen. Sichtbarkeit lässt sich pro Gerät, Anmeldestatus und Mitgliedschaftspaket einstellen.
 - Die Verwaltung bietet eine Geräte- und Zielgruppenvorschau, Entwurfsspeicherung und eine bewusste Veröffentlichung. Die vorherige veröffentlichte Struktur lässt sich als Entwurf übernehmen.
 - Während Fabienne die Bezeichnung eines Menüpunktes eingibt, übernimmt die Menüverwaltung die Adresse einer passenden veröffentlichten Seite oder erzeugt den URL-Pfad aus der Bezeichnung. Fabienne kann das Ziel auch direkt festlegen.
+- Die Linkprüfung vergleicht die sichtbaren Menüpunkte im Entwurf mit den veröffentlichten internen Seiten. Unveröffentlichte CMS-Seiten lassen sich direkt öffnen. Links können aus der Liste im Menüentwurf bearbeitet werden.
 
 ## Medienbibliothek
 

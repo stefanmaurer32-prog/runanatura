@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   areas, audienceLabels, deviceLabels, devices, menuAreas, menuHasAncestor, menuIcons, menuLimit, menuSiblings,
   mobileModeLabels, readSiteMenu, type MenuArea, type MenuConfiguration, type MenuItem, type SiteMenu
@@ -8,6 +9,7 @@ import {
 import { updateSiteMenu } from './actions';
 import { assign, flattenedMenu, menuLinkForLabel, moveArea, setPosition, sortUnassigned, type EditArea, type MenuPageLink } from './menu-editing';
 import MenuPreview, { type PackageOption } from './MenuPreview';
+import { reviewMenuLinks, type MenuLinkIssue } from './menu-link-review';
 import styles from './menu.module.css';
 
 const editLabels = { ...menuAreas, unassigned: 'Nicht zugeordnete Menüpunkte' };
@@ -17,8 +19,9 @@ const messages = {
   error: 'Die Änderung konnte nicht gespeichert werden.'
 };
 
-export default function MenuAdmin({ initial, pages, packages }: {
+export default function MenuAdmin({ initial, pages, packages, pageDrafts, checkAvailable }: {
   initial: MenuConfiguration; pages:MenuPageLink[]; packages:PackageOption[];
+  pageDrafts: { id: string; slug: string }[]; checkAvailable: boolean;
 }) {
   const [stored,setStored]=useState(initial);
   const [menu,setMenu]=useState<SiteMenu>(initial.draft);
@@ -34,6 +37,7 @@ export default function MenuAdmin({ initial, pages, packages }: {
     ? item.linkMode === 'label'
     : Boolean(item && (!item.url || /^\/(?!\/)[^?#]*$/.test(item.url)));
   const labelLink = item && linkByLabel ? menuLinkForLabel(item.label, pages) : null;
+  const linkIssues = checkAvailable ? reviewMenuLinks(menu, pages, pageDrafts) : [];
   const rows=flattenedMenu(menu.items,area);
   const editableAreas=(Object.keys(editLabels) as EditArea[]).filter(key=>key!=='mobile'||menu.mobileMode==='custom');
 
@@ -56,6 +60,12 @@ export default function MenuAdmin({ initial, pages, packages }: {
   function jump(target: EditArea) {
     setArea(target);
     setSelected('');
+  }
+
+  function editLink(issue: MenuLinkIssue) {
+    setArea(issue.area);
+    setSelected(issue.id);
+    requestAnimationFrame(() => document.getElementById('edit-menu-item')?.focus());
   }
 
   function create() {
@@ -111,7 +121,12 @@ export default function MenuAdmin({ initial, pages, packages }: {
     if (busy) return;
     const validated=operation==='save'?readSiteMenu(menu):null;
     if (operation==='save'&&!validated) {setMessage(messages.invalid);return;}
-    if (operation==='publish'&&(dirty||!window.confirm('Den gespeicherten Menüentwurf veröffentlichen?'))) return;
+    if (operation==='publish') {
+      if (dirty) return;
+      const warning = linkIssues.length === 1 ? 'Ein Menülink benötigt eine Prüfung.\n\n'
+        : linkIssues.length > 1 ? `${linkIssues.length} Menülinks benötigen eine Prüfung.\n\n` : '';
+      if (!window.confirm(`${warning}Den gespeicherten Menüentwurf veröffentlichen?`)) return;
+    }
     if (operation==='restore'&&!window.confirm('Die vorherige veröffentlichte Version als Entwurf übernehmen?')) return;
 
     setBusy(true);
@@ -144,6 +159,25 @@ export default function MenuAdmin({ initial, pages, packages }: {
           {stored.previous && <button type="button" className={styles.secondary} disabled={busy} onClick={()=>persist('restore')}>Vorherige Version wiederherstellen</button>}
         </div>
         {message&&<p role="status" className={styles.notice}>{message}</p>}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="menu-link-review">
+        <h2 id="menu-link-review">Linkprüfung</h2>
+        {!checkAvailable ? <p role="status">Der Abgleich mit den veröffentlichten Seiten ist gerade nicht verfügbar.</p>
+          : linkIssues.length ? <ul className={styles.linkIssues}>
+            {linkIssues.map(issue => <li key={issue.id}>
+              <p><strong>{issue.label || 'Neuer Menüpunkt'}</strong> · <span>{issue.url}</span></p>
+              <p>{issue.pageId ? 'Die Zielseite ist noch nicht veröffentlicht.' : 'Für diese Adresse ist keine veröffentlichte Seite hinterlegt.'}</p>
+              <div className={styles.controls}>
+                <button type="button" className={styles.secondary} disabled={busy} onClick={() => editLink(issue)}>
+                  Link bearbeiten<span className={styles.screenReader}> · {issue.label || 'Neuer Menüpunkt'}</span>
+                </button>
+                {issue.pageId && <Link href={`/admin/webseiten/${issue.pageId}`} target="_blank" rel="noopener">
+                  Zielseite öffnen
+                </Link>}
+              </div>
+            </li>)}
+          </ul> : <p>Für die geprüften internen Adressen gibt es ein bekanntes Seitenziel.</p>}
       </section>
 
       <section className={styles.panel} aria-labelledby="menu-structure">
@@ -202,7 +236,7 @@ export default function MenuAdmin({ initial, pages, packages }: {
       </section>
 
       {item&&<section className={styles.panel} aria-labelledby="edit-menu-item">
-        <h2 id="edit-menu-item">Menüpunkt bearbeiten</h2>
+        <h2 id="edit-menu-item" tabIndex={-1}>Menüpunkt bearbeiten</h2>
         <fieldset className={styles.fields} disabled={busy}>
           <label>Bezeichnung<input value={item.label} maxLength={100} onChange={event=>{
             const label = event.target.value;

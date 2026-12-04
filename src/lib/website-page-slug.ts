@@ -4,3 +4,8 @@ export function websitePageSlug(value: string) {
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
+
+export function websiteWorkshopIndex(slug: string) {
+  const match = /^workshop-([0-4])$/.exec(slug);
+  return match ? Number(match[1]) : null;
+}
