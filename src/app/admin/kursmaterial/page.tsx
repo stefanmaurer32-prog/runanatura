@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { listAdminMaterials, materialLimits, requireCourseAdmin } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
@@ -11,48 +12,113 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
-export default async function AdminCourseMaterialsPage() {
-  const member = await requireCourseAdmin();
+const overviewPath = '/admin/kursmaterial';
+const views = {
+  uebersicht: 'Übersicht',
+  kurse: 'Kursverwaltung',
+  arbeitsbuecher: 'Arbeitsbücher',
+  materialien: 'Lernmaterialien',
+  zugang: 'Preise & Freischaltungen'
+};
+const states = {
+  alle: 'Alle Status',
+  entwurf: 'Entwurf',
+  sichtbar: 'Sichtbar',
+  ausgeblendet: 'Ausgeblendet'
+};
+type View = keyof typeof views;
+type Material = Awaited<ReturnType<typeof listAdminMaterials>>[number];
+type Filters = { ansicht?: string; status?: string; suche?: string };
+
+function format(material: Material) {
+  return material.draft.workbook ? 'arbeitsbuecher' : material.draft.chapters ? 'kurse' : 'materialien';
+}
+
+function visibility(material: Material) {
+  return material.visible ? 'sichtbar' : material.published ? 'ausgeblendet' : 'entwurf';
+}
+
+function viewHref(view: View) {
+  return view === 'uebersicht' ? overviewPath : `${overviewPath}?ansicht=${view}`;
+}
+
+export default async function AdminCourseMaterialsPage({ searchParams }: { searchParams: Promise<Filters> }) {
+  const [member, { ansicht, status, suche }] = await Promise.all([requireCourseAdmin(), searchParams]);
   const materials = await listAdminMaterials(member).catch(() => null);
+  const view = typeof ansicht === 'string' && Object.hasOwn(views, ansicht) ? ansicht as View : 'uebersicht';
+  const state = typeof status === 'string' && Object.hasOwn(states, status) ? status as keyof typeof states : 'alle';
+  const search = typeof suche === 'string' ? suche.trim().slice(0, 100) : '';
+  const keyword = search.toLocaleLowerCase('de-CH');
+  const matches = (materials ?? []).filter(material =>
+    (view === 'uebersicht' || view === 'zugang' || format(material) === view) &&
+    (state === 'alle' || visibility(material) === state) &&
+    (!keyword || `${material.draft.title} ${material.draft.summary}`.toLocaleLowerCase('de-CH').includes(keyword))
+  );
+  const createTitle = view === 'arbeitsbuecher' ? 'Arbeitsbuch anlegen' : view === 'materialien' ? 'Einzelmaterial anlegen' : 'Kurs oder Arbeitsbuch anlegen';
 
   return (
     <section className={styles.members}>
-      <a href="/admin">Administration</a>
-      <h1>Runa Lernwelt verwalten</h1>
-      <p>Erstelle Kurse und Arbeitsbücher mit Kapiteln und Übungen. Entwürfe kannst du vor der Freigabe prüfen.</p>
+      <Link href="/admin">Administration</Link>
+      <h1>Runa Lernwelt</h1>
+      <p>Raum für dein persönliches Wachstum</p>
+
+      <nav className={styles.materialActions} aria-label="Lernwelt verwalten">
+        {(Object.keys(views) as View[]).map(key => <Link href={viewHref(key)} key={key}
+          className={key === view ? styles.materialStatus : undefined} aria-current={key === view ? 'page' : undefined}>
+          {views[key]}
+        </Link>)}
+      </nav>
 
       <section className={styles.profile} aria-labelledby="materials-list">
-        <h2 id="materials-list">Kurse, Arbeitsbücher und Einzelmaterialien</h2>
+        <h2 id="materials-list">{view === 'uebersicht' ? 'Kurse, Arbeitsbücher und Einzelmaterialien' : views[view]}</h2>
+        {view === 'materialien' && <p><Link href="/admin/medien">Medienbibliothek öffnen</Link></p>}
+        {view === 'zugang' && <p><Link href="/admin/mitgliedschaften">Mitgliedschaftspakete verwalten</Link></p>}
         {materials === null ? (
-          <p role="alert">Die Kursmaterialien konnten nicht geladen werden.</p>
-        ) : (
-          <ul className={styles.materialList}>
-            {materials.map(material => (
-              <li key={material.slug}>
-                <div>
-                  <strong>{material.draft.title}</strong> <span className={styles.materialStatus}>{material.draft.workbook ? 'Arbeitsbuch' : material.draft.chapters ? 'Kurs' : 'Einzelmaterial'}</span>
-                  <p>
-                    {material.visible
-                      ? material.hasUnpublishedChanges ? 'Sichtbar · Bearbeiteter Entwurf vorhanden' : 'Sichtbar'
-                      : material.published ? 'Ausgeblendet' : 'Entwurf'}
-                  </p>
-                </div>
-                <a href={`/admin/kursmaterial/${material.slug}`} aria-label={`${material.draft.title} bearbeiten`}>Bearbeiten</a>
-              </li>
-            ))}
-          </ul>
-        )}
+          <p role="alert">Die Lerninhalte konnten nicht geladen werden.</p>
+        ) : <>
+          <form action={overviewPath} method="get">
+            {view !== 'uebersicht' && <input type="hidden" name="ansicht" value={view} />}
+            <label>Lerninhalte suchen<input name="suche" type="search" maxLength={100} defaultValue={search} /></label>
+            <label>Status<select name="status" defaultValue={state}>
+              {Object.entries(states).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <div className={styles.materialActions}>
+              <button type="submit" className={styles.secondary}>Filtern</button>
+              {(search || state !== 'alle') && <Link href={viewHref(view)}>Filter zurücksetzen</Link>}
+            </div>
+          </form>
+          {matches.length === 0 ? <p>Für diese Auswahl sind keine Lerninhalte vorhanden.</p> : (
+            <ul className={styles.materialList}>
+              {matches.map(material => {
+                const chapters = material.draft.chapters;
+                const lessonCount = chapters?.reduce((count, chapter) => count + chapter.lessons.length, 0) ?? 0;
+                const editPath = `${overviewPath}/${material.slug}`;
+                return <li key={material.slug}>
+                  <div>
+                    <strong>{material.draft.title}</strong>{' '}
+                    <span className={styles.materialStatus}>{material.draft.workbook ? 'Arbeitsbuch' : chapters ? 'Kurs' : 'Einzelmaterial'}</span>
+                    <p>{states[visibility(material)]}{material.visible && material.hasUnpublishedChanges && ' · Bearbeiteter Entwurf vorhanden'}</p>
+                    {chapters && <p>{chapters.length} Kapitel · {lessonCount} {lessonCount === 1 ? 'Lektion' : 'Lektionen'}</p>}
+                  </div>
+                  {view === 'zugang'
+                    ? <Link href={`${editPath}#kurszugang`} aria-label={`Zugang für ${material.draft.title} bearbeiten`}>Zugang bearbeiten</Link>
+                    : <Link href={editPath} aria-label={`${material.draft.title} bearbeiten`}>Bearbeiten</Link>}
+                </li>;
+              })}
+            </ul>
+          )}
+        </>}
       </section>
 
-      <section className={styles.profile} aria-labelledby="create-material">
-        <h2 id="create-material">Kurs oder Arbeitsbuch anlegen</h2>
+      {view !== 'zugang' && <section className={styles.profile} aria-labelledby="create-material">
+        <h2 id="create-material">{createTitle}</h2>
         <MaterialDraftForm
           slug={crypto.randomUUID()}
           revision={null}
-          content={{ title: '', summary: '', text: '', chapters: [], workbook: false }}
+          content={{ title: '', summary: '', text: '', chapters: view === 'materialien' ? null : [], workbook: view === 'arbeitsbuecher' }}
           limits={materialLimits}
         />
-      </section>
+      </section>}
     </section>
   );
 }

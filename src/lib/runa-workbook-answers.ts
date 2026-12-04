@@ -30,6 +30,14 @@ export async function getWorkbookAnswer({ supabase, user }: Member, slug: string
   return data as WorkbookAnswer | null;
 }
 
+export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: string, lessonIds: string[]) {
+  if (!lessonIds.length) return [];
+  const { data, error } = await supabase.from('runa_workbook_answers').select('lesson_id,answer,exercise_hash')
+    .eq('user_id', user.id).eq('slug', slug).in('lesson_id', lessonIds);
+  if (error) throw error;
+  return data as Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>[];
+}
+
 export async function listWorkbookAnswers({ supabase, user }: Member, after: string | null, limit: number) {
   const query = supabase.from('runa_workbook_answers').select(fields).eq('user_id', user.id).order('id').limit(limit);
   if (after) query.gt('id', after);

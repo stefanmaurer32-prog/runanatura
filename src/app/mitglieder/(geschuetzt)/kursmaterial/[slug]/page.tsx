@@ -74,6 +74,7 @@ export default async function MemberCourseMaterialPage({
       {material.content.summary && <p>{material.content.summary}</p>}
       {material.content.workbook && <div className={styles.materialActions}>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
+        <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht?antworten=eigene`} prefetch={false}>Mit eigenen Antworten drucken</Link>
         <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
       </div>}
 

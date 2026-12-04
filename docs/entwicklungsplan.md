@@ -81,14 +81,20 @@
 - Kurse und einzelne Lernmaterialien können kostenlos, zum Einzelpreis, im Paket oder über beide Zugangswege angeboten werden. Freischaltungen steuern Lektionen, Lernfortschritt und Textdownloads. Für Mitglieder ohne Zugang zeigt die Lernwelt die Beschreibung und die verfügbaren Angebote.
 - Digitale Arbeitsbücher nutzen den Kurseditor, die bestehende Veröffentlichung und dieselben Zugangs- und Verkaufsregeln. In der Lernwelt haben sie eine eigene Übersicht. Berechtigte Mitglieder können Übungen lesen, ihren Lernfortschritt speichern und das gesamte Arbeitsbuch mit Platz für handschriftliche Antworten drucken oder als PDF speichern.
 - Mitglieder können private Antworten direkt in digitalen Arbeitsbüchern speichern. Die Antworten bleiben im eigenen Konto lesbar, exportierbar und löschbar, wenn die ursprüngliche Übung geändert oder aus dem Angebot genommen wird.
+- Teilnehmende können ein Arbeitsbuch leer oder mit ihren privaten Antworten zur aktuellen Übungsfassung als PDF speichern. Die persönliche Ausführung lädt nur Antworten des angemeldeten Kontos. Antworten auf frühere Übungen bleiben unter «Meine Arbeitsbuchantworten» verfügbar.
+- Die Administration bündelt Kursverwaltung, Arbeitsbücher, Lernmaterialien und Preise unter «Runa Lernwelt». Alle Ansichten verwenden dieselben Entwürfe und Freigaben. Fabienne kann nach Text und Status filtern, Einzelmaterial anlegen und pro Eintrag direkt die Zugangsregeln öffnen.
 
 ### Offene Lernwelt-Module
 
-- Den bestehenden Kurseditor um visuelle Inhaltsblöcke, wiederverwendbare Medien, Modulreihenfolge, Kursvorlagen und zeitgesteuerte Freigaben erweitern. Meditationen und Materialdateien referenzieren, damit bereits hochgeladene Dateien mehrfach genutzt werden können.
-- Geführte Aufgaben, ein persönliches Tagebuch, Lernziele und die freiwillige Freigabe einzelner Antworten an Fabienne erweitern. Export und Löschung pro Person einplanen.
-- Hochladbare Begleithefte mit PDF-Vorschau, persönliche Teilnahmebestätigungen und zusammengefasste Kursstatistiken ergänzen.
-- Den Beispielkurs «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» als fachlich zu prüfenden Entwurf mit sechs vollständig ausgearbeiteten Modulen, Übungen und Aufnahmetexten anlegen, sobald Arbeitsbuch- und Inhaltsformate vorhanden sind.
-- Die Anbindung an Workshops und Coaching nach der vorhandenen Berechtigungslogik umsetzen. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen eine ausdrückliche Freigabe voraus.
+1. Den Kurseditor auf den vorhandenen Kapiteln und Lektionen weiterentwickeln. Kursdetails, Titelbild, Einführungsvideo, Zielgruppe, Voraussetzungen und geplante Veröffentlichung ergänzen. Visuelle Inhaltsblöcke, Zwischenstände, Versionsverlauf und wiederverwendbare Kursvorlagen integrieren.
+2. Interaktive Übungen und zugeordnete Arbeitsbücher ausbauen. Die bestehende Medien- und Meditationsbibliothek für Materialverweise nutzen. Kategorien, Suche, Mehrfachverwendung und Löschschutz für verknüpfte Dateien berücksichtigen. Den bestehenden Audioplayer verwenden.
+3. «Meine Lernwelt» um zuletzt geöffnete Lektionen, persönliche Aufgaben, Lernziele, Downloads und Favoriten erweitern. Das bestehende private Entwicklungstagebuch für Stimmungen, Datum, Suche, Export und die freiwillige Freigabe einzelner Einträge weiterverwenden. Persönliche Arbeitsbuchantworten bleiben nur nach ausdrücklicher Freigabe einsehbar.
+4. Die vorhandenen Freischaltungen um öffentliche kostenlose Inhalte, Vorschaulektionen, befristete Zugänge und Kursstartmodelle erweitern. Zeit-, Fortschritts- und Gruppenkriterien serverseitig prüfen. Workshops und Coaching mit bestehenden Buchungen und Angebotsberechtigungen verbinden.
+5. Begleithefte, Arbeitsblätter und Zertifikate im Runa-Design druckbar machen. Dokumentenvorschau, persönliche Freigabe und nachvollziehbare Zertifikatsnummern ergänzen. Teilnahmebestätigungen von anerkannten Abschlüssen unterscheiden.
+6. Eine Administration für Teilnehmende, aggregierte Kursfortschritte, Bewertungen, Verkaufsstatistiken und Zertifikate ergänzen. Private Reflexionen und Tagebucheinträge bleiben aus der Statistik ausgeschlossen.
+7. Den KI-Kursassistenten und den freiwilligen Lernbegleiter auf Basis der bestehenden KI-Schnittstellen vorbereiten. Fabienne prüft erstellte Entwürfe vor der Veröffentlichung. Persönliche Antworten und Tagebücher dürfen erst nach ausdrücklicher Zustimmung in einen KI-Aufruf einfliessen.
+8. Den Beispielkurs «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» mit sechs ausgearbeiteten Modulen, Übungen, Arbeitsblättern und Meditationstexten zur Aufnahme anlegen. Den Kurs als Entwurf zur fachlichen Prüfung durch Fabienne speichern.
+9. Kurseditor, Arbeitsbücher, Dokumente, Berechtigungen, Zeitsteuerung, Datenschutz und mobile Abläufe verifizieren. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen jeweils eine ausdrückliche Freigabe voraus.
 
 ## Registrierung, Mitgliedschaften und Verkauf
 

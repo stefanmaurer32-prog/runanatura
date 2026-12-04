@@ -66,7 +66,7 @@ const modules: AdminModule[] = [
   {
     icon: '📚',
     title: 'Runa Lernwelt',
-    description: 'Kurse mit Kapiteln, Lektionen und Praxisübungen erstellen',
+    description: 'Kurse, Arbeitsbücher, Lernmaterialien und Freischaltungen verwalten',
     href: '/admin/kursmaterial'
   },
   {

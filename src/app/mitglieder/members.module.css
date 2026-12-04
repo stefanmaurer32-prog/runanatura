@@ -658,6 +658,9 @@ audio.audioPlayer { display: block; }
 }
 
 .workbookPrint { overflow-wrap: anywhere; }
+.workbookLogo { display: block; width: min(100%, 11rem); height: auto; margin-block: 1rem; }
+.workbookAnswer { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--sage); }
+.workbookAnswer p { margin: 0 0 .35rem; }
 .workbookChapter { border-top: 1px solid var(--sage); margin-top: 1.4rem; padding-top: 1rem; }
 .workbookChapter article { margin: 1.2rem 0; }
 .workbookExercise { padding: 0.8rem; border: 1px solid var(--sage); border-radius: 0.6rem; }
