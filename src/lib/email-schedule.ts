@@ -5,12 +5,20 @@ export const ruleEvents = {
   course_end: { label: 'Kursende', condition: 'participation_confirmed', conditionLabel: 'Teilnahme bestätigt', scoped: true },
   waitlist_expires: { label: 'Nachrückfrist endet', condition: 'reservation_open', conditionLabel: 'Reservierung weiterhin offen', scoped: true },
   order_placed: { label: 'Bestellung erfasst', condition: 'order_open', conditionLabel: 'Bestellung noch offen', scoped: false },
+  order_paid: { label: 'Zahlung bestätigt', condition: 'order_completed', conditionLabel: 'Zugang freigeschaltet', scoped: false },
+  order_cancelled: { label: 'Bestellung storniert', condition: 'order_cancelled', conditionLabel: 'Bestellung geschlossen', scoped: false },
   member_confirmed: { label: 'Konto bestätigt', condition: 'account_confirmed', conditionLabel: 'Konto bestätigt', scoped: false }
 } as const;
 
 export const offsetUnits = { minutes: 'Minuten', hours: 'Stunden', days: 'Tage' } as const;
 export type RuleEvent = keyof typeof ruleEvents;
 export type OffsetUnit = keyof typeof offsetUnits;
+export const orderEmailEvents = ['order_placed', 'order_paid', 'order_cancelled'] as const;
+export type OrderEmailEvent = typeof orderEmailEvents[number];
+
+export function usesOrderResolution(event: RuleEvent) {
+  return event === 'order_paid' || event === 'order_cancelled';
+}
 
 export function emailScheduleTime(eventLocal: string, offset: number, unit: OffsetUnit) {
   const eventAt = parseZurichLocalTime(eventLocal);

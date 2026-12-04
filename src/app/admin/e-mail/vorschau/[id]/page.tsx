@@ -3,13 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../../lib/admin-section-user';
 import { isLessonId } from '../../../../../lib/course-curriculum';
-import { bookingEmailDateTime, bookingEmailEvents, bookingEmailPreview, bookingEmailValues, type BookingEmailRule } from '../../../../../lib/email-booking-preview';
-import { loadEmailPlaceholders } from '../../../../../lib/email-placeholder-data';
-import { offsetLabel, ruleEvents } from '../../../../../lib/email-schedule';
-import type { EmailTemplate } from '../../../../../lib/email-template';
+import { bookingEmailEvents, bookingEmailTiming, bookingEmailValues, type BookingEmailRule } from '../../../../../lib/email-booking-preview';
+import { loadEmailRuleContent } from '../../../../../lib/email-placeholder-data';
+import { previewRuleMessage } from '../../../../../lib/email-rule-preview';
 import { calendarDateKey, formatCalendarDay, formatCalendarSessionTime, getCalendarWeek } from '../../../../../lib/zurich-calendar';
 import styles from '../../../../mitglieder/members.module.css';
-import EmailPreviewCard from '../../EmailPreviewCard';
+import EmailRulePreviewList from '../../EmailRulePreviewList';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'E-Mail-Vorschau zur Buchung | RUNA NATURA', robots: { index: false, follow: false } };
@@ -39,25 +38,20 @@ async function readPreview({ supabase }: Admin, bookingId: string) {
   const rules = (rulesResult.data ?? []) as BookingEmailRule[];
   if (rules.length === 0) return { booking, session, offer, messages: [], truncated: false, attendanceError: false };
 
-  const [templatesResult, placeholders, attendance] = await Promise.all([
-    supabase.from('runa_email_templates')
-      .select('id,segment,event_key,purpose,draft,released,revision,trashed_at')
-      .in('id', [...new Set(rules.map(rule => rule.template_id))]),
-    loadEmailPlaceholders(supabase),
+  const [{ templates, placeholders }, attendance] = await Promise.all([
+    loadEmailRuleContent(supabase, rules.map(rule => rule.template_id)),
     rules.some(rule => rule.trigger_event === 'course_end') && !booking.is_test_booking
       ? supabase.rpc('runa_workshop_attendance_for_admin', { p_booking_ids: [bookingId] })
       : null
   ]);
-  if (templatesResult.error) throw templatesResult.error;
-  const templates = new Map(((templatesResult.data ?? []) as EmailTemplate[]).map(template => [template.id, template]));
   const attended = !attendance?.error && Array.isArray(attendance?.data)
     && attendance.data.some(row => row.booking_id === bookingId && row.confirmed === true);
   const now = Date.now();
   const values = bookingEmailValues(booking, session, offer);
-  const messages = rules.map(rule => {
-    const template = templates.get(rule.template_id);
-    return { rule, template, ...bookingEmailPreview(rule, booking, session, attended, template, placeholders, values, now) };
-  });
+  const messages = rules.map(rule => ({
+    rule, ...bookingEmailTiming(rule, booking, session, attended, now),
+    ...previewRuleMessage(templates.get(rule.template_id), placeholders, values)
+  }));
   return {
     booking, session, offer, messages, truncated: (rulesResult.count ?? rules.length) > rules.length,
     attendanceError: Boolean(attendance?.error)
@@ -92,23 +86,7 @@ export default async function BookingEmailPreviewPage({ params }: { params: Prom
       <Link href="/admin/e-mail/regeln">Versandregeln verwalten</Link>
       {truncated && <p role="alert">Es werden nur die ersten 100 passenden Regeln angezeigt.</p>}
       {attendanceError && <p role="alert">Die Teilnahme konnte gerade nicht geprüft werden. Kursende-Regeln bleiben zurückgestellt.</p>}
-      {messages.length === 0 ? <p>Für diese Buchung sind keine passenden Regeln für Kursbeginn, Kursende oder Nachrückfrist erfasst.</p> : (
-        <ul className={styles.materialCards}>
-          {messages.map(({ rule, template, reason, dueAt, draft, content, issues, isReleased, pastDue }) => (
-            <li key={rule.id} className={styles.card}>
-              <h2>{rule.title}</h2>
-              <p>{ruleEvents[rule.trigger_event].label} · {offsetLabel(rule.offset_amount, rule.offset_unit)}</p>
-              {reason ? <p>{reason}</p> : dueAt && <p>Berechneter Zeitpunkt · {bookingEmailDateTime.format(new Date(dueAt))}{pastDue && ' · bereits verstrichen'}</p>}
-              {template?.purpose === 'marketing' && <p>Marketing-Einwilligung ist in der Vorschau nicht geprüft.</p>}
-              {template && !template.trashed_at
-                ? <p><Link href={`/admin/e-mail/${template.id}`}>{template.draft.title}</Link> · {isReleased ? 'Freigegebene Fassung' : 'Vorlagenentwurf'}</p>
-                : <p>{template?.trashed_at ? 'Die Vorlage liegt im Papierkorb.' : 'Die Vorlage ist nicht verfügbar.'}</p>}
-              {issues.length > 0 && <ul aria-label="Hinweise zum Vorlageninhalt">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-              {draft && content && <details><summary>Nachricht ansehen</summary><EmailPreviewCard draft={draft} content={content} showButtonTarget /></details>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <EmailRulePreviewList messages={messages} empty="Für diese Buchung sind keine passenden Regeln für Kursbeginn, Kursende oder Nachrückfrist erfasst." />
     </section>
   );
 }

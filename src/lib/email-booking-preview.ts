@@ -1,20 +1,13 @@
-import { emailPlaceholderRenderer, type EmailPlaceholder, type EmailSourceValues } from './email-placeholders';
-import { emailScheduleAt, type OffsetUnit } from './email-schedule';
-import { blankDraft, emailDraftIssues, renderEmailDraft, type EmailTemplate } from './email-template';
+import type { EmailSourceValues } from './email-placeholders';
+import { emailScheduleAt } from './email-schedule';
+import { emailPreviewDateTime, type PreviewRule } from './email-rule-preview';
 
 const dateFormat = new Intl.DateTimeFormat('de-CH', { dateStyle: 'long', timeZone: 'Europe/Zurich' });
 const timeFormat = new Intl.DateTimeFormat('de-CH', { timeStyle: 'short', timeZone: 'Europe/Zurich' });
-export const bookingEmailDateTime = new Intl.DateTimeFormat('de-CH', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Zurich'
-});
-
 export const bookingEmailEvents = ['course_start', 'course_end', 'waitlist_expires'] as const;
 type BookingEmailEvent = typeof bookingEmailEvents[number];
 
-export type BookingEmailRule = {
-  id: string; title: string; template_id: string; offer_id: string | null;
-  trigger_event: BookingEmailEvent; offset_amount: number; offset_unit: OffsetUnit;
-};
+export type BookingEmailRule = PreviewRule & { trigger_event: BookingEmailEvent };
 
 export type PreviewBooking = {
   booking_number: string | number;
@@ -42,7 +35,7 @@ export function bookingEmailValues(booking: PreviewBooking, session: PreviewSess
     kurszeit: formatStamp(session.starts_at, timeFormat),
     kursort: session.location?.trim() || offer.location || undefined,
     vorbereitungsinformationen: offer.requirements ?? undefined,
-    reservierungsfrist: formatStamp(booking.reservation_expires_at, bookingEmailDateTime),
+    reservierungsfrist: formatStamp(booking.reservation_expires_at, emailPreviewDateTime),
     betrag: formatAmount,
     kundenkonto: '/mitglieder',
     alternative_kursangebote: '/angebote'
@@ -73,10 +66,8 @@ function bookingTrigger(
   return { eventAt: reason ? null : expires, reason };
 }
 
-export function bookingEmailPreview(
-  rule: BookingEmailRule, booking: PreviewBooking, session: PreviewSession,
-  attended: boolean, template: EmailTemplate | undefined, placeholders: EmailPlaceholder[],
-  values: EmailSourceValues, now: number
+export function bookingEmailTiming(
+  rule: BookingEmailRule, booking: PreviewBooking, session: PreviewSession, attended: boolean, now: number
 ) {
   const event = bookingTrigger(rule.trigger_event, booking, session, attended, now);
   const dueAt = event.eventAt ? emailScheduleAt(event.eventAt, rule.offset_amount, rule.offset_unit) : null;
@@ -85,15 +76,5 @@ export function bookingEmailPreview(
   if (rule.trigger_event === 'waitlist_expires' && dueAt && event.eventAt && Date.parse(dueAt) > Date.parse(event.eventAt)) {
     reason = 'Zum berechneten Zeitpunkt wäre die Reservierung bereits abgelaufen.';
   }
-  const templateAvailable = template && !template.trashed_at;
-  const version = templateAvailable ? template.released ?? template.draft : null;
-  const draft = version ? { ...blankDraft, ...version } : null;
-  const content = draft && template
-    ? renderEmailDraft(draft, emailPlaceholderRenderer(placeholders, template.segment, 'delivery', values)) : null;
-  const issues = content && draft ? emailDraftIssues(draft, content) : [];
-  return {
-    reason, dueAt: reason ? null : dueAt, draft, content, issues,
-    isReleased: Boolean(templateAvailable && template.released),
-    pastDue: Boolean(dueAt && Date.parse(dueAt) < now)
-  };
+  return { reason, dueAt: reason ? null : dueAt, pastDue: Boolean(dueAt && Date.parse(dueAt) < now) };
 }

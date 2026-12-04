@@ -28,7 +28,10 @@ export default async function EmailRulesPage({ searchParams }: {
       <Link href="/admin/e-mail">Zu den E-Mail-Vorlagen</Link>
       <h1>Versandregeln</h1>
       <p className={styles.notice}>Diese Regeln dienen der Vorbereitung. Der automatische Versand ist deaktiviert.</p>
-      <Link href="/admin/buchungen">E-Mail-Vorschau bei einer Buchung öffnen</Link>
+      <nav className={styles.materialActions} aria-label="Nachrichtenvorschau">
+        <Link href="/admin/buchungen">E-Mail-Vorschau bei einer Buchung öffnen</Link>
+        <Link href="/admin/bestellungen">E-Mail-Vorschau bei einer Bestellung öffnen</Link>
+      </nav>
       {notice && <p role="status">{notice}</p>}
       {rules.error || templates.error || offers.error ? <p role="alert">Die Versandregeln konnten gerade nicht geladen werden.</p> : (
         <>

@@ -44,12 +44,13 @@ export default async function AdminOrders({ searchParams }: {
         : data.rows.length === 0 ? <p>Es gibt in dieser Ansicht keine Anfragen.</p> : (
           <ul className={styles.materialCards}>
             {data.rows.map(item => (
-              <li className={styles.card} key={item.id}>
+              <li className={styles.card} key={item.id} id={`bestellung-${item.id}`}>
                 <div className={styles.materialHeader}>
                   <h2>{item.item_title}</h2><span className={styles.materialStatus}>{orderStateLabel[item.state]}</span>
                 </div>
                 <p>{orderKindLabel(item.item_kind)} · {orderPrice(item)} · {requestedDate.format(new Date(item.requested_at))}</p>
                 <p>{item.customer_email}</p>
+                <p><Link href={`/admin/bestellungen/vorschau/${item.id}?ansicht=${view}&seite=${page}`}>E-Mail-Vorschau</Link></p>
                 {item.state === 'requested' ? (
                   <details className={styles.savedPreview}>
                     <summary>Anfrage bearbeiten</summary>

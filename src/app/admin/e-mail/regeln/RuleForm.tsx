@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { emailScheduleTime, offsetUnits, ruleEvents, type OffsetUnit, type RuleEvent } from '../../../../lib/email-schedule';
+import { emailScheduleTime, offsetUnits, ruleEvents, usesOrderResolution, type OffsetUnit, type RuleEvent } from '../../../../lib/email-schedule';
 import styles from '../../../mitglieder/members.module.css';
 import formStyles from '../email.module.css';
 import { removeEmailRule, saveEmailRule } from './actions';
@@ -36,7 +36,11 @@ export default function RuleForm({ existing, templates, offers }: {
             {templateId && !templates.some(item => item.id === templateId) && <option value={templateId} disabled>Vorlage im Papierkorb</option>}
             {templates.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select></label>
-          <label>Auslöser<select name="event" value={event} onChange={change => setEvent(change.target.value as RuleEvent)}>
+          <label>Auslöser<select name="event" value={event} onChange={change => {
+            const next = change.target.value as RuleEvent;
+            setEvent(next);
+            if (usesOrderResolution(next) && direction < 0) setDirection(0);
+          }}>
             {Object.entries(ruleEvents).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
           </select></label>
           <p>Bedingung · {config.conditionLabel}</p>
@@ -45,7 +49,8 @@ export default function RuleForm({ existing, templates, offers }: {
             {offers.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select></label>}
           <label>Versandzeitpunkt<select name="direction" value={direction} onChange={change => setDirection(Number(change.target.value))}>
-            <option value={-1}>Vor dem Ereignis</option><option value={0}>Beim Ereignis</option><option value={1}>Nach dem Ereignis</option>
+            {!usesOrderResolution(event) && <option value={-1}>Vor dem Ereignis</option>}
+            <option value={0}>Beim Ereignis</option><option value={1}>Nach dem Ereignis</option>
           </select></label>
           {direction !== 0 && <div className={formStyles.columns}>
             <label>Zeitlicher Abstand
