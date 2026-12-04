@@ -134,7 +134,7 @@
 - Fabienne ordnet Menüpunkte ausdrücklich der Hauptnavigation, dem Hamburger-Menü, dem Footer und dem Mitgliederbereich zu. Die Reihenfolge und Untermenüs gelten jeweils für den zugeordneten Bereich. Nicht zugeordnete Einträge bleiben im Entwurf verfügbar.
 - Das Smartphone kann das konfigurierte Hamburger-Menü, eine Zusammenführung ohne doppelte Links oder eine eigene Navigation anzeigen. Sichtbarkeit lässt sich pro Gerät, Anmeldestatus und Mitgliedschaftspaket einstellen.
 - Die Verwaltung bietet eine Geräte- und Zielgruppenvorschau, Entwurfsspeicherung und eine bewusste Veröffentlichung. Die vorherige veröffentlichte Struktur lässt sich als Entwurf übernehmen.
-- Entspricht die Bezeichnung eines Menüpunktes einer eindeutigen veröffentlichten Seite, kann die Menüverwaltung deren Adresse automatisch übernehmen. Fabienne kann das Ziel auch direkt festlegen.
+- Während Fabienne die Bezeichnung eines Menüpunktes eingibt, übernimmt die Menüverwaltung die Adresse einer passenden veröffentlichten Seite oder erzeugt den URL-Pfad aus der Bezeichnung. Fabienne kann das Ziel auch direkt festlegen.
 
 ## Medienbibliothek
 

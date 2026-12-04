@@ -6,7 +6,7 @@ import {
   mobileModeLabels, readSiteMenu, type MenuArea, type MenuConfiguration, type MenuItem, type SiteMenu
 } from '../../../lib/site-navigation';
 import { updateSiteMenu } from './actions';
-import { assign, flattenedMenu, matchMenuPage, moveArea, setPosition, sortUnassigned, type EditArea, type MenuPageLink } from './menu-editing';
+import { assign, flattenedMenu, menuLinkForLabel, moveArea, setPosition, sortUnassigned, type EditArea, type MenuPageLink } from './menu-editing';
 import MenuPreview, { type PackageOption } from './MenuPreview';
 import styles from './menu.module.css';
 
@@ -32,8 +32,8 @@ export default function MenuAdmin({ initial, pages, packages }: {
   const item=menu.items.find(row=>row.id===selected);
   const linkByLabel = item?.linkMode
     ? item.linkMode === 'label'
-    : Boolean(item && (!item.url || pages.some(page => page.url === item.url)));
-  const linkedPage = item && linkByLabel ? matchMenuPage(item.label, pages) : null;
+    : Boolean(item && (!item.url || /^\/(?!\/)[^?#]*$/.test(item.url)));
+  const labelLink = item && linkByLabel ? menuLinkForLabel(item.label, pages) : null;
   const rows=flattenedMenu(menu.items,area);
   const editableAreas=(Object.keys(editLabels) as EditArea[]).filter(key=>key!=='mobile'||menu.mobileMode==='custom');
 
@@ -204,21 +204,20 @@ export default function MenuAdmin({ initial, pages, packages }: {
       {item&&<section className={styles.panel} aria-labelledby="edit-menu-item">
         <h2 id="edit-menu-item">Menüpunkt bearbeiten</h2>
         <fieldset className={styles.fields} disabled={busy}>
-          <label>Bezeichnung<input value={item.label} maxLength={100} onChange={event=>patch({label:event.target.value})}
-            onBlur={event=>{
-              const url = linkByLabel && matchMenuPage(event.target.value, pages);
-              if (url && url !== item.url) patch({url,linkMode:'label'});
-            }}/></label>
+          <label>Bezeichnung<input value={item.label} maxLength={100} onChange={event=>{
+            const label = event.target.value;
+            patch(linkByLabel ? {label,url:menuLinkForLabel(label,pages).url,linkMode:'label'} : {label});
+          }}/></label>
           <label><input type="checkbox" checked={linkByLabel} onChange={event=>{
             if (!event.target.checked) { patch({linkMode:'manual'}); return; }
-            patch({linkMode:'label',url:matchMenuPage(item.label,pages) ?? item.url});
+            patch({linkMode:'label',url:menuLinkForLabel(item.label,pages).url});
           }}/> Verlinkung aus Bezeichnung übernehmen</label>
           <label>Verlinkung<input value={item.url} maxLength={1400} list="menu-live-pages"
             onChange={event=>patch({url:event.target.value,linkMode:'manual'})}/></label>
-          {linkByLabel && item.label.trim() && <small>
-            {linkedPage ? `Adresse der veröffentlichten Seite · ${linkedPage}`
-              : item.url ? 'Keine eindeutige veröffentlichte Seite gefunden. Der bisherige Link bleibt gesetzt.'
-                : 'Keine eindeutige veröffentlichte Seite gefunden. Wähle ein Ziel im Feld Verlinkung.'}
+          {labelLink && item.label.trim() && item.url === labelLink.url && <small>
+            {labelLink.published ? 'Adresse der veröffentlichten Seite'
+              : labelLink.url ? 'Adresse aus der Bezeichnung erzeugt'
+                : 'Gib eine Bezeichnung mit Buchstaben oder Ziffern ein oder trage die Verlinkung direkt ein.'}
           </small>}
           <datalist id="menu-live-pages">{pages.map((page,index)=><option key={index} value={page.url}>{page.label}</option>)}</datalist>
           <label>Symbol<select value={item.icon} onChange={event=>patch({icon:event.target.value as MenuItem['icon']})}>
