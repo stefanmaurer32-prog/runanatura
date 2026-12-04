@@ -83,8 +83,9 @@ const modules: AdminModule[] = [
   },
   {
     icon: '✉️',
-    title: 'Newsletter',
-    description: 'Newsletter und Abonnenten verwalten'
+    title: 'E-Mail-Verwaltung & Automatisierungen',
+    description: 'Kunden-E-Mails gestalten und Versandabläufe vorbereiten',
+    href: '/admin/e-mail'
   },
   {
     icon: '✦',

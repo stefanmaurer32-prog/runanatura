@@ -1,0 +1,65 @@
+.form,
+.fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.fields label {
+  width: 100%;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.8rem;
+}
+
+.fields select {
+  padding: 0.65rem;
+  border: 1px solid var(--sage);
+  border-radius: 0.55rem;
+  font: inherit;
+}
+
+.fields .checkbox {
+  display: flex;
+  align-items: center;
+}
+
+.checkbox input {
+  width: auto;
+}
+
+.fields summary {
+  cursor: pointer;
+  margin-bottom: 0.7rem;
+}
+
+.fields > button {
+  justify-self: start;
+}
+
+.preview {
+  width: min(100%, 40rem);
+  margin: 1rem auto 0;
+  padding: clamp(0.7rem, 4vw, 1.75rem);
+  box-sizing: border-box;
+  border: 1px solid var(--sage);
+  border-top-width: 5px;
+  border-radius: 0.6rem;
+  background: #f6f4e7;
+  overflow-wrap: anywhere;
+}
+
+.preview[data-mobile='true'] { max-width: 22rem; }
+.logo { display: block; width: min(70%, 10rem); max-height: 9rem; object-fit: contain; margin: 0 auto 1rem; }
+.cover { display: block; width: 100%; max-height: 20rem; object-fit: contain; margin-block: 1rem; }
+.previewButton { display: inline-block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: #fff; }
