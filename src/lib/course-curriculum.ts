@@ -35,9 +35,13 @@ export function courseBlockText(block: CourseBlock) {
   }
 }
 
-function safeCourseBlockUrl(value: unknown, image: boolean): value is string {
-  if (!menuUrl(value) || /^http:/i.test(value)) return false;
-  if (!image) return true;
+export function courseLink(value: unknown): value is string {
+  return menuUrl(value) && !/^http:/i.test(value);
+}
+
+export function courseMediaUrl(value: unknown, kind: 'image' | 'video'): value is string {
+  if (!courseLink(value)) return false;
+  if (kind === 'video' && !/\.mp4$/i.test(value)) return false;
   if (value.startsWith('/')) return /^\/images\/[a-z0-9][a-z0-9._-]*\.(?:avif|png|jpe?g|webp|gif)$/i.test(value);
   const storage = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!storage) return false;
@@ -69,7 +73,7 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (block.text.length > courseBlockMaxLength(kind) || (kind === 'divider' ? text !== '' : !text)) return null;
     if (kind === 'checklist' && courseChecklistItems(text).length > 20) return null;
     const usesUrl = kind === 'image' || kind === 'link';
-    if (usesUrl && !safeCourseBlockUrl(block.url, kind === 'image')) return null;
+    if (usesUrl && !(kind === 'image' ? courseMediaUrl(block.url, 'image') : courseLink(block.url))) return null;
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }) });
   }

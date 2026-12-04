@@ -140,6 +140,17 @@ audio.audioPlayer { display: block; }
 .savedPreview { margin-block: 0.7rem; }
 .savedPreview summary { color: var(--olive); cursor: pointer; }
 .materialText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.courseCover, .courseIntroVideo {
+  display: block;
+  width: 100%;
+  border-radius: 0.75rem;
+  margin-block: 0.65rem 1rem;
+}
+.courseCover { aspect-ratio: 16 / 7; object-fit: cover; max-height: 19rem; }
+.courseIntroVideo { max-height: 25rem; background: var(--sage); }
+.courseFacts { display: grid; gap: 0.65rem; }
+.courseFacts dt { font-weight: 700; }
+.courseFacts dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .insightFrame {
   box-sizing: border-box;

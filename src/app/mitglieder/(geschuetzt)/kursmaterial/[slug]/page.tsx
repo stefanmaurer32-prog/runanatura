@@ -9,6 +9,8 @@ import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
 import CourseOffer from '../CourseOffer';
+import CoursePresentation from '../../../../../components/CoursePresentation';
+import { readCourseDetails } from '../../../../../lib/course-details';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +51,7 @@ export default async function MemberCourseMaterialPage({
         <h1>{offer.title}</h1>
         {offer.is_workbook && <p>Digitales Arbeitsbuch</p>}
         {offer.summary && <p>{offer.summary}</p>}
+        <CoursePresentation details={readCourseDetails(offer.details) ?? {}} />
         <section className={styles.profile}>
           <h2>Freischaltung erforderlich</h2>
           <CourseOffer slug={slug} price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />
@@ -72,6 +75,7 @@ export default async function MemberCourseMaterialPage({
       <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
       <h1>{material.content.title}</h1>
       {material.content.summary && <p>{material.content.summary}</p>}
+      {!lektion && <CoursePresentation details={material.content.details} />}
       {material.content.workbook && <div className={styles.materialActions}>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht?antworten=eigene`} prefetch={false}>Mit eigenen Antworten drucken</Link>

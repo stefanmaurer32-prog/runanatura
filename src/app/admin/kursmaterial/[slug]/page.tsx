@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import CourseBlocks from '../../../../components/CourseBlocks';
+import CoursePresentation from '../../../../components/CoursePresentation';
 
 import { getAdminCourseAccess, getAdminMaterial, isMaterialSlug, materialLimits, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
@@ -85,6 +86,7 @@ export default async function EditCourseMaterialPage({
           <summary>Entwurf ansehen</summary>
           <h3>{material.draft.title}</h3>
           {material.draft.summary && <p>{material.draft.summary}</p>}
+          <CoursePresentation details={material.draft.details} />
           <p className={styles.materialText}>{material.draft.text}</p>
           {chapters?.map(chapter => (
             <section className={styles.courseOutlineEditor} key={chapter.id}>

@@ -120,7 +120,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
           slug={crypto.randomUUID()}
           revision={null}
           asTemplate={view === 'vorlagen'}
-          content={{ title: '', summary: '', text: '', chapters: view === 'materialien' ? null : [], workbook: view === 'arbeitsbuecher' }}
+          content={{ title: '', summary: '', text: '', chapters: view === 'materialien' ? null : [], workbook: view === 'arbeitsbuecher', details: {} }}
           limits={materialLimits}
         />
       </section>}

@@ -3,6 +3,8 @@
 import { useActionState, useState } from 'react';
 
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
+import MediaPicker from '../../../components/MediaPicker';
+import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
 import type { MaterialContent } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
@@ -28,6 +30,10 @@ export default function MaterialDraftForm({
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
   useUnsavedChanges({ hasChanges:changed, saving:pending });
 
+  function updateDetail(field: keyof CourseDetails, value: string) {
+    setDraft(current => ({ ...current, details: { ...current.details, [field]: value } }));
+  }
+
   return (
     <form action={action}>
       {draft.chapters && <label>
@@ -49,6 +55,31 @@ export default function MaterialDraftForm({
         <span>Kurzbeschreibung</span>
         <textarea name="summary" rows={2} value={draft.summary} onChange={event => setDraft({ ...draft, summary: event.target.value })} maxLength={limits.summary} />
       </label>
+      <details className={styles.savedPreview} open={Object.keys(content.details).length > 0}>
+        <summary>Titelbild und Details</summary>
+        <p>Titelbild</p>
+        <input type="hidden" name="coverImage" value={draft.details.coverImage ?? ''} />
+        <MediaPicker value={draft.details.coverImage ?? ''} onChange={value => updateDetail('coverImage', value)} disabled={pending} />
+        {draft.details.coverImage && <button type="button" className={styles.secondary} onClick={() => updateDetail('coverImage', '')}>
+          Titelbild entfernen
+        </button>}
+        <label>
+          Zielgruppe
+          <textarea name="audience" rows={2} value={draft.details.audience ?? ''} maxLength={courseDetailLimits.audience}
+            onChange={event => updateDetail('audience', event.target.value)} />
+        </label>
+        <label>
+          Voraussetzungen
+          <textarea name="prerequisites" rows={2} value={draft.details.prerequisites ?? ''} maxLength={courseDetailLimits.prerequisites}
+            onChange={event => updateDetail('prerequisites', event.target.value)} />
+        </label>
+        <label>
+          Einführungsvideo
+          <input name="introVideo" value={draft.details.introVideo ?? ''} maxLength={courseDetailLimits.introVideo}
+            onChange={event => updateDetail('introVideo', event.target.value)} aria-describedby="course-video-help" />
+        </label>
+        <p id="course-video-help">Kopiere die Adresse einer MP4-Datei aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+      </details>
       <label>
         <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />

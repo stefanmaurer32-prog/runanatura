@@ -5,6 +5,7 @@ import { listVisibleMaterials } from '../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import styles from '../../members.module.css';
 import CourseOffer from './CourseOffer';
+import CoursePresentation from '../../../../components/CoursePresentation';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +21,7 @@ function CourseCard({ item }: { item: LearningItem }) {
   const href = `/mitglieder/kursmaterial/${slug}`;
   return (
     <li className={styles.card}>
+      <CoursePresentation details={content.details} coverOnly />
       <div className={styles.materialHeader}>
         <h3><Link href={href}>{content.title}</Link></h3>
         {!item.canOpen && <span className={styles.materialStatus}>Freischaltung erforderlich</span>}
