@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import type { SoundOption } from '../../../../../lib/sound-library';
 import styles from '../../../../mitglieder/members.module.css';
 import { uploadAudioDraft } from '../../audio-draft-upload';
-import { PROCESSING_LIMIT_MINUTES, processRecording, type AudioPreset } from './audio-processing';
+import { clipProblem, fullClip, initialClipDraft, readClipDraft, type ClipDraft } from './audio-clip';
+import { inspectRecording, PROCESSING_LIMIT_MINUTES, processRecording, type AudioPreset, type RecordingWaveform } from './audio-processing';
+import AudioTimeline from './AudioTimeline';
 
 type Preview = { id: string; file: File; url: string; retry: boolean; trackId: string | null; localOnly: boolean };
 
@@ -23,6 +25,8 @@ export default function AudioProcessingForm({
   const previewUrl = useRef<string | null>(null);
   const originalPlayer = useRef<HTMLAudioElement>(null);
   const previewPlayer = useRef<HTMLAudioElement>(null);
+  const sourceFile = useRef<Blob | null>(null);
+  const excerptEnd = useRef<number | null>(null);
 
   const [preset, setPreset] = useState<AudioPreset>('voice');
   const [selected, setSelected] = useState('');
@@ -32,10 +36,17 @@ export default function AudioProcessingForm({
   const [preview, setPreview] = useState<Preview | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [analyzing, setAnalyzing] = useState(false);
+  const [waveformError, setWaveformError] = useState('');
+  const [waveform, setWaveform] = useState<RecordingWaveform | null>(null);
+  const [position, setPosition] = useState(0);
+  const [clipDraft, setClipDraft] = useState(initialClipDraft);
 
   const libraryTrack = sounds.find(track=>track.id===selected);
-  const busy = progress !== null || saving;
+  const busy = progress !== null || saving || analyzing;
   const tooLong = (sourceSeconds ?? 0) > PROCESSING_LIMIT_MINUTES * 60;
+  const clip = waveform ? readClipDraft(clipDraft) : fullClip;
+  const rangeProblem = waveform ? clipProblem(clip, waveform.duration) : null;
 
   useEffect(() => () => {
     task.current?.abort();
@@ -59,8 +70,60 @@ export default function AudioProcessingForm({
     setPreview(null);
   }
 
-  async function prepare() {
+  function changeClip(field?: keyof ClipDraft, value = '') {
+    if (excerptEnd.current !== null) originalPlayer.current?.pause();
+    setClipDraft(previous => field ? { ...previous, [field]: value } : initialClipDraft);
+    setError('');
+    clearPreview();
+  }
+
+  function updatePosition(player: HTMLAudioElement) {
+    setPosition(player.currentTime);
+    if (excerptEnd.current !== null && player.currentTime >= excerptEnd.current) {
+      player.pause();
+    }
+  }
+
+  async function listenToExcerpt() {
+    const player = originalPlayer.current;
+    if (!player || !waveform || rangeProblem || busy) return;
+    setWaveformError('');
+    try {
+      player.currentTime = clip.start;
+      excerptEnd.current = clip.end ?? waveform.duration;
+      await player.play();
+    } catch {
+      excerptEnd.current = null;
+      setWaveformError('Der Ausschnitt konnte gerade nicht abgespielt werden.');
+    }
+  }
+
+  async function loadTimeline() {
     if (task.current || busy || tooLong) return;
+    const controller = new AbortController();
+    task.current = controller;
+    setAnalyzing(true);
+    setWaveformError('');
+    try {
+      const result = await inspectRecording(sourceUrl, sourceSeconds, controller.signal);
+      controller.signal.throwIfAborted();
+      sourceFile.current = result.file;
+      setWaveform(result.waveform);
+    } catch (problem) {
+      if (!controller.signal.aborted) {
+        setWaveformError(problem instanceof Error && !(problem instanceof DOMException)
+          ? problem.message : 'Die Wellenform konnte nicht erstellt werden.');
+      }
+    } finally {
+      if (task.current === controller) {
+        task.current = null;
+        setAnalyzing(false);
+      }
+    }
+  }
+
+  async function prepare() {
+    if (task.current || busy || tooLong || rangeProblem) return;
     setError('');
     originalPlayer.current?.pause();
     previewPlayer.current?.pause();
@@ -75,7 +138,7 @@ export default function AudioProcessingForm({
         background=new File([await response.blob()],libraryTrack.title);
       }
       const file = await processRecording({
-        sourceUrl, sourceSeconds, music:background, musicLevel: musicLevel / 100, preset,
+        sourceUrl, sourceSeconds, sourceFile: sourceFile.current, clip, music:background, musicLevel: musicLevel / 100, preset,
         signal: controller.signal, onProgress: setProgress
       });
       if (controller.signal.aborted) return;
@@ -134,7 +197,20 @@ export default function AudioProcessingForm({
       <section className={styles.profile} aria-labelledby="source-heading">
         <h2 id="source-heading">Originalaufnahme</h2>
         <audio ref={originalPlayer} controls preload="metadata" src={sourceUrl} className={styles.audioPlayer}
-          aria-label="Originalaufnahme anhören" onPlay={() => previewPlayer.current?.pause()} />
+          aria-label="Originalaufnahme anhören" onPlay={() => previewPlayer.current?.pause()}
+          onTimeUpdate={event => updatePosition(event.currentTarget)} onPause={() => { excerptEnd.current = null; }}/>
+        {!tooLong && (waveform ? (
+          <AudioTimeline waveform={waveform} draft={clipDraft} position={position} problem={rangeProblem}
+            disabled={busy} onChange={changeClip} onListen={listenToExcerpt} onReset={() => changeClip()}/>
+        ) : (
+          <div className={styles.materialActions}>
+            <button type="button" className={styles.secondary} disabled={busy} onClick={loadTimeline}>
+              {analyzing ? 'Wellenform wird geladen …' : 'Wellenform und Schnitt öffnen'}
+            </button>
+            {analyzing && <button type="button" className={styles.secondary} onClick={() => task.current?.abort()}>Abbrechen</button>}
+          </div>
+        ))}
+        {waveformError && <p className={styles.notice} role="alert">{waveformError}</p>}
       </section>
 
       <section className={styles.profile} aria-labelledby="processing-heading">
@@ -191,7 +267,7 @@ export default function AudioProcessingForm({
         </div>
 
         <div className={styles.materialActions}>
-          <button type="button" className={styles.primary} disabled={busy || tooLong} onClick={prepare}>Vorschau erstellen</button>
+          <button type="button" className={styles.primary} disabled={busy || tooLong || Boolean(rangeProblem)} onClick={prepare}>Vorschau erstellen</button>
           {progress !== null && (
             <>
               <progress value={progress} max={100} aria-label="Vorschau wird erstellt" />

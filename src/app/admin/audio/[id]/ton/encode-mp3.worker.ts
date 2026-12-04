@@ -56,7 +56,8 @@ function levelGain(channels: Float32Array[], sampleRate: number, maxGain: number
 }
 
 function encode(job: AudioEncodingJob, Mp3Encoder: typeof import('@breezystack/lamejs').Mp3Encoder) {
-  const { source, background, sampleRate, musicLevel, preset } = job;
+  const { background, sampleRate, musicLevel, preset } = job;
+  const source = job.source.map(channel => channel.subarray(job.startFrame, job.endFrame));
   const sampleCount = source[0].length;
   if (preset === 'voice') removeRumble(source, sampleRate);
   const sourceGain = levelGain(source, sampleRate, preset === 'voice' ? 4 : 2);
@@ -67,16 +68,19 @@ function encode(job: AudioEncodingJob, Mp3Encoder: typeof import('@breezystack/l
   const repeats = musicLength > 0 && musicLength < sampleCount;
   const step = musicLength - transition;
   const fade = Math.max(1, Math.min(sampleRate * 2, sampleCount / 4));
+  const fadeIn = Math.round(job.fadeIn * sampleRate);
+  const fadeOut = Math.round(job.fadeOut * sampleRate);
 
   function sampleAt(index: number, channel: number) {
     const voice = source[Math.min(channel, source.length - 1)][index] * sourceGain;
-    if (!background || !backgroundGain || musicLength === 0) return voice;
+    const gain = Math.min(1, fadeIn ? index / fadeIn : 1, fadeOut ? (sampleCount - 1 - index) / fadeOut : 1);
+    if (!background || !backgroundGain || musicLength === 0) return voice * gain;
     const track = background[Math.min(channel, background.length - 1)];
     const offset = repeats ? index % step : index;
     const blend = repeats && index >= step && offset < transition ? 1 - offset / transition : 0;
     const music = blend ? track[offset] * (1 - blend) + track[step + offset] * blend : track[offset];
     const envelope = Math.min(1, index / fade, (sampleCount - 1 - index) / fade);
-    return voice + music * envelope * backgroundGain;
+    return (voice + music * envelope * backgroundGain) * gain;
   }
 
   let peak = 0;

@@ -1,4 +1,5 @@
 import { AUDIO_UPLOAD_LIMIT } from '../../../../../lib/meditation-format';
+import { clipProblem, type AudioClip } from './audio-clip';
 
 export const PROCESSING_LIMIT_MINUTES = 30;
 const sampleRate = 32000;
@@ -13,6 +14,15 @@ export type AudioEncodingJob = {
   sampleRate: number;
   preset: AudioPreset;
   musicLevel: number;
+  startFrame: number;
+  endFrame: number;
+  fadeIn: number;
+  fadeOut: number;
+};
+
+export type RecordingWaveform = {
+  duration: number;
+  peaks: { min: number; max: number }[];
 };
 
 function checkDuration(seconds: number) {
@@ -72,6 +82,41 @@ async function decodeAudio(context: OfflineAudioContext, file: Blob, signal: Abo
   return Array.from({ length: audio.numberOfChannels }, (_, index) => audio.getChannelData(index));
 }
 
+async function fetchRecording(sourceUrl: string, signal: AbortSignal) {
+  const response = await fetch(sourceUrl, { signal, cache: 'no-store' });
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) {
+    throw new Error('Die Originalaufnahme konnte nicht geladen werden.');
+  }
+  return response.blob();
+}
+
+export async function inspectRecording(sourceUrl: string, sourceSeconds: number | null, signal: AbortSignal) {
+  if (typeof OfflineAudioContext === 'undefined') {
+    throw new Error('Dieser Browser unterstützt die Wellenform nicht.');
+  }
+  checkDuration(sourceSeconds ?? await readDuration(sourceUrl, signal));
+  const file = await fetchRecording(sourceUrl, signal);
+  const context = new OfflineAudioContext(1, 1, sampleRate);
+  const channels = await decodeAudio(context, file, signal);
+  const frames = channels[0].length;
+  const buckets = Math.min(300, frames);
+  const peaks = Array.from({ length: buckets }, (_, index) => {
+    const start = Math.floor(index * frames / buckets);
+    const end = Math.floor((index + 1) * frames / buckets);
+    const stride = Math.max(1, Math.floor((end - start) / 2048));
+    let min = 0;
+    let max = 0;
+    for (const channel of channels) {
+      for (let frame = start; frame < end; frame += stride) {
+        min = Math.min(min, channel[frame]);
+        max = Math.max(max, channel[frame]);
+      }
+    }
+    return { min, max };
+  });
+  return { file, waveform: { duration: frames / sampleRate, peaks } };
+}
+
 function encodeMp3(job: AudioEncodingJob, signal: AbortSignal, onProgress: (progress: number) => void) {
   return new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
     const worker = new Worker(new URL('./encode-mp3.worker.ts', import.meta.url), { type: 'module' });
@@ -110,10 +155,12 @@ function encodeMp3(job: AudioEncodingJob, signal: AbortSignal, onProgress: (prog
 }
 
 export async function processRecording({
-  sourceUrl, sourceSeconds, music, musicLevel, preset, signal, onProgress
+  sourceUrl, sourceSeconds, sourceFile, clip, music, musicLevel, preset, signal, onProgress
 }: {
   sourceUrl: string;
   sourceSeconds: number | null;
+  sourceFile: Blob | null;
+  clip: AudioClip;
   music: File | null;
   musicLevel: number;
   preset: AudioPreset;
@@ -143,12 +190,13 @@ export async function processRecording({
     }
   }
 
-  const response = await fetch(sourceUrl, { signal });
-  if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) {
-    throw new Error('Die Originalaufnahme konnte nicht geladen werden.');
-  }
   const context = new OfflineAudioContext(1, 1, sampleRate);
-  const source = await decodeAudio(context, await response.blob(), signal);
+  const source = await decodeAudio(context, sourceFile ?? await fetchRecording(sourceUrl, signal), signal);
+  const duration = source[0].length / sampleRate;
+  const problem = clipProblem(clip, duration);
+  if (problem) throw new Error(problem);
+  const startFrame = Math.round(clip.start * sampleRate);
+  const endFrame = Math.min(source[0].length, Math.round((clip.end ?? duration) * sampleRate));
   const background = music && musicLevel > 0 ? await decodeAudio(context, music, signal) : null;
   signal.throwIfAborted();
   if ((source[0].length + (background?.[0].length ?? 0)) > sampleRate * maxCombinedSeconds) {
@@ -156,7 +204,10 @@ export async function processRecording({
   }
 
   onProgress(12);
-  const bytes = await encodeMp3({ source, background, sampleRate, preset, musicLevel }, signal, onProgress);
+  const bytes = await encodeMp3({
+    source, background, sampleRate, preset, musicLevel, startFrame, endFrame,
+    fadeIn: clip.fadeIn, fadeOut: clip.fadeOut
+  }, signal, onProgress);
   if (!bytes.length || bytes.length > AUDIO_UPLOAD_LIMIT) {
     throw new Error('Die bearbeitete Aufnahme überschreitet die Dateigrösse von 40 MB.');
   }
