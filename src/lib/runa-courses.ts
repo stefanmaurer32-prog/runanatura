@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import { courseAudioIds, courseCurriculumByteLimit, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
-import { courseFileReferences, courseFileTypes, courseImageReferences, coursePageMediaReferences, type CourseFileReference, type CoursePageMediaField } from './course-media-references';
+import { courseDraftFileReferences, courseFileTypes, type CourseDraftFileReference } from './course-media-references';
 import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
@@ -299,23 +299,8 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
 export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null, {
   firstMissingOnly = false, includeImages = false, coursePage
 }: { firstMissingOnly?: boolean; includeImages?: boolean; coursePage?: CourseDetails } = {}) {
-  const files = [...courseFileReferences(chapters ?? []), ...(includeImages ? courseImageReferences(chapters ?? []) : [])];
-  const referencesByFile = new Map(files.map(file =>
-    [`${file.kind}:${file.url}`, { ...file, pageFields: [] as CoursePageMediaField[] }]));
-  for (const { kind, url, field } of coursePage ? coursePageMediaReferences(coursePage) : []) {
-    const key = `${kind}:${url}`;
-    const existing = referencesByFile.get(key);
-    if (existing) existing.pageFields.push(field);
-    else referencesByFile.set(key, { kind, url, usages: [], pageFields: [field] });
-  }
-  const referencesToCheck = [...referencesByFile.values()];
-  const missing: {
-    kind: keyof typeof courseFileTypes;
-    url: string;
-    type: 'PDF' | 'Video' | 'Bild';
-    usages: CourseFileReference['usages'];
-    pageFields: CoursePageMediaField[];
-  }[] = [];
+  const referencesToCheck = courseDraftFileReferences(chapters ?? [], coursePage, includeImages);
+  const missing: (CourseDraftFileReference & { type: 'PDF' | 'Video' | 'Bild' })[] = [];
   let checked = 0;
   const batchSize = 5;
   for (const kind of ['document', 'video', 'image'] as const) {

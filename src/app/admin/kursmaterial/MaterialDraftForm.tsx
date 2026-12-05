@@ -5,7 +5,7 @@ import { useActionState, useId, useState } from 'react';
 import { useCourseDraftRecovery } from '../../../hooks/useCourseDraftRecovery';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
-import { replaceCourseAudio, replaceCourseFile } from '../../../lib/course-media-references';
+import { replaceCourseAudio, replaceCourseDraftFile } from '../../../lib/course-media-references';
 import { coursePageMediaAnchor } from './course-editor-anchors';
 import { courseLink } from '../../../lib/course-curriculum';
 import { courseDetailLimits, courseOfferHighlightLimits, readCourseOfferHighlights, type CourseDetails } from '../../../lib/course-details';
@@ -199,12 +199,10 @@ export default function MaterialDraftForm({
         }} />}
       <div role="status">{starterAdded && draft.chapters && draft.chapters.length > 0 &&
         'Gliederung eingefügt. Die Kapitel, Lektionen und Übungen lassen sich unten bearbeiten.'}</div>
-      {draft.chapters && <CourseMediaReplacement chapters={draft.chapters} disabled={pending} audioChoices={audioChoices}
-        onReplace={(source, replacement) => setDraft(current => current.chapters
-          ? { ...current, chapters: source.kind === 'audio'
-            ? replaceCourseAudio(current.chapters, source.audioId, replacement)
-            : replaceCourseFile(current.chapters, source, replacement) }
-          : current)} />}
+      <CourseMediaReplacement chapters={draft.chapters ?? []} coursePage={draft.details} disabled={pending} audioChoices={audioChoices}
+        onReplace={(source, replacement) => setDraft(current => source.kind === 'audio'
+          ? current.chapters ? { ...current, chapters: replaceCourseAudio(current.chapters, source.audioId, replacement) } : current
+          : { ...current, ...replaceCourseDraftFile(current.chapters, current.details, source, replacement) })} />
       {draft.chapters ? (
         <CourseOutlineEditor slug={slug} chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook} saving={pending}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />

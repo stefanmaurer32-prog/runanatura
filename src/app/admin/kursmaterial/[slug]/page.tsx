@@ -179,19 +179,22 @@ export default async function EditCourseMaterialPage({
             : mediaCheck.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({mediaCheck.checked}).</p>
             : <>
               <p role="status">{mediaCheck.missing.length} von {mediaCheck.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>
-              {mediaCheck.missing.some(file => file.usages.length > 0) && <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>}
+              <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>
               <ul>
-                {mediaCheck.missing.map(file => <li key={`${file.type}:${file.url}`}>
-                  <strong>{file.type} · {file.usages[0]?.label ?? file.pageFields.map(field => coursePageMediaLabels[field]).join(', ')}</strong>{' '}
-                  {file.usages[0] && <CourseMediaReplacementLink kind={file.kind} url={file.url} label={file.usages[0].label} />}
-                  <ul>{file.pageFields.map(field => <li key={field}>
-                    <a href={`#${coursePageMediaAnchor(field)}`}>{coursePageMediaLabels[field]} der Kursseite bearbeiten</a>
-                  </li>)}{file.usages.map(usage => <li key={usage.blockId}>
-                    <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(usage.lessonId)}`}>
-                      {usage.chapter} · {usage.lesson}
-                    </a> · {usage.label}{' · '}<a href={`#${courseEditorAnchor('block', usage.blockId)}`}>Im Editor öffnen</a>
-                  </li>)}</ul>
-                </li>)}
+                {mediaCheck.missing.map(file => {
+                  const label = file.usages[0]?.label ?? file.pageFields.map(field => coursePageMediaLabels[field]).join(', ');
+                  return <li key={`${file.type}:${file.url}`}>
+                    <strong>{file.type} · {label}</strong>{' '}
+                    <CourseMediaReplacementLink kind={file.kind} url={file.url} label={label} />
+                    <ul>{file.pageFields.map(field => <li key={field}>
+                      <a href={`#${coursePageMediaAnchor(field)}`}>{coursePageMediaLabels[field]} der Kursseite bearbeiten</a>
+                    </li>)}{file.usages.map(usage => <li key={usage.blockId}>
+                      <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(usage.lessonId)}`}>
+                        {usage.chapter} · {usage.lesson}
+                      </a> · {usage.label}{' · '}<a href={`#${courseEditorAnchor('block', usage.blockId)}`}>Im Editor öffnen</a>
+                    </li>)}</ul>
+                  </li>;
+                })}
               </ul>
             </>)}
         </section>}

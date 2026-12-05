@@ -28,6 +28,7 @@ type CourseImageReference = { kind: 'image'; url: string; usages: CourseMediaUsa
 
 export const coursePageMediaLabels = { coverImage: 'Titelbild', introVideo: 'Einführungsvideo' } as const;
 export type CoursePageMediaField = keyof typeof coursePageMediaLabels;
+export type CourseDraftFileReference = (CourseFileReference | CourseImageReference) & { pageFields: CoursePageMediaField[] };
 
 export function coursePageMediaReferences(details: CourseDetails) {
   const references: { kind: 'image' | 'video'; url: string; field: CoursePageMediaField }[] = [];
@@ -87,6 +88,19 @@ export function courseImageReferences(chapters: CourseChapter[]) {
   return [...references.values()];
 }
 
+export function courseDraftFileReferences(chapters: CourseChapter[], coursePage?: CourseDetails, includeImages = true) {
+  const files = [...courseFileReferences(chapters), ...(includeImages ? courseImageReferences(chapters) : [])];
+  const references = new Map<string, CourseDraftFileReference>();
+  for (const file of files) references.set(`${file.kind}:${file.url}`, { ...file, pageFields: [] });
+  for (const { kind, url, field } of coursePage ? coursePageMediaReferences(coursePage) : []) {
+    const key = `${kind}:${url}`;
+    const existing = references.get(key);
+    if (existing) existing.pageFields.push(field);
+    else references.set(key, { kind, url, usages: [], pageFields: [field] });
+  }
+  return [...references.values()];
+}
+
 export function courseImageReplacementConflicts(chapters: CourseChapter[], sourceUrl: string, replacement: string) {
   return chapters.some(chapter => chapter.lessons.some(lesson => lesson.blocks?.some(block => {
     if (block.kind !== 'gallery' || !block.images) return false;
@@ -100,12 +114,21 @@ export function courseImageReplacementConflicts(chapters: CourseChapter[], sourc
   })));
 }
 
-export function replaceCourseFile(chapters: CourseChapter[], source: Pick<CourseFileReference | CourseImageReference, 'kind' | 'url'>, url: string) {
+export function replaceCourseDraftFile(chapters: CourseChapter[] | null, details: CourseDetails,
+  source: Pick<CourseDraftFileReference, 'kind' | 'url'>, url: string) {
   if (!source.url || url === source.url || url.length > 1400 ||
-      !courseMediaUrl(url, courseFileTypes[source.kind].picker)) return chapters;
+      !courseMediaUrl(url, courseFileTypes[source.kind].picker)) return { chapters, details };
+  if (source.kind === 'image' && (courseLibraryImageUrl(url) === source.url
+    || (chapters && courseImageReplacementConflicts(chapters, source.url, url)))) return { chapters, details };
 
+  const fields = coursePageMediaReferences(details).filter(reference => reference.kind === source.kind && reference.url === source.url);
+  const nextDetails = fields.length ? { ...details } : details;
+  for (const { field } of fields) nextDetails[field] = url;
+  return { chapters: chapters && replaceCourseLessonFile(chapters, source, url), details: nextDetails };
+}
+
+function replaceCourseLessonFile(chapters: CourseChapter[], source: Pick<CourseDraftFileReference, 'kind' | 'url'>, url: string) {
   if (source.kind === 'image') {
-    if (courseLibraryImageUrl(url) === source.url || courseImageReplacementConflicts(chapters, source.url, url)) return chapters;
     return replaceMatchingBlocks(chapters, block => {
       if (block.kind === 'image' && courseLibraryImageUrl(block.url) === source.url) return { ...block, url };
       if (block.kind !== 'gallery' || !block.images?.some(image => courseLibraryImageUrl(image.url) === source.url)) return block;
@@ -118,7 +141,7 @@ export function replaceCourseFile(chapters: CourseChapter[], source: Pick<Course
 }
 
 export type CourseAudioReference = { kind: 'audio'; audioId: string; usages: CourseMediaUsage[] };
-export type CourseMediaReference = CourseFileReference | CourseImageReference | CourseAudioReference;
+export type CourseMediaReference = CourseDraftFileReference | CourseAudioReference;
 
 export function courseAudioReferences(chapters: CourseChapter[]): CourseAudioReference[] {
   const references = new Map<string, CourseAudioReference>();
