@@ -14,6 +14,7 @@ import CourseGalleryEditor from './CourseGalleryEditor';
 import CourseGapTextEditor from './CourseGapTextEditor';
 import CourseMatchingEditor from './CourseMatchingEditor';
 import CourseTableEditor from './CourseTableEditor';
+import CourseLessonImport from './CourseLessonImport';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -30,10 +31,12 @@ function insertAt<T>(items: T[], value: T, index: number) {
 }
 
 export default function CourseOutlineEditor({
-  chapters, onChange, audioChoices, workbook
+  slug, chapters, onChange, audioChoices, workbook, saving
 }: {
+  slug: string;
   chapters: CourseChapter[];
   workbook: boolean;
+  saving: boolean;
   onChange: (next: CourseChapter[]) => void;
   audioChoices: CourseAudioChoice[] | null;
 }) {
@@ -133,6 +136,8 @@ export default function CourseOutlineEditor({
   return (
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
+      {chapters.length > 0 && <CourseLessonImport slug={slug} targets={chapters} saving={saving}
+          onImport={duplicateLesson} onJump={id => jumpToOutline(lessonAnchor(id))} />}
       {chapters.length > 0 && (
         <>
           <label>

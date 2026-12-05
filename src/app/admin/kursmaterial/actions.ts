@@ -7,7 +7,9 @@ import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/
 import {
   checkCourseMedia,
   getAdminMaterial,
+  getCourseLessonSource,
   isMaterialSlug,
+  listCourseLessonSources,
   parseMaterialContent,
   requireCourseAdmin,
   restoreMaterialVersion,
@@ -17,6 +19,16 @@ import {
 } from '../../../lib/runa-courses';
 
 export type SaveMaterialState = { error: string | null };
+
+export async function readLessonImportSources() {
+  const member = await requireCourseAdmin();
+  return listCourseLessonSources(member);
+}
+
+export async function readLessonImportChapters(slug: string) {
+  const member = await requireCourseAdmin();
+  return isMaterialSlug(slug) ? getCourseLessonSource(member, slug) : null;
+}
 
 export async function saveMaterial(
   slug: string,

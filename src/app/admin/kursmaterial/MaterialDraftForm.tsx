@@ -201,7 +201,7 @@ export default function MaterialDraftForm({
             : replaceCourseFile(current.chapters, source, replacement) }
           : current)} />}
       {draft.chapters ? (
-        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook}
+        <CourseOutlineEditor slug={slug} chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook} saving={pending}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
       ) : (
         <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>

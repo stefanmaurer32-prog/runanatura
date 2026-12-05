@@ -187,6 +187,26 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
   return draftResult.data ? readAdminMaterial(draftResult.data, publishedResult.data) : null;
 }
 
+export type CourseLessonSource = { slug: string; title: string; is_template: boolean };
+
+export async function listCourseLessonSources({ supabase }: Member) {
+  const sources: CourseLessonSource[] = [];
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from(drafts).select('slug,title,is_template')
+      .not('curriculum', 'is', null).order('title').order('slug').range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    sources.push(...data);
+    if (data.length < pageSize) return sources;
+  }
+}
+
+export async function getCourseLessonSource({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.from(drafts).select('curriculum').eq('slug', slug).maybeSingle();
+  if (error) throw error;
+  return data ? readCourseCurriculum(data.curriculum) : null;
+}
+
 type CourseProgressSummary = {
   title: string;
   version: number;
