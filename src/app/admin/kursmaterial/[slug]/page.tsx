@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { readZurichLocalTimeInput } from '../../../../lib/zurich-local-time';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
 
 import { checkCourseMedia, getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
@@ -40,6 +41,8 @@ const notices = new Map([
   ['freigabe-geplant', 'Die gespeicherte Fassung ist zur Freigabe eingeplant.'],
   ['freigabe-aufgehoben', 'Die geplante Freigabe wurde aufgehoben.'],
   ['freigabe-datum', 'Gib ein gültiges Datum und eine Uhrzeit in der Zukunft ein.'],
+  ['freigabe-zeitwahl', 'Wähle das erste oder zweite Auftreten der Uhrzeit bei der Zeitumstellung.'],
+  ['freigabe-zeitwechsel', 'Diese Uhrzeit wird bei der Zeitumstellung übersprungen. Wähle eine andere Uhrzeit.'],
   ['freigabe-konflikt', 'Die Planung konnte nicht gespeichert werden. Prüfe die aktuelle Fassung und die Freigabeplanung.'],
   ['freigabe-fehler', 'Die Freigabeplanung konnte gerade nicht geändert werden.'],
   ['veroeffentlicht', 'Die gespeicherte Fassung ist im Mitgliederbereich sichtbar.'],
@@ -59,10 +62,10 @@ export default async function EditCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[] }>;
 }) {
   const member = await requireCourseAdmin();
-  const [{ slug }, { meldung, fassung, vor, pruefen }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, fassung, vor, pruefen, termin, zeitwahl }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const [material, access, workbooks, schedule, audioChoices] = await Promise.all([
     getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
@@ -72,6 +75,8 @@ export default async function EditCourseMaterialPage({
   if (!material) notFound();
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
+  const retryTime = typeof meldung === 'string' && ['freigabe-datum', 'freigabe-zeitwahl', 'freigabe-zeitwechsel',
+    'freigabe-konflikt', 'freigabe-fehler'].includes(meldung) ? readZurichLocalTimeInput(termin) : null;
   const action = changeMaterialVisibility.bind(null, slug, material.revision);
   const chapters = material.draft.chapters;
   const incomplete = chapters !== null && (!chapters.length || chapters.some(chapter => !chapter.lessons.length));
@@ -227,7 +232,8 @@ export default async function EditCourseMaterialPage({
       {!material.isTemplate && <MaterialReleaseSchedule member={member} slug={slug} revision={material.revision}
         canSchedule={canPublish} schedule={schedule} draft={material.draft}
         visiblePublication={material.visible ? material.published : null}
-        draftCurriculum={material.draftCurriculum} publishedCurriculum={material.publishedCurriculum} />}
+        draftCurriculum={material.draftCurriculum} publishedCurriculum={material.publishedCurriculum}
+        retryTime={retryTime} retryChoice={zeitwahl === 'first' || zeitwahl === 'second' ? zeitwahl : undefined} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
         workbooks={workbooks} audioChoices={audioChoices} />

@@ -119,7 +119,7 @@
 - Vor der direkten oder geplanten Freigabe zeigt der Editor die Auswirkungen auf Lektionsabschlüsse anhand der gespeicherten Fassungen. Unveränderte Lektionen behalten ihren Abschluss auch bei einer Verschiebung. Geänderte Lektionen benötigen eine Abschlussmarkierung zur neuen Fassung. Entfernte Lektionen fallen aus der Fortschrittsanzeige.
 - Im Mitgliederbereich sind zuvor abgeschlossene Lektionen mit aktualisiertem Inhalt als «Überarbeitet» gekennzeichnet. Die Kursübersicht verlinkt alle betroffenen Lektionen. Mitglieder können direkt nach dem erneuten Abschluss zur nächsten überarbeiteten Lektion wechseln oder nach der letzten zur Übersicht zurückkehren. Nach dem Abschluss der neuen Fassung erscheint wieder «Erledigt».
 
-- Die Admin-Freigabeübersicht zeigt fällige, fehlgeschlagene und bevorstehende Veröffentlichungen in Schweizer Zeit. Sie verlinkt die gespeicherte Fassung und die Freigabeplanung des jeweiligen Lerninhalts. Bevorstehende Freigaben lassen sich als private ICS-Datei für den eigenen Kalender herunterladen. Die Datei bildet den Planungsstand beim Download ab.
+- Die Admin-Freigabeübersicht zeigt fällige, fehlgeschlagene und bevorstehende Veröffentlichungen in Schweizer Zeit. Sie verlinkt die gespeicherte Fassung und die Freigabeplanung des jeweiligen Lerninhalts. Bevorstehende Freigaben lassen sich als private ICS-Datei für den eigenen Kalender herunterladen. Die Datei bildet den Planungsstand beim Download ab. Bei der Zeitumstellung kann Fabienne zwischen den beiden Vorkommen einer Uhrzeit wählen. Nach einem Planungskonflikt bleibt die letzte Termineingabe zur erneuten Prüfung im Formular.
 
 ### Prüfung vor der Live-Freigabe
 

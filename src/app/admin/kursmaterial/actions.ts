@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { copyCourseLesson } from '../../../lib/course-curriculum';
-import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
+import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/zurich-local-time';
 
 import {
   checkCourseMedia,
@@ -97,10 +97,20 @@ export async function changeReleaseSchedule(slug: string, revision: number, form
   if (!isMaterialSlug(slug)) redirect('/admin/kursmaterial');
   const operation = form.get('operation');
   const cancel = operation === 'cancel';
-  const releaseAt = cancel ? null : parseZurichLocalTime(form.get('releaseAt'));
+  const entered = operation === 'schedule' ? readZurichLocalTimeInput(form.get('releaseAt')) : null;
+  const rawChoice = form.get('releaseChoice');
+  const choice = rawChoice === 'first' || rawChoice === 'second' ? rawChoice : undefined;
+  const instants = zurichLocalTimeInstants(entered);
+  const releaseAt = instants.length === 2 ? (choice ? instants[choice === 'first' ? 0 : 1] : undefined) : instants[0];
   let status = 'freigabe-konflikt';
 
-  if (!cancel && (operation !== 'schedule' || !releaseAt || Date.parse(releaseAt) <= Date.now())) {
+  if (!cancel && !entered) {
+    status = 'freigabe-datum';
+  } else if (!cancel && instants.length === 0) {
+    status = 'freigabe-zeitwechsel';
+  } else if (!cancel && !releaseAt) {
+    status = 'freigabe-zeitwahl';
+  } else if (releaseAt && Date.parse(releaseAt) <= Date.now()) {
     status = 'freigabe-datum';
   } else if (Number.isSafeInteger(revision) && revision > 0 && revision < 2147483647) {
     try {
@@ -112,7 +122,12 @@ export async function changeReleaseSchedule(slug: string, revision: number, form
       status = 'freigabe-fehler';
     }
   }
-  redirect(`/admin/kursmaterial/${slug}?meldung=${status}#freigabeplanung`);
+  const query = new URLSearchParams({ meldung: status });
+  if (entered && status !== 'freigabe-geplant') {
+    query.set('termin', entered);
+    if (instants.length === 2 && choice) query.set('zeitwahl', choice);
+  }
+  redirect(`/admin/kursmaterial/${slug}?${query}#freigabeplanung`);
 }
 
 export async function duplicateMaterial(source: string, target: string, expectedRevision: number, asTemplate: boolean) {

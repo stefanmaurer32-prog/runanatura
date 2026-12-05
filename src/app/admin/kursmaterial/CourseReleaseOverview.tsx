@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { compareCourseRelease, courseReleaseTitle, isUpcomingCourseRelease } from '../../../lib/course-release-calendar';
 import { listMaterialReleaseSchedules, listPlannedMaterialVersionTitles, type CourseReleaseSchedule } from '../../../lib/runa-courses';
+import { formatZurichTimeZone } from '../../../lib/zurich-local-time';
 import styles from '../../mitglieder/members.module.css';
 
 const swissTime = new Intl.DateTimeFormat('de-CH', {
@@ -49,7 +50,7 @@ export default async function CourseReleaseOverview({ member }: {
               return <li key={schedule.slug}>
                 <div>
                   <strong>{title}</strong>
-                  <p>Geplant für <time dateTime={schedule.release_at}>{swissTime.format(new Date(schedule.release_at))}</time></p>
+                  <p>Geplant für <time dateTime={schedule.release_at}>{swissTime.format(new Date(schedule.release_at))} {formatZurichTimeZone(schedule.release_at)}</time></p>
                   {schedule.failed_at && <p>Fehlgeschlagen am <time dateTime={schedule.failed_at}>{swissTime.format(new Date(schedule.failed_at))}</time></p>}
                 </div>
                 <div className={styles.materialActions}>
