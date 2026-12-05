@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, courseReflectionExampleLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
@@ -49,7 +49,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, ...(block.quiz?.options ?? [])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -307,6 +307,11 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
                 </option>
               ))}
             </select>
+          </label>}
+          {block.kind === 'reflection' && <label>Beispielimpuls (freiwillig)
+            <textarea value={block.example ?? ''} maxLength={courseReflectionExampleLimit} rows={3}
+              onChange={event => onChange(blocks.map(row =>
+                row.id === block.id ? { ...row, example: event.target.value } : row))} />
           </label>}
           {block.kind === 'quiz' && block.quiz && <QuizBlockEditor question={block.text} quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}

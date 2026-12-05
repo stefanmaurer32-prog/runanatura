@@ -1,6 +1,6 @@
 import CourseBlocks from './CourseBlocks';
 import type { CourseChapter } from '../lib/course-curriculum';
-import { courseQuizSolutions } from '../lib/course-curriculum';
+import { courseQuizSolutions, courseReflectionExamples } from '../lib/course-curriculum';
 import type { MaterialContent } from '../lib/runa-courses';
 import { workbookExerciseHash, type WorkbookAnswer } from '../lib/runa-workbook-answers';
 import styles from '../app/mitglieder/members.module.css';
@@ -16,7 +16,9 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
   audioTitles?: Map<string, string>;
 }) {
   const byLesson = new Map(answers.map(answer => [answer.lesson_id, answer]));
-  const solutions = showSolutions ? courseQuizSolutions(chapters.flatMap(chapter => chapter.lessons)) : [];
+  const lessons = chapters.flatMap(chapter => chapter.lessons);
+  const solutions = showSolutions ? courseQuizSolutions(lessons) : [];
+  const examples = showSolutions ? courseReflectionExamples(lessons) : [];
   return (
     <>
       <img className={styles.workbookLogo} src="/images/logo.png" alt="Runa Natura" />
@@ -61,6 +63,14 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
           <h3 className={styles.materialText}>{question}</h3>
           <p>Richtige Antwort · {answer}</p>
           {explanation && <p className={styles.materialText}>{explanation}</p>}
+        </article>)}
+      </section>}
+      {examples.length > 0 && <section className={styles.workbookChapter}>
+        <h2>Beispielimpulse zur Reflexion</h2>
+        {examples.map(({ id, lesson, question, example }) => <article key={id}>
+          <p><strong>{lesson}</strong></p>
+          <h3 className={styles.materialText}>{question}</h3>
+          <p className={styles.materialText}>{example}</p>
         </article>)}
       </section>}
     </>

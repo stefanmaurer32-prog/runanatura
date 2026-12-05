@@ -20,6 +20,12 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         case 'reflection': return <div className={styles.courseCallout} key={block.id}>
           <p><strong>{courseBlockKinds[block.kind]}</strong></p>
           <p className={styles.materialText}>{block.text}</p>
+          {mode !== 'print' && block.kind === 'reflection' && block.example && (
+            <details className={styles.savedPreview}>
+              <summary>Beispielimpuls anzeigen</summary>
+              <p className={styles.materialText}>{block.example}</p>
+            </details>
+          )}
           {mode === 'print' && block.kind === 'reflection' && (
             <>
               <p>Platz für deine Gedanken</p>

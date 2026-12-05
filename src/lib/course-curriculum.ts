@@ -9,12 +9,13 @@ export const courseBlockKinds = {
 
 type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndex: number | null; explanation: string };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
 export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, title: 120, text: 8000, exercise: 3000 };
 export const courseBlockLimit = 12;
+export const courseReflectionExampleLimit = 1200;
 export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, option: 240, explanation: 1200 };
 
 export function courseBlockMaxLength(kind: BlockKind) {
@@ -63,6 +64,14 @@ export function courseQuizSolutions(lessons: CourseLesson[]) {
   }));
 }
 
+export function courseReflectionExamples(lessons: CourseLesson[]) {
+  return lessons.flatMap(lesson => (lesson.blocks ?? []).flatMap(block =>
+    block.kind === 'reflection' && block.example
+      ? [{ id: block.id, lesson: lesson.title, question: block.text, example: block.example }]
+      : []
+  ));
+}
+
 export function courseChecklistItems(text: string) {
   return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
@@ -104,6 +113,11 @@ export function courseMaterialText({ title, introduction = [], chapters, audioTi
   if (solutions.length > 0) {
     parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
       [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
+  }
+  const examples = showSolutions ? courseReflectionExamples(chapters.flatMap(chapter => chapter.lessons)) : [];
+  if (examples.length > 0) {
+    parts.push('Beispielimpulse zur Reflexion', ...examples.map(({ lesson, question, example }) =>
+      [lesson, question, example].join('\n')));
   }
   return parts.filter(Boolean).join('\n\n');
 }
@@ -160,11 +174,14 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'checklist' && courseChecklistItems(text).length > 20) return null;
     const quiz = kind === 'quiz' ? readCourseQuiz(block.quiz) : null;
     if (kind === 'quiz' && !quiz) return null;
+    if (kind === 'reflection' && block.example !== undefined &&
+        (typeof block.example !== 'string' || block.example.length > courseReflectionExampleLimit)) return null;
+    const example = kind === 'reflection' ? block.example?.trim() : undefined;
     const usesUrl = kind === 'image' || kind === 'link';
     if (usesUrl && !(kind === 'image' ? courseMediaUrl(block.url, 'image') : courseLink(block.url))) return null;
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
-      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }) });
+      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }) });
   }
   return blocks;
 }
