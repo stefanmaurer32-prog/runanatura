@@ -14,19 +14,29 @@ type ChapterNavigation = {
     title: string;
     completed: boolean;
     revised: boolean;
+    needsAnswer: boolean;
     answer?: 'current' | 'previous';
   }[];
 };
 
-export default function CourseContentsNavigation({ slug, chapters, currentLesson, workbook, canFilterOpen }: {
+const lessonFilters = {
+  all: 'Alle Lektionen',
+  open: 'Nur offene Lektionen',
+  revised: 'Überarbeitete Lektionen',
+  answer: 'Übungen ohne aktuelle Antwort'
+};
+
+type LessonFilter = keyof typeof lessonFilters;
+
+export default function CourseContentsNavigation({ slug, chapters, currentLesson, workbook, canFilterAnswers }: {
   slug: string;
   chapters: ChapterNavigation[];
   currentLesson?: string;
   workbook: boolean;
-  canFilterOpen: boolean;
+  canFilterAnswers: boolean;
 }) {
   const [query, setQuery] = useState('');
-  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [filter, setFilter] = useState<LessonFilter>('all');
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const prefix = useId();
   const activeChapter = currentLesson
@@ -45,14 +55,21 @@ export default function CourseContentsNavigation({ slug, chapters, currentLesson
   const chaptersWithLessons = chapters.filter(chapter => chapter.lessons.length > 0);
   const allCollapsed = chaptersWithLessons.every(chapter => collapsed.has(chapter.id));
   const term = query.trim();
-  const filterOpen = canFilterOpen && onlyOpen;
-  const isFiltered = Boolean(term || filterOpen);
+  const selectedFilter = filter === 'answer' && !canFilterAnswers ? 'all' : filter;
+  const isFiltered = Boolean(term || selectedFilter !== 'all');
   const matches = createTextSearch(term);
+  function matchesStatus(lesson: ChapterNavigation['lessons'][number]) {
+    switch (selectedFilter) {
+      case 'open': return !lesson.completed || lesson.id === currentLesson;
+      case 'revised': return lesson.revised && !lesson.completed;
+      case 'answer': return lesson.needsAnswer;
+      default: return true;
+    }
+  }
   const visible = chapters.map(chapter => ({
     chapter,
     lessons: chapter.lessons.map((lesson, index) => ({ lesson, position: index + 1 })).filter(({ lesson }) =>
-      (!filterOpen || !lesson.completed || lesson.id === currentLesson) &&
-      matches(`${chapter.title} ${lesson.title}`)
+      matchesStatus(lesson) && matches(`${chapter.title} ${lesson.title}`)
     )
   })).filter(entry => !isFiltered || entry.lessons.length);
   const count = visible.reduce((total, entry) => total + entry.lessons.length, 0);
@@ -62,9 +79,12 @@ export default function CourseContentsNavigation({ slug, chapters, currentLesson
       Kapitel oder Lektion suchen
       <input type="search" maxLength={120} value={query} onChange={event => setQuery(event.target.value)} />
     </label>}
-    {canFilterOpen && <label className={styles.courseOpenFilter}>
-      <input type="checkbox" checked={onlyOpen} onChange={event => setOnlyOpen(event.target.checked)} />
-      Nur offene Lektionen anzeigen
+    {chaptersWithLessons.length > 0 && <label className={styles.courseLessonSearch}>
+      Lektionsfilter
+      <select value={selectedFilter} onChange={event => setFilter(event.target.value as LessonFilter)}>
+        {Object.entries(lessonFilters).filter(([value]) => value !== 'answer' || canFilterAnswers)
+          .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
     </label>}
     {!isFiltered && chaptersWithLessons.length > 1 && <button type="button" className={styles.secondary}
       onClick={() => setCollapsed(new Set(allCollapsed ? [] : chaptersWithLessons.map(chapter => chapter.id)))}>

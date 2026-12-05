@@ -83,12 +83,13 @@ export default function LessonCourse({
         )}
         {answerStatuses === null && <p role="status">Der Stand deiner Arbeitsbuchantworten konnte gerade nicht geladen werden.</p>}
         <CourseContentsNavigation slug={slug} workbook={workbook} currentLesson={selected?.id}
-          canFilterOpen={completedCount > 0 && completedCount < allLessons.length}
+          canFilterAnswers={exercises.length > 0 && Boolean(answerStatuses)}
           chapters={chapters.map(chapter => ({
             id: chapter.id, title: chapter.title,
             lessons: chapter.lessons.map(lesson => ({
               id: lesson.id, title: lesson.title, completed: completedIds.has(lesson.id),
-              revised: revisedIds.has(lesson.id), answer: answerStatuses?.[lesson.id]
+              revised: revisedIds.has(lesson.id), answer: answerStatuses?.[lesson.id],
+              needsAnswer: Boolean(workbook && lesson.exercise && answerStatuses && answerStatuses[lesson.id] !== 'current')
             }))
           }))} />
       </section>

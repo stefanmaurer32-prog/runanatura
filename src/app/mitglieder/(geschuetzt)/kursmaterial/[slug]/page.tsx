@@ -119,7 +119,7 @@ export default async function MemberCourseMaterialPage({
     !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
       ? getCourseCatalogue(member, workbookSlug).catch(() => []) : [],
     meditationIds.length ? getCourseAudioTitles(member, meditationIds).catch(() => undefined) : undefined,
-    !lektion && material.content.workbook && material.content.chapters
+    material.content.workbook && material.content.chapters
       ? getWorkbookAnswerStatuses(member, slug, material.content.chapters.flatMap(chapter => chapter.lessons)).catch(() => null)
       : undefined,
     material.content.workbook && lesson?.blocks?.some(block => block.table?.fillable)
