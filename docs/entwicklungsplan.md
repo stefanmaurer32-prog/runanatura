@@ -121,7 +121,7 @@
 
 - Die Admin-Freigabeübersicht zeigt fällige, fehlgeschlagene und bevorstehende Veröffentlichungen in Schweizer Zeit. Sie verlinkt die gespeicherte Fassung und die Freigabeplanung des jeweiligen Lerninhalts. Bevorstehende Freigaben lassen sich als private ICS-Datei für den eigenen Kalender herunterladen. Die Datei bildet den Planungsstand beim Download ab. Bei der Zeitumstellung kann Fabienne zwischen den beiden Vorkommen einer Uhrzeit wählen. Nach einem Planungskonflikt bleibt die letzte Termineingabe zur erneuten Prüfung im Formular.
 
-- Mitglieder können zu Lektionen private Notizen speichern. «Meine Notizen» zeigt gespeicherte Einträge auch nach Ende des Kurszugangs an und bietet eine Löschmöglichkeit. Änderungen prüfen die aktuelle Fassung und den zuletzt geladenen Stand der Notiz.
+- Mitglieder können zu Lektionen private Notizen speichern. «Meine Notizen» zeigt gespeicherte Einträge auch nach Ende des Kurszugangs an und bietet eine Löschmöglichkeit. Änderungen prüfen die aktuelle Fassung und den zuletzt geladenen Stand der Notiz. Die Notizensuche berücksichtigt Notiztext, Kurs- oder Lektionstitel und übermittelt Suchbegriffe im Formular. Der Textdownload umfasst alle Notizen der gewählten Suche.
 
 ### Prüfung vor der Live-Freigabe
 

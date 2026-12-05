@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { isLessonId } from '../../../../lib/course-curriculum';
 import { isMaterialSlug } from '../../../../lib/runa-courses';
+import { listLessonNotes, readLessonNotesPage, readLessonNoteSearch, type LessonNote, type LessonNotePage } from '../../../../lib/runa-lesson-notes';
 import { requireRunaMember } from '../../../../lib/runa-member';
 
 const archive = '/mitglieder/kursmaterial/notizen';
@@ -33,4 +34,31 @@ export async function deleteLessonNote(id: string, revision: string) {
     .eq('user_id', user.id).eq('id', id).eq('revision', revision).select('id').maybeSingle();
   const status = error ? 'fehler' : data ? 'geloescht' : 'konflikt';
   redirect(`${archive}?meldung=${status}`);
+}
+
+export async function findLessonNotes(form: FormData): Promise<LessonNotePage> {
+  const member = await requireRunaMember();
+  const cursor = form.get('nach');
+  const search = readLessonNoteSearch(form.get('suche'), form.get('feld'));
+  return readLessonNotesPage(member, isLessonId(cursor) ? cursor : null, search);
+}
+
+export async function exportLessonNotes(term: string, field: string) {
+  const member = await requireRunaMember();
+  const search = readLessonNoteSearch(term, field);
+  const sections: string[] = [];
+  const pageSize = 50;
+  let after: string | null = null;
+  try {
+    for (;;) {
+      const rows: LessonNote[] = await listLessonNotes(member, after, pageSize, search);
+      sections.push(...rows.map(row => [row.course_title, row.lesson_title, row.note].join('\n')));
+      if (rows.length < pageSize) break;
+      after = rows[rows.length - 1].id;
+    }
+  } catch {
+    return { error: 'Die Notizen konnten gerade nicht vollständig exportiert werden.' };
+  }
+  if (!sections.length) return { error: 'Für diese Auswahl sind keine Notizen gespeichert.' };
+  return { text: `Runa Lernwelt · Meine Notizen\n\n${sections.join('\n\n---\n\n')}\n` };
 }
