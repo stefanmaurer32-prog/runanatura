@@ -7,11 +7,12 @@ import WorkbookSolutionsLink from '../../../../../../components/WorkbookSolution
 import WorkbookPrintContent from '../../../../../../components/WorkbookPrintContent';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
-import { courseAudioIds, selectCoursePrintChapters } from '../../../../../../lib/course-curriculum';
+import { courseAudioIds, isLessonId, selectCoursePrintChapters } from '../../../../../../lib/course-curriculum';
 import { getCourseAudioTitles } from '../../../../../../lib/runa-audio';
-import { getWorkbookPrintAnswers, getWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
+import { getWorkbookPrintAnswers, getWorkbookTableAnswer, getWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
 import styles from '../../../../members.module.css';
 import PrintWorkbook from '../../../../../../components/PrintWorkbook';
+import WorkbookTablePrintPreview from './WorkbookTablePrintPreview';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -20,9 +21,9 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkbookPrintPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; kapitel?: string | string[]; lektion?: string | string[]; loesungen?: string | string[]; layout?: string | string[] }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; kapitel?: string | string[]; lektion?: string | string[]; loesungen?: string | string[]; layout?: string | string[]; tabelle?: string | string[] }>;
 }) {
-  const [{ slug }, { antworten, kapitel, lektion, loesungen, layout }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { antworten, kapitel, lektion, loesungen, layout, tabelle }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const member = await requireRunaMember();
   const workbook = await getVisibleWorkbook(member, slug);
@@ -33,6 +34,14 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   const lessons = chapters.flatMap(chapter => chapter.lessons);
   const worksheet = lektion === undefined ? undefined : lessons[0];
   const chapter = kapitel === undefined ? undefined : chapters[0];
+  if (tabelle !== undefined) {
+    if (!worksheet || !isLessonId(tabelle)) notFound();
+    const block = worksheet.blocks?.find(block => block.id === tabelle && block.kind === 'table' && block.table?.fillable);
+    if (!block?.table || !block.table.rows.some(row => row.includes(''))) notFound();
+    const saved = includeAnswers ? await getWorkbookTableAnswer(member, slug, worksheet.id, block.id).catch(() => undefined) : null;
+    return <WorkbookTablePrintPreview slug={slug} workbookTitle={workbook.title} lesson={worksheet}
+      block={block} table={block.table} includeAnswers={includeAnswers} saved={saved} />;
+  }
   const excerpt = Boolean(worksheet || chapter);
   const [answers, tableAnswers, audioTitles] = await Promise.all([
     includeAnswers ? getWorkbookPrintAnswers(member, slug, lessons.filter(lesson => lesson.exercise).map(lesson => lesson.id)).catch(() => null) : [],

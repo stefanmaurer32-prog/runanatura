@@ -92,6 +92,13 @@ export async function getWorkbookTableStatuses({ supabase, user }: Member, slug:
   return statuses;
 }
 
+export async function getWorkbookTableAnswer({ supabase, user }: Member, slug: string, lessonId: string, blockId: string) {
+  const { data, error } = await supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
+    .eq('user_id', user.id).eq('slug', slug).eq('lesson_id', lessonId).eq('block_id', blockId).maybeSingle();
+  if (error) throw error;
+  return data as WorkbookTableAnswer | null;
+}
+
 export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
   const eligible = lessons.filter(lesson => lesson.blocks?.some(block => block.table?.fillable));
   if (!eligible.length) return [];

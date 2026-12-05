@@ -173,7 +173,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
       {storage && dirty && <small>{hasEntries ? 'Es gibt ungespeicherte Änderungen.'
         : 'Zum Entfernen einer gespeicherten Tabelle öffne «Meine ausgefüllten Tabellen».'}</small>}
       {storage && revision && !olderLayout && (
-        <a href={`/mitglieder/kursmaterial/${storage.slug}/druckansicht?lektion=${storage.lessonId}&antworten=eigene`}>
+        <a href={`/mitglieder/kursmaterial/${storage.slug}/druckansicht?lektion=${storage.lessonId}&tabelle=${storage.blockId}&antworten=eigene`}>
           Gespeicherte Tabelle drucken
         </a>
       )}
