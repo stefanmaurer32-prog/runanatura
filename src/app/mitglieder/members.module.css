@@ -492,7 +492,18 @@ audio.audioPlayer { display: block; }
 
 .courseOpenFilter { display: flex; align-items: center; gap: .55rem; margin-block: .75rem; cursor: pointer; }
 .courseOpenFilter input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
-.courseContents:has(> .courseOpenFilter input:checked) .courseFinishedLesson { display: none; }
+.courseLessonSearch { display: grid; gap: .35rem; margin-block: .75rem; }
+.courseLessonSearch input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: .55rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: var(--paper);
+  font: inherit;
+}
 .courseContents ol { padding-inline-start: 1.25rem; }
 .courseContents li { margin-bottom: .55rem; }
 .courseContents [aria-current="page"] { font-weight: 700; }

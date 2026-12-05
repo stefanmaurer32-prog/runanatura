@@ -13,6 +13,7 @@ import { changeLessonProgress } from './actions';
 import WorkbookAnswerForm from './WorkbookAnswerForm';
 import RememberOpenedLesson from './RememberOpenedLesson';
 import CourseProgressButtons from './CourseProgressButtons';
+import CourseContentsNavigation from './CourseContentsNavigation';
 import LessonNoteForm from './LessonNoteForm';
 
 export default function LessonCourse({
@@ -81,39 +82,15 @@ export default function LessonCourse({
           <p>{answeredCount} von {exercises.length} Übungen mit gespeicherter Antwort</p>
         )}
         {answerStatuses === null && <p role="status">Der Stand deiner Arbeitsbuchantworten konnte gerade nicht geladen werden.</p>}
-        {completedCount > 0 && completedCount < allLessons.length && (
-          <label className={styles.courseOpenFilter}>
-            <input type="checkbox" />
-            Nur offene Lektionen anzeigen
-          </label>
-        )}
-        {chapters.map(chapter => {
-          const done = chapter.lessons.filter(lesson => completedIds.has(lesson.id)).length;
-          return (
-            <section key={chapter.id}>
-              <h2>{chapter.title}</h2>
-              {chapter.lessons.length > 0 && <p className={styles.meditationMeta}>
-                {done === chapter.lessons.length ? 'Kapitel abgeschlossen' : `${done} von ${chapter.lessons.length} abgeschlossen`}
-              </p>}
-              {workbook && chapter.lessons.length > 0 && (
-                <Link href={`${base}/druckansicht?kapitel=${encodeURIComponent(chapter.id)}`}
-                  aria-label={`Kapitel drucken · ${chapter.title}`}>Kapitel drucken</Link>
-              )}
-              <ol>
-                {chapter.lessons.map((lesson, index) => (
-                  <li key={lesson.id} value={index + 1}
-                    className={completedIds.has(lesson.id) && lesson.id !== current ? styles.courseFinishedLesson : undefined}>
-                    <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
-                    {completedIds.has(lesson.id) ? <span className={styles.courseComplete}>Erledigt</span>
-                      : revisedIds.has(lesson.id) && <span className={styles.courseComplete}>Überarbeitet</span>}
-                    {answerStatuses?.[lesson.id] === 'current' && <span className={styles.courseComplete}>Antwort gespeichert</span>}
-                    {answerStatuses?.[lesson.id] === 'previous' && <span className={styles.courseComplete}>Antwort zu früherer Fassung</span>}
-                  </li>
-                ))}
-              </ol>
-            </section>
-          );
-        })}
+        <CourseContentsNavigation slug={slug} workbook={workbook} currentLesson={selected?.id}
+          canFilterOpen={completedCount > 0 && completedCount < allLessons.length}
+          chapters={chapters.map(chapter => ({
+            id: chapter.id, title: chapter.title,
+            lessons: chapter.lessons.map(lesson => ({
+              id: lesson.id, title: lesson.title, completed: completedIds.has(lesson.id),
+              revised: revisedIds.has(lesson.id), answer: answerStatuses?.[lesson.id]
+            }))
+          }))} />
       </section>
 
       <article className={styles.card}>
