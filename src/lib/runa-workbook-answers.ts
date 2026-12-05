@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import type { CourseLesson, CourseTable } from './course-curriculum';
 import { sameWorkbookTableLayout, workbookTableAnswerFields, type WorkbookTableAnswer } from './workbook-table-answers';
+import type { WorkbookTableSearch } from './workbook-archive-paths';
 import type { requireRunaMember } from './runa-member';
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
@@ -116,11 +117,16 @@ export async function getArchivedWorkbookTable({ supabase, user }: Member, id: s
 }
 
 export async function listWorkbookTableAnswers(
-  { supabase, user }: Member, after: string | null, limit: number, { workbookSlug }: { workbookSlug?: string } = {}
+  { supabase, user }: Member, after: string | null, limit: number, { workbookSlug, search }: { workbookSlug?: string; search?: WorkbookTableSearch } = {}
 ) {
   const query = supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
     .eq('user_id', user.id).order('id').limit(limit);
   if (workbookSlug) query.eq('slug', workbookSlug);
+  if (search?.term) {
+    const column = search.field === 'arbeitsbuch' ? 'workbook_title' : 'table_title';
+    const literal = search.term.replace(/[\\%_]/g, '\\$&');
+    query.ilike(column, `%${literal}%`);
+  }
   if (after) query.gt('id', after);
   const { data, error } = await query;
   if (error) throw error;

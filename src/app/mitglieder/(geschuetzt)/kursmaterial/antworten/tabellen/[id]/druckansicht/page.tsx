@@ -6,7 +6,7 @@ import PrintWorkbook from '../../../../../../../../components/PrintWorkbook';
 import { isLessonId } from '../../../../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../../../../lib/runa-member';
 import { getArchivedWorkbookTable } from '../../../../../../../../lib/runa-workbook-answers';
-import { isWorkbookArchiveSlug, workbookArchiveHref } from '../../../../../../../../lib/workbook-archive-paths';
+import { isWorkbookArchiveSlug, readWorkbookTableSearch, workbookArchiveHref, workbookTableSearchQuery } from '../../../../../../../../lib/workbook-archive-paths';
 import { workbookTableRows } from '../../../../../../../../lib/workbook-table-answers';
 import styles from '../../../../../../members.module.css';
 
@@ -18,15 +18,14 @@ export const metadata: Metadata = {
 
 export default async function ArchivedTablePrintPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ arbeitsbuch?: string | string[]; nach?: string | string[] }>;
+  searchParams: Promise<{ arbeitsbuch?: string | string[]; nach?: string | string[]; suche?: string | string[]; feld?: string | string[] }>;
 }) {
-  const [{ id }, { arbeitsbuch, nach }] = await Promise.all([params, searchParams]);
+  const [{ id }, { arbeitsbuch, nach, suche, feld }] = await Promise.all([params, searchParams]);
   if (!isLessonId(id)) notFound();
   const member = await requireRunaMember();
   const answer = await getArchivedWorkbookTable(member, id).catch(() => undefined);
   if (answer === null) notFound();
-  const returnQuery = new URLSearchParams();
-  if (isLessonId(nach)) returnQuery.set('nach', nach);
+  const returnQuery = workbookTableSearchQuery(readWorkbookTableSearch(suche, feld), isLessonId(nach) ? nach : null);
   const archive = workbookArchiveHref('tables');
   const back = workbookArchiveHref('tables', isWorkbookArchiveSlug(arbeitsbuch) ? arbeitsbuch : undefined, returnQuery);
 

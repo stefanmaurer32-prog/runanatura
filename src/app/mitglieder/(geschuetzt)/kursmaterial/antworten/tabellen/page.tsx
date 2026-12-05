@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { isLessonId } from '../../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
 import { listWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
-import { isWorkbookArchiveSlug, workbookArchiveHref, workbookTableArchivePrintHref } from '../../../../../../lib/workbook-archive-paths';
+import { isWorkbookArchiveSlug, readWorkbookTableSearch, workbookArchiveHref, workbookTableArchivePrintHref, workbookTableSearchQuery } from '../../../../../../lib/workbook-archive-paths';
 import styles from '../../../../members.module.css';
 import { deleteWorkbookTableAnswer } from '../../workbook-table-actions';
 
@@ -23,17 +23,18 @@ const notices = new Map([
 ]);
 
 export default async function WorkbookTableAnswersPage({ searchParams }: {
-  searchParams: Promise<{ nach?: string | string[]; meldung?: string | string[]; arbeitsbuch?: string | string[] }>;
+  searchParams: Promise<{ nach?: string | string[]; meldung?: string | string[]; arbeitsbuch?: string | string[]; suche?: string | string[]; feld?: string | string[] }>;
 }) {
-  const [member, { nach, meldung, arbeitsbuch }] = await Promise.all([requireRunaMember(), searchParams]);
+  const [member, { nach, meldung, arbeitsbuch, suche, feld }] = await Promise.all([requireRunaMember(), searchParams]);
   if (arbeitsbuch !== undefined && !isWorkbookArchiveSlug(arbeitsbuch)) notFound();
   const workbookSlug = arbeitsbuch;
   const after = isLessonId(nach) ? nach : null;
-  const records = await listWorkbookTableAnswers(member, after, pageSize + 1, { workbookSlug }).catch(() => null);
+  const search = readWorkbookTableSearch(suche, feld);
+  const records = await listWorkbookTableAnswers(member, after, pageSize + 1, { workbookSlug, search }).catch(() => null);
   const answers = records ?? [];
   const printQuery = new URLSearchParams();
   if (workbookSlug) printQuery.set('arbeitsbuch', workbookSlug);
-  if (after) printQuery.set('nach', after);
+  for (const [key, value] of workbookTableSearchQuery(search, after)) printQuery.set(key, value);
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
 
   return <section className={styles.members}>
@@ -46,6 +47,20 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
       {workbookSlug && <Link href={path}>Tabellen aus allen Arbeitsbüchern</Link>}
       {!workbookSlug && answers.length > 0 && <a href={`${path}/download`} download>Alle gespeicherten Tabellen herunterladen</a>}
     </div>
+    <form key={JSON.stringify([search.term, search.field, workbookSlug])} action={path} method="get" className={styles.materialActions}>
+      {workbookSlug && <input type="hidden" name="arbeitsbuch" value={workbookSlug} />}
+      <label>Nach Titel suchen
+        <input type="search" name="suche" defaultValue={search.term} maxLength={120} />
+      </label>
+      <label>Suche in
+        <select name="feld" defaultValue={search.field}>
+          <option value="tabelle">Tabellentitel</option>
+          <option value="arbeitsbuch">Arbeitsbuchtitel</option>
+        </select>
+      </label>
+      <button type="submit" className={styles.secondary}>Suchen</button>
+      {search.term && <Link href={workbookArchiveHref('tables', workbookSlug)}>Suche zurücksetzen</Link>}
+    </form>
     {records === null ? <p role="alert">Deine Tabellen konnten gerade nicht geladen werden.</p> : answers.length > 0 ? (
       <ul className={styles.materialCards}>{answers.slice(0, pageSize).map(answer => <li key={answer.id} className={styles.card}>
         <h2>{answer.table_title}</h2>
@@ -59,15 +74,15 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
         </div>
         <details className={styles.savedPreview}>
           <summary>Tabelle löschen</summary>
-          <form action={deleteWorkbookTableAnswer.bind(null, answer.id, answer.revision, workbookSlug)}>
+          <form action={deleteWorkbookTableAnswer.bind(null, answer.id, answer.revision, workbookSlug, search)}>
             <button type="submit" className={styles.secondary}>Gespeicherte Tabelle endgültig löschen</button>
           </form>
         </details>
       </li>)}</ul>
-    ) : <p>{after ? 'Keine weiteren Tabellen.' : workbookSlug ? 'In diesem Arbeitsbuch sind keine Tabellen gespeichert.' : 'Du hast noch keine ausgefüllten Tabellen gespeichert.'}</p>}
+    ) : <p>{after ? 'Keine weiteren Tabellen.' : search.term ? 'Keine Tabelle mit diesem Titel gefunden.' : workbookSlug ? 'In diesem Arbeitsbuch sind keine Tabellen gespeichert.' : 'Du hast noch keine ausgefüllten Tabellen gespeichert.'}</p>}
     <div className={styles.materialActions}>
-      {after && <Link href={workbookArchiveHref('tables', workbookSlug)}>Erste Seite</Link>}
-      {answers.length > pageSize && <Link href={workbookArchiveHref('tables', workbookSlug, new URLSearchParams({ nach: answers[pageSize - 1].id }))}>Weitere Tabellen</Link>}
+      {after && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search))}>Erste Seite</Link>}
+      {answers.length > pageSize && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search, answers[pageSize - 1].id))}>Weitere Tabellen</Link>}
     </div>
   </section>;
 }

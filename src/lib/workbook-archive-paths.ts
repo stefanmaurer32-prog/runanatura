@@ -14,3 +14,22 @@ export function workbookArchiveHref(section: keyof typeof sections, workbookSlug
 export function workbookTableArchivePrintHref(id: string, query?: URLSearchParams) {
   return `${root}/tabellen/${encodeURIComponent(id)}/druckansicht${query?.size ? `?${query}` : ''}`;
 }
+
+export type WorkbookTableSearch = { term: string; field: 'tabelle' | 'arbeitsbuch' };
+
+export function readWorkbookTableSearch(term: unknown, field: unknown): WorkbookTableSearch {
+  return {
+    term: typeof term === 'string' ? term.slice(0, 120).replace(/[\u0000*]/g, '').trim() : '',
+    field: field === 'arbeitsbuch' ? 'arbeitsbuch' : 'tabelle'
+  };
+}
+
+export function workbookTableSearchQuery(search: WorkbookTableSearch, after?: string | null) {
+  const query = new URLSearchParams();
+  if (after) query.set('nach', after);
+  if (search.term) {
+    query.set('suche', search.term);
+    query.set('feld', search.field);
+  }
+  return query;
+}
