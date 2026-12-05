@@ -7,7 +7,7 @@ import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
 import { replaceCourseFile } from '../../../lib/course-media-references';
 import { courseLink } from '../../../lib/course-curriculum';
-import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
+import { courseDetailLimits, courseOfferHighlightLimits, readCourseOfferHighlights, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
@@ -41,6 +41,10 @@ export default function MaterialDraftForm({
   const [showPreview, setShowPreview] = useState(false);
   const [starterAdded, setStarterAdded] = useState(false);
   const previewId = useId();
+  const offerFieldsId = useId();
+  const highlightsHint = `${offerFieldsId}-highlights-hint`;
+  const highlightsInvalid = !readCourseOfferHighlights(draft.details.offerHighlights ?? '');
+  const highlightsMessage = `Bis zu ${courseOfferHighlightLimits.count} Leistungen mit je ${courseOfferHighlightLimits.line} Zeichen. Erfasse eine Leistung pro Zeile.`;
   const sampleLessons = draft.chapters?.flatMap(chapter => chapter.lessons).filter(lesson => lesson.text.trim()) ?? [];
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
@@ -129,6 +133,23 @@ export default function MaterialDraftForm({
             </select>
           </label>
         ))}
+      </details>
+      <details className={styles.savedPreview} open={Boolean(content.details.offerHighlights || content.details.offerFlow)}
+        onInvalidCapture={event => { event.currentTarget.open = true; }}>
+        <summary>Leistungen und Ablauf auf der Angebotsseite</summary>
+        <div>
+          <label htmlFor={`${offerFieldsId}-highlights`}>Was du erhältst</label>
+          <textarea id={`${offerFieldsId}-highlights`} name="offerHighlights" rows={4} value={draft.details.offerHighlights ?? ''} maxLength={courseDetailLimits.offerHighlights}
+            aria-describedby={highlightsHint} aria-invalid={highlightsInvalid || undefined}
+            ref={field => { field?.setCustomValidity(highlightsInvalid ? highlightsMessage : ''); }}
+            onChange={event => updateDetail('offerHighlights', event.target.value)} />
+        </div>
+        <p id={highlightsHint}>{highlightsMessage}</p>
+        <div>
+          <label htmlFor={`${offerFieldsId}-flow`}>So läuft es ab</label>
+          <textarea id={`${offerFieldsId}-flow`} name="offerFlow" rows={5} value={draft.details.offerFlow ?? ''} maxLength={courseDetailLimits.offerFlow}
+            onChange={event => updateDetail('offerFlow', event.target.value)} />
+        </div>
       </details>
       {draft.chapters && <details className={styles.savedPreview} open={Boolean(content.details.previewTitle)}
         onInvalidCapture={event => { event.currentTarget.open = true; }}>

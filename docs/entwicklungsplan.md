@@ -128,12 +128,14 @@
 
 - Fabienne kann im Kurs- oder Arbeitsbuchentwurf eine separate Lektionsprobe erfassen, Titel und Text aus einer Lektion kopieren und die Angebotsvorschau prüfen. Angemeldete Mitglieder sehen die veröffentlichte Probe auf der Angebotsseite vor der Freischaltung. Die Probe lässt sich bei der nächsten Veröffentlichung entfernen.
 
+- Für die Angebotsseite kann Fabienne bis zu sechs Leistungen und einen Ablauftext im Entwurf erfassen. Die Angebotsvorschau zeigt die Angaben vor der Freigabe. Nach der Veröffentlichung erscheinen sie auf der Detailseite im Mitgliederbereich.
+
 ### Prüfung vor der Live-Freigabe
 
 - Der Render-Dienst veröffentlicht Änderungen auf `main` automatisch. Eine Zusammenführung der Lernwelt-Änderungen setzt deshalb die Freigabe für die Live-Webseite voraus.
-- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus, Kursstatistik, Lektionsnotizen und Lektionsproben anwenden.
-- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus, Kursstatistik, Lektionsnotizen und Lektionsproben sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
-- Für den Freigabetest die fünf Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen, private Notizen, die Admin-Fortschrittsübersicht und die Lektionsprobe vor der Freischaltung zusammen prüfen.
+- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus, Kursstatistik, Lektionsnotizen, Lektionsproben und Angebotsabschnitte anwenden.
+- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus, Kursstatistik, Lektionsnotizen, Lektionsproben und Angebotsabschnitte sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
+- Für den Freigabetest die sechs Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen, private Notizen, die Admin-Fortschrittsübersicht die Lektionsprobe und die Angebotsabschnitte vor der Freischaltung zusammen prüfen.
 
 ### Offene Lernwelt-Module
 
@@ -156,7 +158,7 @@ Ziel ist, dass Fabienne Angebote in Runa Natura erstellen, gestalten, vermarkten
 | Bereich | Runa-Basis | Geplanter Ausbau |
 | --- | --- | --- |
 | Kurseditor | Kapitel, Lektionen, Medien, Übungen, Vorlagen, Entwürfe und Versionen | Editor und mobile Vorschau weiterentwickeln. Vorhandene Module für Kursübersicht, Lernkarten, Audiothek und Arbeitsbücher weiterverwenden. |
-| Angebotsseite | Titel, Titelbild, Kurzbeschreibung, Zielgruppe, Voraussetzungen, Preis und Paketzuordnung im Mitgliederbereich | Zuerst eine interne Angebotsvorschau auf Basis des gespeicherten Entwurfs. Danach bearbeitbare Angebotsabschnitte und bewusst freigegebene öffentliche Angebotsseiten mit klarer Handlungsaufforderung und ausgewählten Vorschaulektionen. |
+| Angebotsseite | Titel, Titelbild, Kurzbeschreibung, Zielgruppe, Voraussetzungen, Preis und Paketzuordnung im Mitgliederbereich | Zuerst eine interne Angebotsvorschau auf Basis des gespeicherten Entwurfs. Bearbeitbare Leistungen und Ablauftext erscheinen im Mitgliederbereich. Danach folgen bewusst freigegebene öffentliche Angebotsseiten mit klarer Handlungsaufforderung und ausgewählten Vorschaulektionen. |
 | Kursstart und Zugang | Einzelfreischaltungen, Pakete und zeitgesteuerte Veröffentlichung einer Kursfassung | Gemeinsamen Starttermin und Zugang ab persönlicher Freischaltung modellieren. Zeitversetzte Lektionen und Ablauf mit serverseitiger Prüfung ergänzen. |
 | Bestellungen und Zahlung | Bestellanfrage, gespeicherter Angebotspreis, manuelle Zahlungsbestätigung und Freischaltung | Durchgängigen Ablauf von Angebot über Bestellung bis Zugang mit Testdaten prüfen. Erst danach Online-Zahlung und automatisierte Bestätigung vorbereiten. Abo- und Ratenmodelle sind separate fachliche Entscheidungen. |
 | Begleitung | Entwicklungsplan, Aufgaben, Arbeitshilfen, private Reflexionen und Audio | Coaching und Lernaufgaben enger verzahnen und Lernende nach ihrem Fortschritt unterstützen. Bestehende private Inhalte bleiben geschützt. |

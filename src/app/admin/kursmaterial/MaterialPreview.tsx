@@ -1,4 +1,5 @@
 import CourseBlocks from '../../../components/CourseBlocks';
+import CourseOfferDetails from '../../../components/CourseOfferDetails';
 import CourseLessonSample from '../../../components/CourseLessonSample';
 import CoursePresentation from '../../../components/CoursePresentation';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
@@ -16,6 +17,7 @@ export default function MaterialPreview({ content, workbooks, audioChoices, slug
       <h3>{content.title}</h3>
       {content.summary && <p>{content.summary}</p>}
       <CoursePresentation details={content.details} />
+      <CourseOfferDetails details={content.details} heading="h3" />
       <CourseLessonSample details={content.details} heading="h3" />
       {content.details.linkedWorkbook && (linkedWorkbook
         ? <p>Begleitendes Arbeitsbuch <a href={`/admin/kursmaterial/${linkedWorkbook.slug}`}>{linkedWorkbook.title}</a></p>

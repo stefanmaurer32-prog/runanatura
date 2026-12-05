@@ -16,6 +16,7 @@ import CourseProgressButtons from './CourseProgressButtons';
 import CourseOffer from '../CourseOffer';
 import CourseFavorite, { FavoriteNotice } from '../CourseFavorite';
 import CourseGoals from '../CourseGoals';
+import CourseOfferDetails from '../../../../../components/CourseOfferDetails';
 import CourseLessonSample from '../../../../../components/CourseLessonSample';
 import CoursePresentation from '../../../../../components/CoursePresentation';
 import { readCourseDetails } from '../../../../../lib/course-details';
@@ -73,6 +74,7 @@ export default async function MemberCourseMaterialPage({
         {offer.is_workbook && <p>Digitales Arbeitsbuch</p>}
         {offer.summary && <p>{offer.summary}</p>}
         <CoursePresentation details={details} />
+        <CourseOfferDetails details={details} />
         <CourseLessonSample details={details} />
         <section className={styles.profile}>
           <h2>Freischaltung erforderlich</h2>
@@ -111,7 +113,10 @@ export default async function MemberCourseMaterialPage({
       <FavoriteNotice status={favorit} />
       {renderFavorite(material.content.title)}
       {material.content.summary && <p>{material.content.summary}</p>}
-      {!lektion && <CoursePresentation details={material.content.details} />}
+      {!lektion && <>
+        <CoursePresentation details={material.content.details} />
+        <CourseOfferDetails details={material.content.details} />
+      </>}
       {workbook?.is_workbook && <section className={styles.card} aria-labelledby="linked-workbook">
         <h2 id="linked-workbook">Begleitendes Arbeitsbuch</h2>
         <p>{workbook.title}</p>

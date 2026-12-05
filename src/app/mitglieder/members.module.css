@@ -162,6 +162,7 @@ audio.audioPlayer { display: block; }
 .materialStatus { background: #e7efdc; padding: 0.25rem 0.55rem; border-radius: 0.45rem; }
 .savedPreview { margin-block: 0.7rem; }
 .savedPreview summary { color: var(--olive); cursor: pointer; }
+.courseOfferHighlights { overflow-wrap: anywhere; }
 .materialText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .courseCover, .courseIntroVideo {
   display: block;

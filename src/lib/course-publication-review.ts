@@ -88,6 +88,8 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
     previous.details.prerequisites !== current.details.prerequisites && 'Voraussetzungen',
     previous.details.introVideo !== current.details.introVideo && 'Einführungsvideo',
     previous.details.linkedWorkbook !== current.details.linkedWorkbook && 'Begleitendes Arbeitsbuch',
+    previous.details.offerHighlights !== current.details.offerHighlights && 'Leistungen im Angebot',
+    previous.details.offerFlow !== current.details.offerFlow && 'Ablauf im Angebot',
     (previous.details.previewTitle !== current.details.previewTitle
       || previous.details.previewText !== current.details.previewText) && 'Lektionsprobe'
   ].filter(Boolean);

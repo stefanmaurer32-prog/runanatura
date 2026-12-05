@@ -9,6 +9,7 @@ import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
 import CourseAccessForm from '../CourseAccessForm';
 import MaterialHistory from '../MaterialHistory';
+import CourseOfferDetails from '../../../../components/CourseOfferDetails';
 import CourseLessonSample from '../../../../components/CourseLessonSample';
 import CoursePresentation from '../../../../components/CoursePresentation';
 import CourseOffer from '../../../mitglieder/(geschuetzt)/kursmaterial/CourseOffer';
@@ -167,6 +168,7 @@ export default async function EditCourseMaterialPage({
             {material.draft.workbook && <p>Digitales Arbeitsbuch</p>}
             {material.draft.summary && <p>{material.draft.summary}</p>}
             <CoursePresentation details={{ coverImage, audience, prerequisites }} />
+            <CourseOfferDetails details={material.draft.details} heading="h4" />
             <CourseLessonSample details={material.draft.details} heading="h4" />
             {!access || packages?.error
               ? <p role="status">Die Zugangsregeln konnten nicht vollständig geladen werden.</p>

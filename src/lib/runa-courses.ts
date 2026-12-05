@@ -99,7 +99,9 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     introVideo: form.get('introVideo') ?? '',
     linkedWorkbook: workbook || !form.get('curriculum') ? '' : form.get('linkedWorkbook') ?? '',
     previewTitle: form.get('previewTitle') ?? '',
-    previewText: form.get('previewText') ?? ''
+    previewText: form.get('previewText') ?? '',
+    offerHighlights: form.get('offerHighlights') ?? '',
+    offerFlow: form.get('offerFlow') ?? ''
   });
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
@@ -119,7 +121,8 @@ function materialContent(row: MaterialRow): MaterialContent {
 function sameCourseDetails(a: CourseDetails, b: CourseDetails) {
   return a.coverImage === b.coverImage && a.audience === b.audience
     && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo && a.linkedWorkbook === b.linkedWorkbook
-    && a.previewTitle === b.previewTitle && a.previewText === b.previewText;
+    && a.previewTitle === b.previewTitle && a.previewText === b.previewText
+    && a.offerHighlights === b.offerHighlights && a.offerFlow === b.offerFlow;
 }
 
 export function sameCourseContent(a: MaterialContent, b: MaterialContent) {
