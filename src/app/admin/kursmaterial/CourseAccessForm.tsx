@@ -1,15 +1,18 @@
 import Link from 'next/link';
 import { courseAccessWindowStatus, courseAccessWindowText } from '../../../lib/course-access-window';
-import { calendarDateKey } from '../../../lib/zurich-calendar';
+import { calendarDateKey, formatCalendarDay } from '../../../lib/zurich-calendar';
 import type { getAdminCourseAccess } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
-import { grantCourse, revokeCourse, revokeCourseAccessWindow, saveCourseAccess, saveCourseAccessWindow } from './access-actions';
+import { grantCourse, revokeCourse, revokeCourseAccessWindow, saveCommonCourseStart, saveCourseAccess, saveCourseAccessWindow } from './access-actions';
 
-export default function CourseAccessForm({ slug, access }: {
+export default function CourseAccessForm({ slug, access, published }: {
   slug: string;
+  published: boolean;
   access: Awaited<ReturnType<typeof getAdminCourseAccess>> | null;
 }) {
   const today = calendarDateKey(new Date());
+  const start = access?.commonStart;
+  const maySetStart = start !== undefined && (!published || Boolean(start && start > today));
   const allowsWindow = Boolean(access?.rule?.price_rappen || access?.rule?.package_only);
   return (
     <section className={styles.profile} id="kurszugang" aria-labelledby="course-access-heading">
@@ -26,6 +29,14 @@ export default function CourseAccessForm({ slug, access }: {
             <p>Für Paketexklusivität setze den Einzelpreis auf 0. Ohne exklusiven Paketzugang bedeutet 0 kostenlos für Mitglieder.</p>
             <button type="submit" className={styles.secondary}>Zugang speichern</button>
           </form>
+          {(maySetStart || start) && <details className={styles.savedPreview}>
+            <summary>Gemeinsamer Starttermin</summary>
+            {maySetStart ? <form action={saveCommonCourseStart.bind(null, slug, start ?? null)}>
+              <p>Mitglieder können die Lektionen ab diesem Datum öffnen, sofern sie Zugang zum Lernangebot haben. Der Tag gilt in Schweizer Zeit. Ein leeres Feld bedeutet Zugang ab Veröffentlichung.</p>
+              <label>Startdatum<input name="startsOn" type="date" min={today} defaultValue={start ?? ''} /></label>
+              <button type="submit" className={styles.secondary}>Startdatum speichern</button>
+            </form> : start && <p>Der gemeinsame Start war am {formatCalendarDay(start)}.</p>}
+          </details>}
           <p><Link href="/admin/mitgliedschaften">Mitgliedschaftspakete verwalten</Link>
             {access.linked.length > 0 && ` · In ${access.linked.length} Paket${access.linked.length === 1 ? '' : 'en'} enthalten`}</p>
 

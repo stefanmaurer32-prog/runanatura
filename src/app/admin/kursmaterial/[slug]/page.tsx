@@ -35,6 +35,9 @@ const notices = new Map([
   ['angebot-oeffentlich-aus', 'Das öffentliche Angebot wurde zurückgezogen.'],
   ['angebot-oeffentlich-konflikt', 'Die veröffentlichte Fassung hat sich geändert. Prüfe die Vorschau erneut.'],
   ['angebot-oeffentlich-fehler', 'Die öffentliche Freigabe konnte gerade nicht geändert werden.'],
+  ['kursstart-gespeichert', 'Der gemeinsame Kursstart wurde gespeichert.'],
+  ['kursstart-ungueltig', 'Wähle ein gültiges Datum ab heute.'],
+  ['kursstart-konflikt', 'Der Starttermin wurde zwischenzeitlich geändert oder der Kurs wurde bereits geöffnet.'],
   ['zugang-gespeichert', 'Die Zugangsregeln wurden gespeichert.'],
   ['zugang-ungueltig', 'Prüfe den Einzelpreis oder die E-Mail-Adresse.'],
   ['zugang-fehler', 'Der Zugang konnte nicht aktualisiert werden.'],
@@ -122,7 +125,7 @@ export default async function EditCourseMaterialPage({
 
       {message && <p className={styles.notice} role="status">{message}</p>}
 
-      {!material.isTemplate && <CourseAccessForm slug={slug} access={access} />}
+      {!material.isTemplate && <CourseAccessForm slug={slug} access={access} published={material.published !== null} />}
 
       <section className={styles.profile} aria-labelledby="material-draft">
         <h2 id="material-draft">{material.isTemplate ? 'Vorlage bearbeiten' : 'Entwurf bearbeiten'}</h2>

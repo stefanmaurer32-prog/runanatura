@@ -67,15 +67,23 @@ export async function listLinkableWorkbooks({ supabase }: Member, slug: string) 
 }
 
 export async function getAdminCourseAccess({ supabase }: Member, slug: string) {
-  const [rule, grants, linked, windows] = await Promise.all([
+  const [rule, grants, linked, windows, start] = await Promise.all([
     supabase.from('runa_course_access_settings').select('price_rappen,package_only,revision').eq('slug', slug).maybeSingle(),
     supabase.from('runa_course_entitlements').select('user_id,email').eq('slug', slug).order('email'),
     supabase.from('runa_membership_courses').select('package_id').eq('slug', slug),
-    supabase.from('runa_course_access_windows').select('user_id,email,starts_on,ends_on').eq('slug', slug).order('email')
+    supabase.from('runa_course_access_windows').select('user_id,email,starts_on,ends_on').eq('slug', slug).order('email'),
+    supabase.from('runa_common_course_starts').select('starts_on').eq('slug', slug).maybeSingle()
   ]);
   if (rule.error || grants.error || linked.error) throw rule.error ?? grants.error ?? linked.error;
   return { rule: rule.data, grants: grants.data, linked: linked.data,
-    windows: windows.error ? null : windows.data as (CourseAccessWindow & { user_id: string; email: string })[] };
+    windows: windows.error ? null : windows.data as (CourseAccessWindow & { user_id: string; email: string })[],
+    commonStart: start.error ? undefined : start.data?.starts_on ?? null };
+}
+
+export async function getUpcomingCourseStart({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.rpc('runa_get_upcoming_course_start', { p_slug: slug }).maybeSingle();
+  if (error) throw error;
+  return data as { starts_on: string; has_access: boolean } | null;
 }
 
 export async function getOwnCourseAccessWindow({ supabase, user }: Member, slug: string) {

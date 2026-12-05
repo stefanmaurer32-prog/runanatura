@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
-import { getCourseCatalogue, getCourseFavorites, getOwnCourseAccessWindow, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
+import { getCourseCatalogue, getCourseFavorites, getOwnCourseAccessWindow, getUpcomingCourseStart, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { learningOfferLogin } from '../../../../../lib/public-learning-offers';
 import { getRunaMember } from '../../../../../lib/runa-member';
 import { courseAccessWindowStatus, courseAccessWindowText } from '../../../../../lib/course-access-window';
+import { formatCalendarDay } from '../../../../../lib/zurich-calendar';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
@@ -69,7 +70,10 @@ export default async function MemberCourseMaterialPage({
     Befristete Einzelfreischaltung · {courseAccessWindowStatus(accessWindow)} · {courseAccessWindowText(accessWindow)}
   </p>;
   if (!material) {
-    const [offer] = await getCourseCatalogue(member, slug);
+    const [[offer], courseStart] = await Promise.all([
+      getCourseCatalogue(member, slug),
+      getUpcomingCourseStart(member, slug).catch(() => null)
+    ]);
     if (!offer) notFound();
     const details = readCourseDetails(offer.details) ?? {};
     return (
@@ -85,8 +89,10 @@ export default async function MemberCourseMaterialPage({
         <CourseLessonSample details={details} />
         {windowNotice}
         <section className={styles.profile}>
-          <h2>Freischaltung erforderlich</h2>
-          <CourseOffer slug={slug} price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />
+          <h2>{courseStart ? 'Gemeinsamer Starttermin' : 'Freischaltung erforderlich'}</h2>
+          {courseStart && <p>Der Lerninhalt öffnet am {formatCalendarDay(courseStart.starts_on)}.</p>}
+          {courseStart?.has_access ? <p>Dein Zugang ist für den Start vorgemerkt.</p>
+            : <CourseOffer slug={slug} price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />}
         </section>
       </section>
     );

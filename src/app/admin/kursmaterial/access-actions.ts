@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { isMaterialSlug, requireCourseAdmin } from '../../../lib/runa-courses';
-import { readCourseAccessWindow } from '../../../lib/course-access-window';
+import { calendarDateKey } from '../../../lib/zurich-calendar';
+import { readCourseAccessDate, readCourseAccessWindow } from '../../../lib/course-access-window';
 import { isAudioUuid } from '../../../lib/runa-audio';
 
 const root = '/admin/kursmaterial';
@@ -78,4 +79,18 @@ export async function revokeCourseAccessWindow(slug: string, user: string) {
   if (!isAudioUuid(user)) result(slug, 'zugang-ungueltig');
   const { error } = await supabase.from('runa_course_access_windows').delete().eq('slug', slug).eq('user_id', user);
   result(slug, error ? 'zugang-fehler' : 'zugang-zeit-entzogen');
+}
+
+export async function saveCommonCourseStart(slug: string, expected: string | null, form: FormData) {
+  const { supabase } = await requireCourseAdmin();
+  if (!isMaterialSlug(slug)) redirect(root);
+  const input = form.get('startsOn');
+  const start = input === '' ? null : readCourseAccessDate(input);
+  if ((input !== '' && (!start || start < calendarDateKey(new Date()))) ||
+      (expected !== null && !readCourseAccessDate(expected))) result(slug, 'kursstart-ungueltig');
+
+  const { data, error } = await supabase.rpc('runa_set_common_course_start', {
+    p_slug: slug, p_expected: expected, p_start: start
+  });
+  result(slug, error ? 'zugang-fehler' : !data ? 'kursstart-konflikt' : 'kursstart-gespeichert');
 }
