@@ -1,4 +1,6 @@
-import { useId, useState } from 'react';
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseMediaUrl, type CourseChapter } from '../../../lib/course-curriculum';
 import { courseAudioReferences, courseFileReferences, courseFileTypes, courseImageReferences, courseImageReplacementConflicts, courseLibraryImageUrl, type CourseMediaReference } from '../../../lib/course-media-references';
@@ -11,6 +13,19 @@ function sourceKey(source: CourseMediaReference) {
   return `${source.kind}:${source.kind === 'audio' ? source.audioId : source.url}`;
 }
 
+const replacementAnchor = 'dateiverweise-ersetzen';
+const replacementRequest = 'runa-course-media-replacement';
+
+export function CourseMediaReplacementLink({ kind, url, label }: {
+  kind: keyof typeof courseFileTypes; url: string; label: string;
+}) {
+  return <a href={`#${replacementAnchor}`} aria-label={`Verweis für «${label}» ersetzen`} onClick={event => {
+    if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      window.dispatchEvent(new CustomEvent(replacementRequest, { detail: `${kind}:${url}` }));
+    }
+  }}>Verweis ersetzen</a>;
+}
+
 export default function CourseMediaReplacement({ chapters, disabled, onReplace, audioChoices }: {
   chapters: CourseChapter[];
   disabled: boolean;
@@ -18,7 +33,9 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
   onReplace: (source: CourseMediaReference, replacement: string) => void;
 }) {
   const sourceId = useId();
+  const panel = useRef<HTMLDetailsElement>(null);
   const [selection, setSelection] = useState('');
+  const [showRequest, setShowRequest] = useState(false);
   const [replacement, setReplacement] = useState({ value: '', label: '' });
   const [notice, setNotice] = useState('');
   const audio = courseAudioReferences(chapters);
@@ -33,11 +50,33 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
     ? isAudioId(replacement.value) && choices.has(replacement.value)
     : replacement.value.length <= 1400 && courseMediaUrl(replacement.value, courseFileTypes[source.kind].picker));
 
-  if (!sources.length) return null;
+  useEffect(() => {
+    function selectRequestedFile(event: Event) {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') return;
+      setSelection(event.detail);
+      setReplacement({ value: '', label: '' });
+      setNotice('');
+      setShowRequest(true);
+    }
+    window.addEventListener(replacementRequest, selectRequestedFile);
+    return () => window.removeEventListener(replacementRequest, selectRequestedFile);
+  }, []);
 
-  return <details className={styles.savedPreview}>
+  useEffect(() => {
+    if (!showRequest || !panel.current) return;
+    const details = panel.current;
+    details.open = true;
+    const focusTarget = details.querySelector<HTMLElement>('select:not(:disabled)') ?? details.querySelector('summary');
+    focusTarget?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: 'start' });
+    setShowRequest(false);
+  }, [showRequest]);
+
+  if (!sources.length && !selection) return null;
+
+  return <details ref={panel} className={styles.savedPreview}>
     <summary>{audio.length ? 'Datei- und Meditationsverweise' : 'Dateiverweise im Entwurf ersetzen'}</summary>
-    <p id="dateiverweise-ersetzen">{audio.length
+    {sources.length > 0 && <><p id={replacementAnchor}>{audio.length
       ? 'Wähle eine Datei oder Meditation und ersetze ihre Verweise im gesamten Entwurf.'
       : 'Wähle eine Datei und ersetze ihre Verweise in allen betroffenen Lektionen dieses Entwurfs.'}</p>
     <div className={styles.courseAudioSelect}>
@@ -55,7 +94,8 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
           {' '}({item.usages.length})
         </option>)}
       </select>
-    </div>
+    </div></>}
+    {selection && !source && <p role="status">Dieser Dateiverweis ist im aktuellen Entwurf nicht mehr vorhanden.</p>}
     {source && <>
       {source.kind !== 'audio' && courseMediaUrl(source.url, courseFileTypes[source.kind].picker) && <p>
         <a href={source.url} target="_blank" rel="noopener noreferrer">Bisherige Datei öffnen</a>

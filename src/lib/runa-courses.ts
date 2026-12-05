@@ -299,7 +299,7 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
 export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null,
   { firstMissingOnly = false, includeImages = false } = {}) {
   const files = [...courseFileReferences(chapters ?? []), ...(includeImages ? courseImageReferences(chapters ?? []) : [])];
-  const missing: { url: string; type: 'PDF' | 'Video' | 'Bild'; usages: CourseFileReference['usages'] }[] = [];
+  const missing: { kind: keyof typeof courseFileTypes; url: string; type: 'PDF' | 'Video' | 'Bild'; usages: CourseFileReference['usages'] }[] = [];
   let checked = 0;
   const batchSize = 5;
   for (const kind of ['document', 'video', 'image'] as const) {
@@ -316,7 +316,7 @@ export async function checkCourseMedia({ supabase }: Member, chapters: CourseCha
       const registered = new Set((data ?? []).map(row => row.file_url));
       for (const { url, usages } of batch) {
         if (registered.has(url)) continue;
-        missing.push({ url, type: label, usages });
+        missing.push({ kind, url, type: label, usages });
         if (firstMissingOnly) return { checked, missing };
       }
     }
