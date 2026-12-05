@@ -83,6 +83,20 @@ function CourseDownloads({ items }: { items: LearningItem[] }) {
                   </>
                 )}
               </div>
+              {item.documents.length > 0 && (
+                <>
+                  <h4>Verknüpfte PDFs</h4>
+                  <ul>
+                    {item.documents.map(document => (
+                      <li key={document.url}>
+                        <a href={document.url} rel="noreferrer">{document.title} (PDF)</a>
+                        {' · '}
+                        <Link href={`${path}?lektion=${encodeURIComponent(document.lessonId)}`}>{document.lessonTitle}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </li>
           );
         })}</ul>
@@ -95,10 +109,10 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[] }>;
 }) {
   const [member, { ansicht, favorit }] = await Promise.all([requireRunaMember(), searchParams]);
-  const [learning, favoriteIds] = await Promise.all([
-    listVisibleMaterials(member).catch(() => null), getCourseFavorites(member).catch(() => null)
-  ]);
   const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent' : ansicht === 'downloads' ? 'downloads' : 'list';
+  const [learning, favoriteIds] = await Promise.all([
+    listVisibleMaterials(member, view === 'downloads').catch(() => null), getCourseFavorites(member).catch(() => null)
+  ]);
   const items = learning?.items ?? [];
   const savedItems = items.filter(item => favoriteIds?.has(item.slug));
   const recent = items.flatMap(item => {

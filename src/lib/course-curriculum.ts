@@ -123,6 +123,18 @@ export function courseMaterialText({ title, introduction = [], chapters, audioTi
   return parts.filter(Boolean).join('\n\n');
 }
 
+export function courseDocuments(lessons: CourseLesson[]) {
+  const documents = new Map<string, { url: string; title: string; lessonId: string; lessonTitle: string }>();
+  for (const lesson of lessons) {
+    for (const block of lesson.blocks ?? []) {
+      if (block.kind === 'document' && block.url && !documents.has(block.url)) {
+        documents.set(block.url, { url: block.url, title: block.text, lessonId: lesson.id, lessonTitle: lesson.title });
+      }
+    }
+  }
+  return [...documents.values()];
+}
+
 export function courseAudioIds(lessons: CourseLesson[]) {
   return [...new Set(lessons.flatMap(lesson => (lesson.blocks ?? [])
     .flatMap(block => block.kind === 'audio' && block.audioId ? [block.audioId] : [])))];

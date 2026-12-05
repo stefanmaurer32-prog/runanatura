@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseMaterialText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseDocuments, courseMaterialText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -290,7 +290,7 @@ export function selectCourseReadingLesson(lessons: CourseLesson[], completedIds:
   return { lastOpened, next };
 }
 
-export async function listVisibleMaterials(member: Member) {
+export async function listVisibleMaterials(member: Member, includeDocuments = false) {
   const { supabase, user } = member;
   const [catalogue, materials, completed, lessonProgress, positions] = await Promise.all([
     getCourseCatalogue(member),
@@ -321,6 +321,7 @@ export async function listVisibleMaterials(member: Member) {
       canOpen,
       isCourse: item.is_course,
       isWorkbook: item.is_workbook === true,
+      documents: includeDocuments && lessons ? courseDocuments(lessons) : [],
       price: item.price_rappen,
       packageOnly: item.package_only,
       packageNames: item.package_names,
