@@ -35,6 +35,12 @@ function insertionIndex(items: { id: string }[], beforeId: string) {
   return index < 0 ? items.length : index;
 }
 
+function copyLessonForDraft(lesson: CourseLesson) {
+  const suffix = ' (Kopie)';
+  const title = (lesson.title.trim() || 'Unbenannte Lektion').slice(0, courseLimits.title - suffix.length).trimEnd();
+  return copyCourseLesson(lesson, title + suffix);
+}
+
 export default function CourseOutlineEditor({
   slug, chapters, onChange, audioChoices, workbook, saving
 }: {
@@ -82,11 +88,26 @@ export default function CourseOutlineEditor({
 
   function duplicateLesson(lesson: CourseLesson, target: CourseChapter, index = target.lessons.length) {
     if (total >= courseLimits.lessons || target.lessons.length >= courseLimits.lessonsPerChapter) return;
-    const suffix = ' (Kopie)';
-    const title = (lesson.title.trim() || 'Unbenannte Lektion').slice(0, courseLimits.title - suffix.length).trimEnd();
-    const copy = copyCourseLesson(lesson, title + suffix);
+    const copy = copyLessonForDraft(lesson);
     changeChapter(target.id, { lessons: insertAt(target.lessons, copy, index) });
     return copy.id;
+  }
+
+  function importLessons(lessons: CourseLesson[], target: CourseChapter, beforeId: string) {
+    if (lessons.length === 0 || total + lessons.length > courseLimits.lessons
+      || target.lessons.length + lessons.length > courseLimits.lessonsPerChapter) {
+      return { error: 'Im Zielentwurf ist kein Platz für alle ausgewählten Lektionen.' };
+    }
+    const copies = lessons.map(copyLessonForDraft);
+    const index = insertionIndex(target.lessons, beforeId);
+    const next = chapters.map(chapter => chapter.id === target.id ? {
+      ...chapter, lessons: [...chapter.lessons.slice(0, index), ...copies, ...chapter.lessons.slice(index)]
+    } : chapter);
+    if (new TextEncoder().encode(JSON.stringify(next)).length > courseCurriculumByteLimit) {
+      return { error: 'Die Auswahl würde den Zielentwurf zu gross zum Speichern machen. Wähle weniger Lektionen oder kürze zuerst den Entwurf.' };
+    }
+    onChange(next);
+    return { id: copies[0].id };
   }
 
   function importChapter(chapter: CourseChapter, beforeId: string) {
@@ -157,7 +178,7 @@ export default function CourseOutlineEditor({
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
       <CourseLessonImport slug={slug} targets={chapters} saving={saving}
-        onImportLesson={(lesson, target, beforeId) => duplicateLesson(lesson, target, insertionIndex(target.lessons, beforeId))}
+        onImportLessons={importLessons}
         onImportChapter={importChapter}
         onJump={(kind, id) => jumpToOutline(kind === 'chapter' ? chapterAnchor(id) : lessonAnchor(id))} />
       {chapters.length > 0 && (
