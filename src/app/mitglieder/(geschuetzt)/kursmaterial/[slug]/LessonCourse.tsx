@@ -100,9 +100,9 @@ export default function LessonCourse({
                 <button className={isComplete ? styles.secondary : styles.primary}>
                   {isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'}
                 </button>
-                {!isComplete && nextOpen && (
-                  <button type="submit" className={styles.secondary} name="weiter" value={nextOpen.id}>
-                    Abschliessen und weiterlernen
+                {!isComplete && (
+                  <button type="submit" className={styles.secondary} name="weiter" value={nextOpen?.id ?? 'uebersicht'}>
+                    {nextOpen ? 'Abschliessen und weiterlernen' : 'Abschliessen und zur Übersicht'}
                   </button>
                 )}
               </form>
@@ -126,7 +126,9 @@ export default function LessonCourse({
           </>
         ) : (
           <>
-            <h2>{overview}</h2>
+            <h2>{allLessons.length > 0 && completedCount === allLessons.length
+              ? (workbook ? 'Arbeitsbuch abgeschlossen' : 'Kurs abgeschlossen')
+              : overview}</h2>
             {upcoming ? (
               <p><Link href={lessonHref(upcoming.id)}>{workbook
                 ? (hasStarted ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')

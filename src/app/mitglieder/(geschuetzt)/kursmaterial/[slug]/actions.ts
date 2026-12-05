@@ -43,6 +43,9 @@ export async function changeLessonProgress(slug: string, lessonId: string, versi
   });
   const status = error ? 'fehler' : !data ? 'konflikt' : completed ? 'erledigt' : 'offen';
   const next = form.get('weiter');
+  if (status === 'erledigt' && next === 'uebersicht') {
+    redirect(`/mitglieder/kursmaterial/${slug}?meldung=${status}`);
+  }
   const destination = status === 'erledigt' && isLessonId(next) ? next : lessonId;
   redirect(`/mitglieder/kursmaterial/${slug}?lektion=${destination}&meldung=${status}`);
 }
