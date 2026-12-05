@@ -184,7 +184,7 @@ export default async function EditCourseMaterialPage({
 
         {material.published && material.hasUnpublishedChanges && (
           <CourseVersionChanges heading="Änderungen gegenüber der veröffentlichten Fassung"
-            previous={material.published} current={material.draft} />
+            previous={material.published} current={material.draft} slug={slug} />
         )}
 
         {!material.isTemplate && incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}

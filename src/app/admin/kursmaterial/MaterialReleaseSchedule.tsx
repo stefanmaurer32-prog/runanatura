@@ -42,7 +42,7 @@ export default async function MaterialReleaseSchedule({ member, slug, revision, 
                   ? sameCourseContent(visiblePublication, planned.content)
                     ? <p>Die eingeplante Fassung entspricht der aktuell sichtbaren Fassung.</p>
                     : <CourseVersionChanges heading="Geplante Änderungen gegenüber der sichtbaren Fassung"
-                        previous={visiblePublication} current={planned.content} />
+                        previous={visiblePublication} current={planned.content} slug={slug} versionId={planned.id} />
                   : <p>Mit der Freigabe wird der Lerninhalt für berechtigte Mitglieder sichtbar.</p>)}
                 {planned.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
                   <Link href={`${path}/lernvorschau?fassung=${planned.id}`} prefetch={false}>Lektionsvorschau dieser Fassung öffnen</Link>

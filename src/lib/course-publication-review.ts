@@ -1,4 +1,4 @@
-import type { CourseChapter, CourseLesson } from './course-curriculum';
+import { courseBlockKinds, type CourseBlock, type CourseChapter, type CourseLesson } from './course-curriculum';
 import type { MaterialContent } from './runa-courses';
 
 function orderChanged(previous: string[], current: string[]) {
@@ -20,14 +20,63 @@ function lessonFields(previous: CourseLesson, current: CourseLesson) {
     previous.title !== current.title && 'Titel',
     previous.minutes !== current.minutes && 'Lernzeit',
     previous.text !== current.text && 'Lektionstext',
-    previous.exercise !== current.exercise && 'Praxisübung',
-    JSON.stringify(previous.blocks ?? []) !== JSON.stringify(current.blocks ?? []) && 'Inhaltsblöcke'
+    previous.exercise !== current.exercise && 'Praxisübung'
   ].filter((field): field is string => Boolean(field));
 }
 
+type BlockLocation = { block: CourseBlock; lesson: CourseLesson; chapter: CourseChapter };
+type ReviewEntry = { key: string; text: string };
+type CourseChange = ReviewEntry & { lessonId?: string; blocks?: ReviewEntry[] };
+
+function blockIndex(chapters: CourseChapter[]) {
+  const index = new Map<string, BlockLocation>();
+  for (const chapter of chapters) {
+    for (const lesson of chapter.lessons) {
+      for (const block of lesson.blocks ?? []) index.set(block.id, { block, lesson, chapter });
+    }
+  }
+  return index;
+}
+
+function blockLabel(block: CourseBlock) {
+  const text = Array.from(block.text.trim().replace(/\s+/g, ' '));
+  const excerpt = text.length > 80 ? `${text.slice(0, 80).join('')}…` : text.join('');
+  return excerpt ? `${courseBlockKinds[block.kind]} «${excerpt}»` : courseBlockKinds[block.kind];
+}
+
+function reviewLessonBlocks(previous: CourseLesson | undefined, current: CourseLesson,
+  oldBlocks: Map<string, BlockLocation>, newBlocks: Map<string, BlockLocation>) {
+  const changes: ReviewEntry[] = [];
+  const before = previous?.blocks ?? [];
+  const after = current.blocks ?? [];
+  for (const block of before) {
+    if (!newBlocks.has(block.id)) changes.push({ key: `removed-${block.id}`, text: `Entfernt · ${blockLabel(block)}` });
+  }
+  for (const block of after) {
+    const old = oldBlocks.get(block.id);
+    if (!old) {
+      if (previous) changes.push({ key: `added-${block.id}`, text: `Hinzugefügt · ${blockLabel(block)}` });
+      continue;
+    }
+    if (old.lesson.id !== current.id) {
+      changes.push({ key: `moved-${block.id}`, text: `Verschoben aus ${old.chapter.title} / ${old.lesson.title} · ${blockLabel(block)}` });
+    }
+    if (old.block.kind !== block.kind) {
+      changes.push({ key: `kind-${block.id}`, text: `Typ geändert · ${blockLabel(old.block)} → ${blockLabel(block)}` });
+    } else if (JSON.stringify(old.block) !== JSON.stringify(block)) {
+      changes.push({ key: `edited-${block.id}`, text: `Bearbeitet · ${blockLabel(block)}` });
+    }
+  }
+  if (orderChanged(before.map(block => block.id), after.map(block => block.id))) {
+    changes.push({ key: 'block-order', text: 'Reihenfolge der Inhaltsblöcke geändert' });
+  }
+  return changes;
+}
+
 export function coursePublicationReview(previous: MaterialContent, current: MaterialContent) {
-  const changes: { key: string; text: string }[] = [];
-  const add = (key: string, text: string) => changes.push({ key, text });
+  const changes: CourseChange[] = [];
+  const add = (key: string, text: string, details?: Pick<CourseChange, 'lessonId' | 'blocks'>) =>
+    changes.push({ key, text, ...details });
   const fields = [
     previous.title !== current.title && 'Titel',
     previous.summary !== current.summary && 'Kurzbeschreibung',
@@ -67,20 +116,25 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
 
   const oldLessons = lessonIndex(oldChapters);
   const newLessons = lessonIndex(newChapters);
+  const oldBlocks = blockIndex(oldChapters);
+  const newBlocks = blockIndex(newChapters);
   for (const [id, entry] of oldLessons) {
     if (!newLessons.has(id)) add(`lesson-removed-${id}`, `Lektion entfernt · ${entry.chapter.title} / ${entry.lesson.title}`);
   }
   for (const [id, { chapter, lesson }] of newLessons) {
     const old = oldLessons.get(id);
+    const blocks = reviewLessonBlocks(old?.lesson, lesson, oldBlocks, newBlocks);
+    const lessonDetails = { lessonId: id, ...(blocks.length > 0 && { blocks }) };
     if (!old) {
-      add(`lesson-added-${id}`, `Neue Lektion · ${chapter.title} / ${lesson.title}`);
+      add(`lesson-added-${id}`, `Neue Lektion · ${chapter.title} / ${lesson.title}`, lessonDetails);
       continue;
     }
     if (old.chapter.id !== chapter.id) {
-      add(`lesson-moved-${id}`, `Lektion verschoben · ${lesson.title} (${old.chapter.title} → ${chapter.title})`);
+      add(`lesson-moved-${id}`, `Lektion verschoben · ${lesson.title} (${old.chapter.title} → ${chapter.title})`, { lessonId: id });
     }
     const changed = lessonFields(old.lesson, lesson);
-    if (changed.length) add(`lesson-edited-${id}`, `Lektion bearbeitet · ${chapter.title} / ${lesson.title} · ${changed.join(', ')}`);
+    if (blocks.length > 0) changed.push('Inhaltsblöcke');
+    if (changed.length) add(`lesson-edited-${id}`, `Lektion bearbeitet · ${chapter.title} / ${lesson.title} · ${changed.join(', ')}`, lessonDetails);
   }
 
   return changes;
