@@ -97,7 +97,10 @@ export default function LessonCourse({
                   {isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'}
                 </button>
               </form>
-              {workbook && <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>}
+              {workbook && <>
+                <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>
+                <a href={`${base}/download?lektion=${encodeURIComponent(selected.id)}`} download>Arbeitsblatt als Text herunterladen</a>
+              </>}
               {previous && <Link href={lessonHref(previous.id)}>Vorherige Lektion</Link>}
               {next && <Link href={lessonHref(next.id)}>Nächste Lektion</Link>}
               <Link href={base}>{overview}</Link>

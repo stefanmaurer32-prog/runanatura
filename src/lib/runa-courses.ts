@@ -360,7 +360,7 @@ export async function setCourseFavorite({ supabase, user }: Member, slug: string
   if (error) throw error;
 }
 
-export async function downloadCourseMaterial(slug: string, filename = `runa-kursmaterial-${slug}.txt`) {
+export async function downloadCourseMaterial(slug: string, filename = `runa-kursmaterial-${slug}.txt`, lessonId?: string) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   const member = await getRunaMember();
   if (!member) return new Response('Anmeldung erforderlich', { status: 403, headers });
@@ -371,10 +371,17 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
       .eq('visible', true).eq('slug', slug).maybeSingle();
     if (error) throw error;
     if (!data) return new Response('Material nicht gefunden', { status: 404, headers });
+    const curriculum = readCourseCurriculum(data.curriculum) ?? [];
+    const chapters = lessonId === undefined ? curriculum : curriculum.flatMap(chapter => {
+      const lessons = chapter.lessons.filter(lesson => lesson.id === lessonId);
+      return lessons.length ? [{ ...chapter, lessons }] : [];
+    });
+    if (lessonId !== undefined && chapters.length === 0) {
+      return new Response('Lektion nicht gefunden', { status: 404, headers });
+    }
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-    const parts = [data.title, data.summary, data.body];
-    const chapters = readCourseCurriculum(data.curriculum) ?? [];
+    const parts = lessonId === undefined ? [data.title, data.summary, data.body] : [data.title];
     const lessons = chapters.flatMap(chapter => chapter.lessons);
     const audioTitles = await getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined);
     for (const chapter of chapters) {
