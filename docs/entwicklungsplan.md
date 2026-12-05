@@ -108,6 +108,7 @@
 - Fabienne kann Textabschnitte optional mit Fett, Kursivschrift, Aufzählungen und nummerierten Listen gestalten. Die Formatierung erscheint in Lektion, Vorschau und Druckansicht. Der Textdownload bewahrt die Listenstruktur als Klartext.
 - Bildergalerien in Lektionen unterstützen bis zu sechs Bilder aus der Medienbibliothek mit eigener Reihenfolge und Bildbeschreibungen. Die Galerie erscheint auch in Vorschau und Ausdruck. Textdownloads enthalten die Beschreibungen und Links.
 - Tabellen als Arbeitsblattbaustein bieten zwei bis vier Spalten und bis zu zwölf Zeilen. Fabienne kann Inhalte und leere Schreibfelder vorgeben. Die Tabellen sind in Lektion, Vorschau, Druck und Textdownload verfügbar.
+- Für leere Arbeitsblatttabellen stehen bearbeitbare Wochen- und Monatsplaner bereit. Bewertungsskalen haben fünf oder zehn Stufen und eigene Endpunktbeschriftungen. Die Auswahl gilt für die geöffnete Lektion. Ausdruck und Textdownload zeigen leere Auswahlfelder.
 
 ### Offene Lernwelt-Module
 

@@ -1,7 +1,8 @@
-import { courseBlockKinds, courseChecklistItems, type CourseBlock } from '../lib/course-curriculum';
+import { courseBlockKinds, courseChecklistItems, courseScaleValues, type CourseBlock } from '../lib/course-curriculum';
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
 import CourseFormattedText from './CourseFormattedText';
+import CourseRatingScale from './CourseRatingScale';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 
@@ -47,6 +48,17 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         }
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
+        case 'scale': return block.scale && <div className={styles.courseCallout} key={block.id}>
+          {mode === 'print' ? <>
+            <p className={styles.materialText}><strong>{block.text}</strong></p>
+            <p>1 · {block.scale.lowLabel} / {block.scale.steps} · {block.scale.highLabel}</p>
+            <ul className={styles.courseScaleChoices}>
+              {courseScaleValues(block.scale).map(value => <li key={value}>
+                <span className={styles.courseScaleBox} aria-hidden="true" /> {value}
+              </li>)}
+            </ul>
+          </> : <CourseRatingScale prompt={block.text} scale={block.scale} />}
+        </div>;
         case 'table': return block.table && <table className={styles.courseTable} key={block.id}>
           <caption>{block.text}</caption>
           <thead><tr>{block.table.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>

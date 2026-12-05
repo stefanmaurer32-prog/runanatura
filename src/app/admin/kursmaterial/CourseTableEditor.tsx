@@ -1,12 +1,18 @@
 import { courseTableLimits, type CourseTable } from '../../../lib/course-curriculum';
 import styles from '../../mitglieder/members.module.css';
 
+const plannerRows = {
+  week: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+  month: ['Woche 1', 'Woche 2', 'Woche 3', 'Woche 4', 'Woche 5']
+};
+
 export default function CourseTableEditor({ table, onChange }: {
   table: CourseTable;
   onChange: (table: CourseTable) => void;
 }) {
   const { columns, rows } = table;
   const maxColumns = columns.length >= courseTableLimits.columns;
+  const empty = columns.every(column => !column.trim()) && rows.every(row => row.every(cell => !cell.trim()));
 
   function removeColumn(index: number) {
     onChange({
@@ -17,6 +23,20 @@ export default function CourseTableEditor({ table, onChange }: {
 
   return <fieldset className={styles.courseOutlineEditor}>
     <legend>Spalten und Zeilen</legend>
+    {empty && <label>Vorlage für die leere Tabelle
+      <select value="" onChange={event => {
+        const template = event.target.value;
+        if (template !== 'week' && template !== 'month') return;
+        onChange({
+          columns: [template === 'week' ? 'Tag' : 'Woche', 'Ziel', 'Nächster Schritt', 'Notizen'],
+          rows: plannerRows[template].map(label => [label, '', '', ''])
+        });
+      }}>
+        <option value="">Vorlage auswählen</option>
+        <option value="week">Wochenplan</option>
+        <option value="month">Monatsplan</option>
+      </select>
+    </label>}
     <div className={styles.completionDetails}>
       {columns.map((column, index) => <div key={index}>
         <label>Spaltenüberschrift {index + 1}

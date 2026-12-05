@@ -360,6 +360,22 @@ audio.audioPlayer { display: block; }
 .courseTable th { background: #edf2e7; }
 .courseTable tr { break-inside: avoid; }
 
+.courseScaleChoices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .8rem;
+  margin-block: .5rem;
+  padding: 0;
+  list-style: none;
+}
+.courseScaleBox {
+  display: inline-block;
+  width: .85em;
+  height: .85em;
+  border: 1px solid currentColor;
+}
+
 .courseLayout {
   display: grid;
   grid-template-columns: minmax(12rem, .9fr) minmax(0, 2fr);
