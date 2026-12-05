@@ -6,6 +6,7 @@ import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import { listCourseAudioChoices } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import MaterialDraftForm from './MaterialDraftForm';
+import CourseReleaseOverview from './CourseReleaseOverview';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,8 @@ const views = {
   arbeitsbuecher: 'Arbeitsbücher',
   materialien: 'Lernmaterialien',
   zugang: 'Preise & Freischaltungen',
-  vorlagen: 'Vorlagen'
+  vorlagen: 'Vorlagen',
+  freigaben: 'Freigabeübersicht'
 };
 const states = {
   alle: 'Alle Status',
@@ -57,6 +59,19 @@ function viewHref(view: View) {
 export default async function AdminCourseMaterialsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const [member, { ansicht, status, suche }] = await Promise.all([requireCourseAdmin(), searchParams]);
   const view = typeof ansicht === 'string' && Object.hasOwn(views, ansicht) ? ansicht as View : 'uebersicht';
+  const navigation = <nav className={styles.materialActions} aria-label="Lernwelt verwalten">
+    {(Object.keys(views) as View[]).map(key => <Link href={viewHref(key)} key={key}
+      className={key === view ? styles.materialStatus : undefined} aria-current={key === view ? 'page' : undefined}>
+      {views[key]}
+    </Link>)}
+  </nav>;
+  if (view === 'freigaben') return <section className={styles.members}>
+    <Link href="/admin">Administration</Link>
+    <h1>Runa Lernwelt</h1>
+    {navigation}
+    <CourseReleaseOverview member={member} />
+  </section>;
+
   const [materials, schedules, audioChoices] = await Promise.all([
     listAdminMaterials(member).catch(() => null), listMaterialReleaseSchedules(member).catch(() => null),
     view === 'zugang' ? null : listCourseAudioChoices(member).catch(() => null)
@@ -81,12 +96,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
       <h1>Runa Lernwelt</h1>
       <p>Raum für dein persönliches Wachstum</p>
 
-      <nav className={styles.materialActions} aria-label="Lernwelt verwalten">
-        {(Object.keys(views) as View[]).map(key => <Link href={viewHref(key)} key={key}
-          className={key === view ? styles.materialStatus : undefined} aria-current={key === view ? 'page' : undefined}>
-          {views[key]}
-        </Link>)}
-      </nav>
+      {navigation}
 
       <section className={styles.profile} aria-labelledby="materials-list">
         <h2 id="materials-list">{view === 'uebersicht' ? 'Kurse, Arbeitsbücher und Einzelmaterialien' : views[view]}</h2>

@@ -119,6 +119,8 @@
 - Vor der direkten oder geplanten Freigabe zeigt der Editor die Auswirkungen auf Lektionsabschlüsse anhand der gespeicherten Fassungen. Unveränderte Lektionen behalten ihren Abschluss auch bei einer Verschiebung. Geänderte Lektionen benötigen eine Abschlussmarkierung zur neuen Fassung. Entfernte Lektionen fallen aus der Fortschrittsanzeige.
 - Im Mitgliederbereich sind zuvor abgeschlossene Lektionen mit aktualisiertem Inhalt als «Überarbeitet» gekennzeichnet. Die Kursübersicht verlinkt alle betroffenen Lektionen. Mitglieder können direkt nach dem erneuten Abschluss zur nächsten überarbeiteten Lektion wechseln oder nach der letzten zur Übersicht zurückkehren. Nach dem Abschluss der neuen Fassung erscheint wieder «Erledigt».
 
+- Die Admin-Freigabeübersicht zeigt fällige, fehlgeschlagene und bevorstehende Veröffentlichungen in Schweizer Zeit. Sie verlinkt die gespeicherte Fassung und die Freigabeplanung des jeweiligen Lerninhalts.
+
 ### Prüfung vor der Live-Freigabe
 
 - Der Render-Dienst veröffentlicht Änderungen auf `main` automatisch. Eine Zusammenführung der Lernwelt-Änderungen setzt deshalb die Freigabe für die Live-Webseite voraus.

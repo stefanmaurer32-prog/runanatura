@@ -209,9 +209,32 @@ export async function restoreMaterialVersion({ supabase }: Member, slug: string,
 }
 
 export async function listMaterialReleaseSchedules({ supabase }: Member) {
-  const { data, error } = await supabase.from(releaseSchedule).select(scheduleFields);
-  if (error) throw error;
-  return data as CourseReleaseSchedule[];
+  const pageSize = 200;
+  const schedules: CourseReleaseSchedule[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const query = supabase.from(releaseSchedule).select(scheduleFields).order('slug').limit(pageSize);
+    if (after) query.gt('slug', after);
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows: CourseReleaseSchedule[] = data;
+    schedules.push(...rows);
+    if (rows.length < pageSize) return schedules;
+    after = rows[rows.length - 1].slug;
+  }
+}
+
+export async function listPlannedMaterialVersionTitles({ supabase }: Member, schedules: CourseReleaseSchedule[]) {
+  const ids = [...new Set(schedules.map(schedule => schedule.version_id))];
+  const batchSize = 100;
+  const titles = new Map<number, { slug: string; title: string }>();
+  for (let index = 0; index < ids.length; index += batchSize) {
+    const { data, error } = await supabase.from(draftVersions).select('id,slug,title')
+      .in('id', ids.slice(index, index + batchSize));
+    if (error) throw error;
+    for (const { id, slug, title } of data) titles.set(id, { slug, title });
+  }
+  return titles;
 }
 
 export async function getMaterialReleaseSchedule({ supabase }: Member, slug: string) {
