@@ -281,6 +281,30 @@ export function copyCourseBlock(block: CourseBlock): CourseBlock {
   };
 }
 
+export function transferCourseBlock(chapters: CourseChapter[], sourceLessonId: string, targetLessonId: string,
+  blockId: string, operation: 'copy' | 'move') {
+  if (sourceLessonId === targetLessonId) return null;
+  const lessons = chapters.flatMap(chapter => chapter.lessons);
+  const source = lessons.find(lesson => lesson.id === sourceLessonId);
+  const target = lessons.find(lesson => lesson.id === targetLessonId);
+  const block = source?.blocks?.find(block => block.id === blockId);
+  if (!source || !target || !block || (target.blocks?.length ?? 0) >= courseBlockLimit) return null;
+
+  const transferred = operation === 'copy' ? copyCourseBlock(block) : block;
+  return {
+    blockId: transferred.id,
+    chapters: chapters.map(chapter => ({
+      ...chapter, lessons: chapter.lessons.map(lesson => {
+        if (lesson.id === targetLessonId) return { ...lesson, blocks: [...(lesson.blocks ?? []), transferred] };
+        if (operation === 'move' && lesson.id === sourceLessonId) {
+          return { ...lesson, blocks: lesson.blocks?.filter(block => block.id !== blockId) };
+        }
+        return lesson;
+      })
+    }))
+  };
+}
+
 export function copyCourseLesson(lesson: CourseLesson, title = lesson.title): CourseLesson {
   return {
     ...lesson, id: crypto.randomUUID(), title,

@@ -4,7 +4,7 @@ import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseWorksheetBlockCount, courseWorksheetTemplates, createCourseWorksheet } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
@@ -68,16 +68,11 @@ export default function CourseOutlineEditor({
     changeChapter(chapter.id, { lessons: chapter.lessons.map(lesson => lesson.id === id ? { ...lesson, ...update } : lesson) });
   }
 
-  function copyBlockToLesson(block: CourseBlock, lessonId: string) {
-    for (const chapter of chapters) {
-      const lesson = chapter.lessons.find(row => row.id === lessonId);
-      if (!lesson) continue;
-      const blocks = lesson.blocks ?? [];
-      if (blocks.length >= courseBlockLimit) return;
-      const copy = copyCourseBlock(block);
-      changeLesson(chapter, lesson.id, { blocks: [...blocks, copy] });
-      return copy.id;
-    }
+  function transferBlock(source: string, blockId: string, target: string, operation: 'copy' | 'move') {
+    const result = transferCourseBlock(chapters, source, target, blockId, operation);
+    if (!result) return;
+    onChange(result.chapters);
+    return result.blockId;
   }
 
   function startDrag(event: DragEvent, item: DragItem) {
@@ -209,7 +204,7 @@ export default function CourseOutlineEditor({
                 targetChapters={chapters.map(row => ({
                   ...row, lessons: row.lessons.filter(target => target.id !== lesson.id)
                 })).filter(row => row.lessons.length > 0)}
-                onCopyToLesson={copyBlockToLesson}
+                onTransfer={(blockId, targetId, operation) => transferBlock(lesson.id, blockId, targetId, operation)}
                 blockAnchor={blockAnchor}
                 onJumpToBlock={id => jumpToOutline(blockAnchor(id))}
                 onChange={blocks => changeLesson(chapter, lesson.id, { blocks })} />
@@ -250,11 +245,11 @@ export default function CourseOutlineEditor({
   );
 }
 
-function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onCopyToLesson, blockAnchor, onJumpToBlock }: {
+function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onTransfer, blockAnchor, onJumpToBlock }: {
   blockAnchor: (blockId: string) => string;
   onJumpToBlock: (blockId: string) => void;
   targetChapters: CourseChapter[];
-  onCopyToLesson: (block: CourseBlock, lessonId: string) => string | undefined;
+  onTransfer: (blockId: string, targetId: string, operation: 'copy' | 'move') => string | undefined;
   blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void; audioChoices: CourseAudioChoice[] | null;
 }) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
@@ -262,9 +257,12 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
   const draggedBlock = useRef<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; edge: 'before' | 'after' } | null>(null);
   const hasWorksheetSpace = blocks.length + courseWorksheetBlockCount <= courseBlockLimit;
-  const [copy, setCopy] = useState<{ blockId: string; lessonTitle: string } | null>(null);
-  const targetExists = copy !== null && targetChapters.some(chapter =>
-    chapter.lessons.some(lesson => lesson.blocks?.some(block => block.id === copy.blockId)));
+  const [destination, setDestination] = useState<{ blockId: string; lessonId: string } | null>(null);
+  const [transfer, setTransfer] = useState<{ blockId: string; lessonTitle: string; operation: 'copy' | 'move' } | null>(null);
+  const destinationLesson = targetChapters.flatMap(chapter => chapter.lessons).find(lesson => lesson.id === destination?.lessonId);
+  const canTransfer = destinationLesson && (destinationLesson.blocks?.length ?? 0) < courseBlockLimit;
+  const targetExists = transfer && targetChapters.some(chapter =>
+    chapter.lessons.some(lesson => lesson.blocks?.some(block => block.id === transfer.blockId)));
 
   function blockDropEdge(event: DragEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -297,22 +295,23 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
     }
   }
 
-  function copyToSelectedLesson(block: CourseBlock, lessonId: string) {
-    const lesson = targetChapters.flatMap(chapter => chapter.lessons).find(row => row.id === lessonId);
-    if (!lesson || (lesson.blocks?.length ?? 0) >= courseBlockLimit) return;
-    const blockId = onCopyToLesson(block, lessonId);
-    if (blockId) setCopy({ blockId, lessonTitle: lesson.title || 'Unbenannte Lektion' });
+  function transferToSelectedLesson(operation: 'copy' | 'move') {
+    if (!destination || !destinationLesson || !canTransfer) return;
+    const blockId = onTransfer(destination.blockId, destinationLesson.id, operation);
+    if (!blockId) return;
+    setDestination(null);
+    setTransfer({ blockId, lessonTitle: destinationLesson.title || 'Unbenannte Lektion', operation });
   }
 
   return (
     <fieldset className={styles.courseOutlineEditor}>
       <legend>Inhaltsblöcke</legend>
       <div role="status">
-        {copy && targetExists && `Block nach «${copy.lessonTitle}» kopiert. Speichere den Entwurf, um die Änderung zu übernehmen.`}
+        {transfer && targetExists && `Block nach «${transfer.lessonTitle}» ${transfer.operation === 'copy' ? 'kopiert' : 'verschoben'}. Speichere den Entwurf, um die Änderung zu übernehmen.`}
       </div>
-      {copy && targetExists && (
-        <button type="button" className={styles.secondary} onClick={() => onJumpToBlock(copy.blockId)}>
-          Zum kopierten Block springen
+      {transfer && targetExists && (
+        <button type="button" className={styles.secondary} onClick={() => onJumpToBlock(transfer.blockId)}>
+          Zum Block in der Ziellektion springen
         </button>
       )}
       {blocks.map((block, index) => (
@@ -429,21 +428,31 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
           {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
           {targetChapters.length > 0 && (
-            <label>
-              <span>{courseBlockKinds[block.kind]} in andere Lektion kopieren</span>
-              <select value="" onChange={event => copyToSelectedLesson(block, event.target.value)}>
-                <option value="">Ziellektion wählen</option>
-                {targetChapters.map(chapter => (
-                  <optgroup key={chapter.id} label={chapter.title || 'Unbenanntes Kapitel'}>
-                    {chapter.lessons.map(lesson => (
-                      <option key={lesson.id} value={lesson.id} disabled={(lesson.blocks?.length ?? 0) >= courseBlockLimit}>
-                        {lesson.title || 'Unbenannte Lektion'}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+            <div className={styles.materialActions}>
+              <label>Ziellektion für diesen Block
+                <select value={destination?.blockId === block.id ? destination.lessonId : ''} onChange={event => {
+                  const lessonId = event.target.value;
+                  setDestination(lessonId ? { blockId: block.id, lessonId } : null);
+                }}>
+                  <option value="">Ziellektion wählen</option>
+                  {targetChapters.map(chapter => (
+                    <optgroup key={chapter.id} label={chapter.title || 'Unbenanntes Kapitel'}>
+                      {chapter.lessons.map(lesson => (
+                        <option key={lesson.id} value={lesson.id} disabled={(lesson.blocks?.length ?? 0) >= courseBlockLimit}>
+                          {lesson.title || 'Unbenannte Lektion'}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              {destination?.blockId === block.id && <>
+                <button type="button" className={styles.secondary} disabled={!canTransfer}
+                  onClick={() => transferToSelectedLesson('copy')}>In Ziellektion kopieren</button>
+                <button type="button" className={styles.secondary} disabled={!canTransfer}
+                  onClick={() => transferToSelectedLesson('move')}>In Ziellektion verschieben</button>
+              </>}
+            </div>
           )}
           <div className={styles.materialActions}>
             <button type="button" className={styles.secondary} disabled={index === 0}
