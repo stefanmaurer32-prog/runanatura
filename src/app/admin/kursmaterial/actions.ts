@@ -5,6 +5,7 @@ import { copyCourseLesson } from '../../../lib/course-curriculum';
 import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
 
 import {
+  findUnregisteredCoursePdf,
   getAdminMaterial,
   isMaterialSlug,
   parseMaterialContent,
@@ -35,6 +36,8 @@ export async function saveMaterial(
   if (content.details.linkedWorkbook === slug) return { error: 'Wähle für die Verknüpfung ein anderes Arbeitsbuch.' };
 
   try {
+    const missing = await findUnregisteredCoursePdf(member, content.chapters);
+    if (missing) return { error: `Das PDF «${missing.label}» in der Lektion «${missing.lesson}» wurde in der Medienbibliothek nicht gefunden. Wähle die Datei erneut aus.` };
     const changed = await saveMaterialDraft(member, slug, revision, content, asTemplate && revision === null);
     if (!changed) {
       return { error: 'Das Material wurde zwischenzeitlich geändert. Sichere deinen Text und lade die aktuelle Fassung.' };

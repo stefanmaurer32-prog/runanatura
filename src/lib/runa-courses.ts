@@ -211,6 +211,31 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
   return data === true;
 }
 
+export async function findUnregisteredCoursePdf({ supabase }: Member, chapters: CourseChapter[] | null) {
+  const documents = new Map<string, { lesson: string; label: string }>();
+  for (const chapter of chapters ?? []) {
+    for (const lesson of chapter.lessons) {
+      for (const block of lesson.blocks ?? []) {
+        if (block.kind === 'document' && block.url && !documents.has(block.url)) {
+          documents.set(block.url, { lesson: lesson.title, label: block.text });
+        }
+      }
+    }
+  }
+  const urls = [...documents.keys()];
+  const batchSize = 5;
+  for (let start = 0; start < urls.length; start += batchSize) {
+    const batch = urls.slice(start, start + batchSize);
+    const { data, error } = await supabase.from('cms_media').select('file_url')
+      .eq('folder', 'cms-media').eq('file_type', 'application/pdf').in('file_url', batch);
+    if (error) throw error;
+    const registered = new Set((data ?? []).map(row => row.file_url));
+    const missing = batch.find(url => !registered.has(url));
+    if (missing) return documents.get(missing);
+  }
+  return undefined;
+}
+
 export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent, asTemplate = false) {
   const fields = { title: content.title, summary: content.summary, body: content.text, curriculum: content.chapters,
     is_workbook: content.workbook, details: content.details };
