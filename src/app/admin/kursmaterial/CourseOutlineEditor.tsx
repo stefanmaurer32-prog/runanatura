@@ -259,10 +259,43 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
 }) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
   const [worksheet, setWorksheet] = useState<'week' | 'month' | ''>('');
+  const draggedBlock = useRef<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; edge: 'before' | 'after' } | null>(null);
   const hasWorksheetSpace = blocks.length + courseWorksheetBlockCount <= courseBlockLimit;
   const [copy, setCopy] = useState<{ blockId: string; lessonTitle: string } | null>(null);
   const targetExists = copy !== null && targetChapters.some(chapter =>
     chapter.lessons.some(lesson => lesson.blocks?.some(block => block.id === copy.blockId)));
+
+  function blockDropEdge(event: DragEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+  }
+
+  function allowBlockDrop(event: DragEvent<HTMLDivElement>, targetId: string) {
+    if (!draggedBlock.current || draggedBlock.current === targetId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    const edge = blockDropEdge(event);
+    setDropTarget(current => current?.id === targetId && current.edge === edge ? current : { id: targetId, edge });
+  }
+
+  function dropBlock(event: DragEvent<HTMLDivElement>, targetId: string) {
+    const sourceId = draggedBlock.current;
+    if (!sourceId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    draggedBlock.current = null;
+    setDropTarget(null);
+    if (sourceId === targetId) return;
+    const sourceIndex = blocks.findIndex(block => block.id === sourceId);
+    const targetIndex = blocks.findIndex(block => block.id === targetId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+    const insertionIndex = targetIndex + (blockDropEdge(event) === 'after' ? 1 : 0) - (sourceIndex < targetIndex ? 1 : 0);
+    if (insertionIndex !== sourceIndex) {
+      onChange(insertAt(blocks.filter(block => block.id !== sourceId), blocks[sourceIndex], insertionIndex));
+    }
+  }
 
   function copyToSelectedLesson(block: CourseBlock, lessonId: string) {
     const lesson = targetChapters.flatMap(chapter => chapter.lessons).find(row => row.id === lessonId);
@@ -283,7 +316,25 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
         </button>
       )}
       {blocks.map((block, index) => (
-        <div className={styles.courseBlockEditor} key={block.id} id={blockAnchor(block.id)} tabIndex={-1}>
+        <div className={styles.courseBlockEditor} key={block.id} id={blockAnchor(block.id)} tabIndex={-1}
+          data-block-drop={dropTarget?.id === block.id ? dropTarget.edge : undefined}
+          onDragOver={event => allowBlockDrop(event, block.id)}
+          onDragLeave={event => {
+            if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+            setDropTarget(current => current?.id === block.id ? null : current);
+          }}
+          onDrop={event => dropBlock(event, block.id)}>
+          {blocks.length > 1 && <span className={styles.courseDrag} aria-hidden="true" draggable
+            onDragStart={event => {
+              event.stopPropagation();
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', block.id);
+              draggedBlock.current = block.id;
+            }}
+            onDragEnd={() => {
+              draggedBlock.current = null;
+              setDropTarget(null);
+            }}>⠿ Block ziehen</span>}
           {block.kind === 'paragraph' ? <CourseParagraphEditor block={block}
             onChange={updated => onChange(blocks.map(row => row.id === block.id ? updated : row))} />
             : block.kind === 'divider' ? <p>Trennlinie</p> : <label>

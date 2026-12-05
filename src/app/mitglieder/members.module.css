@@ -320,6 +320,8 @@ audio.audioPlayer { display: block; }
 
 .courseBlockEditor { padding: .65rem; border: 1px solid var(--sage); border-radius: .55rem; }
 .courseBlockEditor p { margin: 0; }
+.courseBlockEditor[data-block-drop="before"] { box-shadow: inset 0 3px var(--olive); }
+.courseBlockEditor[data-block-drop="after"] { box-shadow: inset 0 -3px var(--olive); }
 .courseBlockList { display: grid; gap: .9rem; margin-block: 1rem; overflow-wrap: anywhere; }
 .courseBlockList > *, .courseBlockList :is(blockquote, .courseCallout) p { margin: 0; }
 .courseBlockList :is(blockquote, .courseCallout) p + p { margin-top: .35rem; }
