@@ -15,23 +15,43 @@ export const metadata: Metadata = {
 
 const swissDate = new Intl.DateTimeFormat('de-CH', { dateStyle: 'long', timeZone: 'Europe/Zurich' });
 
-export default async function CourseCompletionPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default async function CourseCompletionPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ name?: string | string[]; lektionen?: string | string[] }>;
+}) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const member = await requireRunaMember();
   const material = await getVisibleMaterial(member, slug);
   const chapters = material?.content.chapters;
   if (!material || !chapters || !isCourseFullyCompleted(chapters, material.completedLessons)) notFound();
-  const profile = await member.supabase.from('profiles').select('first_name,last_name').eq('id', member.user.id).maybeSingle();
-  const name = [profile.data?.first_name, profile.data?.last_name]
+  const showName = query.name !== 'aus';
+  const showLessons = query.lektionen === 'ein';
+  const profile = showName
+    ? await member.supabase.from('profiles').select('first_name,last_name').eq('id', member.user.id).maybeSingle()
+    : null;
+  const name = [profile?.data?.first_name, profile?.data?.last_name]
     .filter((part): part is string => typeof part === 'string' && Boolean(part.trim()))
     .map(part => part.trim()).join(' ');
   const lessonCount = chapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
+  const base = `/mitglieder/kursmaterial/${slug}`;
+  function optionsHref(withName: boolean, withLessons: boolean) {
+    const options = new URLSearchParams();
+    if (!withName) options.set('name', 'aus');
+    if (withLessons) options.set('lektionen', 'ein');
+    return `${base}/abschluss${options.size ? `?${options}` : ''}`;
+  }
 
   return (
     <section className={`${styles.members} ${styles.workbookPrint}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-        <Link href={`/mitglieder/kursmaterial/${slug}`}>Zurück zur Lernübersicht</Link>
+        <Link href={base}>Zurück zur Lernübersicht</Link>
+        {(name || !showName) && <Link href={optionsHref(!showName, showLessons)} prefetch={false}>
+          {showName ? 'Namen ausblenden' : 'Namen anzeigen'}
+        </Link>}
+        <Link href={optionsHref(showName, !showLessons)} prefetch={false}>
+          {showLessons ? 'Lektionsliste ausblenden' : 'Lektionsliste anzeigen'}
+        </Link>
         <PrintWorkbook />
       </div>
       <img className={styles.workbookLogo} src="/images/logo.png" alt="Runa Natura" />
@@ -44,7 +64,10 @@ export default async function CourseCompletionPage({ params }: { params: Promise
       <p>Diese Übersicht dokumentiert den persönlichen Lernfortschritt bei Runa Natura.</p>
       <ul>
         {chapters.filter(chapter => chapter.lessons.length > 0).map(chapter => (
-          <li key={chapter.id}>{chapter.title}</li>
+          <li key={chapter.id}>
+            {chapter.title}
+            {showLessons && <ul>{chapter.lessons.map(lesson => <li key={lesson.id}>{lesson.title}</li>)}</ul>}
+          </li>
         ))}
       </ul>
     </section>
