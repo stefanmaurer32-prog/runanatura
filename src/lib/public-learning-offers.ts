@@ -16,8 +16,10 @@ export function publicLearningOfferPath(slug: string) {
   return `/lernwerkstatt/${slug}`;
 }
 
-export function learningOfferLogin(slug: string) {
-  return `/mitglieder/anmelden?${new URLSearchParams({ weiter: 'lernangebot', kurs: slug })}`;
+export function learningOfferLogin(slug: string, lessonId?: string) {
+  const query = new URLSearchParams({ weiter: 'lernangebot', kurs: slug });
+  if (lessonId) query.set('lektion', lessonId);
+  return `/mitglieder/anmelden?${query}`;
 }
 
 export function publicLearningOfferDetails(details: CourseDetails): CourseDetails {

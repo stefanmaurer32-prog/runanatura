@@ -7,7 +7,7 @@ import { learningOfferLogin } from '../../../../../lib/public-learning-offers';
 import { getRunaMember } from '../../../../../lib/runa-member';
 import { courseAccessWindowStatus, courseAccessWindowText } from '../../../../../lib/course-access-window';
 import { formatCalendarDay } from '../../../../../lib/zurich-calendar';
-import { courseAudioIds } from '../../../../../lib/course-curriculum';
+import { courseAudioIds, isLessonId } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
 import { getWorkbookAnswerStatuses, getWorkbookAnswer, getWorkbookTableAnswers, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
@@ -36,6 +36,7 @@ const notices = new Map([
   ['offen', 'Das Material wurde wieder als offen markiert.'],
   ['konflikt', 'Das Material wurde geändert. Prüfe die aktuelle Fassung.'],
   ['fehler', 'Der Lernfortschritt konnte nicht gespeichert werden.'],
+  ['lektion-fehlt', 'Diese Lektion ist in der aktuellen Kursfassung nicht verfügbar.'],
   ['antwort-gespeichert', 'Deine private Antwort wurde gespeichert.'],
   ['antwort-geloescht', 'Deine private Antwort wurde gelöscht.'],
   ['antwort-konflikt', 'Deine Antwort hat sich inzwischen geändert. Prüfe die aktuelle Fassung.'],
@@ -56,7 +57,7 @@ export default async function MemberCourseMaterialPage({
   if (!isMaterialSlug(slug)) notFound();
 
   const member = await getRunaMember();
-  if (!member) redirect(learningOfferLogin(slug));
+  if (!member) redirect(learningOfferLogin(slug, isLessonId(lektion) ? lektion : undefined));
   const [material, favoriteIds, readingPositions, accessWindow] = await Promise.all([
     getVisibleMaterial(member, slug, { includeRevisedLessons: true }),
     !lektion ? getCourseFavorites(member, slug).catch(() => null) : null,
@@ -102,6 +103,7 @@ export default async function MemberCourseMaterialPage({
   const action = changeMaterialProgress.bind(null, slug, material.version, !material.completed);
   const lesson = material.content.chapters
     ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
+  if (lektion !== undefined && !lesson) redirect(`/mitglieder/kursmaterial/${slug}?meldung=lektion-fehlt`);
   const hasLessonGoal = Boolean(lesson?.blocks?.some(block => block.kind === 'goal'));
   const goalMessage = hasLessonGoal && typeof meldung === 'string' && meldung.startsWith('lernziel-') ? message : undefined;
   const workbookSlug = material.content.details.linkedWorkbook;

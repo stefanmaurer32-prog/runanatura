@@ -96,6 +96,18 @@
   margin-top: 0.85rem;
 }
 
+.lessonLinkField { display: grid; gap: .35rem; width: min(100%, 28rem); }
+.lessonLinkField input {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: .55rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: var(--paper);
+  font: inherit;
+}
+
 .learningDownloadsFilter { align-items: end; }
 .learningDownloadsFilter label {
   display: grid;

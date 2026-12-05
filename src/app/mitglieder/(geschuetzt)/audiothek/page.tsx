@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { listAudioCategories, listAudioEntries, listPlayableAudio, isAudioAdmin, isAudioId, readInsightEmbed, readInsightSource } from '../../../../lib/runa-audio';
 import { getMembershipPackages } from '../../../../lib/runa-memberships';
 import { isMaterialSlug } from '../../../../lib/runa-courses';
+import { memberCourseLessonHref } from '../../../../lib/course-links';
 import { isLessonId } from '../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import type { SoundCredits } from '../../../../lib/sound-library';
@@ -17,7 +18,7 @@ export default async function AudioLibraryPage({ searchParams }: { searchParams:
   const [member, { meditation, kurs, lektion }] = await Promise.all([requireRunaMember(), searchParams]);
   const focus = isAudioId(meditation) ? meditation : undefined;
   const lessonHref = focus && isMaterialSlug(kurs) && isLessonId(lektion)
-    ? `/mitglieder/kursmaterial/${kurs}?lektion=${lektion}#lektionsinhalt`
+    ? memberCourseLessonHref(kurs, lektion)
     : null;
   const { supabase, user } = member;
   const data = await Promise.all([

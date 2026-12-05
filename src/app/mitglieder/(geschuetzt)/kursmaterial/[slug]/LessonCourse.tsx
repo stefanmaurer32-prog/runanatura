@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { LessonNote } from '../../../../../lib/runa-lesson-notes';
 import type { WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
+import CopyLessonLink from '../../../../../components/CopyLessonLink';
+import { memberCourseLessonHref } from '../../../../../lib/course-links';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
 import { courseStudyTime, isCourseFullyCompleted, nextRevisedCourseLesson, type CourseChapter } from '../../../../../lib/course-curriculum';
@@ -167,6 +169,7 @@ export default function LessonCourse({
                 </Link>
               )}
               <Link href={base}>{overview}</Link>
+              <CopyLessonLink href={memberCourseLessonHref(slug, selected.id)} />
             </div>
           </>
         ) : (
