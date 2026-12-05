@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { readZurichLocalTimeInput } from '../../../../lib/zurich-local-time';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
+import { courseFileReferences, courseImageReferences } from '../../../../lib/course-media-references';
 
 import { checkCourseMedia, getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
@@ -114,10 +115,8 @@ export default async function EditCourseMaterialPage({
     : null;
   const packageNames = (packages?.data ?? []).map(row => row.name);
   const { coverImage, audience, prerequisites } = material.draft.details;
-  const hasCourseMedia = chapters?.some(chapter => chapter.lessons.some(lesson => lesson.blocks?.some(
-    block => block.kind === 'document' || block.kind === 'video'
-  )));
-  const mediaCheck = pruefen === 'medien' ? await checkCourseMedia(member, chapters).catch(() => null) : undefined;
+  const hasCourseMedia = chapters && (courseFileReferences(chapters).length > 0 || courseImageReferences(chapters).length > 0);
+  const mediaCheck = pruefen === 'medien' ? await checkCourseMedia(member, chapters, { includeImages: true }).catch(() => null) : undefined;
 
 
   return (
@@ -167,16 +166,16 @@ export default async function EditCourseMaterialPage({
         <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
         {(hasCourseMedia || mediaCheck !== undefined) && <section id="medienpruefung" aria-labelledby="medienpruefung-titel">
           <h3 id="medienpruefung-titel">Medienprüfung</h3>
-          <p>Prüfe, ob die verknüpften PDFs und MP4-Videos in der Medienbibliothek registriert sind.</p>
+          <p>Prüfe, ob die in Lektionen verwendeten Bilder, PDFs und MP4-Videos in der Medienbibliothek registriert sind.</p>
           <p><a href={`/admin/kursmaterial/${slug}?pruefen=medien#medienpruefung`}>
             {mediaCheck === undefined ? 'Dateiverweise prüfen' : 'Dateiverweise erneut prüfen'}
           </a></p>
           {mediaCheck === null && <p role="alert">Die Medienprüfung konnte gerade nicht abgeschlossen werden.</p>}
-          {mediaCheck && (mediaCheck.checked === 0 ? <p>Diese Fassung enthält keine PDF- oder MP4-Lektionsblöcke.</p>
+          {mediaCheck && (mediaCheck.checked === 0 ? <p>Diese Fassung enthält keine Dateiverweise auf die Medienbibliothek.</p>
             : mediaCheck.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({mediaCheck.checked}).</p>
             : <>
               <p role="status">{mediaCheck.missing.length} von {mediaCheck.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>
-              <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>
+              {mediaCheck.missing.some(file => file.type !== 'Bild') && <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>}
               <ul>
                 {mediaCheck.missing.map(file => <li key={`${file.type}:${file.url}`}>
                   <strong>{file.type} · {file.usages[0].label}</strong>

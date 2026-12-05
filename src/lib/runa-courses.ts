@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import { courseAudioIds, courseCurriculumByteLimit, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
-import { courseFileReferences, courseFileTypes, type CourseFileReference } from './course-media-references';
+import { courseFileReferences, courseFileTypes, courseImageReferences, type CourseFileReference } from './course-media-references';
 import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
@@ -297,18 +297,20 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
 }
 
 export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null,
-  { firstMissingOnly = false } = {}) {
-  const files = courseFileReferences(chapters ?? []);
-  const missing: { url: string; type: 'PDF' | 'Video'; usages: CourseFileReference['usages'] }[] = [];
+  { firstMissingOnly = false, includeImages = false } = {}) {
+  const files = [...courseFileReferences(chapters ?? []), ...(includeImages ? courseImageReferences(chapters ?? []) : [])];
+  const missing: { url: string; type: 'PDF' | 'Video' | 'Bild'; usages: CourseFileReference['usages'] }[] = [];
   let checked = 0;
   const batchSize = 5;
-  for (const kind of ['document', 'video'] as const) {
+  for (const kind of ['document', 'video', 'image'] as const) {
     const references = files.filter(file => file.kind === kind);
-    const { mime, label } = courseFileTypes[kind];
+    const label = kind === 'image' ? 'Bild' : courseFileTypes[kind].label;
     for (let start = 0; start < references.length; start += batchSize) {
       const batch = references.slice(start, start + batchSize);
-      const { data, error } = await supabase.from('cms_media').select('file_url')
-        .eq('folder', 'cms-media').eq('file_type', mime).in('file_url', batch.map(file => file.url));
+      const query = supabase.from('cms_media').select('file_url')
+        .eq('folder', 'cms-media').in('file_url', batch.map(file => file.url));
+      const { data, error } = await (kind === 'image'
+        ? query.like('file_type', 'image/%') : query.eq('file_type', courseFileTypes[kind].mime));
       if (error) throw error;
       checked += batch.length;
       const registered = new Set((data ?? []).map(row => row.file_url));

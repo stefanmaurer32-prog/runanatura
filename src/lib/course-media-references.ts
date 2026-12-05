@@ -41,6 +41,30 @@ export function courseFileReferences(chapters: CourseChapter[]): CourseFileRefer
   return [...references.document.values(), ...references.video.values()];
 }
 
+export function courseImageReferences(chapters: CourseChapter[]) {
+  const references = new Map<string, { kind: 'image'; url: string; usages: CourseMediaUsage[] }>();
+  for (const chapter of chapters) {
+    for (const lesson of chapter.lessons) {
+      for (const block of lesson.blocks ?? []) {
+        const images = block.kind === 'gallery' ? block.images ?? []
+          : block.kind === 'image' ? [{ url: block.url, alt: block.text }] : [];
+        for (const image of images) {
+          if (!courseMediaUrl(image.url, 'image') || image.url.startsWith('/')) continue;
+          const imageUrl = new URL(image.url);
+          imageUrl.search = '';
+          imageUrl.hash = '';
+          const url = imageUrl.href;
+          const usage = { blockId: block.id, lessonId: lesson.id, lesson: lesson.title, chapter: chapter.title, label: image.alt };
+          const existing = references.get(url);
+          if (!existing) references.set(url, { kind: 'image', url, usages: [usage] });
+          else if (!existing.usages.some(item => item.blockId === usage.blockId)) existing.usages.push(usage);
+        }
+      }
+    }
+  }
+  return [...references.values()];
+}
+
 export function replaceCourseFile(chapters: CourseChapter[], source: Pick<CourseFileReference, 'kind' | 'url'>, url: string) {
   if (!source.url || url === source.url || url.length > 1400 ||
       !courseMediaUrl(url, courseFileTypes[source.kind].picker)) return chapters;
