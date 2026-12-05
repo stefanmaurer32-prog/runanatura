@@ -67,6 +67,9 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
             <>
               <p>Fassung vom <time dateTime={selected.savedAt}>{dateFormatter.format(new Date(selected.savedAt))}</time></p>
               <MaterialPreview content={selected.content} workbooks={workbooks} audioChoices={audioChoices} />
+              {selected.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
+                <Link href={`${path}/lernvorschau?fassung=${selected.id}`} prefetch={false}>Lektionsvorschau dieser Fassung öffnen</Link>
+              </p>}
               {selected.id === scheduledVersionId && <p>Diese Fassung ist zur Freigabe eingeplant.</p>}
               {matchesDraft ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p> : <>
                 <CourseVersionChanges heading="Änderungen bei der Übernahme dieser Fassung"

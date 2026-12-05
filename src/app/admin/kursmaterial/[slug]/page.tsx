@@ -215,7 +215,9 @@ export default async function EditCourseMaterialPage({
           {material.visible && material.published?.workbook && <a href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht der aktiven Fassung</a>}
         </div>
       </section>
-      {!material.isTemplate && <MaterialReleaseSchedule slug={slug} revision={material.revision} canSchedule={canPublish} schedule={schedule} />}
+      {!material.isTemplate && <MaterialReleaseSchedule member={member} slug={slug} revision={material.revision}
+        canSchedule={canPublish} schedule={schedule} draft={material.draft}
+        visiblePublication={material.visible ? material.published : null} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
         workbooks={workbooks} audioChoices={audioChoices} />

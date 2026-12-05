@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import type { CourseReleaseSchedule } from '../../../lib/runa-courses';
+import { getMaterialVersion, sameCourseContent, type CourseReleaseSchedule, type MaterialContent } from '../../../lib/runa-courses';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import styles from '../../mitglieder/members.module.css';
 import { changeReleaseSchedule } from './actions';
+import CourseVersionChanges from './CourseVersionChanges';
 
 const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   dateStyle: 'medium',
@@ -10,13 +11,18 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default function MaterialReleaseSchedule({ slug, revision, canSchedule, schedule }: {
+export default async function MaterialReleaseSchedule({ member, slug, revision, canSchedule, schedule, draft, visiblePublication }: {
+  member: Parameters<typeof getMaterialVersion>[0];
   slug: string;
   revision: number;
   canSchedule: boolean;
   schedule: CourseReleaseSchedule | null | undefined;
+  draft: MaterialContent;
+  visiblePublication: MaterialContent | null;
 }) {
   const action = changeReleaseSchedule.bind(null, slug, revision);
+  const planned = schedule && await getMaterialVersion(member, slug, schedule.version_id).catch(() => null);
+  const path = `/admin/kursmaterial/${slug}`;
 
   return (
     <section id="freigabeplanung" className={styles.profile} aria-labelledby="release-planning-heading">
@@ -28,8 +34,22 @@ export default function MaterialReleaseSchedule({ slug, revision, canSchedule, s
               {schedule.failed_at ? <p role="alert">Die geplante Freigabe ist fehlgeschlagen. Prüfe den Entwurf und plane ihn erneut ein.</p> : (
                 <p>Geplant für <time dateTime={schedule.release_at}>{dateFormatter.format(new Date(schedule.release_at))}</time></p>
               )}
-              <p><Link href={`/admin/kursmaterial/${slug}?fassung=${schedule.version_id}#versionsverlauf`}
-                prefetch={false}>Eingeplante Fassung ansehen</Link></p>
+              {planned ? <>
+                <p>Gespeicherte Fassung vom <time dateTime={planned.savedAt}>{dateFormatter.format(new Date(planned.savedAt))}</time></p>
+                {!schedule.failed_at && !sameCourseContent(draft, planned.content) &&
+                  <p>Der aktuelle Entwurf weicht von der eingeplanten Fassung ab. Die Planung verwendet die hier angezeigte Fassung.</p>}
+                {!schedule.failed_at && (visiblePublication
+                  ? sameCourseContent(visiblePublication, planned.content)
+                    ? <p>Die eingeplante Fassung entspricht der aktuell sichtbaren Fassung.</p>
+                    : <CourseVersionChanges heading="Geplante Änderungen gegenüber der sichtbaren Fassung"
+                        previous={visiblePublication} current={planned.content} />
+                  : <p>Mit der Freigabe wird der Lerninhalt für berechtigte Mitglieder sichtbar.</p>)}
+                {planned.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
+                  <Link href={`${path}/lernvorschau?fassung=${planned.id}`} prefetch={false}>Lektionsvorschau dieser Fassung öffnen</Link>
+                </p>}
+              </> : <p role="alert">Die gespeicherte Fassung zur Planung konnte nicht geladen werden.</p>}
+              <p><Link href={`${path}?fassung=${schedule.version_id}#versionsverlauf`}
+                prefetch={false}>{schedule.failed_at ? 'Fassung der fehlgeschlagenen Freigabe ansehen' : 'Eingeplante Fassung ansehen'}</Link></p>
             </>
           )}
           {canSchedule && (
