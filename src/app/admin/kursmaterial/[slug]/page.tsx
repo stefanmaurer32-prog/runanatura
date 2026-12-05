@@ -115,6 +115,11 @@ export default async function EditCourseMaterialPage({
             Gespeichertes Arbeitsbuch in neuem Tab als Druckvorschau öffnen
           </a></p>
         )}
+        {chapters?.some(chapter => chapter.lessons.length > 0) && (
+          <p><a href={`/admin/kursmaterial/${slug}/lernvorschau`} target="_blank" rel="noopener">
+            Lektionsvorschau aus Teilnehmendensicht öffnen
+          </a></p>
+        )}
         <CourseDraftReview chapters={chapters} />
         {!material.isTemplate && <details className={styles.savedPreview}>
           <summary>Angebot aus Mitgliedersicht prüfen</summary>

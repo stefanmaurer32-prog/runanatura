@@ -7,7 +7,7 @@ import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 
 export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, mode = 'lesson' }: {
-  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string; mode?: 'lesson' | 'preview' | 'print';
+  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string; mode?: 'lesson' | 'preview' | 'participant-preview' | 'print';
 }) {
   if (!blocks?.length) return null;
   const checklistClass = mode === 'print' ? `${styles.courseChecklist} ${styles.workbookChecklist}` : styles.courseChecklist;
@@ -46,7 +46,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         </div>;
         case 'checklist': {
           const items = courseChecklistItems(block.text);
-          if (mode === 'lesson') return <CourseChecklist key={block.id} items={items}
+          if (mode === 'lesson' || mode === 'participant-preview') return <CourseChecklist key={block.id} items={items}
             storageKey={checklistScope ? `runa-checklist:${checklistScope}:${block.id}` : undefined} />;
           return <ul className={checklistClass} key={block.id} aria-label="Checkliste">
             {items.map((item, index) => <li key={index}>{item}</li>)}
@@ -111,7 +111,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         case 'quiz': {
           if (!block.quiz || !block.quiz.correctIndices.length) return null;
           const { options, correctIndices, explanation } = block.quiz;
-          if (mode === 'lesson') return <CourseQuizQuestion key={block.id}
+          if (mode === 'lesson' || mode === 'participant-preview') return <CourseQuizQuestion key={block.id}
             question={block.text} options={options} correctIndices={correctIndices} explanation={explanation} />;
           return <div className={styles.courseCallout} key={block.id}>
             <p><strong>Selbstkontrollfrage</strong></p>
@@ -136,7 +136,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         }
         case 'audio': {
           const title = block.audioId && audioTitles?.get(block.audioId);
-          if (mode === 'preview') return <div className={styles.courseCallout} key={block.id}>
+          if (mode === 'preview' || mode === 'participant-preview') return <div className={styles.courseCallout} key={block.id}>
             <p><strong>{title ?? 'Meditation derzeit nicht verfügbar'}</strong></p>
             {block.text && <p className={styles.materialText}>{block.text}</p>}
           </div>;
