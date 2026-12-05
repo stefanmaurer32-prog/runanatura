@@ -211,27 +211,29 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
   return data === true;
 }
 
-export async function findUnregisteredCoursePdf({ supabase }: Member, chapters: CourseChapter[] | null) {
-  const documents = new Map<string, { lesson: string; label: string }>();
-  for (const chapter of chapters ?? []) {
-    for (const lesson of chapter.lessons) {
+export async function findUnregisteredCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null) {
+  const lessons = (chapters ?? []).flatMap(chapter => chapter.lessons);
+  for (const [kind, mime, type] of [['document', 'application/pdf', 'PDF'], ['video', 'video/mp4', 'Video']] as const) {
+    const references = new Map<string, { lesson: string; label: string }>();
+    for (const lesson of lessons) {
       for (const block of lesson.blocks ?? []) {
-        if (block.kind === 'document' && block.url && !documents.has(block.url)) {
-          documents.set(block.url, { lesson: lesson.title, label: block.text });
+        if (block.kind === kind && block.url && !references.has(block.url)) {
+          references.set(block.url, { lesson: lesson.title, label: block.text });
         }
       }
     }
-  }
-  const urls = [...documents.keys()];
-  const batchSize = 5;
-  for (let start = 0; start < urls.length; start += batchSize) {
-    const batch = urls.slice(start, start + batchSize);
-    const { data, error } = await supabase.from('cms_media').select('file_url')
-      .eq('folder', 'cms-media').eq('file_type', 'application/pdf').in('file_url', batch);
-    if (error) throw error;
-    const registered = new Set((data ?? []).map(row => row.file_url));
-    const missing = batch.find(url => !registered.has(url));
-    if (missing) return documents.get(missing);
+    const urls = [...references.keys()];
+    const batchSize = 5;
+    for (let start = 0; start < urls.length; start += batchSize) {
+      const batch = urls.slice(start, start + batchSize);
+      const { data, error } = await supabase.from('cms_media').select('file_url')
+        .eq('folder', 'cms-media').eq('file_type', mime).in('file_url', batch);
+      if (error) throw error;
+      const registered = new Set((data ?? []).map(row => row.file_url));
+      const missing = batch.find(url => !registered.has(url));
+      const reference = missing && references.get(missing);
+      if (reference) return { ...reference, type };
+    }
   }
   return undefined;
 }

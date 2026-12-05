@@ -43,6 +43,13 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         }
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
+        case 'video': return <div className={styles.courseCallout} key={block.id}>
+          {mode === 'print' ? <p><a href={block.url} rel="noreferrer">{block.text} (Video)</a>
+            <small className={styles.materialText}> · {block.url}</small></p> : <>
+            <p>{block.text}</p>
+            <video className={styles.courseIntroVideo} aria-label={block.text} controls playsInline preload="none" src={block.url} />
+          </>}
+        </div>;
         case 'document': return <p key={block.id}>
           <a href={block.url} rel="noreferrer">{block.text} (PDF)</a>
           {mode === 'print' && <small className={styles.materialText}> · {block.url}</small>}

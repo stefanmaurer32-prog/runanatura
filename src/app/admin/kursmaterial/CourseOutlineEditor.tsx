@@ -288,20 +288,20 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           </label>}
           {block.kind === 'image' && <MediaPicker value={block.url ?? ''}
             onChange={url => onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />}
-          {block.kind === 'document' && <>
-            <MediaPicker kind="pdf" value={block.url ?? ''} onChange={(url, item) => {
-              const suggested = (item?.title?.trim() || item?.name || '').replace(/\.pdf$/i, '').trim();
+          {(block.kind === 'document' || block.kind === 'video') && <>
+            <MediaPicker kind={block.kind === 'video' ? 'video' : 'pdf'} value={block.url ?? ''} onChange={(url, item) => {
+              const suggested = (item?.title?.trim() || item?.name || '').replace(/\.(?:pdf|mp4)$/i, '').trim();
               const label = suggested.slice(0, courseBlockMaxLength('document')).trimEnd();
               onChange(blocks.map(row => row.id === block.id
                 ? { ...row, url, text: row.text.trim() ? row.text : label }
                 : row));
             }} />
-            <label>Adresse des PDFs
+            <label>{block.kind === 'video' ? 'Adresse des MP4-Videos' : 'Adresse des PDFs'}
               <input type="url" value={block.url ?? ''} maxLength={1400} required
                 ref={input => {
                   if (!input) return;
-                  input.setCustomValidity(block.url && !courseMediaUrl(block.url, 'pdf')
-                    ? 'Verwende die öffentliche Adresse eines PDFs aus der Medienbibliothek.' : '');
+                  input.setCustomValidity(block.url && !courseMediaUrl(block.url, block.kind === 'video' ? 'video' : 'pdf')
+                    ? 'Verwende eine öffentliche Dateiadresse aus der Medienbibliothek.' : '');
                 }}
                 onChange={event => onChange(blocks.map(row =>
                   row.id === block.id ? { ...row, url: event.target.value.trim() } : row))} />

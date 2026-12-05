@@ -4,7 +4,7 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage'
+  image: 'Bild', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
@@ -20,7 +20,7 @@ export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, o
 
 export function courseBlockMaxLength(kind: BlockKind) {
   if (kind === 'quiz') return courseQuizLimits.question;
-  return kind === 'heading' || kind === 'image' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
+  return kind === 'heading' || kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
 }
 
 export function createCourseQuiz(): CourseQuiz {
@@ -87,6 +87,7 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'info':
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
     case 'image':
+    case 'video':
     case 'document':
     case 'link': return `${block.text}\n${block.url}`;
     case 'quiz': return block.quiz ? [
@@ -223,8 +224,8 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'reflection' && block.example !== undefined &&
         (typeof block.example !== 'string' || block.example.length > courseReflectionExampleLimit)) return null;
     const example = kind === 'reflection' ? block.example?.trim() : undefined;
-    const usesUrl = kind === 'image' || kind === 'link' || kind === 'document';
-    if (kind === 'image' && !courseMediaUrl(block.url, 'image')) return null;
+    const usesUrl = kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document';
+    if ((kind === 'image' || kind === 'video') && !courseMediaUrl(block.url, kind)) return null;
     if (kind === 'link' && !courseLink(block.url)) return null;
     if (kind === 'document' && !courseMediaUrl(block.url, 'pdf')) return null;
     usedIds.add(block.id);
