@@ -3,6 +3,7 @@ import { coursePublicationReview } from '../../../lib/course-publication-review'
 import type { MaterialContent } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { courseComparisonRowId, type CourseComparison, type CourseComparisonLocation } from './course-comparison-location';
+import CourseComparisonFilter, { type ComparisonEntry } from './CourseComparisonFilter';
 
 export default function CourseVersionChanges({ heading, previous, current, slug, previousSource, versionId, comparison, location, before }: {
   heading: string;
@@ -22,7 +23,7 @@ export default function CourseVersionChanges({ heading, previous, current, slug,
 
   return <details className={styles.savedPreview} open={changes.some(change => change.key === activeChange)}>
     <summary>{heading} · {changes.length}</summary>
-    <ul>{changes.map(change => {
+    <CourseComparisonFilter entries={changes.map((change): ComparisonEntry => {
       const comparisonQuery = { vergleich: `${comparison}:${change.key}` };
       const previewQuery = (lessonId: string) => {
         const query = new URLSearchParams({ lektion: lessonId, ...comparisonQuery });
@@ -35,19 +36,25 @@ export default function CourseVersionChanges({ heading, previous, current, slug,
       const currentQuery = change.lessonId ? previewQuery(change.lessonId) : null;
       if (currentQuery && versionId !== undefined) currentQuery.set('fassung', String(versionId));
       const rowId = previousQuery || currentQuery ? courseComparisonRowId(comparison, change.key) : undefined;
-      return <li key={change.key} id={rowId} tabIndex={rowId ? -1 : undefined} className={styles.comparisonChange}>
-        {change.text}
-        {previousQuery && <>{' · '}<Link href={`${previewPath}?${previousQuery}`} prefetch={false}>
-          {previousSource === 'veroeffentlicht' ? 'Vorschau der veröffentlichten Fassung' : 'Vorschau des Entwurfs'}
-        </Link></>}
-        {currentQuery && <>{' · '}<Link href={`${previewPath}?${currentQuery}`} prefetch={false}>
-          {versionId === undefined ? 'Vorschau des Entwurfs' : 'Vorschau der ausgewählten Fassung'}
-        </Link></>}
-        {change.blocks && <details className={styles.savedPreview}>
-          <summary>Änderungen an Inhaltsblöcken · {change.blocks.length}</summary>
-          <ul>{change.blocks.map(block => <li key={block.key}>{block.text}</li>)}</ul>
-        </details>}
-      </li>;
-    })}</ul>
+      return {
+        key: change.key,
+        scope: change.key === 'details' ? 'course' : change.key.startsWith('chapter-') || change.key.startsWith('lesson-order-') ? 'chapter' : 'lesson',
+        searchText: [change.text, ...(change.blocks ?? []).map(block => block.text)].join(' '),
+        id: rowId,
+        content: <>
+          {change.text}
+          {previousQuery && <>{' · '}<Link href={`${previewPath}?${previousQuery}`} prefetch={false}>
+            {previousSource === 'veroeffentlicht' ? 'Vorschau der veröffentlichten Fassung' : 'Vorschau des Entwurfs'}
+          </Link></>}
+          {currentQuery && <>{' · '}<Link href={`${previewPath}?${currentQuery}`} prefetch={false}>
+            {versionId === undefined ? 'Vorschau des Entwurfs' : 'Vorschau der ausgewählten Fassung'}
+          </Link></>}
+          {change.blocks && <details className={styles.savedPreview}>
+            <summary>Änderungen an Inhaltsblöcken · {change.blocks.length}</summary>
+            <ul>{change.blocks.map(block => <li key={block.key}>{block.text}</li>)}</ul>
+          </details>}
+        </>
+      };
+    })} />
   </details>;
 }
