@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { isLessonId } from '../../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
 import { listWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
-import { isWorkbookArchiveSlug, readWorkbookTableSearch, workbookArchiveHref, workbookTableArchivePrintHref, workbookTableSearchQuery } from '../../../../../../lib/workbook-archive-paths';
+import { isWorkbookArchiveSlug, readWorkbookTableSearch, workbookArchiveDownloadHref, workbookArchiveHref, workbookTableArchivePrintHref, workbookTableSearchQuery } from '../../../../../../lib/workbook-archive-paths';
 import styles from '../../../../members.module.css';
 import { deleteWorkbookTableAnswer } from '../../workbook-table-actions';
 
@@ -32,6 +32,8 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
   const search = readWorkbookTableSearch(suche, feld);
   const records = await listWorkbookTableAnswers(member, after, pageSize + 1, { workbookSlug, search }).catch(() => null);
   const answers = records ?? [];
+  const filtered = Boolean(workbookSlug || search.term);
+  const exportHref = workbookArchiveDownloadHref('tables', workbookSlug, workbookTableSearchQuery(search));
   const printQuery = new URLSearchParams();
   if (workbookSlug) printQuery.set('arbeitsbuch', workbookSlug);
   for (const [key, value] of workbookTableSearchQuery(search, after)) printQuery.set(key, value);
@@ -45,7 +47,9 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
     <div className={styles.materialActions}>
       <a href={workbookArchiveHref('backup', workbookSlug)}>Antworten und Tabellen gemeinsam herunterladen</a>
       {workbookSlug && <Link href={path}>Tabellen aus allen Arbeitsbüchern</Link>}
-      {!workbookSlug && answers.length > 0 && <a href={`${path}/download`} download>Alle gespeicherten Tabellen herunterladen</a>}
+      {records && (answers.length > 0 || after) && <a href={exportHref} download>
+        {filtered ? 'Passende Tabellen als Text herunterladen' : 'Alle gespeicherten Tabellen herunterladen'}
+      </a>}
     </div>
     <form key={JSON.stringify([search.term, search.field, workbookSlug])} action={path} method="get" className={styles.materialActions}>
       {workbookSlug && <input type="hidden" name="arbeitsbuch" value={workbookSlug} />}

@@ -37,3 +37,18 @@ export function workbookTableSearchQuery(search: WorkbookTableSearch, after?: st
   }
   return query;
 }
+
+export function workbookArchiveDownloadHref(section: 'answers' | 'tables', workbookSlug?: string, query?: URLSearchParams) {
+  const params = new URLSearchParams(query);
+  if (workbookSlug) params.set('arbeitsbuch', workbookSlug);
+  return `${root}${sections[section]}/download${params.size ? `?${params}` : ''}`;
+}
+
+export function readWorkbookArchiveExportScope(params: URLSearchParams, fields: readonly string[]) {
+  if (['arbeitsbuch', 'suche', 'feld'].some(key => params.getAll(key).length > 1)) return null;
+  const workbookSlug = params.get('arbeitsbuch');
+  const term = params.get('suche');
+  const field = params.get('feld');
+  if ((workbookSlug !== null && !isWorkbookArchiveSlug(workbookSlug)) || (field !== null && !fields.includes(field))) return null;
+  return { workbookSlug: workbookSlug ?? undefined, term, field };
+}

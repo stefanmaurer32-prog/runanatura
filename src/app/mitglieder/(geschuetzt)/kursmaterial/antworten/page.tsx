@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { isLessonId } from '../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../lib/runa-member';
 import { listWorkbookAnswers, readWorkbookAnswerTitleSearch, workbookAnswerSearchQuery } from '../../../../../lib/runa-workbook-answers';
-import { isWorkbookArchiveSlug, workbookAnswerArchivePrintHref, workbookArchiveHref } from '../../../../../lib/workbook-archive-paths';
+import { isWorkbookArchiveSlug, workbookAnswerArchivePrintHref, workbookArchiveDownloadHref, workbookArchiveHref } from '../../../../../lib/workbook-archive-paths';
 import styles from '../../../members.module.css';
 import { deleteWorkbookAnswer } from '../workbook-actions';
 
@@ -34,6 +34,8 @@ export default async function WorkbookAnswersPage({ searchParams }: {
   const next = records && records.length > 20 ? rows.at(-1)?.id : null;
   const notice = meldung ? notices.get(meldung) : undefined;
   const path = workbookArchiveHref('answers');
+  const filtered = Boolean(workbookSlug || search.term);
+  const exportHref = workbookArchiveDownloadHref('answers', workbookSlug, workbookAnswerSearchQuery(search));
   const printQuery = workbookAnswerSearchQuery(search, after);
   if (workbookSlug) printQuery.set('arbeitsbuch', workbookSlug);
   function pageHref(cursor?: string) {
@@ -68,7 +70,9 @@ export default async function WorkbookAnswersPage({ searchParams }: {
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {records === null ? <p role="alert">Deine Arbeitsbuchantworten konnten gerade nicht geladen werden.</p> : (
         <>
-          {!workbookSlug && (rows.length > 0 || after) && <a className={styles.primary} href="/mitglieder/kursmaterial/antworten/download">Alle Antworten als Text herunterladen</a>}
+          {(rows.length > 0 || after) && <a className={styles.primary} href={exportHref} download>
+            {filtered ? 'Passende Antworten als Text herunterladen' : 'Alle Antworten als Text herunterladen'}
+          </a>}
           {rows.length === 0 ? <p>{search.term ? 'Keine Antworten mit diesem Titel gefunden.' : workbookSlug ? 'In diesem Arbeitsbuch sind keine Antworten gespeichert.' : 'Hier sind keine Antworten gespeichert.'}</p> : (
             <ul className={styles.materialCards}>
               {rows.map(row => (
