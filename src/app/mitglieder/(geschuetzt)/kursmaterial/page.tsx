@@ -255,6 +255,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         <Link href={developmentPlanPath}>Lernziele und Aufgaben</Link>
         <Link href={`${growthPath}#tagebuch`}>Entwicklungstagebuch</Link>
         <Link href={`${path}/antworten`}>Meine Arbeitsbuchantworten</Link>
+        <Link href={`${path}/notizen`}>Meine Notizen</Link>
       </nav>
       <FavoriteNotice status={favorit} />
       {favoriteIds === null && <p role="alert">Deine Favoriten konnten gerade nicht geladen werden.</p>}

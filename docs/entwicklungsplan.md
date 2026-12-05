@@ -121,12 +121,14 @@
 
 - Die Admin-Freigabeübersicht zeigt fällige, fehlgeschlagene und bevorstehende Veröffentlichungen in Schweizer Zeit. Sie verlinkt die gespeicherte Fassung und die Freigabeplanung des jeweiligen Lerninhalts. Bevorstehende Freigaben lassen sich als private ICS-Datei für den eigenen Kalender herunterladen. Die Datei bildet den Planungsstand beim Download ab. Bei der Zeitumstellung kann Fabienne zwischen den beiden Vorkommen einer Uhrzeit wählen. Nach einem Planungskonflikt bleibt die letzte Termineingabe zur erneuten Prüfung im Formular.
 
+- Mitglieder können zu Lektionen private Notizen speichern. «Meine Notizen» zeigt gespeicherte Einträge auch nach Ende des Kurszugangs an und bietet eine Löschmöglichkeit. Änderungen prüfen die aktuelle Fassung und den zuletzt geladenen Stand der Notiz.
+
 ### Prüfung vor der Live-Freigabe
 
 - Der Render-Dienst veröffentlicht Änderungen auf `main` automatisch. Eine Zusammenführung der Lernwelt-Änderungen setzt deshalb die Freigabe für die Live-Webseite voraus.
-- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus und Kursstatistik anwenden.
-- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus und Kursstatistik sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
-- Für den Freigabetest die drei Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen und Admin-Fortschrittsübersicht zusammen prüfen.
+- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus, Kursstatistik und Lektionsnotizen anwenden.
+- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus, Kursstatistik und Lektionsnotizen sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
+- Für den Freigabetest die vier Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen, private Notizen und die Admin-Fortschrittsübersicht zusammen prüfen.
 
 ### Offene Lernwelt-Module
 

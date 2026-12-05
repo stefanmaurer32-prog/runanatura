@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { LessonNote } from '../../../../../lib/runa-lesson-notes';
 import type { WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
@@ -10,9 +11,10 @@ import { changeLessonProgress } from './actions';
 import WorkbookAnswerForm from './WorkbookAnswerForm';
 import RememberOpenedLesson from './RememberOpenedLesson';
 import CourseProgressButtons from './CourseProgressButtons';
+import LessonNoteForm from './LessonNoteForm';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableAnswers
+  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableAnswers, note, noteSaved
 }: {
   slug: string;
   version: number;
@@ -27,6 +29,8 @@ export default function LessonCourse({
   memberId: string;
   tableAnswers?: WorkbookTableAnswer[] | null;
   answerStatuses?: WorkbookAnswerStatuses | null;
+  note?: LessonNote | null;
+  noteSaved: boolean;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -135,6 +139,9 @@ export default function LessonCourse({
               <WorkbookAnswerForm key={`${memberId}-${slug}-${selected.id}-${answer.exerciseHash}-${answer.saved?.revision ?? 'new'}`}
                 memberId={memberId} slug={slug} lessonId={selected.id} exerciseHash={answer.exerciseHash} saved={answer.saved} />
             ))}
+            {note !== undefined ? <LessonNoteForm key={`${selected.id}-${note?.revision ?? 'new'}`}
+              slug={slug} lessonId={selected.id} version={version} note={note} saved={noteSaved && Boolean(note)} />
+              : <p role="status">Deine Lektionsnotiz konnte gerade nicht geladen werden.</p>}
             <div className={styles.materialActions}>
               <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
                 <CourseProgressButtons completed={isComplete}
