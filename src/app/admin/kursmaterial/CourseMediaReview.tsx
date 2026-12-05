@@ -1,15 +1,13 @@
-import { courseDraftFileReferences } from '../../../lib/course-media-references';
+import { courseDraftFileReferences, type CourseMediaReviewScope } from '../../../lib/course-media-references';
 import { checkCourseMedia, type MaterialContent } from '../../../lib/runa-courses';
 import CourseMediaReviewPanel from './CourseMediaReviewPanel';
-
-type VersionScope = { kind: 'planung' | 'verlauf'; id: number };
 
 export default async function CourseMediaReview({ member, slug, content, requested, version }: {
   member: Parameters<typeof checkCourseMedia>[0];
   slug: string;
   content: MaterialContent;
   requested: boolean;
-  version?: VersionScope;
+  version?: CourseMediaReviewScope;
 }) {
   const hasFiles = courseDraftFileReferences(content.chapters ?? [], content.details).length > 0;
   if (!requested && !hasFiles) return null;
@@ -17,6 +15,7 @@ export default async function CourseMediaReview({ member, slug, content, request
   const result = requested
     ? await checkCourseMedia(member, content.chapters, { includeImages: true, coursePage: content.details }).catch(() => null)
     : undefined;
-  return <CourseMediaReviewPanel key={version ? `${version.kind}-${version.id}` : 'draft'}
+  const reviewKey = version ? `${version.kind}-${version.kind === 'veroeffentlicht' ? version.publishedAt : version.id}` : 'draft';
+  return <CourseMediaReviewPanel key={reviewKey}
     slug={slug} version={version} initialResult={result} />;
 }

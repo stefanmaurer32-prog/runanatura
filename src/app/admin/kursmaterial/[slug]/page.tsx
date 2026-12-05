@@ -162,6 +162,10 @@ export default async function EditCourseMaterialPage({
         </p>}
         <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
         <CourseMediaReview member={member} slug={slug} content={material.draft} requested={pruefen === 'medien'} />
+        {material.visible && material.published && material.publishedAt && (
+          <CourseMediaReview member={member} slug={slug} content={material.published} requested={false}
+            version={{ kind: 'veroeffentlicht', publishedAt: material.publishedAt }} />
+        )}
         {!material.isTemplate && <details className={styles.savedPreview}>
           <summary>Angebot aus Mitgliedersicht prüfen</summary>
           <div className={styles.card}>

@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { copyCourseChapter } from '../../../lib/course-curriculum';
+import type { CourseMediaReviewScope } from '../../../lib/course-media-references';
 import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/zurich-local-time';
 
 import {
@@ -23,19 +24,22 @@ import {
 
 export type SaveMaterialState = { error: string | null };
 
-export async function inspectCourseMedia(slug: string, scope: 'planung' | 'verlauf' | undefined, versionId: number | undefined) {
+export async function inspectCourseMedia(slug: string, scope?: CourseMediaReviewScope) {
   const member = await requireCourseAdmin();
   if (!isMaterialSlug(slug)) return null;
-  const options = { includeImages: true };
-  if (scope === undefined && versionId === undefined) {
+  if (scope === undefined || scope?.kind === 'veroeffentlicht') {
     const course = await getAdminMaterial(member, slug);
-    return course ? checkCourseMedia(member, course.draft.chapters, { ...options, coursePage: course.draft.details }) : null;
+    const content = scope === undefined ? course?.draft
+      : course?.visible && course.publishedAt === scope.publishedAt ? course.published : null;
+    return content ? checkCourseMedia(member, content.chapters, { includeImages: true, coursePage: content.details }) : null;
   }
-  if ((scope !== 'planung' && scope !== 'verlauf') || typeof versionId !== 'number'
+  if (!scope || (scope.kind !== 'planung' && scope.kind !== 'verlauf')) return null;
+  const versionId = scope.id;
+  if (typeof versionId !== 'number'
     || readMaterialVersionId(String(versionId)) === null) return null;
-  if (scope === 'planung' && (await getMaterialReleaseSchedule(member, slug))?.version_id !== versionId) return null;
+  if (scope.kind === 'planung' && (await getMaterialReleaseSchedule(member, slug))?.version_id !== versionId) return null;
   const version = await getMaterialVersion(member, slug, versionId);
-  return version ? checkCourseMedia(member, version.content.chapters, { ...options, coursePage: version.content.details }) : null;
+  return version ? checkCourseMedia(member, version.content.chapters, { includeImages: true, coursePage: version.content.details }) : null;
 }
 
 export async function readLessonImportSources() {

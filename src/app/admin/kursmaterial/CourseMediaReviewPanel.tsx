@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { coursePageMediaLabels } from '../../../lib/course-media-references';
+import { coursePageMediaLabels, type CourseMediaReviewScope } from '../../../lib/course-media-references';
 import type { checkCourseMedia } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { courseEditorAnchor, coursePageMediaAnchor } from './course-editor-anchors';
@@ -10,7 +10,7 @@ import { inspectCourseMedia } from './actions';
 
 export default function CourseMediaReviewPanel({ slug, version, initialResult }: {
   slug: string;
-  version?: { kind: 'planung' | 'verlauf'; id: number };
+  version?: CourseMediaReviewScope;
   initialResult?: Awaited<ReturnType<typeof checkCourseMedia>> | null;
 }) {
   const [result, setResult] = useState(initialResult);
@@ -18,7 +18,8 @@ export default function CourseMediaReviewPanel({ slug, version, initialResult }:
   const path = `/admin/kursmaterial/${slug}`;
   const anchor = version ? `medienpruefung-${version.kind}` : 'medienpruefung';
   const heading = version?.kind === 'planung' ? 'Medienprüfung der eingeplanten Fassung'
-    : version?.kind === 'verlauf' ? 'Medienprüfung dieser Fassung' : 'Medienprüfung';
+    : version?.kind === 'verlauf' ? 'Medienprüfung dieser Fassung'
+      : version?.kind === 'veroeffentlicht' ? 'Medienprüfung der veröffentlichten Fassung' : 'Medienprüfung des Entwurfs';
 
   return <section id={anchor} aria-labelledby={`${anchor}-titel`}>
     <h3 id={`${anchor}-titel`}>{heading}</h3>
@@ -26,7 +27,7 @@ export default function CourseMediaReviewPanel({ slug, version, initialResult }:
     <p><button type="button" className={styles.secondary} disabled={pending} onClick={() => {
       startReview(async () => {
         try {
-          setResult(await inspectCourseMedia(slug, version?.kind, version?.id));
+          setResult(await inspectCourseMedia(slug, version));
         } catch {
           setResult(null);
         }
@@ -51,7 +52,8 @@ export default function CourseMediaReviewPanel({ slug, version, initialResult }:
               </li>)}
               {file.usages.map(usage => {
                 const lessonQuery = new URLSearchParams({ lektion: usage.lessonId });
-                if (version) lessonQuery.set('fassung', String(version.id));
+                if (version?.kind === 'veroeffentlicht') lessonQuery.set('quelle', 'veroeffentlicht');
+                else if (version) lessonQuery.set('fassung', String(version.id));
                 return <li key={usage.blockId}>
                   <a href={`${path}/lernvorschau?${lessonQuery}`}>{usage.chapter} · {usage.lesson}</a> · {usage.label}
                   {!version && <>{' · '}<a href={`#${courseEditorAnchor('block', usage.blockId)}`}>Im Editor öffnen</a></>}

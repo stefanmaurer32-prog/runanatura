@@ -28,6 +28,8 @@ type CourseImageReference = { kind: 'image'; url: string; usages: CourseMediaUsa
 
 export const coursePageMediaLabels = { coverImage: 'Titelbild', introVideo: 'Einführungsvideo' } as const;
 export type CoursePageMediaField = keyof typeof coursePageMediaLabels;
+export type CourseMediaReviewScope = { kind: 'planung' | 'verlauf'; id: number }
+  | { kind: 'veroeffentlicht'; publishedAt: string };
 export type CourseDraftFileReference = (CourseFileReference | CourseImageReference) & { pageFields: CoursePageMediaField[] };
 
 export function coursePageMediaReferences(details: CourseDetails) {
