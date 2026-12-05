@@ -3,6 +3,7 @@ import CourseBlocks from '../../../../../../components/CourseBlocks';
 import PrintWorkbook from '../../../../../../components/PrintWorkbook';
 import { memberCourseLessonHref } from '../../../../../../lib/course-links';
 import type { CourseBlock, CourseLesson, CourseTable } from '../../../../../../lib/course-curriculum';
+import { workbookTableArchivePrintHref } from '../../../../../../lib/workbook-archive-paths';
 import { sameWorkbookTableLayout, type WorkbookTableAnswer } from '../../../../../../lib/workbook-table-answers';
 import styles from '../../../../members.module.css';
 
@@ -32,6 +33,9 @@ export default function WorkbookTablePrintPreview({ slug, workbookTitle, lesson,
       <Link href={`${printPath}?${tableQuery}`} prefetch={false}>
         {includeAnswers ? 'Leere Tabelle öffnen' : 'Meine Tabelleneingabe einfügen'}
       </Link>
+      {includeAnswers && saved && !current && <Link href={workbookTableArchivePrintHref(saved.id)} prefetch={false}>
+        Frühere Eingabe drucken
+      </Link>}
       {(!includeAnswers || current) && <PrintWorkbook />}
     </div>
     {message && <p className={styles.notice} role={saved === undefined ? 'alert' : 'status'}>{message}</p>}

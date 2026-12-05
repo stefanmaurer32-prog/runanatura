@@ -108,6 +108,13 @@ export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: 
   return (data ?? []) as unknown as WorkbookTableAnswer[];
 }
 
+export async function getArchivedWorkbookTable({ supabase, user }: Member, id: string) {
+  const { data, error } = await supabase.from('runa_workbook_table_answers').select('workbook_title,table_title,layout,entries')
+    .eq('user_id', user.id).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as Pick<WorkbookTableAnswer, 'workbook_title' | 'table_title' | 'layout' | 'entries'> | null;
+}
+
 export async function listWorkbookTableAnswers(
   { supabase, user }: Member, after: string | null, limit: number, { workbookSlug }: { workbookSlug?: string } = {}
 ) {

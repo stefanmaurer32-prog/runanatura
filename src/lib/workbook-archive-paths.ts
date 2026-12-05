@@ -10,3 +10,7 @@ export function workbookArchiveHref(section: keyof typeof sections, workbookSlug
   if (workbookSlug) params.set('arbeitsbuch', workbookSlug);
   return `${root}${sections[section]}${params.size ? `?${params}` : ''}`;
 }
+
+export function workbookTableArchivePrintHref(id: string, query?: URLSearchParams) {
+  return `${root}/tabellen/${encodeURIComponent(id)}/druckansicht${query?.size ? `?${query}` : ''}`;
+}

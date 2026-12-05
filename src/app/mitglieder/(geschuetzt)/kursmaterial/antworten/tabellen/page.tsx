@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { isLessonId } from '../../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
 import { listWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
-import { isWorkbookArchiveSlug, workbookArchiveHref } from '../../../../../../lib/workbook-archive-paths';
+import { isWorkbookArchiveSlug, workbookArchiveHref, workbookTableArchivePrintHref } from '../../../../../../lib/workbook-archive-paths';
 import styles from '../../../../members.module.css';
 import { deleteWorkbookTableAnswer } from '../../workbook-table-actions';
 
@@ -31,6 +31,9 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
   const after = isLessonId(nach) ? nach : null;
   const records = await listWorkbookTableAnswers(member, after, pageSize + 1, { workbookSlug }).catch(() => null);
   const answers = records ?? [];
+  const printQuery = new URLSearchParams();
+  if (workbookSlug) printQuery.set('arbeitsbuch', workbookSlug);
+  if (after) printQuery.set('nach', after);
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
 
   return <section className={styles.members}>
@@ -49,6 +52,7 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
         {!workbookSlug && <p><Link href={workbookArchiveHref('tables', answer.slug)}>{answer.workbook_title}</Link></p>}
         <div className={styles.materialActions}>
           <Link href={`/mitglieder/kursmaterial/${answer.slug}?lektion=${answer.lesson_id}`} prefetch={false}>Lektion öffnen</Link>
+          <Link href={workbookTableArchivePrintHref(answer.id, printQuery)} prefetch={false}>Gespeicherte Tabelle drucken</Link>
           <a href={`${path}/${answer.id}/download`} download>Tabelle herunterladen</a>
           {!workbookSlug && <a href={workbookArchiveHref('backup', answer.slug)}
             aria-label={`Antworten und Tabellen aus ${answer.workbook_title} herunterladen`}>Sicherung dieses Arbeitsbuchs herunterladen</a>}
