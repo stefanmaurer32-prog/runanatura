@@ -6,6 +6,7 @@ import MaterialPreview from './MaterialPreview';
 import CourseVersionChanges from './CourseVersionChanges';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import RestoreVersionForm from './RestoreVersionForm';
+import type { CourseComparisonLocation } from './course-comparison-location';
 
 const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   dateStyle: 'medium',
@@ -13,7 +14,7 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, scheduledVersionId, workbooks, audioChoices }: {
+export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, scheduledVersionId, workbooks, audioChoices, comparisonLocation }: {
   member: Parameters<typeof listMaterialVersions>[0];
   slug: string;
   revision: number;
@@ -23,6 +24,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
   scheduledVersionId?: number;
   workbooks: LinkableWorkbook[] | null;
   audioChoices: CourseAudioChoice[] | null;
+  comparisonLocation: CourseComparisonLocation | null;
 }) {
   const path = `/admin/kursmaterial/${slug}`;
   const listSearch = before === null ? '' : `?vor=${before}`;
@@ -76,7 +78,8 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
               {selected.id === scheduledVersionId && <p>Diese Fassung ist zur Freigabe eingeplant.</p>}
               {matchesDraft ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p> : <>
                 <CourseVersionChanges heading="Änderungen bei der Übernahme dieser Fassung"
-                  previous={draft} current={selected.content} slug={slug} previousSource="entwurf" versionId={selected.id} />
+                  previous={draft} current={selected.content} slug={slug} previousSource="entwurf" versionId={selected.id}
+                  comparison="verlauf" location={comparisonLocation} before={before} />
                 <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />
               </>}
             </>

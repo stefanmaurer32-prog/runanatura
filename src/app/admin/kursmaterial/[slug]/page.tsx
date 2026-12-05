@@ -20,6 +20,7 @@ import MaterialPreview from '../MaterialPreview';
 import { getPublicLearningOffer } from '../../../../lib/public-learning-offers';
 import PublicLearningOfferReview from '../PublicLearningOfferReview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
+import { readCourseComparisonLocation } from '../course-comparison-location';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,11 +81,12 @@ export default async function EditCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[]; vergleich?: string | string[] }>;
 }) {
   const member = await requireCourseAdmin();
-  const [{ slug }, { meldung, fassung, vor, pruefen, termin, zeitwahl }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, fassung, vor, pruefen, termin, zeitwahl, vergleich }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
+  const comparisonLocation = readCourseComparisonLocation(vergleich);
   const [material, access, workbooks, schedule, audioChoices] = await Promise.all([
     getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
     listLinkableWorkbooks(member, slug).catch(() => null),
@@ -228,7 +230,8 @@ export default async function EditCourseMaterialPage({
         {material.published && material.hasUnpublishedChanges && (
           <CourseVersionChanges heading="Änderungen gegenüber der veröffentlichten Fassung"
             previous={material.published} current={material.draft} slug={slug}
-            previousSource={material.visible ? 'veroeffentlicht' : undefined} />
+            previousSource={material.visible ? 'veroeffentlicht' : undefined}
+            comparison="freigabe" location={comparisonLocation} />
         )}
 
         {canPublish && (!material.visible || material.hasUnpublishedChanges) &&
@@ -268,10 +271,11 @@ export default async function EditCourseMaterialPage({
         canSchedule={canPublish} schedule={schedule} draft={material.draft}
         visiblePublication={material.visible ? material.published : null}
         draftCurriculum={material.draftCurriculum} publishedCurriculum={material.publishedCurriculum}
-        retryTime={retryTime} retryChoice={zeitwahl === 'first' || zeitwahl === 'second' ? zeitwahl : undefined} />}
+        retryTime={retryTime} retryChoice={zeitwahl === 'first' || zeitwahl === 'second' ? zeitwahl : undefined}
+        comparisonLocation={comparisonLocation} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
-        workbooks={workbooks} audioChoices={audioChoices} />
+        workbooks={workbooks} audioChoices={audioChoices} comparisonLocation={comparisonLocation} />
     </section>
   );
 }

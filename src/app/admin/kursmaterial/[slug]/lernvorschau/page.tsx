@@ -6,6 +6,7 @@ import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getCourseAudioTitles, listCourseAudioChoices } from '../../../../../lib/runa-audio';
 import { getAdminMaterial, getMaterialVersion, isMaterialSlug, readMaterialVersionId, requireCourseAdmin } from '../../../../../lib/runa-courses';
 import styles from '../../../../mitglieder/members.module.css';
+import { courseComparisonRowId, readCourseComparisonLocation } from '../../course-comparison-location';
 import LessonPreviewWidth from './LessonPreviewWidth';
 
 export const dynamic = 'force-dynamic';
@@ -16,9 +17,12 @@ export const metadata: Metadata = {
 
 export default async function LessonPreviewPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lektion?: string | string[]; fassung?: string | string[]; quelle?: string | string[] }>;
+  searchParams: Promise<{
+    lektion?: string | string[]; fassung?: string | string[]; quelle?: string | string[];
+    vergleich?: string | string[]; vergleichsfassung?: string | string[]; vor?: string | string[];
+  }>;
 }) {
-  const [{ slug }, { lektion, fassung, quelle }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { lektion, fassung, quelle, vergleich, vergleichsfassung, vor }] = await Promise.all([params, searchParams]);
   const versionId = readMaterialVersionId(fassung);
   const published = quelle === 'veroeffentlicht';
   if (!isMaterialSlug(slug) || (fassung !== undefined && versionId === null)
@@ -44,26 +48,42 @@ export default async function LessonPreviewPage({ params, searchParams }: {
     : new Map((audioIds.length ? await listCourseAudioChoices(admin).catch(() => []) : [])
       .map(choice => [choice.id, choice.title]));
   const editPath = `/admin/kursmaterial/${slug}`;
+  const comparison = readCourseComparisonLocation(vergleich);
+  const historyVersion = comparison?.comparison === 'verlauf' ? readMaterialVersionId(vergleichsfassung) : null;
+  const historyBefore = historyVersion === null ? null : readMaterialVersionId(vor);
+  const returnContext = comparison && (comparison.comparison !== 'verlauf' || historyVersion !== null) ? comparison : null;
+  const comparisonQuery = new URLSearchParams();
+  if (returnContext) comparisonQuery.set('vergleich', `${returnContext.comparison}:${returnContext.change}`);
+  if (historyVersion !== null) comparisonQuery.set('vergleichsfassung', String(historyVersion));
+  if (historyBefore !== null) comparisonQuery.set('vor', String(historyBefore));
   const lessonHref = (id: string) => {
-    const query = new URLSearchParams({ lektion: id });
+    const query = new URLSearchParams(comparisonQuery);
+    query.set('lektion', id);
     if (versionId !== null) query.set('fassung', String(versionId));
     if (published) query.set('quelle', 'veroeffentlicht');
     return `${editPath}/lernvorschau?${query}`;
   };
-  const backHref = versionId === null ? `${editPath}#material-preview`
+  const backQuery = new URLSearchParams(comparisonQuery);
+  backQuery.delete('vergleichsfassung');
+  if (historyVersion !== null) backQuery.set('fassung', String(historyVersion));
+  const backHref = returnContext
+    ? `${editPath}?${backQuery}#${courseComparisonRowId(returnContext.comparison, returnContext.change)}`
+    : versionId === null ? `${editPath}#material-preview`
     : `${editPath}?fassung=${versionId}#versionsverlauf`;
-  const backLabel = published ? 'Zurück zur Kursverwaltung'
+  const backLabel = returnContext ? 'Zurück zur Änderung im Versionsvergleich'
+    : published ? 'Zurück zur Kursverwaltung'
     : versionId === null ? 'Zurück zum gespeicherten Entwurf' : 'Zur Fassung im Versionsverlauf';
   const description = published ? 'Lektionsvorschau der aktuell veröffentlichten Fassung.'
     : versionId === null ? 'Lektionsvorschau des gespeicherten Entwurfs.' : 'Lektionsvorschau der ausgewählten Fassung.';
   const sourceKey = published ? 'published' : versionId ?? 'draft';
   const alternateContent = published ? material?.draft : material?.visible ? material.published : null;
-  const alternateQuery = new URLSearchParams({ lektion: lesson.id });
+  const alternateQuery = new URLSearchParams(comparisonQuery);
+  alternateQuery.set('lektion', lesson.id);
   if (!published) alternateQuery.set('quelle', 'veroeffentlicht');
   const hasAlternateLesson = alternateContent?.chapters?.some(item => item.lessons.some(entry => entry.id === lesson.id));
 
   return <section className={styles.members}>
-    <Link href={backHref}>{backLabel}</Link>
+    {returnContext ? <a href={backHref}>{backLabel}</a> : <Link href={backHref}>{backLabel}</Link>}
     <h1>{content.title}</h1>
     <p className={styles.notice}>
       {description}

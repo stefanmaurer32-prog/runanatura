@@ -7,6 +7,7 @@ import { changeReleaseSchedule } from './actions';
 import CourseVersionChanges from './CourseVersionChanges';
 import CourseProgressImpact from './CourseProgressImpact';
 import ReleaseTimeField from './ReleaseTimeField';
+import type { CourseComparisonLocation } from './course-comparison-location';
 
 const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   dateStyle: 'medium',
@@ -14,7 +15,7 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default async function MaterialReleaseSchedule({ member, slug, revision, canSchedule, schedule, draft, visiblePublication, draftCurriculum, publishedCurriculum, retryTime, retryChoice }: {
+export default async function MaterialReleaseSchedule({ member, slug, revision, canSchedule, schedule, draft, visiblePublication, draftCurriculum, publishedCurriculum, retryTime, retryChoice, comparisonLocation }: {
   member: Parameters<typeof getMaterialVersion>[0];
   slug: string;
   revision: number;
@@ -26,6 +27,7 @@ export default async function MaterialReleaseSchedule({ member, slug, revision, 
   publishedCurriculum: unknown;
   retryTime?: string | null;
   retryChoice?: 'first' | 'second';
+  comparisonLocation: CourseComparisonLocation | null;
 }) {
   const action = changeReleaseSchedule.bind(null, slug, revision);
   const planned = schedule && await getMaterialVersion(member, slug, schedule.version_id).catch(() => null);
@@ -54,7 +56,8 @@ export default async function MaterialReleaseSchedule({ member, slug, revision, 
                   ? sameCourseContent(visiblePublication, planned.content) && isDeepStrictEqual(publishedCurriculum, planned.curriculum)
                     ? <p>Die eingeplante Fassung entspricht der aktuell sichtbaren Fassung.</p>
                     : <CourseVersionChanges heading="Geplante Änderungen gegenüber der sichtbaren Fassung"
-                        previous={visiblePublication} current={planned.content} slug={slug} previousSource="veroeffentlicht" versionId={planned.id} />
+                        previous={visiblePublication} current={planned.content} slug={slug} previousSource="veroeffentlicht" versionId={planned.id}
+                        comparison="planung" location={comparisonLocation} />
                   : <p>Mit der Freigabe wird der Lerninhalt für berechtigte Mitglieder sichtbar.</p>)}
                 {!schedule.failed_at && <CourseProgressImpact previous={publishedCurriculum} current={planned.curriculum} />}
                 {planned.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
