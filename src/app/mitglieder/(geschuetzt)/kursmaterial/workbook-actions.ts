@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { isLessonId } from '../../../../lib/course-curriculum';
 import { isMaterialSlug } from '../../../../lib/runa-courses';
+import { readWorkbookAnswerTitleSearch, type WorkbookAnswerTitleSearch } from '../../../../lib/runa-workbook-answers';
 import { requireRunaMember } from '../../../../lib/runa-member';
 
 const library = '/mitglieder/kursmaterial';
@@ -28,7 +29,7 @@ export async function saveWorkbookAnswer(
   redirect(`${library}/${slug}?lektion=${lessonId}&meldung=antwort-gespeichert#meine-antwort`);
 }
 
-export async function deleteWorkbookAnswer(id: string, revision: string, lessonSlug: string | null, lessonId: string | null) {
+export async function deleteWorkbookAnswer(id: string, revision: string, lessonSlug: string | null, lessonId: string | null, search?: WorkbookAnswerTitleSearch) {
   const { supabase, user } = await requireRunaMember();
   if (!isLessonId(id) || !isLessonId(revision)) redirect(answers);
 
@@ -38,5 +39,11 @@ export async function deleteWorkbookAnswer(id: string, revision: string, lessonS
   if (isMaterialSlug(lessonSlug) && isLessonId(lessonId)) {
     redirect(`${library}/${lessonSlug}?lektion=${lessonId}&meldung=${status}#meine-antwort`);
   }
-  redirect(`${answers}?meldung=${status}`);
+  const query = new URLSearchParams({ meldung: status });
+  const filter = readWorkbookAnswerTitleSearch(search?.term, search?.field);
+  if (filter.term) {
+    query.set('suche', filter.term);
+    query.set('feld', filter.field);
+  }
+  redirect(`${answers}?${query}`);
 }

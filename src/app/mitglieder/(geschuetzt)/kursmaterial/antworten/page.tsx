@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { isLessonId } from '../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../lib/runa-member';
-import { listWorkbookAnswers } from '../../../../../lib/runa-workbook-answers';
+import { listWorkbookAnswers, readWorkbookAnswerTitleSearch } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { deleteWorkbookAnswer } from '../workbook-actions';
 
@@ -20,25 +20,49 @@ const notices = new Map([
 ]);
 
 export default async function WorkbookAnswersPage({ searchParams }: {
-  searchParams: Promise<{ ab?: string; meldung?: string }>;
+  searchParams: Promise<{ ab?: string; meldung?: string; suche?: string; feld?: string }>;
 }) {
-  const [{ ab, meldung }, member] = await Promise.all([searchParams, requireRunaMember()]);
+  const [{ ab, meldung, suche, feld }, member] = await Promise.all([searchParams, requireRunaMember()]);
   const after = isLessonId(ab) ? ab : null;
-  const records = await listWorkbookAnswers(member, after, 21).catch(() => null);
+  const search = readWorkbookAnswerTitleSearch(suche, feld);
+  const records = await listWorkbookAnswers(member, after, 21, search).catch(() => null);
   const rows = records?.slice(0, 20) ?? [];
   const next = records && records.length > 20 ? rows.at(-1)?.id : null;
   const notice = meldung ? notices.get(meldung) : undefined;
+  const path = '/mitglieder/kursmaterial/antworten';
+  function pageHref(cursor?: string) {
+    const query = new URLSearchParams();
+    if (search.term) {
+      query.set('suche', search.term);
+      query.set('feld', search.field);
+    }
+    if (cursor) query.set('ab', cursor);
+    return `${path}${query.size ? `?${query}` : ''}`;
+  }
 
   return (
     <section className={styles.members}>
       <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
       <h1>Meine Arbeitsbuchantworten</h1>
       <p>Hier findest du deine privaten Antworten, auch wenn ein Arbeitsbuch später aus dem Angebot genommen wird.</p>
+      <form action={path} method="get" className={styles.materialActions}>
+        <label>Nach Titel suchen
+          <input type="search" name="suche" defaultValue={search.term} maxLength={120} />
+        </label>
+        <label>Suche in
+          <select name="feld" defaultValue={search.field}>
+            <option value="arbeitsbuch">Arbeitsbuchtitel</option>
+            <option value="lektion">Lektionstitel</option>
+          </select>
+        </label>
+        <button type="submit" className={styles.secondary}>Suchen</button>
+        {search.term && <Link href={path}>Suche zurücksetzen</Link>}
+      </form>
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {records === null ? <p role="alert">Deine Arbeitsbuchantworten konnten gerade nicht geladen werden.</p> : (
         <>
           {(rows.length > 0 || after) && <a className={styles.primary} href="/mitglieder/kursmaterial/antworten/download">Alle Antworten als Text herunterladen</a>}
-          {rows.length === 0 ? <p>Hier sind keine Antworten gespeichert.</p> : (
+          {rows.length === 0 ? <p>{search.term ? 'Keine Antworten mit diesem Titel gefunden.' : 'Hier sind keine Antworten gespeichert.'}</p> : (
             <ul className={styles.materialCards}>
               {rows.map(row => (
                 <li className={styles.card} key={row.id}>
@@ -52,7 +76,7 @@ export default async function WorkbookAnswersPage({ searchParams }: {
                   </details>
                   <details className={styles.materialActions}>
                     <summary>Antwort löschen</summary>
-                    <form action={deleteWorkbookAnswer.bind(null, row.id, row.revision, null, null)}>
+                    <form action={deleteWorkbookAnswer.bind(null, row.id, row.revision, null, null, search)}>
                       <button className={styles.secondary}>Antwort endgültig löschen</button>
                     </form>
                   </details>
@@ -61,8 +85,8 @@ export default async function WorkbookAnswersPage({ searchParams }: {
             </ul>
           )}
           <nav className={styles.materialActions} aria-label="Antwortseiten">
-            {after && <Link href="/mitglieder/kursmaterial/antworten">Erste Seite</Link>}
-            {next && <Link href={`/mitglieder/kursmaterial/antworten?ab=${next}`}>Weitere Antworten</Link>}
+            {after && <Link href={pageHref()}>Erste Seite</Link>}
+            {next && <Link href={pageHref(next)}>Weitere Antworten</Link>}
           </nav>
         </>
       )}

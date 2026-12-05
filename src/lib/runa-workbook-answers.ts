@@ -57,8 +57,24 @@ export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: 
   return data as Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>[];
 }
 
-export async function listWorkbookAnswers({ supabase, user }: Member, after: string | null, limit: number) {
+export type WorkbookAnswerTitleSearch = { term: string; field: 'arbeitsbuch' | 'lektion' };
+
+export function readWorkbookAnswerTitleSearch(term: unknown, field: unknown): WorkbookAnswerTitleSearch {
+  return {
+    term: typeof term === 'string' ? term.slice(0, 120).replace(/[\u0000*]/g, '').trim() : '',
+    field: field === 'lektion' ? 'lektion' : 'arbeitsbuch'
+  };
+}
+
+export async function listWorkbookAnswers(
+  { supabase, user }: Member, after: string | null, limit: number, search?: WorkbookAnswerTitleSearch
+) {
   const query = supabase.from('runa_workbook_answers').select(fields).eq('user_id', user.id).order('id').limit(limit);
+  if (search?.term) {
+    const column = search.field === 'lektion' ? 'lesson_title' : 'workbook_title';
+    const literal = search.term.replace(/[\\%_]/g, '\\$&');
+    query.ilike(column, `%${literal}%`);
+  }
   if (after) query.gt('id', after);
   const { data, error } = await query;
   if (error) throw error;
