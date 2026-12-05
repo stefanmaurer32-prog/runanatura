@@ -106,6 +106,7 @@
 - Fabienne kann Lernkarten mit Vorder- und Rückseite erstellen. Teilnehmende decken die Antwort in der Lektion auf. In der Kurs- oder Arbeitsbuchübersicht können sie die Karten der freigegebenen Fassung gesammelt wiederholen und direkt zur jeweiligen Lektion wechseln. Schwierige Karten lassen sich für eine weitere Übungsrunde markieren. Markierungen gelten für die geöffnete Ansicht. Im Ausdruck und Textdownload steht sie im optionalen Lösungsteil.
 - Beim gespeicherten Entwurf sieht Fabienne die Anzahl Kapitel, Lektionen, Praxisübungen, Selbstkontrollfragen und Lernkarten sowie die erfasste Lernzeit. Listen zeigen Lektionen ohne Zeitangaben und Videos ohne Transkript.
 - Fabienne kann Textabschnitte optional mit Fett, Kursivschrift, Aufzählungen und nummerierten Listen gestalten. Die Formatierung erscheint in Lektion, Vorschau und Druckansicht. Der Textdownload bewahrt die Listenstruktur als Klartext.
+- Bildergalerien in Lektionen unterstützen bis zu sechs Bilder aus der Medienbibliothek mit eigener Reihenfolge und Bildbeschreibungen. Die Galerie erscheint auch in Vorschau und Ausdruck. Textdownloads enthalten die Beschreibungen und Links.
 
 ### Offene Lernwelt-Module
 

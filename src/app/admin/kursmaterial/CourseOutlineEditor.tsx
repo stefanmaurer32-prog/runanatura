@@ -8,6 +8,7 @@ import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
 import CourseParagraphEditor from './CourseParagraphEditor';
+import CourseGalleryEditor from './CourseGalleryEditor';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -47,7 +48,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? [])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -282,7 +283,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           {block.kind === 'paragraph' ? <CourseParagraphEditor block={block}
             onChange={updated => onChange(blocks.map(row => row.id === block.id ? updated : row))} />
             : block.kind === 'divider' ? <p>Trennlinie</p> : <label>
-            <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext'
+            <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'gallery' ? 'Galerietitel' : block.kind === 'link' ? 'Linktext'
               : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
               : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle'
               : block.kind === 'flashcard' ? 'Vorderseite der Lernkarte' : courseBlockKinds[block.kind]}</span>
@@ -292,6 +293,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           </label>}
           {block.kind === 'image' && <MediaPicker value={block.url ?? ''}
             onChange={url => onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />}
+          {block.kind === 'gallery' && <CourseGalleryEditor images={block.images ?? []}
+            onChange={images => onChange(blocks.map(row => row.id === block.id ? { ...row, images } : row))} />}
           {(block.kind === 'document' || block.kind === 'video') && <>
             <MediaPicker kind={block.kind === 'video' ? 'video' : 'pdf'} value={block.url ?? ''} onChange={(url, item) => {
               const suggested = (item?.title?.trim() || item?.name || '').replace(/\.(?:pdf|mp4)$/i, '').trim();

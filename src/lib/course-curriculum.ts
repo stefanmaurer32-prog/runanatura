@@ -5,17 +5,19 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', flashcard: 'Lernkarte'
+  image: 'Bild', gallery: 'Bildergalerie', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', flashcard: 'Lernkarte'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted' };
+export type CourseGalleryImage = { url: string; alt: string };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[] };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
 export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, title: 120, text: 8000, exercise: 3000 };
 export const courseBlockLimit = 12;
+export const courseGalleryLimit = 6;
 export const courseReflectionExampleLimit = 1200;
 export const courseVideoTranscriptLimit = 8000;
 export const courseFlashcardBackLimit = 3000;
@@ -23,7 +25,7 @@ export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, o
 
 export function courseBlockMaxLength(kind: BlockKind) {
   if (kind === 'quiz' || kind === 'flashcard') return courseQuizLimits.question;
-  return kind === 'heading' || kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
+  return kind === 'heading' || kind === 'image' || kind === 'gallery' || kind === 'video' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
 }
 
 export function createCourseQuiz(): CourseQuiz {
@@ -94,6 +96,7 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'info':
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
     case 'video': return [block.text, block.url, block.transcript && `Transkript\n${block.transcript}`].filter(Boolean).join('\n');
+    case 'gallery': return [block.text, ...(block.images ?? []).map(image => `${image.alt}\n${image.url}`)].join('\n');
     case 'image':
     case 'document':
     case 'link': return `${block.text}\n${block.url}`;
@@ -211,6 +214,19 @@ export function courseMediaUrl(value: unknown, kind: 'image' | 'video' | 'pdf'):
   return url.pathname.startsWith('/storage/v1/object/public/cms-media/');
 }
 
+function readCourseGallery(value: unknown): CourseGalleryImage[] | null {
+  if (!Array.isArray(value) || !value.length || value.length > courseGalleryLimit) return null;
+  const images: CourseGalleryImage[] = [];
+  const urls = new Set<string>();
+  for (const image of value) {
+    if (!image || !courseMediaUrl(image.url, 'image') || image.url.length > 1400 || urls.has(image.url) ||
+        typeof image.alt !== 'string' || !image.alt.trim() || image.alt.length > courseLimits.title) return null;
+    urls.add(image.url);
+    images.push({ url: image.url, alt: image.alt.trim() });
+  }
+  return images;
+}
+
 export function isLessonId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
 }
@@ -218,6 +234,7 @@ export function isLessonId(value: unknown): value is string {
 export function copyCourseBlock(block: CourseBlock): CourseBlock {
   return {
     ...block, id: crypto.randomUUID(),
+    ...(block.images && { images: block.images.map(image => ({ ...image })) }),
     ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options], correctIndices: [...block.quiz.correctIndices] } })
   };
 }
@@ -253,6 +270,8 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'flashcard' && (typeof block.back !== 'string' || !block.back.trim() ||
         block.back.length > courseFlashcardBackLimit)) return null;
     const back = kind === 'flashcard' ? block.back.trim() : undefined;
+    const images = kind === 'gallery' ? readCourseGallery(block.images) : null;
+    if (kind === 'gallery' && !images) return null;
     const usesUrl = kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document';
     if ((kind === 'image' || kind === 'video') && !courseMediaUrl(block.url, kind)) return null;
     if (kind === 'link' && !courseLink(block.url)) return null;
@@ -260,7 +279,7 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
       ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }), ...(back && { back }),
-      ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
+      ...(images && { images }), ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
   }
   return blocks;
 }
