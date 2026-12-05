@@ -791,6 +791,13 @@ audio.audioPlayer { display: block; }
 .completionHeader .workbookLogo { margin-inline: auto; }
 .completionHeader .workbookBrand { margin-top: 1rem; }
 .completionHeader h2 { margin-bottom: 0; }
+.completionSample {
+  display: inline-block;
+  padding: .3rem .65rem;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  font-weight: 700;
+}
 .completionDetails {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
@@ -842,7 +849,7 @@ audio.audioPlayer { display: block; }
   .workbookSeparateLessons .workbookLessonChapter ~ .workbookLessonChapter { break-before: page; }
   .workbookPrint :is(h1, h2, h3, h4, h5) { break-after: avoid; }
   .workbookExercise { border-color: #737373; }
-  .completionDocument { border: 0; margin: 0; padding: 0; }
+  .completionDocument { border: 0; margin: 0; padding: 0; font-family: var(--font, Comfortaa, sans-serif); }
   .completionHeader, .completionDetails { break-inside: avoid; }
   .completionChapterHeading { break-after: avoid; }
   .workbookLines { break-inside: avoid; }

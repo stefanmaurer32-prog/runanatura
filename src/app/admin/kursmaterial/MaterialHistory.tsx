@@ -70,6 +70,9 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
               {selected.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
                 <Link href={`${path}/lernvorschau?fassung=${selected.id}`} prefetch={false}>Lektionsvorschau dieser Fassung öffnen</Link>
               </p>}
+              {selected.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
+                <Link href={`${path}/abschlussvorschau?fassung=${selected.id}`} prefetch={false}>Abschlussübersicht dieser Fassung als Muster ansehen</Link>
+              </p>}
               {selected.id === scheduledVersionId && <p>Diese Fassung ist zur Freigabe eingeplant.</p>}
               {matchesDraft ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p> : <>
                 <CourseVersionChanges heading="Änderungen bei der Übernahme dieser Fassung"

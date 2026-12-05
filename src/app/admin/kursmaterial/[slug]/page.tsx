@@ -126,6 +126,9 @@ export default async function EditCourseMaterialPage({
             Lektionsvorschau aus Teilnehmendensicht öffnen
           </a></p>
         )}
+        {chapters?.some(chapter => chapter.lessons.length > 0) && <p>
+          <a href={`/admin/kursmaterial/${slug}/abschlussvorschau`} target="_blank" rel="noopener">Abschlussübersicht als Muster ansehen</a>
+        </p>}
         <CourseDraftReview chapters={chapters} />
         {(hasCourseMedia || mediaCheck !== undefined) && <section id="medienpruefung" aria-labelledby="medienpruefung-titel">
           <h3 id="medienpruefung-titel">Medienprüfung</h3>
