@@ -1,11 +1,11 @@
 import type { CourseChapter } from './course-curriculum';
-import { courseWorksheetTemplates, createCourseWorksheet } from './course-worksheet-templates';
+import { createCourseWorksheet, type CourseWorksheetKey } from './course-worksheet-templates';
 
 type StarterLesson = {
   title: string;
   text: string;
   exercise: string;
-  worksheet?: keyof typeof courseWorksheetTemplates;
+  worksheet?: CourseWorksheetKey;
 };
 
 type StarterTemplate = {
@@ -65,6 +65,26 @@ export const courseStarterTemplates = {
         exercise: 'Schreibe auf, was du aus diesem Monat mitnimmst und im nächsten Monat ausprobieren willst.', worksheet: 'month'
       }]
     }]
+  },
+  dankbarkeit: {
+    title: 'Dankbarkeitsreflexion', workbook: true,
+    chapters: [{
+      title: 'Dankbarkeit im Alltag',
+      lessons: [{
+        title: 'Drei Momente festhalten', text: 'Nimm dir einen Moment, um auf deinen Tag zurückzublicken.',
+        exercise: 'Beschreibe einen Moment der Dankbarkeit und was ihn besonders gemacht hat.', worksheet: 'gratitude'
+      }]
+    }]
+  },
+  zielplanung: {
+    title: 'Zielplanung', workbook: true,
+    chapters: [{
+      title: 'Mein nächster Schritt',
+      lessons: [{
+        title: 'Ein Ziel greifbar machen', text: 'Halte dein Ziel fest und plane einen Schritt, den du im Alltag umsetzen kannst.',
+        exercise: 'Formuliere dein Ziel und notiere, woran du den ersten Fortschritt erkennen wirst.', worksheet: 'goal'
+      }]
+    }]
   }
 } satisfies Record<string, StarterTemplate>;
 
@@ -77,7 +97,7 @@ export function createCourseStarter(key: CourseStarterKey): CourseChapter[] {
     title: chapter.title,
     lessons: chapter.lessons.map(({ title, text, exercise, worksheet }) => ({
       id: crypto.randomUUID(), title, text, exercise, minutes: null,
-      ...(worksheet && { blocks: createCourseWorksheet(worksheet) })
+      ...(worksheet && { blocks: createCourseWorksheet(worksheet, { fillable: template.workbook }) })
     }))
   }));
 }

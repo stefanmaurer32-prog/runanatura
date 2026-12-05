@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
-import { courseWorksheetBlockCount, courseWorksheetTemplates, createCourseWorksheet } from '../../../lib/course-worksheet-templates';
+import { courseWorksheetTemplates, createCourseWorksheet, type CourseWorksheetKey } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
 import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
@@ -27,9 +27,10 @@ function insertAt<T>(items: T[], value: T, index: number) {
 }
 
 export default function CourseOutlineEditor({
-  chapters, onChange, audioChoices
+  chapters, onChange, audioChoices, workbook
 }: {
   chapters: CourseChapter[];
+  workbook: boolean;
   onChange: (next: CourseChapter[]) => void;
   audioChoices: CourseAudioChoice[] | null;
 }) {
@@ -200,7 +201,7 @@ export default function CourseOutlineEditor({
                 <textarea value={lesson.text} onChange={event => changeLesson(chapter, lesson.id, { text: event.target.value })}
                   required={!lesson.blocks?.some(block => block.kind !== 'divider')} rows={5} maxLength={courseLimits.text} />
               </label>
-              <LessonBlocksEditor blocks={lesson.blocks ?? []} audioChoices={audioChoices}
+              <LessonBlocksEditor blocks={lesson.blocks ?? []} audioChoices={audioChoices} workbook={workbook}
                 targetChapters={chapters.map(row => ({
                   ...row, lessons: row.lessons.filter(target => target.id !== lesson.id)
                 })).filter(row => row.lessons.length > 0)}
@@ -250,7 +251,8 @@ function courseMediaTitle(item: { title?: string | null; name: string } | undefi
     .slice(0, courseBlockMaxLength('document')).trimEnd();
 }
 
-function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onTransfer, blockAnchor, onJumpToBlock }: {
+function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onTransfer, blockAnchor, onJumpToBlock, workbook }: {
+  workbook: boolean;
   blockAnchor: (blockId: string) => string;
   onJumpToBlock: (blockId: string) => void;
   targetChapters: CourseChapter[];
@@ -258,12 +260,13 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
   blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void; audioChoices: CourseAudioChoice[] | null;
 }) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
-  const [worksheet, setWorksheet] = useState<'week' | 'month' | ''>('');
+  const [worksheet, setWorksheet] = useState<CourseWorksheetKey | ''>('');
   const draggedBlock = useRef<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; edge: 'before' | 'after' } | null>(null);
   const linkedPdfs = new Set(blocks.flatMap(block => block.kind === 'document' && block.url ? [block.url] : []));
   const availableBlocks = courseBlockLimit - blocks.length;
-  const hasWorksheetSpace = blocks.length + courseWorksheetBlockCount <= courseBlockLimit;
+  const worksheetBlockCount = worksheet ? courseWorksheetTemplates[worksheet].blocks.length : 0;
+  const hasWorksheetSpace = worksheetBlockCount <= availableBlocks;
   const [destination, setDestination] = useState<{ blockId: string; lessonId: string } | null>(null);
   const [transfer, setTransfer] = useState<{ blockId: string; lessonTitle: string; operation: 'copy' | 'move' } | null>(null);
   const destinationLesson = targetChapters.flatMap(chapter => chapter.lessons).find(lesson => lesson.id === destination?.lessonId);
@@ -508,7 +511,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
         <label>Arbeitsblatt-Vorlage
           <select value={worksheet} onChange={event => {
             const selected = event.target.value;
-            setWorksheet(selected === 'week' || selected === 'month' ? selected : '');
+            setWorksheet(Object.hasOwn(courseWorksheetTemplates, selected) ? selected as CourseWorksheetKey : '');
           }}>
             <option value="">Vorlage auswählen</option>
             {Object.entries(courseWorksheetTemplates).map(([value, template]) =>
@@ -519,11 +522,11 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
         <button type="button" className={styles.secondary} disabled={!worksheet || !hasWorksheetSpace}
           onClick={() => {
             if (!worksheet || !hasWorksheetSpace) return;
-            onChange([...blocks, ...createCourseWorksheet(worksheet)]);
+            onChange([...blocks, ...createCourseWorksheet(worksheet, { fillable: workbook })]);
             setWorksheet('');
           }}>Arbeitsblatt-Vorlage einfügen</button>
       </div>
-      {worksheet && !hasWorksheetSpace && <small>Für diese Vorlage brauchst du Platz für drei Inhaltsblöcke.</small>}
+      {worksheet && !hasWorksheetSpace && <small>Für diese Vorlage brauchst du Platz für {worksheetBlockCount} Inhaltsblöcke.</small>}
       {kind === 'audio' && !audioChoices?.length && <p>{audioChoices === null ?
         'Die Audiothek konnte gerade nicht geladen werden.' : 'In der Audiothek sind noch keine Meditationen zur Auswahl vorhanden.'}</p>}
     </fieldset>

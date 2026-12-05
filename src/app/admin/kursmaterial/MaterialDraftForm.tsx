@@ -140,7 +140,7 @@ export default function MaterialDraftForm({
       <div role="status">{starterAdded && draft.chapters && draft.chapters.length > 0 &&
         'Gliederung eingefügt. Die Kapitel, Lektionen und Übungen lassen sich unten bearbeiten.'}</div>
       {draft.chapters ? (
-        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices}
+        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
       ) : (
         <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>

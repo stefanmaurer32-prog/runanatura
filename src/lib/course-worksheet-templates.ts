@@ -14,23 +14,61 @@ export function createCoursePlannerTable(period: PlannerPeriod): CourseTable {
   };
 }
 
+type WorksheetTemplate = {
+  title: string;
+  blocks: Omit<CourseBlock, 'id'>[];
+};
+
 export const courseWorksheetTemplates = {
-  week: { title: 'Wochenreflexion', plannerTitle: 'Wochenplan',
-    question: 'Wie gut konnte ich meine Ziele diese Woche umsetzen?',
-    reflection: 'Was hat mir diese Woche geholfen? Was möchte ich nächste Woche anders machen?' },
-  month: { title: 'Monatsrückblick', plannerTitle: 'Monatsplan',
-    question: 'Wie zufrieden bin ich mit meinen Fortschritten in diesem Monat?',
-    reflection: 'Was habe ich diesen Monat gelernt? Welchen nächsten Schritt möchte ich im kommenden Monat angehen?' }
-} as const;
+  week: {
+    title: 'Wochenreflexion',
+    blocks: [
+      { kind: 'table', text: 'Wochenplan', table: createCoursePlannerTable('week') },
+      { kind: 'scale', text: 'Wie gut konnte ich meine Ziele diese Woche umsetzen?',
+        scale: { steps: 5, lowLabel: 'Gar nicht', highLabel: 'Sehr' } },
+      { kind: 'reflection', text: 'Was hat mir diese Woche geholfen? Was möchte ich nächste Woche anders machen?' }
+    ]
+  },
+  month: {
+    title: 'Monatsrückblick',
+    blocks: [
+      { kind: 'table', text: 'Monatsplan', table: createCoursePlannerTable('month') },
+      { kind: 'scale', text: 'Wie zufrieden bin ich mit meinen Fortschritten in diesem Monat?',
+        scale: { steps: 5, lowLabel: 'Gar nicht', highLabel: 'Sehr' } },
+      { kind: 'reflection', text: 'Was habe ich diesen Monat gelernt? Welchen nächsten Schritt möchte ich im kommenden Monat angehen?' }
+    ]
+  },
+  gratitude: {
+    title: 'Dankbarkeitsreflexion',
+    blocks: [
+      { kind: 'table', text: 'Drei Momente der Dankbarkeit', table: {
+        columns: ['Moment', 'Wofür bin ich dankbar?', 'Warum war das bedeutsam?'],
+        rows: [['1', '', ''], ['2', '', ''], ['3', '', '']]
+      } },
+      { kind: 'reflection', text: 'Was möchtest du aus diesen Momenten in den nächsten Tag mitnehmen?' }
+    ]
+  },
+  goal: {
+    title: 'Zielplanung',
+    blocks: [
+      { kind: 'goal', text: 'Formuliere ein konkretes Ziel, das du in deinem Alltag verfolgen möchtest.' },
+      { kind: 'table', text: 'Mein Zielplan', table: {
+        columns: ['Frage', 'Meine Planung'],
+        rows: [['Woran erkenne ich Fortschritt?', ''], ['Was ist mein erster Schritt?', ''],
+          ['Wann setze ich ihn um?', ''], ['Was kann mir dabei helfen?', '']]
+      } },
+      { kind: 'reflection', text: 'Welche Aufgabe ist klein genug, damit du sie als Erstes ausprobieren kannst?' }
+    ]
+  }
+} satisfies Record<string, WorksheetTemplate>;
 
-export const courseWorksheetBlockCount = 3;
+export type CourseWorksheetKey = keyof typeof courseWorksheetTemplates;
 
-export function createCourseWorksheet(period: PlannerPeriod): CourseBlock[] {
-  const template = courseWorksheetTemplates[period];
-  return [
-    { id: crypto.randomUUID(), kind: 'table', text: template.plannerTitle, table: createCoursePlannerTable(period) },
-    { id: crypto.randomUUID(), kind: 'scale', text: template.question,
-      scale: { steps: 5, lowLabel: 'Gar nicht', highLabel: 'Sehr' } },
-    { id: crypto.randomUUID(), kind: 'reflection', text: template.reflection }
-  ];
+export function createCourseWorksheet(key: CourseWorksheetKey, { fillable = false } = {}): CourseBlock[] {
+  const template: WorksheetTemplate = courseWorksheetTemplates[key];
+  return template.blocks.map(source => {
+    const block = structuredClone(source);
+    if (block.table && fillable) block.table.fillable = true;
+    return { ...block, id: crypto.randomUUID() };
+  });
 }
