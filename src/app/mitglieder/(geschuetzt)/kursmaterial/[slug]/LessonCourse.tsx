@@ -56,12 +56,27 @@ export default function LessonCourse({
   const tableProgress = Object.values(tableStatuses ?? {}).reduce((sum, status) =>
     ({ total: sum.total + status.total, current: sum.current + status.current }), { total: 0, current: 0 });
   const canFilterAnswers = Boolean(answerStatuses && tableStatuses && (exercises.length || tableProgress.total));
-  const needsAnswer = (lesson: typeof allLessons[number]) => {
-    if (!canFilterAnswers || !answerStatuses || !tableStatuses) return false;
-    const tables = tableStatuses[lesson.id];
-    return Boolean((lesson.exercise && answerStatuses[lesson.id] !== 'current') || (tables && tables.current < tables.total));
-  };
-  const nextExercise = allLessons.find(needsAnswer);
+  const openTasksByLesson = new Map<string, { href: string; label: string; previous: boolean }[]>();
+  if (canFilterAnswers && answerStatuses && tableStatuses) {
+    for (const lesson of allLessons) {
+      const tasks = [];
+      const tables = tableStatuses[lesson.id]?.blocks;
+      for (const block of lesson.blocks ?? []) {
+        const status = tables?.[block.id];
+        if (status === 'missing' || status === 'previous') tasks.push({
+          href: memberCourseLessonHref(slug, lesson.id, `tabelle-${block.id}`),
+          label: block.text, previous: status === 'previous'
+        });
+      }
+      if (lesson.exercise && answerStatuses[lesson.id] !== 'current') tasks.push({
+        href: memberCourseLessonHref(slug, lesson.id, 'praxisuebung'),
+        label: 'Praxisübung', previous: answerStatuses[lesson.id] === 'previous'
+      });
+      if (tasks.length) openTasksByLesson.set(lesson.id, tasks);
+    }
+  }
+  const nextTask = openTasksByLesson.values().next().value?.[0];
+  const openTaskCount = Array.from(openTasksByLesson.values()).reduce((total, tasks) => total + tasks.length, 0);
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
   const hasStarted = Boolean(completedCount || lastOpened || revisedLessons.length);
@@ -100,7 +115,10 @@ export default function LessonCourse({
             lessons: chapter.lessons.map(lesson => ({
               id: lesson.id, title: lesson.title, completed: completedIds.has(lesson.id),
               revised: revisedIds.has(lesson.id), answer: answerStatuses?.[lesson.id],
-              needsAnswer: needsAnswer(lesson), tables: tableStatuses?.[lesson.id]
+              needsAnswer: openTasksByLesson.has(lesson.id), tables: tableStatuses?.[lesson.id] && {
+                total: tableStatuses[lesson.id].total, current: tableStatuses[lesson.id].current,
+                previous: tableStatuses[lesson.id].previous
+              }
             }))
           }))} />
       </section>
@@ -120,7 +138,7 @@ export default function LessonCourse({
               tableStorage={tableAnswers ? { slug, lessonId: selected.id, version, saved: tableAnswers } : undefined} />
             {tableAnswers === null && <p role="status">Gespeicherte Tabellen konnten gerade nicht geladen werden.</p>}
             {selected.exercise && (
-              <section className={styles.notice}>
+              <section className={styles.notice} id="praxisuebung">
                 <h3>Praxisübung</h3>
                 <p className={styles.materialText}>{selected.exercise}</p>
               </section>
@@ -182,9 +200,24 @@ export default function LessonCourse({
             ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
             {lastOpened && lastOpened.id !== upcoming?.id &&
               <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
+            {openTaskCount > 0 && <details className={styles.savedPreview}>
+              <summary>Offene Arbeitsbuchaufgaben ({openTaskCount})</summary>
+              <ul className={styles.materialCards}>
+                {chapters.flatMap(chapter => chapter.lessons.flatMap(lesson => {
+                  const tasks = openTasksByLesson.get(lesson.id);
+                  return tasks ? [<li key={lesson.id}>
+                    <h3>{chapter.title} · {lesson.title}</h3>
+                    <ul>{tasks.map(task => <li key={task.href}>
+                      <Link href={task.href} prefetch={false}>{task.label}</Link>
+                      {task.previous && ' · Frühere Eingabe vorhanden'}
+                    </li>)}</ul>
+                  </li>] : [];
+                }))}
+              </ul>
+            </details>}
             {reviewCards.length > 0 && <CourseFlashcardReview key={`${slug}-${version}`} cards={reviewCards} />}
             <div className={styles.materialActions}>
-              {nextExercise && <Link href={lessonHref(nextExercise.id)}>Nächste offene Arbeitsbuchaufgabe</Link>}
+              {nextTask && <Link href={nextTask.href}>Nächste offene Arbeitsbuchaufgabe</Link>}
               {fullyCompleted && <Link href={`${base}/abschluss`}>Persönliche Abschlussübersicht öffnen</Link>}
               <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
             </div>

@@ -84,6 +84,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
             ? { ...block.table, rows: workbookTableRows(block.table, printed.entries) }
             : block.table;
           return <CourseWorksheetTable key={block.id} title={block.text} table={table}
+            anchor={mode === 'lesson' && block.table.fillable ? `tabelle-${block.id}` : undefined}
             interactive={mode === 'lesson' || mode === 'participant-preview'} download={mode === 'lesson'}
             storage={tableStorage && { ...tableStorage, blockId: block.id,
               saved: tableStorage.saved.find(answer => answer.block_id === block.id) }} />;

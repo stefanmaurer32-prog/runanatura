@@ -13,8 +13,9 @@ function savedEntries(entries: WorkbookTableEntries) {
   return Object.fromEntries(Object.entries(entries).filter(([, value]) => value.trim()).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-export default function CourseWorksheetTable({ title, table, interactive, download, storage }: {
+export default function CourseWorksheetTable({ title, table, interactive, download, storage, anchor }: {
   title: string;
+  anchor?: string;
   table: CourseTable;
   interactive: boolean;
   download: boolean;
@@ -84,7 +85,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
     return () => clearTimeout(timer);
   }, [fillable, autosave, dirty, hasEntries, olderLayout, pending, saveEntries]);
 
-  return <div>
+  return <div id={anchor}>
     <table className={styles.courseTable}>
       <caption>{title}</caption>
       <thead><tr>{table.columns.map((column, index) => <th key={index} scope="col">

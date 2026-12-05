@@ -58,7 +58,12 @@ export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: 
   return data as Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>[];
 }
 
-export type WorkbookTableStatuses = Record<string, { total: number; current: number; previous: number }>;
+export type WorkbookTableStatuses = Record<string, {
+  total: number;
+  current: number;
+  previous: number;
+  blocks: Record<string, 'current' | 'previous' | 'missing'>;
+}>;
 
 export async function getWorkbookTableStatuses({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
   const statuses: WorkbookTableStatuses = {};
@@ -66,8 +71,9 @@ export async function getWorkbookTableStatuses({ supabase, user }: Member, slug:
   for (const lesson of lessons) {
     for (const block of lesson.blocks ?? []) {
       if (!block.table?.fillable || !block.table.rows.some(row => row.includes(''))) continue;
-      const status = statuses[lesson.id] ??= { total: 0, current: 0, previous: 0 };
+      const status = statuses[lesson.id] ??= { total: 0, current: 0, previous: 0, blocks: {} };
       status.total++;
+      status.blocks[block.id] = 'missing';
       tables.set(`${lesson.id}:${block.id}`, block.table);
     }
   }
@@ -79,8 +85,9 @@ export async function getWorkbookTableStatuses({ supabase, user }: Member, slug:
     const table = tables.get(`${answer.lesson_id}:${answer.block_id}`);
     if (!table) continue;
     const status = statuses[answer.lesson_id];
-    if (sameWorkbookTableLayout(answer.layout, table)) status.current++;
-    else status.previous++;
+    const match = sameWorkbookTableLayout(answer.layout, table) ? 'current' : 'previous';
+    status.blocks[answer.block_id] = match;
+    status[match]++;
   }
   return statuses;
 }
