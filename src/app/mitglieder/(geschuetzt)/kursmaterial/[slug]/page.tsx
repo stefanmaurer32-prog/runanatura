@@ -50,7 +50,7 @@ export default async function MemberCourseMaterialPage({
 
   const member = await requireRunaMember();
   const [material, favoriteIds, readingPositions] = await Promise.all([
-    getVisibleMaterial(member, slug),
+    getVisibleMaterial(member, slug, { includeRevisedLessons: true }),
     !lektion ? getCourseFavorites(member, slug).catch(() => null) : null,
     !lektion ? getCourseReadingPositions(member, slug).catch(() => null) : null
   ]);
@@ -126,7 +126,7 @@ export default async function MemberCourseMaterialPage({
       {material.content.chapters ? (
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
-          <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
+          <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} revised={material.revisedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
             audioTitles={audioTitles} answerStatuses={answerStatuses} tableAnswers={tableAnswers} />
         </>

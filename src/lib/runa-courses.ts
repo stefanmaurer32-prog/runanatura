@@ -365,7 +365,7 @@ export async function listVisibleMaterials(member: Member, includeDownloadDetail
   return { items, readingAvailable: positions !== null };
 }
 
-export async function getVisibleMaterial({ supabase, user }: Member, slug: string) {
+export async function getVisibleMaterial({ supabase, user }: Member, slug: string, { includeRevisedLessons = false } = {}) {
   const [material, completed] = await Promise.all([
     supabase.from(publications).select(publicationFields).eq('visible', true).eq('slug', slug).maybeSingle(),
     supabase.from(progress).select('version').eq('user_id', user.id).eq('slug', slug).maybeSingle()
@@ -373,15 +373,24 @@ export async function getVisibleMaterial({ supabase, user }: Member, slug: strin
   if (material.error || completed.error) throw material.error ?? completed.error;
   if (!material.data) return null;
   const content = materialContent(material.data);
-  const lessons = content.chapters
+  const version = material.data.version;
+  const status = content.chapters && includeRevisedLessons
+    ? await supabase.rpc('runa_course_lesson_completion_status', { p_slug: slug, p_version: version })
+    : null;
+  const statuses: { lesson_id: string; completed: boolean }[] | null = status && !status.error ? status.data ?? [] : null;
+  const lessons = content.chapters && statuses === null
     ? await supabase.rpc('runa_completed_course_lessons', { p_slug: slug })
     : null;
   if (lessons?.error) throw lessons.error;
+  const completedLessons = statuses
+    ? statuses.filter(row => row.completed).map(row => row.lesson_id)
+    : (lessons?.data ?? []).map((row: { lesson_id: string }) => row.lesson_id);
   return {
     content,
-    completedLessons: (lessons?.data ?? []).map((row: { lesson_id: string }) => row.lesson_id),
-    version: material.data.version,
-    completed: completed.data?.version === material.data.version
+    completedLessons,
+    revisedLessons: statuses?.filter(row => !row.completed).map(row => row.lesson_id) ?? [],
+    version,
+    completed: completed.data?.version === version
   };
 }
 

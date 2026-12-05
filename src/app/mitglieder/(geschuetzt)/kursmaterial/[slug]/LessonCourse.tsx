@@ -12,12 +12,13 @@ import RememberOpenedLesson from './RememberOpenedLesson';
 import CourseProgressButtons from './CourseProgressButtons';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableAnswers
+  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableAnswers
 }: {
   slug: string;
   version: number;
   chapters: CourseChapter[];
   completed: string[];
+  revised: string[];
   current: string | string[] | undefined;
   workbook: boolean;
   answer: { exerciseHash: string; saved: WorkbookAnswer | null } | { error: true } | null;
@@ -38,6 +39,8 @@ export default function LessonCourse({
       : []
   ));
   const completedIds = new Set(completed);
+  const revisedIds = new Set(revised);
+  const revisedLessons = allLessons.filter(lesson => revisedIds.has(lesson.id) && !completedIds.has(lesson.id));
   const studyTime = courseStudyTime(allLessons);
   const remainingStudyTime = courseStudyTime(allLessons, completedIds);
   const exercises = workbook ? allLessons.filter(lesson => lesson.exercise) : [];
@@ -45,11 +48,12 @@ export default function LessonCourse({
   const nextExercise = answerStatuses ? exercises.find(lesson => answerStatuses[lesson.id] !== 'current') : undefined;
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
-  const hasStarted = Boolean(completedCount || lastOpened);
+  const hasStarted = Boolean(completedCount || lastOpened || revisedLessons.length);
   const selectedChapter = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
   const isComplete = selected ? completedIds.has(selected.id) : false;
+  const isRevised = selected ? !isComplete && revisedIds.has(selected.id) : false;
   const nextOpen = selected
     ? allLessons.find((lesson, index) => index > selectedIndex && !completedIds.has(lesson.id))
       ?? allLessons.find(lesson => lesson.id !== selected.id && !completedIds.has(lesson.id))
@@ -93,7 +97,8 @@ export default function LessonCourse({
                   <li key={lesson.id} value={index + 1}
                     className={completedIds.has(lesson.id) && lesson.id !== current ? styles.courseFinishedLesson : undefined}>
                     <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
-                    {completedIds.has(lesson.id) && <span className={styles.courseComplete}>Erledigt</span>}
+                    {completedIds.has(lesson.id) ? <span className={styles.courseComplete}>Erledigt</span>
+                      : revisedIds.has(lesson.id) && <span className={styles.courseComplete}>Überarbeitet</span>}
                     {answerStatuses?.[lesson.id] === 'current' && <span className={styles.courseComplete}>Antwort gespeichert</span>}
                     {answerStatuses?.[lesson.id] === 'previous' && <span className={styles.courseComplete}>Antwort zu früherer Fassung</span>}
                   </li>
@@ -110,6 +115,7 @@ export default function LessonCourse({
             <RememberOpenedLesson slug={slug} lessonId={selected.id} version={version} />
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2>{selected.title}</h2>
+            {isRevised && <p className={styles.notice}>Diese Lektion wurde seit deinem letzten Abschluss überarbeitet. Du kannst die neue Fassung erneut abschliessen.</p>}
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
             <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}
               checklistScope={`${memberId}:${slug}:${version}:${selected.id}`}
@@ -131,7 +137,7 @@ export default function LessonCourse({
             <div className={styles.materialActions}>
               <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
                 <CourseProgressButtons completed={isComplete} continueTo={isComplete ? undefined : nextOpen?.id ?? 'uebersicht'}
-                  label={isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'} />
+                  label={isComplete ? 'Lektion wieder öffnen' : isRevised ? 'Lektion erneut abschliessen' : 'Lektion abschliessen'} />
               </form>
               {workbook && <>
                 <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>
@@ -156,6 +162,11 @@ export default function LessonCourse({
             <h2>{fullyCompleted
               ? (workbook ? 'Arbeitsbuch abgeschlossen' : 'Kurs abgeschlossen')
               : overview}</h2>
+            {revisedLessons.length > 0 && <div className={styles.notice}>
+              <p>{revisedLessons.length === 1 ? 'Eine bereits abgeschlossene Lektion wurde überarbeitet.'
+                : `${revisedLessons.length} bereits abgeschlossene Lektionen wurden überarbeitet.`}</p>
+              <Link href={lessonHref(revisedLessons[0].id)}>Überarbeitete Lektion öffnen</Link>
+            </div>}
             {upcoming ? (
               <p><Link href={lessonHref(upcoming.id)}>{workbook
                 ? (hasStarted ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
