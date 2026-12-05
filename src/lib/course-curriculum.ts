@@ -9,13 +9,14 @@ export const courseBlockKinds = {
 
 type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
 export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, title: 120, text: 8000, exercise: 3000 };
 export const courseBlockLimit = 12;
 export const courseReflectionExampleLimit = 1200;
+export const courseVideoTranscriptLimit = 8000;
 export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, option: 240, explanation: 1200 };
 
 export function courseBlockMaxLength(kind: BlockKind) {
@@ -86,8 +87,8 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'quote': return `«${block.text}»`;
     case 'info':
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
+    case 'video': return [block.text, block.url, block.transcript && `Transkript\n${block.transcript}`].filter(Boolean).join('\n');
     case 'image':
-    case 'video':
     case 'document':
     case 'link': return `${block.text}\n${block.url}`;
     case 'quiz': return block.quiz ? [
@@ -224,13 +225,16 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'reflection' && block.example !== undefined &&
         (typeof block.example !== 'string' || block.example.length > courseReflectionExampleLimit)) return null;
     const example = kind === 'reflection' ? block.example?.trim() : undefined;
+    if (kind === 'video' && block.transcript !== undefined &&
+        (typeof block.transcript !== 'string' || block.transcript.length > courseVideoTranscriptLimit)) return null;
+    const transcript = kind === 'video' ? block.transcript?.trim() : undefined;
     const usesUrl = kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document';
     if ((kind === 'image' || kind === 'video') && !courseMediaUrl(block.url, kind)) return null;
     if (kind === 'link' && !courseLink(block.url)) return null;
     if (kind === 'document' && !courseMediaUrl(block.url, 'pdf')) return null;
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
-      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }) });
+      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }) });
   }
   return blocks;
 }

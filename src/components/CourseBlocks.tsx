@@ -49,6 +49,13 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
             <p>{block.text}</p>
             <video className={styles.courseIntroVideo} aria-label={block.text} controls playsInline preload="none" src={block.url} />
           </>}
+          {block.transcript && (mode === 'print' ? <>
+            <p><strong>Transkript</strong></p>
+            <p className={styles.materialText}>{block.transcript}</p>
+          </> : <details className={styles.savedPreview}>
+            <summary>Transkript lesen</summary>
+            <p className={styles.materialText}>{block.transcript}</p>
+          </details>)}
         </div>;
         case 'document': return <p key={block.id}>
           <a href={block.url} rel="noreferrer">{block.text} (PDF)</a>

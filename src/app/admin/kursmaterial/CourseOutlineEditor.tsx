@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, courseMediaUrl, courseReflectionExampleLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseVideoTranscriptLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
@@ -46,7 +46,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, ...(block.quiz?.options ?? [])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -308,6 +308,13 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
               <small>Die Datei ist über ihre Adresse öffentlich abrufbar.</small>
             </label>
           </>}
+          {block.kind === 'video' && <label>Transkript (freiwillig)
+            <textarea value={block.transcript ?? ''} rows={5} maxLength={courseVideoTranscriptLimit}
+              onChange={event => onChange(blocks.map(row => row.id === block.id
+                ? { ...row, transcript: event.target.value }
+                : row))} />
+            <small>Der Text erscheint beim Video sowie in Druckansicht und Textdownload.</small>
+          </label>}
           {block.kind === 'link' && <label>Linkadresse
             <input value={block.url ?? ''} maxLength={1400} required onChange={event =>
               onChange(blocks.map(row => row.id === block.id ? { ...row, url: event.target.value } : row))} />
