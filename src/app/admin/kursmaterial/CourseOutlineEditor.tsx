@@ -7,6 +7,7 @@ import { createTextSearch } from '../../../lib/search-text';
 import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
+import CourseAudioSelector from './CourseAudioSelector';
 import QuizBlockEditor from './QuizBlockEditor';
 import CourseParagraphEditor from './CourseParagraphEditor';
 import CourseGalleryEditor from './CourseGalleryEditor';
@@ -412,19 +413,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             <input value={block.url ?? ''} maxLength={1400} required onChange={event =>
               onChange(blocks.map(row => row.id === block.id ? { ...row, url: event.target.value } : row))} />
           </label>}
-          {block.kind === 'audio' && <label>Meditation auswählen
-            <select required value={block.audioId ?? ''} onChange={event =>
-              onChange(blocks.map(row => row.id === block.id ? { ...row, audioId: event.target.value } : row))}>
-              <option value="">Meditation wählen</option>
-              {block.audioId && !audioChoices?.some(entry => entry.id === block.audioId) &&
-                <option value={block.audioId}>Bisherige Meditation</option>}
-              {(audioChoices ?? []).map(entry => (
-                <option key={entry.id} value={entry.id}>{entry.title}
-                  {entry.status === 'draft' ? ' · Entwurf' : entry.status === 'scheduled' ? ' · Geplant' : ''}
-                </option>
-              ))}
-            </select>
-          </label>}
+          {block.kind === 'audio' && <CourseAudioSelector choices={audioChoices} value={block.audioId ?? ''}
+            onChange={audioId => onChange(blocks.map(row => row.id === block.id ? { ...row, audioId } : row))} />}
           {block.kind === 'reflection' && <label>Beispielimpuls (freiwillig)
             <textarea value={block.example ?? ''} maxLength={courseReflectionExampleLimit} rows={3}
               onChange={event => onChange(blocks.map(row =>

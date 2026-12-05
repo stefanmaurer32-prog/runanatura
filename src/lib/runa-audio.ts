@@ -146,19 +146,30 @@ export async function listAudioEntries({ supabase }: Member, allowDrafts = false
   return data as AudioEntry[];
 }
 
-export type CourseAudioChoice = { id: string; title: string; status: 'visible' | 'draft' | 'scheduled' };
+export type CourseAudioChoice = {
+  id: string;
+  title: string;
+  category: string | null;
+  status: 'visible' | 'draft' | 'scheduled';
+  access: 'member' | 'purchase' | 'package';
+};
 
-export async function listCourseAudioChoices({ supabase }: Member) {
+export async function listCourseAudioChoices(member: Member) {
+  const { supabase } = member;
+  const categories = new Map((await listAudioCategories(member).catch(() => []))
+    .map(category => [category.id, category.name]));
   const choices: CourseAudioChoice[] = [];
   const batchSize = 200;
   const now = Date.now();
   while (true) {
-    const { data, error } = await supabase.from(entries).select('id,title,visible,release_at')
+    const { data, error } = await supabase.from(entries).select('id,title,visible,release_at,category_id,price_rappen,package_only')
       .eq('lifecycle', 'active').order('title').order('id').range(choices.length, choices.length + batchSize - 1);
     if (error) throw error;
-    choices.push(...data.map(entry => ({
+    choices.push(...data.map((entry): CourseAudioChoice => ({
       id: entry.id, title: entry.title,
-      status: !entry.visible ? 'draft' as const : entry.release_at && Date.parse(entry.release_at) > now ? 'scheduled' as const : 'visible' as const
+      category: categories.get(entry.category_id) ?? null,
+      access: entry.package_only ? 'package' : entry.price_rappen > 0 ? 'purchase' : 'member',
+      status: !entry.visible ? 'draft' : entry.release_at && Date.parse(entry.release_at) > now ? 'scheduled' : 'visible'
     })));
     if (data.length < batchSize) return choices;
   }
