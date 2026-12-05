@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type DragEvent } from 'react';
+import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
@@ -29,6 +29,9 @@ export default function CourseOutlineEditor({
   audioChoices: CourseAudioChoice[] | null;
 }) {
   const dragged=useRef<DragItem|null>(null);
+  const outlineId = useId();
+  const chapterAnchor = (id: string) => `${outlineId}-chapter-${id}`;
+  const lessonAnchor = (id: string) => `${outlineId}-lesson-${id}`;
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
 
   function changeChapter(id: string, update: Partial<CourseChapter>) {
@@ -96,8 +99,31 @@ export default function CourseOutlineEditor({
   return (
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
+      {chapters.length > 0 && (
+        <label>
+          <span>Zu Kapitel oder Lektion springen</span>
+          <select value="" onChange={event => {
+            const target = document.getElementById(event.target.value);
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'start' });
+          }}>
+            <option value="">Kapitel oder Lektion auswählen</option>
+            {chapters.map((chapter, index) => (
+              <optgroup key={chapter.id} label={chapter.title || `Kapitel ${index + 1}`}>
+                <option value={chapterAnchor(chapter.id)}>Kapitel bearbeiten</option>
+                {chapter.lessons.map((lesson, lessonIndex) => (
+                  <option key={lesson.id} value={lessonAnchor(lesson.id)}>
+                    {lesson.title || `Lektion ${lessonIndex + 1}`}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
       {chapters.map((chapter, index) => (
-        <fieldset className={styles.courseOutlineEditor} key={chapter.id} onDragOver={allowDrop} onDrop={event=>dropChapter(event,chapter)}>
+        <fieldset className={styles.courseOutlineEditor} key={chapter.id} id={chapterAnchor(chapter.id)} tabIndex={-1}
+          onDragOver={allowDrop} onDrop={event=>dropChapter(event,chapter)}>
           <legend>Kapitel {index + 1}</legend>
           <span className={styles.courseDrag} aria-hidden="true" draggable
             onDragStart={event=>startDrag(event,{chapter:chapter.id})} onDragEnd={()=>{dragged.current=null;}}>⠿ Kapitel ziehen</span>
@@ -119,7 +145,7 @@ export default function CourseOutlineEditor({
             }}>Kapitel entfernen</button>
           </div>
           {chapter.lessons.map((lesson, lessonIndex) => (
-            <fieldset className={styles.courseOutlineEditor} key={lesson.id}
+            <fieldset className={styles.courseOutlineEditor} key={lesson.id} id={lessonAnchor(lesson.id)} tabIndex={-1}
               onDragOver={event=>{if(dragged.current?.lesson)allowDrop(event);}} onDrop={event=>{
                 const drag=dragged.current;
                 if (!drag?.lesson) return;
