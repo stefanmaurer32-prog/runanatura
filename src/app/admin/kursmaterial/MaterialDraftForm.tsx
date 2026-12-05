@@ -1,15 +1,21 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 
+import { useCourseDraftRecovery } from '../../../hooks/useCourseDraftRecovery';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
-import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
+import { replaceCourseAudio, replaceCourseFile } from '../../../lib/course-media-references';
+import { courseLink } from '../../../lib/course-curriculum';
+import { courseDetailLimits, courseOfferHighlightLimits, readCourseOfferHighlights, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
+import CourseMediaReplacement from './CourseMediaReplacement';
 import CourseOutlineEditor from './CourseOutlineEditor';
+import CourseStarterPicker from './CourseStarterPicker';
+import MaterialPreview from './MaterialPreview';
 
 const initialState: SaveMaterialState = { error: null };
 
@@ -18,6 +24,7 @@ export default function MaterialDraftForm({
   revision,
   content,
   limits,
+  recoveryMemberId,
   workbooks, audioChoices,
   asTemplate = false
 }: {
@@ -25,13 +32,26 @@ export default function MaterialDraftForm({
   revision: number | null;
   content: MaterialContent;
   limits: Record<'title' | 'summary' | 'text', number>;
+  recoveryMemberId?: string;
   workbooks: LinkableWorkbook[] | null;
   audioChoices: CourseAudioChoice[] | null;
   asTemplate?: boolean;
 }) {
   const [draft, setDraft] = useState(content);
+  const [showPreview, setShowPreview] = useState(false);
+  const [starterAdded, setStarterAdded] = useState(false);
+  const previewId = useId();
+  const offerFieldsId = useId();
+  const highlightsHint = `${offerFieldsId}-highlights-hint`;
+  const highlightsInvalid = !readCourseOfferHighlights(draft.details.offerHighlights ?? '');
+  const highlightsMessage = `Bis zu ${courseOfferHighlightLimits.count} Leistungen mit je ${courseOfferHighlightLimits.line} Zeichen. Erfasse eine Leistung pro Zeile.`;
+  const sampleLessons = draft.chapters?.flatMap(chapter => chapter.lessons).filter(lesson => lesson.text.trim()) ?? [];
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
+  const { recovery, stored, clearRecovery } = useCourseDraftRecovery(
+    recoveryMemberId && revision !== null ? { memberId: recoveryMemberId, slug, revision } : null,
+    draft, changed
+  );
   useUnsavedChanges({ hasChanges:changed, saving:pending });
 
   function updateDetail(field: keyof CourseDetails, value: string) {
@@ -40,6 +60,17 @@ export default function MaterialDraftForm({
 
   return (
     <form action={action}>
+      {recovery && <div className={styles.notice}>
+        <p>In diesem Tab gibt es ungespeicherte Eingaben zu dieser Entwurfsfassung.</p>
+        <div className={styles.materialActions}>
+          <button type="button" className={styles.secondary} disabled={changed || pending} onClick={() => {
+            setDraft(recovery);
+            clearRecovery();
+          }}>Eingaben wiederherstellen</button>
+          <button type="button" className={styles.secondary} disabled={pending}
+            onClick={clearRecovery}>Zwischenspeicher verwerfen</button>
+        </div>
+      </div>}
       {draft.chapters && <label>
         Lernformat
         <select name="format" value={draft.workbook ? 'workbook' : 'lesson'} onChange={event => {
@@ -82,7 +113,9 @@ export default function MaterialDraftForm({
           <input name="introVideo" value={draft.details.introVideo ?? ''} maxLength={courseDetailLimits.introVideo}
             onChange={event => updateDetail('introVideo', event.target.value)} aria-describedby="course-video-help" />
         </label>
-        <p id="course-video-help">Kopiere die Adresse einer MP4-Datei aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+        <p id="course-video-help">Wähle ein MP4-Video aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+        <MediaPicker kind="video" value={draft.details.introVideo ?? ''}
+          onChange={value => updateDetail('introVideo', value)} disabled={pending} />
         {draft.chapters && !draft.workbook && (workbooks === null ? (
           <>
             <input type="hidden" name="linkedWorkbook" value={draft.details.linkedWorkbook ?? ''} />
@@ -101,22 +134,102 @@ export default function MaterialDraftForm({
           </label>
         ))}
       </details>
+      <details className={styles.savedPreview} open={Boolean(content.details.offerHighlights || content.details.offerFlow)}
+        onInvalidCapture={event => { event.currentTarget.open = true; }}>
+        <summary>Leistungen und Ablauf auf der Angebotsseite</summary>
+        <div>
+          <label htmlFor={`${offerFieldsId}-highlights`}>Was du erhältst</label>
+          <textarea id={`${offerFieldsId}-highlights`} name="offerHighlights" rows={4} value={draft.details.offerHighlights ?? ''} maxLength={courseDetailLimits.offerHighlights}
+            aria-describedby={highlightsHint} aria-invalid={highlightsInvalid || undefined}
+            ref={field => { field?.setCustomValidity(highlightsInvalid ? highlightsMessage : ''); }}
+            onChange={event => updateDetail('offerHighlights', event.target.value)} />
+        </div>
+        <p id={highlightsHint}>{highlightsMessage}</p>
+        <div>
+          <label htmlFor={`${offerFieldsId}-flow`}>So läuft es ab</label>
+          <textarea id={`${offerFieldsId}-flow`} name="offerFlow" rows={5} value={draft.details.offerFlow ?? ''} maxLength={courseDetailLimits.offerFlow}
+            onChange={event => updateDetail('offerFlow', event.target.value)} />
+        </div>
+      </details>
+      {draft.chapters && <details className={styles.savedPreview} open={Boolean(content.details.previewTitle)}
+        onInvalidCapture={event => { event.currentTarget.open = true; }}>
+        <summary>Lektionsprobe vor der Freischaltung</summary>
+        <p>Die veröffentlichte Probe ist für angemeldete Mitglieder sichtbar, die den Kurs noch nicht freigeschaltet haben.</p>
+        {sampleLessons.length > 0 && !draft.details.previewTitle && !draft.details.previewText && <label>
+          Titel und Text aus Lektion übernehmen
+          <select value="" disabled={pending} onChange={event => {
+            const lesson = sampleLessons.find(item => item.id === event.target.value);
+            if (lesson) setDraft(current => ({ ...current, details: { ...current.details,
+              previewTitle: lesson.title, previewText: lesson.text } }));
+          }}>
+            <option value="">Lektion auswählen</option>
+            {sampleLessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
+          </select>
+        </label>}
+        <label>
+          Titel der Probe
+          <input name="previewTitle" value={draft.details.previewTitle ?? ''} maxLength={courseDetailLimits.previewTitle}
+            onChange={event => updateDetail('previewTitle', event.target.value)}
+            required={Boolean(draft.details.previewText?.trim())} />
+        </label>
+        <label>
+          Text der Probe
+          <textarea name="previewText" rows={5} value={draft.details.previewText ?? ''} maxLength={courseDetailLimits.previewText}
+            onChange={event => updateDetail('previewText', event.target.value)}
+            required={Boolean(draft.details.previewTitle?.trim())} />
+        </label>
+        {(draft.details.previewTitle || draft.details.previewText) && <button type="button" className={styles.secondary}
+          disabled={pending} onClick={() => setDraft(current => ({ ...current, details: { ...current.details,
+            previewTitle: '', previewText: '' } }))}>Lektionsprobe entfernen</button>}
+      </details>}
       <label>
         <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />
       </label>
       <input type="hidden" name="curriculum" value={draft.chapters ? JSON.stringify(draft.chapters) : ''} />
+      {draft.chapters?.length === 0 && <CourseStarterPicker key={draft.workbook ? 'workbook' : 'course'}
+        workbook={draft.workbook} disabled={pending} onApply={chapters => {
+          setDraft(current => current.chapters?.length === 0 ? { ...current, chapters } : current);
+          setStarterAdded(true);
+        }} />}
+      <div role="status">{starterAdded && draft.chapters && draft.chapters.length > 0 &&
+        'Gliederung eingefügt. Die Kapitel, Lektionen und Übungen lassen sich unten bearbeiten.'}</div>
+      {draft.chapters && <CourseMediaReplacement chapters={draft.chapters} disabled={pending} audioChoices={audioChoices}
+        onReplace={(source, replacement) => setDraft(current => current.chapters
+          ? { ...current, chapters: source.kind === 'audio'
+            ? replaceCourseAudio(current.chapters, source.audioId, replacement)
+            : replaceCourseFile(current.chapters, source, replacement) }
+          : current)} />}
       {draft.chapters ? (
-        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices}
+        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
       ) : (
         <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>
           In Kurs oder Arbeitsbuch umwandeln
         </button>
       )}
-      <button type="submit" className={styles.primary} disabled={pending}>
-        {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
-      </button>
+      <div role="status">
+        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{stored && ' Eine Kopie liegt in diesem Browser-Tab.'}</p>}
+      </div>
+      <div className={styles.materialActions}>
+        <button type="submit" className={styles.primary} disabled={pending}>
+          {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
+        </button>
+        <button type="button" className={styles.secondary} aria-expanded={showPreview} aria-controls={previewId}
+          onClick={() => setShowPreview(current => !current)}>
+          {showPreview ? 'Vorschau schliessen' : 'Aktuelle Eingaben ansehen'}
+        </button>
+      </div>
+      <section id={previewId} hidden={!showPreview} aria-labelledby={`${previewId}-heading`}>
+        {showPreview && <>
+          <h3 id={`${previewId}-heading`}>Vorschau der aktuellen Eingaben</h3>
+          <p>Zum Übernehmen in den gespeicherten Entwurf wähle «Entwurf speichern».</p>
+          <MaterialPreview
+            content={{ ...draft, details: { ...draft.details,
+              introVideo: courseLink(draft.details.introVideo) ? draft.details.introVideo : undefined } }}
+            workbooks={workbooks} audioChoices={audioChoices} />
+        </>}
+      </section>
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
     </form>
   );

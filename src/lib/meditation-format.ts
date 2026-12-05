@@ -14,8 +14,11 @@ export function isAudioId(value: unknown): value is string {
   );
 }
 
-export function meditationInLibraryHref(id: string) {
-  return `/mitglieder/audiothek?meditation=${encodeURIComponent(id)}`;
+export function meditationInLibraryHref(id: string, course?: { slug: string; id?: string }) {
+  if (!course) return `/mitglieder/audiothek?meditation=${encodeURIComponent(id)}`;
+  const query = new URLSearchParams({ meditation: id, kurs: course.slug });
+  if (course.id) query.set('lektion', course.id);
+  return `/mitglieder/audiothek?${query}`;
 }
 
 export function isRecordingFormat(value: string): value is RecordingFormat {

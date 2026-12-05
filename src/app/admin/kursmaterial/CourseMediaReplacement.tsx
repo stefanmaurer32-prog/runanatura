@@ -1,0 +1,92 @@
+import { useId, useState } from 'react';
+import MediaPicker from '../../../components/MediaPicker';
+import { courseMediaUrl, type CourseChapter } from '../../../lib/course-curriculum';
+import { courseAudioReferences, courseFileReferences, courseFileTypes, type CourseMediaReference } from '../../../lib/course-media-references';
+import { isAudioId } from '../../../lib/meditation-format';
+import type { CourseAudioChoice } from '../../../lib/runa-audio';
+import styles from '../../mitglieder/members.module.css';
+import CourseAudioSelector from './CourseAudioSelector';
+
+function sourceKey(source: CourseMediaReference) {
+  return `${source.kind}:${source.kind === 'audio' ? source.audioId : source.url}`;
+}
+
+export default function CourseMediaReplacement({ chapters, disabled, onReplace, audioChoices }: {
+  chapters: CourseChapter[];
+  disabled: boolean;
+  audioChoices: CourseAudioChoice[] | null;
+  onReplace: (source: CourseMediaReference, replacement: string) => void;
+}) {
+  const sourceId = useId();
+  const [selection, setSelection] = useState('');
+  const [replacement, setReplacement] = useState({ value: '', label: '' });
+  const [notice, setNotice] = useState('');
+  const audio = courseAudioReferences(chapters);
+  const sources = [...courseFileReferences(chapters), ...audio];
+  const choices = new Map(audioChoices?.map(choice => [choice.id, choice]));
+  const source = sources.find(file => sourceKey(file) === selection);
+  const original = source?.kind === 'audio' ? source.audioId : source?.url;
+  const canReplace = source && !disabled && original !== replacement.value && (source.kind === 'audio'
+    ? isAudioId(replacement.value) && choices.has(replacement.value)
+    : replacement.value.length <= 1400 && courseMediaUrl(replacement.value, courseFileTypes[source.kind].picker));
+
+  if (!sources.length) return null;
+
+  return <details className={styles.savedPreview}>
+    <summary>{audio.length ? 'Datei- und Meditationsverweise' : 'Dateiverweise im Entwurf ersetzen'}</summary>
+    <p id="dateiverweise-ersetzen">{audio.length
+      ? 'Wähle eine Datei oder Meditation und ersetze ihre Verweise im gesamten Entwurf.'
+      : 'Wähle eine Datei und ersetze ihre Verweise in allen betroffenen Lektionen dieses Entwurfs.'}</p>
+    <div className={styles.courseAudioSelect}>
+      <label htmlFor={sourceId}>{audio.length ? 'Verwendete Datei oder Meditation' : 'Verwendete Datei'}</label>
+      <select id={sourceId} disabled={disabled} value={source ? selection : ''} onChange={event => {
+        setSelection(event.target.value);
+        setReplacement({ value: '', label: '' });
+        setNotice('');
+      }}>
+        <option value="">{audio.length ? 'Verweis auswählen' : 'Datei auswählen'}</option>
+        {sources.map(item => <option key={sourceKey(item)} value={sourceKey(item)}>
+          {item.kind === 'audio'
+            ? `Meditation · ${choices.get(item.audioId)?.title ?? (item.usages.find(usage => usage.label.trim())?.label || 'Bisherige Meditation')}`
+            : `${courseFileTypes[item.kind].label} · ${item.usages.find(usage => usage.label.trim())?.label || 'Unbenannte Datei'} · ${item.url.split('/').at(-1)}`}
+          {' '}({item.usages.length})
+        </option>)}
+      </select>
+    </div>
+    {source && <>
+      {source.kind !== 'audio' && courseMediaUrl(source.url, courseFileTypes[source.kind].picker) && <p>
+        <a href={source.url} target="_blank" rel="noopener noreferrer">Bisherige Datei öffnen</a>
+      </p>}
+      <p>Betroffene Lektionen und Verweise</p>
+      <ul>
+        {source.usages.map(usage => <li key={usage.blockId}>
+          {usage.chapter || 'Unbenanntes Kapitel'} / {usage.lesson || 'Unbenannte Lektion'}
+          {usage.label && ` · ${usage.label}`}
+        </li>)}
+      </ul>
+      {source.kind === 'audio' && <p>Bei der nächsten Veröffentlichung gelten die betroffenen Lektionen als überarbeitet. Teilnehmende schliessen sie in der neuen Fassung erneut ab.</p>}
+      {source.kind === 'video' && <p>Prüfe nach dem Austausch, ob die Transkripte zum neuen Video passen.</p>}
+      {source.kind === 'audio'
+        ? <CourseAudioSelector key={selection} choices={audioChoices} disabled={disabled} replacement value={replacement.value}
+          onChange={value => setReplacement({ value, label: choices.get(value)?.title ?? '' })} />
+        : <MediaPicker key={selection} kind={courseFileTypes[source.kind].picker} disabled={disabled}
+          value={replacement.value} onChange={(url, item) => setReplacement({ value: url, label: item?.title || item?.name || '' })} />}
+      {replacement.value && <p>Gewählter Ersatz <strong>{replacement.label}</strong></p>}
+      {original === replacement.value && <p>{source.kind === 'audio' ? 'Wähle eine andere Meditation.' : 'Wähle eine andere Ersatzdatei.'}</p>}
+      <button type="button" className={styles.secondary}
+        disabled={!canReplace}
+        onClick={() => {
+          if (!canReplace) return;
+          onReplace(source, replacement.value);
+          setNotice(source.usages.length === 1
+            ? '1 Verweis ersetzt. Speichere den Entwurf, um die Änderung zu übernehmen.'
+            : `${source.usages.length} Verweise ersetzt. Speichere den Entwurf, um die Änderungen zu übernehmen.`);
+          setSelection('');
+          setReplacement({ value: '', label: '' });
+        }}>
+        Verweise im Entwurf ersetzen
+      </button>
+    </>}
+    <div role="status">{notice && <p className={styles.notice}>{notice}</p>}</div>
+  </details>;
+}

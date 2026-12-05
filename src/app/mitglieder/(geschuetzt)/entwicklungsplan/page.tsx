@@ -8,6 +8,7 @@ import { createDevelopmentGoal } from './actions';
 import GoalFields from './GoalFields';
 import GrowthSharing from '../../../../components/growth/GrowthSharing';
 import PlanPages from './PlanPages';
+import UpcomingTasks from './UpcomingTasks';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title:'Mein Entwicklungsplan | RUNA NATURA',robots:{index:false,follow:false} };
@@ -23,7 +24,8 @@ const messages = new Map([
 export default async function DevelopmentPlan({ searchParams }: {
   searchParams:Promise<{meldung?:string|string[];seite?:string|string[]}>
 }) {
-  const { supabase,user } = await requireRunaMember();
+  const member = await requireRunaMember();
+  const { supabase,user } = member;
   const { meldung,seite } = await searchParams;
   const page = developmentPage(seite);
   const start = (page-1)*developmentPageSize;
@@ -42,6 +44,7 @@ export default async function DevelopmentPlan({ searchParams }: {
     <Link href="/mitglieder/entwicklung">Entwicklungsverlauf und Auszeichnungen</Link>
     <GrowthSharing/>
     {message && <p className={styles.notice} role="status">{message}</p>}
+    <UpcomingTasks member={member} />
     <section className={styles.profile} aria-labelledby="new-development-goal">
       <h2 id="new-development-goal">Eigenes Ziel erfassen</h2>
       <form action={createDevelopmentGoal.bind(null,crypto.randomUUID())}>

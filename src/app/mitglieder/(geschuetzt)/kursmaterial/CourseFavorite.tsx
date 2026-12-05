@@ -8,15 +8,17 @@ export function FavoriteNotice({ status }: { status?: string | string[] }) {
   return null;
 }
 
-export default function CourseFavorite({ slug, title, active, returnTo }: {
+export default function CourseFavorite({ slug, title, active, returnTo, search = '', openOnly = false }: {
   slug: string;
   title: string;
   active: boolean;
   returnTo: CourseFavoriteSource;
+  search?: string;
+  openOnly?: boolean;
 }) {
   const label = active ? 'Aus Favoriten entfernen' : 'Als Favorit merken';
   return (
-    <form action={changeCourseFavorite.bind(null, slug, !active, returnTo)}>
+    <form action={changeCourseFavorite.bind(null, slug, !active, returnTo, search, openOnly)}>
       <button className={styles.secondary} type="submit" aria-label={`${label} · ${title}`}>
         {label}
       </button>

@@ -5,6 +5,7 @@ import { createClient } from '../lib/supabase/client';
 import type { sessionChangeAccountPath } from '../lib/session-change';
 
 type LoginDestination = '/admin' | '/mitglieder' | '/mitglieder/einladung' | '/mitglieder/kompass-uebernehmen'
+  | `/mitglieder/kursmaterial/${string}`
   | typeof sessionChangeAccountPath | `${typeof sessionChangeAccountPath}?antwort=${string}`;
 
 export default function PasswordLogin({ title, destination }: { title: string; destination: LoginDestination }) {
