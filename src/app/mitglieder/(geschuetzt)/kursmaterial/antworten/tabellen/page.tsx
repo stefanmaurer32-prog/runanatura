@@ -44,6 +44,8 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
         <div className={styles.materialActions}>
           <Link href={`/mitglieder/kursmaterial/${answer.slug}?lektion=${answer.lesson_id}`} prefetch={false}>Lektion öffnen</Link>
           <a href={`${path}/${answer.id}/download`} download>Tabelle herunterladen</a>
+          <a href={`/mitglieder/kursmaterial/antworten/sicherung?arbeitsbuch=${encodeURIComponent(answer.slug)}`}
+            aria-label={`Antworten und Tabellen aus ${answer.workbook_title} herunterladen`}>Sicherung dieses Arbeitsbuchs herunterladen</a>
         </div>
         <details className={styles.savedPreview}>
           <summary>Tabelle löschen</summary>

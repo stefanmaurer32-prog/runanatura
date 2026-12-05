@@ -119,6 +119,9 @@ export default async function MemberCourseMaterialPage({
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht?antworten=eigene`} prefetch={false}>Mit eigenen Antworten drucken</Link>
         <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
+        {!lektion && <a href={`/mitglieder/kursmaterial/antworten/sicherung?arbeitsbuch=${encodeURIComponent(slug)}`}>
+          Antworten und Tabellen dieses Arbeitsbuchs herunterladen
+        </a>}
       </div>}
 
       {message && !goalMessage && <p className={styles.notice} role="status">{message}</p>}

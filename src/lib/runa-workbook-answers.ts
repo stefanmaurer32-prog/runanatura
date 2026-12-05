@@ -67,9 +67,12 @@ export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: 
   return (data ?? []) as unknown as WorkbookTableAnswer[];
 }
 
-export async function listWorkbookTableAnswers({ supabase, user }: Member, after: string | null, limit: number) {
+export async function listWorkbookTableAnswers(
+  { supabase, user }: Member, after: string | null, limit: number, { workbookSlug }: { workbookSlug?: string } = {}
+) {
   const query = supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
     .eq('user_id', user.id).order('id').limit(limit);
+  if (workbookSlug) query.eq('slug', workbookSlug);
   if (after) query.gt('id', after);
   const { data, error } = await query;
   if (error) throw error;
@@ -86,9 +89,11 @@ export function readWorkbookAnswerTitleSearch(term: unknown, field: unknown): Wo
 }
 
 export async function listWorkbookAnswers(
-  { supabase, user }: Member, after: string | null, limit: number, search?: WorkbookAnswerTitleSearch
+  { supabase, user }: Member, after: string | null, limit: number,
+  { search, workbookSlug }: { search?: WorkbookAnswerTitleSearch; workbookSlug?: string } = {}
 ) {
   const query = supabase.from('runa_workbook_answers').select(fields).eq('user_id', user.id).order('id').limit(limit);
+  if (workbookSlug) query.eq('slug', workbookSlug);
   if (search?.term) {
     const column = search.field === 'lektion' ? 'lesson_title' : 'workbook_title';
     const literal = search.term.replace(/[\\%_]/g, '\\$&');

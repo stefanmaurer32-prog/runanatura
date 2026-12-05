@@ -17,7 +17,7 @@ async function collect<T extends { id: string }>(load: (after: string | null) =>
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const headers = new Headers({
     'Cache-Control': 'private, no-store',
     'Content-Type': 'text/plain; charset=utf-8',
@@ -26,22 +26,31 @@ export async function GET() {
   const member = await getRunaMember();
   if (!member) return new Response('Anmeldung erforderlich.', { status: 403, headers });
 
+  const workbookSlugs = new URL(request.url).searchParams.getAll('arbeitsbuch');
+  const [workbookSlug] = workbookSlugs;
+  if (workbookSlugs.length > 1 ||
+      (workbookSlug !== undefined && (workbookSlug.length > 80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(workbookSlug)))) {
+    return new Response('Das Arbeitsbuch konnte nicht zugeordnet werden.', { status: 400, headers });
+  }
+
   try {
     const [answers, tables] = await Promise.all([
-      collect(after => listWorkbookAnswers(member, after, batchSize),
+      collect(after => listWorkbookAnswers(member, after, batchSize, { workbookSlug }),
         row => `${row.workbook_title}\n${row.lesson_title}\n${row.answer}`),
-      collect(after => listWorkbookTableAnswers(member, after, batchSize),
+      collect(after => listWorkbookTableAnswers(member, after, batchSize, { workbookSlug }),
         row => `${row.workbook_title}\n${workbookTableAnswerText(row)}`)
     ]);
     if (!answers.length && !tables.length) {
-      return new Response('Du hast noch keine Arbeitsbuchantworten oder Tabellen gespeichert.', { status: 404, headers });
+      return new Response(workbookSlug ? 'Zu diesem Arbeitsbuch sind keine Antworten oder Tabellen gespeichert.'
+        : 'Du hast noch keine Arbeitsbuchantworten oder Tabellen gespeichert.', { status: 404, headers });
     }
 
     const sections = ['Runa Lernwelt · Meine Arbeitsbuchsicherung'];
     if (answers.length) sections.push('Freitextantworten', answers.join('\n\n---\n\n'));
     if (tables.length) sections.push('Ausgefüllte Tabellen', tables.join('\n\n---\n\n'));
 
-    headers.set('Content-Disposition', 'attachment; filename="runa-arbeitsbuchsicherung.txt"');
+    const filename = workbookSlug ? `runa-arbeitsbuchsicherung-${workbookSlug}.txt` : 'runa-arbeitsbuchsicherung.txt';
+    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
     return new Response(`${sections.join('\n\n')}\n`, { headers });
   } catch {
     return new Response('Die Arbeitsbuchsicherung konnte gerade nicht vollständig erstellt werden.', { status: 503, headers });

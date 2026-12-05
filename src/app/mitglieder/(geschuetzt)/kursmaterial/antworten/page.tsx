@@ -25,7 +25,7 @@ export default async function WorkbookAnswersPage({ searchParams }: {
   const [{ ab, meldung, suche, feld }, member] = await Promise.all([searchParams, requireRunaMember()]);
   const after = isLessonId(ab) ? ab : null;
   const search = readWorkbookAnswerTitleSearch(suche, feld);
-  const records = await listWorkbookAnswers(member, after, 21, search).catch(() => null);
+  const records = await listWorkbookAnswers(member, after, 21, { search }).catch(() => null);
   const rows = records?.slice(0, 20) ?? [];
   const next = records && records.length > 20 ? rows.at(-1)?.id : null;
   const notice = meldung ? notices.get(meldung) : undefined;
@@ -76,7 +76,11 @@ export default async function WorkbookAnswersPage({ searchParams }: {
                   <details>
                     <summary>Antwort lesen</summary>
                     <p className={styles.materialText}>{row.answer}</p>
-                    <Link href={`/mitglieder/kursmaterial/${row.slug}?lektion=${row.lesson_id}`}>Zur Übung</Link>
+                    <div className={styles.materialActions}>
+                      <Link href={`/mitglieder/kursmaterial/${row.slug}?lektion=${row.lesson_id}`}>Zur Übung</Link>
+                      <a href={`${path}/sicherung?arbeitsbuch=${encodeURIComponent(row.slug)}`}
+                        aria-label={`Antworten und Tabellen aus ${row.workbook_title} herunterladen`}>Sicherung dieses Arbeitsbuchs herunterladen</a>
+                    </div>
                   </details>
                   <details className={styles.materialActions}>
                     <summary>Antwort löschen</summary>
