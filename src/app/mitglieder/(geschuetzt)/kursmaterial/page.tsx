@@ -22,6 +22,10 @@ type LearningItem = Awaited<ReturnType<typeof listVisibleMaterials>>['items'][nu
 type CardView = Exclude<CourseFavoriteSource, 'detail'>;
 type View = CardView | 'downloads';
 
+function hasCompletedCourse(item: LearningItem) {
+  return item.canOpen && Boolean(item.course && item.course.total > 0 && item.course.completed === item.course.total);
+}
+
 function CourseCard({ item, favorite, view }: { item: LearningItem; favorite: boolean | null; view: CardView }) {
   const { content, course, slug } = item;
   const href = `/mitglieder/kursmaterial/${slug}`;
@@ -32,10 +36,11 @@ function CourseCard({ item, favorite, view }: { item: LearningItem; favorite: bo
       <div className={styles.materialHeader}>
         <h3><Link href={href}>{content.title}</Link></h3>
         {!item.canOpen && <span className={styles.materialStatus}>Freischaltung erforderlich</span>}
-        {(!course && item.completed || course && course.total > 0 && course.completed === course.total)
+        {(!course && item.completed || hasCompletedCourse(item))
           && <span className={styles.materialStatus}>Abgeschlossen</span>}
       </div>
       {content.summary && <p>{content.summary}</p>}
+      {view === 'completed' && <p><Link href={`${href}/abschluss`} prefetch={false}>Abschlussübersicht öffnen</Link></p>}
       {favorite !== null && <CourseFavorite slug={slug} title={content.title} active={favorite} returnTo={view} />}
       {!item.canOpen && <CourseOffer slug={slug} price={item.price} packageOnly={item.packageOnly} packageNames={item.packageNames} />}
       {course && (
@@ -96,7 +101,7 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
               <h3><Link href={path}>{title}</Link></h3>
               <div className={styles.materialActions}>
                 <a href={`${path}/download`} aria-label={`Text herunterladen · ${title}`}>Text herunterladen</a>
-                {item.course && item.course.total > 0 && item.course.completed === item.course.total && (
+                {hasCompletedCourse(item) && (
                   <Link href={`${path}/abschluss`} prefetch={false}
                     aria-label={`Abschlussübersicht öffnen · ${title}`}>Abschlussübersicht öffnen</Link>
                 )}
@@ -135,7 +140,8 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[]; suche?: string | string[] }>;
 }) {
   const [member, { ansicht, favorit, suche }] = await Promise.all([requireRunaMember(), searchParams]);
-  const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent' : ansicht === 'downloads' ? 'downloads' : 'list';
+  const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent'
+    : ansicht === 'downloads' ? 'downloads' : ansicht === 'abgeschlossen' ? 'completed' : 'list';
   const [learning, favoriteIds] = await Promise.all([
     listVisibleMaterials(member, view === 'downloads').catch(() => null), getCourseFavorites(member).catch(() => null)
   ]);
@@ -145,6 +151,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
     const lastOpened = item.course?.lastOpened;
     return lastOpened ? [{ item, openedAt: Date.parse(lastOpened.openedAt) }] : [];
   }).sort((a, b) => b.openedAt - a.openedAt).map(({ item }) => item);
+  const completed = view === 'completed' ? items.filter(hasCompletedCourse) : [];
   const courses = items.filter(item => item.isCourse && !item.isWorkbook);
   const workbooks = items.filter(item => item.isWorkbook);
   const materials = items.filter(item => !item.isCourse);
@@ -164,6 +171,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         <Link href={path} aria-current={view === 'list' ? 'page' : undefined}>Alle Lerninhalte</Link>
         <Link href={`${path}?ansicht=zuletzt`} aria-current={view === 'recent' ? 'page' : undefined}>Zuletzt geöffnet</Link>
         <Link href={`${path}?ansicht=favoriten`} aria-current={view === 'favorites' ? 'page' : undefined}>Meine Favoriten</Link>
+        <Link href={`${path}?ansicht=abgeschlossen`} aria-current={view === 'completed' ? 'page' : undefined}>Abgeschlossen</Link>
         <Link href={`${path}?ansicht=downloads`} aria-current={view === 'downloads' ? 'page' : undefined}>Meine Downloads</Link>
         <Link href={developmentPlanPath}>Lernziele und Aufgaben</Link>
         <Link href={`${growthPath}#tagebuch`}>Entwicklungstagebuch</Link>
@@ -182,6 +190,11 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
           <h2 id="learning-recent">Zuletzt geöffnet</h2>
           {!learning.readingAvailable ? <p role="alert">Zuletzt geöffnete Lektionen konnten gerade nicht geladen werden.</p>
             : recent.length ? renderCards(recent, 'recent') : <p>Hier erscheinen Kurse und Arbeitsbücher, in denen du eine Lektion geöffnet hast.</p>}
+        </section>
+      ) : view === 'completed' ? (
+        <section aria-labelledby="learning-completed">
+          <h2 id="learning-completed">Abgeschlossene Kurse und Arbeitsbücher</h2>
+          {completed.length ? renderCards(completed, 'completed') : <p>Hier erscheinen Kurse und Arbeitsbücher, sobald du alle Lektionen abgeschlossen hast.</p>}
         </section>
       ) : view === 'downloads' ? <CourseDownloads items={items} search={typeof suche === 'string' ? suche.slice(0, 120).trim() : ''} /> : (
         <>
