@@ -109,7 +109,7 @@
 - Bildergalerien in Lektionen unterstützen bis zu sechs Bilder aus der Medienbibliothek mit eigener Reihenfolge und Bildbeschreibungen. Die Galerie erscheint auch in Vorschau und Ausdruck. Textdownloads enthalten die Beschreibungen und Links.
 - Tabellen als Arbeitsblattbaustein bieten zwei bis vier Spalten und bis zu zwölf Zeilen. Fabienne kann Inhalte und leere Schreibfelder vorgeben. Die Tabellen sind in Lektion, Vorschau, Druck und Textdownload verfügbar.
 - Für leere Arbeitsblatttabellen stehen bearbeitbare Wochen- und Monatsplaner bereit. Fabienne kann eine Wochenreflexion oder einen Monatsrückblick als Vorlage mit Planertabelle, Skala und Reflexionsfrage in eine vorhandene Lektion einfügen. Bewertungsskalen haben fünf oder zehn Stufen und eigene Endpunktbeschriftungen. Die Auswahl gilt für die geöffnete Lektion. Ausdruck und Textdownload zeigen leere Auswahlfelder.
-- Fabienne kann ihre aktuellen Eingaben im Kurseditor vor dem Speichern in einer Vorschau ansehen. Das Einführungsvideo kann sie direkt aus der Medienbibliothek auswählen.
+- Fabienne kann ihre aktuellen Eingaben im Kurseditor vor dem Speichern in einer Vorschau ansehen. Das Einführungsvideo kann sie direkt aus der Medienbibliothek auswählen. Ungespeicherte Eingaben zu einem bestehenden Entwurf werden im Browser-Tab zwischengespeichert und können nach einem Neuladen derselben Fassung wiederhergestellt werden.
 
 ### Offene Lernwelt-Module
 

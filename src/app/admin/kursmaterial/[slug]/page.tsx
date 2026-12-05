@@ -97,7 +97,8 @@ export default async function EditCourseMaterialPage({
       <section className={styles.profile} aria-labelledby="material-draft">
         <h2 id="material-draft">{material.isTemplate ? 'Vorlage bearbeiten' : 'Entwurf bearbeiten'}</h2>
         <MaterialDraftForm
-          key={material.revision}
+          key={`${slug}-${material.revision}`}
+          recoveryMemberId={member.user.id}
           slug={slug}
           revision={material.revision}
           content={material.draft}

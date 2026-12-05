@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from 'react';
 
+import { useCourseDraftRecovery } from '../../../hooks/useCourseDraftRecovery';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseLink } from '../../../lib/course-curriculum';
@@ -20,6 +21,7 @@ export default function MaterialDraftForm({
   revision,
   content,
   limits,
+  recoveryMemberId,
   workbooks, audioChoices,
   asTemplate = false
 }: {
@@ -27,6 +29,7 @@ export default function MaterialDraftForm({
   revision: number | null;
   content: MaterialContent;
   limits: Record<'title' | 'summary' | 'text', number>;
+  recoveryMemberId?: string;
   workbooks: LinkableWorkbook[] | null;
   audioChoices: CourseAudioChoice[] | null;
   asTemplate?: boolean;
@@ -36,6 +39,10 @@ export default function MaterialDraftForm({
   const previewId = useId();
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
+  const { recovery, stored, clearRecovery } = useCourseDraftRecovery(
+    recoveryMemberId && revision !== null ? { memberId: recoveryMemberId, slug, revision } : null,
+    draft, changed
+  );
   useUnsavedChanges({ hasChanges:changed, saving:pending });
 
   function updateDetail(field: keyof CourseDetails, value: string) {
@@ -44,6 +51,17 @@ export default function MaterialDraftForm({
 
   return (
     <form action={action}>
+      {recovery && <div className={styles.notice}>
+        <p>In diesem Tab gibt es ungespeicherte Eingaben zu dieser Entwurfsfassung.</p>
+        <div className={styles.materialActions}>
+          <button type="button" className={styles.secondary} disabled={changed || pending} onClick={() => {
+            setDraft(recovery);
+            clearRecovery();
+          }}>Eingaben wiederherstellen</button>
+          <button type="button" className={styles.secondary} disabled={pending}
+            onClick={clearRecovery}>Zwischenspeicher verwerfen</button>
+        </div>
+      </div>}
       {draft.chapters && <label>
         Lernformat
         <select name="format" value={draft.workbook ? 'workbook' : 'lesson'} onChange={event => {
@@ -121,7 +139,7 @@ export default function MaterialDraftForm({
         </button>
       )}
       <div role="status">
-        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.</p>}
+        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{stored && ' Eine Kopie liegt in diesem Browser-Tab.'}</p>}
       </div>
       <div className={styles.materialActions}>
         <button type="submit" className={styles.primary} disabled={pending}>
