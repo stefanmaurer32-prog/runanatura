@@ -110,7 +110,8 @@ export default function LessonCourse({
             <h2>{selected.title}</h2>
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
             <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}
-              checklistScope={`${memberId}:${slug}:${version}:${selected.id}`} />
+              checklistScope={`${memberId}:${slug}:${version}:${selected.id}`}
+              goalHref="#course-learning-goals" />
             {selected.exercise && (
               <section className={styles.notice}>
                 <h3>Praxisübung</h3>

@@ -6,8 +6,8 @@ import CourseRatingScale from './CourseRatingScale';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 
-export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, mode = 'lesson' }: {
-  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; mode?: 'lesson' | 'preview' | 'print';
+export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, mode = 'lesson' }: {
+  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string; mode?: 'lesson' | 'preview' | 'print';
 }) {
   if (!blocks?.length) return null;
   const checklistClass = mode === 'print' ? `${styles.courseChecklist} ${styles.workbookChecklist}` : styles.courseChecklist;
@@ -21,6 +21,12 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         case 'quote': return <blockquote className={styles.courseQuote} key={block.id}>
           <p className={styles.materialText}>{block.text}</p>
         </blockquote>;
+        case 'goal': return <div className={styles.courseCallout} key={block.id}>
+          <p><strong>Persönliches Lernziel</strong></p>
+          <p className={styles.materialText}>{block.text}</p>
+          {mode === 'lesson' && goalHref && <p><a href={goalHref}>Eigenes Lernziel erfassen</a></p>}
+          {mode === 'print' && <div className={styles.workbookLines} aria-hidden="true"><i /><i /><i /></div>}
+        </div>;
         case 'info':
         case 'reflection': return <div className={styles.courseCallout} key={block.id}>
           <p><strong>{courseBlockKinds[block.kind]}</strong></p>

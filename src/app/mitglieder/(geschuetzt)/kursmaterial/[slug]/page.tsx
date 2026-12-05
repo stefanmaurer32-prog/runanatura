@@ -81,6 +81,8 @@ export default async function MemberCourseMaterialPage({
   const action = changeMaterialProgress.bind(null, slug, material.version, !material.completed);
   const lesson = material.content.chapters
     ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
+  const hasLessonGoal = Boolean(lesson?.blocks?.some(block => block.kind === 'goal'));
+  const goalMessage = hasLessonGoal && typeof meldung === 'string' && meldung.startsWith('lernziel-') ? message : undefined;
   const workbookSlug = material.content.details.linkedWorkbook;
   const [answer, [workbook], audioTitles, answerStatuses] = await Promise.all([
     material.content.workbook && lesson?.exercise ? getWorkbookAnswer(member, slug, lesson.id)
@@ -116,7 +118,7 @@ export default async function MemberCourseMaterialPage({
         <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
       </div>}
 
-      {message && <p className={styles.notice} role="status">{message}</p>}
+      {message && !goalMessage && <p className={styles.notice} role="status">{message}</p>}
 
       {material.content.chapters ? (
         <>
@@ -141,7 +143,7 @@ export default async function MemberCourseMaterialPage({
           </div>
         </>
       )}
-      {!lektion && <CourseGoals slug={slug} />}
+      {(!lektion || hasLessonGoal) && <CourseGoals slug={slug} lessonId={lesson?.id} message={goalMessage} />}
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
-  info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
+  info: 'Hinweis', reflection: 'Reflexionsfrage', goal: 'Persönliches Lernziel', checklist: 'Checkliste', divider: 'Trennlinie',
   image: 'Bild', gallery: 'Bildergalerie', table: 'Tabelle', scale: 'Bewertungsskala', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', flashcard: 'Lernkarte'
 } as const;
 
@@ -127,6 +127,7 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'checklist': return courseChecklistItems(block.text).map(item => `[ ] ${item}`).join('\n');
     case 'quote': return `«${block.text}»`;
     case 'info':
+    case 'goal':
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
     case 'video': return [block.text, block.url, block.transcript && `Transkript\n${block.transcript}`].filter(Boolean).join('\n');
     case 'scale': return block.scale ? [
