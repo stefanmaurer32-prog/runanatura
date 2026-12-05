@@ -43,6 +43,10 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         }
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
+        case 'document': return <p key={block.id}>
+          <a href={block.url} rel="noreferrer">{block.text} (PDF)</a>
+          {mode === 'print' && <small className={styles.materialText}> · {block.url}</small>}
+        </p>;
         case 'link': return <p key={block.id}><a href={block.url} rel="noreferrer">{block.text}</a></p>;
         case 'quiz': {
           if (!block.quiz || block.quiz.correctIndex === null) return null;

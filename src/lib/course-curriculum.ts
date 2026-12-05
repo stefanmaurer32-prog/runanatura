@@ -4,7 +4,7 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', link: 'Link', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage'
+  image: 'Bild', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
@@ -20,7 +20,7 @@ export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, o
 
 export function courseBlockMaxLength(kind: BlockKind) {
   if (kind === 'quiz') return courseQuizLimits.question;
-  return kind === 'heading' || kind === 'image' || kind === 'link' ? courseLimits.title : 3000;
+  return kind === 'heading' || kind === 'image' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
 }
 
 export function createCourseQuiz(): CourseQuiz {
@@ -84,6 +84,7 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'info':
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
     case 'image':
+    case 'document':
     case 'link': return `${block.text}\n${block.url}`;
     case 'quiz': return block.quiz ? [
       courseBlockKinds.quiz, block.text, ...block.quiz.options.map(option => `[ ] ${option}`)
@@ -131,14 +132,19 @@ export function courseLink(value: unknown): value is string {
   return menuUrl(value) && !/^http:/i.test(value);
 }
 
-export function courseMediaUrl(value: unknown, kind: 'image' | 'video'): value is string {
+export function courseMediaUrl(value: unknown, kind: 'image' | 'video' | 'pdf'): value is string {
   if (!courseLink(value)) return false;
   if (kind === 'video' && !/\.mp4$/i.test(value)) return false;
-  if (value.startsWith('/')) return /^\/images\/[a-z0-9][a-z0-9._-]*\.(?:avif|png|jpe?g|webp|gif)$/i.test(value);
+  if (value.startsWith('/')) return kind !== 'pdf' && /^\/images\/[a-z0-9][a-z0-9._-]*\.(?:avif|png|jpe?g|webp|gif)$/i.test(value);
   const storage = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!storage) return false;
   const url = new URL(value);
-  return url.origin === new URL(storage).origin && url.pathname.startsWith('/storage/v1/object/public/cms-media/');
+  if (url.origin !== new URL(storage).origin) return false;
+  if (kind === 'pdf') {
+    return !url.search && !url.hash &&
+      /^\/storage\/v1\/object\/public\/cms-media\/[a-z0-9][a-z0-9._-]*\.pdf$/i.test(url.pathname);
+  }
+  return url.pathname.startsWith('/storage/v1/object/public/cms-media/');
 }
 
 export function isLessonId(value: unknown): value is string {
@@ -177,8 +183,10 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'reflection' && block.example !== undefined &&
         (typeof block.example !== 'string' || block.example.length > courseReflectionExampleLimit)) return null;
     const example = kind === 'reflection' ? block.example?.trim() : undefined;
-    const usesUrl = kind === 'image' || kind === 'link';
-    if (usesUrl && !(kind === 'image' ? courseMediaUrl(block.url, 'image') : courseLink(block.url))) return null;
+    const usesUrl = kind === 'image' || kind === 'link' || kind === 'document';
+    if (kind === 'image' && !courseMediaUrl(block.url, 'image')) return null;
+    if (kind === 'link' && !courseLink(block.url)) return null;
+    if (kind === 'document' && !courseMediaUrl(block.url, 'pdf')) return null;
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
       ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }) });
