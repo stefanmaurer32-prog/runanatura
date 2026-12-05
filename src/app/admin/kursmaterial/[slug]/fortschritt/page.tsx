@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getCourseRatingDistribution } from '../../../../../lib/runa-course-ratings';
 import { getAdminCourseProgressSummary, isMaterialSlug, requireCourseAdmin } from '../../../../../lib/runa-courses';
 import styles from '../../../../mitglieder/members.module.css';
 
@@ -17,6 +18,7 @@ export default async function AdminCourseProgressPage({ params }: { params: Prom
 
   const summary = await getAdminCourseProgressSummary(member, slug).catch(() => undefined);
   if (summary === null) notFound();
+  const ratings = summary ? await getCourseRatingDistribution(member, slug, summary.version).catch(() => null) : null;
 
   return <section className={styles.members}>
     <Link href={`/admin/kursmaterial/${slug}`}>Zurück zum Kurseditor</Link>
@@ -31,6 +33,19 @@ export default async function AdminCourseProgressPage({ params }: { params: Prom
           <div><dt>Vollständige Kursabschlüsse</dt><dd>{summary.members_finished}</dd></div>
         </dl>
         {summary.members_with_completions === 0 && <p>Für die aktuelle Fassung sind noch keine Lektionsabschlüsse erfasst.</p>}
+      </section>
+      <section className={styles.view} aria-labelledby="course-rating-distribution">
+        <h2 id="course-rating-distribution">Bewertungen dieser Fassung</h2>
+        {!ratings ? <p role="alert">Die Bewertungen konnten gerade nicht geladen werden.</p>
+          : ratings.total === 0 ? <p>Für diese Fassung gibt es noch keine Bewertungen.</p>
+          : <>
+            <p>{ratings.total} {ratings.total === 1 ? 'Bewertung' : 'Bewertungen'}</p>
+            <dl className={styles.completionDetails}>
+              {ratings.rows.map(row => <div key={row.rating}>
+                <dt>{row.rating} von 5</dt><dd>{row.count}</dd>
+              </div>)}
+            </dl>
+          </>}
       </section>
       {summary.lessons.length > 0 && <section className={styles.view} aria-labelledby="lesson-completions">
         <h2 id="lesson-completions">Abschlüsse pro Lektion</h2>
