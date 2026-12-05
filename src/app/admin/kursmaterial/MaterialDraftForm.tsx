@@ -1,15 +1,17 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
+import { courseLink } from '../../../lib/course-curriculum';
 import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
 import CourseOutlineEditor from './CourseOutlineEditor';
+import MaterialPreview from './MaterialPreview';
 
 const initialState: SaveMaterialState = { error: null };
 
@@ -30,6 +32,8 @@ export default function MaterialDraftForm({
   asTemplate?: boolean;
 }) {
   const [draft, setDraft] = useState(content);
+  const [showPreview, setShowPreview] = useState(false);
+  const previewId = useId();
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
   useUnsavedChanges({ hasChanges:changed, saving:pending });
@@ -82,7 +86,9 @@ export default function MaterialDraftForm({
           <input name="introVideo" value={draft.details.introVideo ?? ''} maxLength={courseDetailLimits.introVideo}
             onChange={event => updateDetail('introVideo', event.target.value)} aria-describedby="course-video-help" />
         </label>
-        <p id="course-video-help">Kopiere die Adresse einer MP4-Datei aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+        <p id="course-video-help">Wähle ein MP4-Video aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+        <MediaPicker kind="video" value={draft.details.introVideo ?? ''}
+          onChange={value => updateDetail('introVideo', value)} disabled={pending} />
         {draft.chapters && !draft.workbook && (workbooks === null ? (
           <>
             <input type="hidden" name="linkedWorkbook" value={draft.details.linkedWorkbook ?? ''} />
@@ -115,13 +121,27 @@ export default function MaterialDraftForm({
         </button>
       )}
       <div role="status">
-        {changed && !pending && <p className={styles.notice}>
-          Du hast ungespeicherte Änderungen. Die Vorschau zeigt den zuletzt gespeicherten Stand.
-        </p>}
+        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.</p>}
       </div>
-      <button type="submit" className={styles.primary} disabled={pending}>
-        {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
-      </button>
+      <div className={styles.materialActions}>
+        <button type="submit" className={styles.primary} disabled={pending}>
+          {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
+        </button>
+        <button type="button" className={styles.secondary} aria-expanded={showPreview} aria-controls={previewId}
+          onClick={() => setShowPreview(current => !current)}>
+          {showPreview ? 'Vorschau schliessen' : 'Aktuelle Eingaben ansehen'}
+        </button>
+      </div>
+      <section id={previewId} hidden={!showPreview} aria-labelledby={`${previewId}-heading`}>
+        {showPreview && <>
+          <h3 id={`${previewId}-heading`}>Vorschau der aktuellen Eingaben</h3>
+          <p>Zum Übernehmen in den gespeicherten Entwurf wähle «Entwurf speichern».</p>
+          <MaterialPreview
+            content={{ ...draft, details: { ...draft.details,
+              introVideo: courseLink(draft.details.introVideo) ? draft.details.introVideo : undefined } }}
+            workbooks={workbooks} audioChoices={audioChoices} />
+        </>}
+      </section>
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
     </form>
   );
