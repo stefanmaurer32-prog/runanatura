@@ -119,6 +119,13 @@
 - Vor der direkten oder geplanten Freigabe zeigt der Editor die Auswirkungen auf Lektionsabschlüsse anhand der gespeicherten Fassungen. Unveränderte Lektionen behalten ihren Abschluss auch bei einer Verschiebung. Geänderte Lektionen benötigen eine Abschlussmarkierung zur neuen Fassung. Entfernte Lektionen fallen aus der Fortschrittsanzeige.
 - Im Mitgliederbereich sind zuvor abgeschlossene Lektionen mit aktualisiertem Inhalt als «Überarbeitet» gekennzeichnet. Die Kursübersicht verlinkt alle betroffenen Lektionen. Mitglieder können direkt nach dem erneuten Abschluss zur nächsten überarbeiteten Lektion wechseln oder nach der letzten zur Übersicht zurückkehren. Nach dem Abschluss der neuen Fassung erscheint wieder «Erledigt».
 
+### Prüfung vor der Live-Freigabe
+
+- Der Render-Dienst veröffentlicht Änderungen auf `main` automatisch. Eine Zusammenführung der Lernwelt-Änderungen setzt deshalb die Freigabe für die Live-Webseite voraus.
+- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus und Kursstatistik anwenden.
+- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus und Kursstatistik sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
+- Für den Freigabetest die drei Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen und Admin-Fortschrittsübersicht zusammen prüfen.
+
 ### Offene Lernwelt-Module
 
 1. Weitere Medien- und Übungsblöcke in den bestehenden Kurseditor integrieren.
