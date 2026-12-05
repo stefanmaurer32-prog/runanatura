@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { courseTableLimits, courseTableText, type CourseTable } from '../lib/course-curriculum';
 import { saveWorkbookTableEntries } from '../app/mitglieder/(geschuetzt)/kursmaterial/workbook-table-actions';
@@ -19,6 +20,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
   download: boolean;
   storage?: { slug: string; lessonId: string; blockId: string; version: number; saved?: WorkbookTableAnswer };
 }) {
+  const router = useRouter();
   const existing = storage?.saved;
   const sameLayout = existing && sameWorkbookTableLayout(existing.layout, table);
   const [entries, setEntries] = useState<Record<string, string>>(sameLayout ? existing.entries : {});
@@ -65,6 +67,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
           setOlderLayout(false);
           setLastSaved(snapshot);
           setNotice('Tabelle im Konto gespeichert.');
+          if (!revision || olderLayout) router.refresh();
         }
       } catch {
         setAutosave(false);
@@ -73,7 +76,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
         saving.current = false;
       }
     });
-  }, [storage, pending, hasEntries, dirty, olderLayout, revision, nonempty, snapshot]);
+  }, [router, storage, pending, hasEntries, dirty, olderLayout, revision, nonempty, snapshot]);
 
   useEffect(() => {
     if (!fillable || !autosave || !dirty || !hasEntries || olderLayout || pending) return;

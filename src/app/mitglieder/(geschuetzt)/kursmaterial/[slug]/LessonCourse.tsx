@@ -7,7 +7,7 @@ import CourseBlocks from '../../../../../components/CourseBlocks';
 import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
 import { courseStudyTime, isCourseFullyCompleted, nextRevisedCourseLesson, type CourseChapter } from '../../../../../lib/course-curriculum';
 import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
-import type { WorkbookAnswer, WorkbookAnswerStatuses } from '../../../../../lib/runa-workbook-answers';
+import type { WorkbookAnswer, WorkbookAnswerStatuses, WorkbookTableStatuses } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeLessonProgress } from './actions';
 import WorkbookAnswerForm from './WorkbookAnswerForm';
@@ -17,7 +17,7 @@ import CourseContentsNavigation from './CourseContentsNavigation';
 import LessonNoteForm from './LessonNoteForm';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableAnswers, note, noteSaved
+  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved
 }: {
   slug: string;
   version: number;
@@ -30,6 +30,7 @@ export default function LessonCourse({
   readingPosition?: CourseReadingPosition;
   audioTitles?: Map<string, string>;
   memberId: string;
+  tableStatuses?: WorkbookTableStatuses | null;
   tableAnswers?: WorkbookTableAnswer[] | null;
   answerStatuses?: WorkbookAnswerStatuses | null;
   note?: LessonNote | null;
@@ -52,7 +53,15 @@ export default function LessonCourse({
   const remainingStudyTime = courseStudyTime(allLessons, completedIds);
   const exercises = workbook ? allLessons.filter(lesson => lesson.exercise) : [];
   const answeredCount = exercises.filter(lesson => answerStatuses?.[lesson.id] === 'current').length;
-  const nextExercise = answerStatuses ? exercises.find(lesson => answerStatuses[lesson.id] !== 'current') : undefined;
+  const tableProgress = Object.values(tableStatuses ?? {}).reduce((sum, status) =>
+    ({ total: sum.total + status.total, current: sum.current + status.current }), { total: 0, current: 0 });
+  const canFilterAnswers = Boolean(answerStatuses && tableStatuses && (exercises.length || tableProgress.total));
+  const needsAnswer = (lesson: typeof allLessons[number]) => {
+    if (!canFilterAnswers || !answerStatuses || !tableStatuses) return false;
+    const tables = tableStatuses[lesson.id];
+    return Boolean((lesson.exercise && answerStatuses[lesson.id] !== 'current') || (tables && tables.current < tables.total));
+  };
+  const nextExercise = allLessons.find(needsAnswer);
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
   const hasStarted = Boolean(completedCount || lastOpened || revisedLessons.length);
@@ -81,15 +90,17 @@ export default function LessonCourse({
         {exercises.length > 0 && answerStatuses && (
           <p>{answeredCount} von {exercises.length} Übungen mit gespeicherter Antwort</p>
         )}
+        {tableProgress.total > 0 && <p>{tableProgress.current} von {tableProgress.total} Tabellen mit gespeicherter Eingabe</p>}
+        {tableStatuses === null && <p role="status">Der Stand deiner Tabelleneingaben konnte gerade nicht geladen werden.</p>}
         {answerStatuses === null && <p role="status">Der Stand deiner Arbeitsbuchantworten konnte gerade nicht geladen werden.</p>}
         <CourseContentsNavigation slug={slug} workbook={workbook} currentLesson={selected?.id}
-          canFilterAnswers={exercises.length > 0 && Boolean(answerStatuses)}
+          canFilterAnswers={canFilterAnswers}
           chapters={chapters.map(chapter => ({
             id: chapter.id, title: chapter.title,
             lessons: chapter.lessons.map(lesson => ({
               id: lesson.id, title: lesson.title, completed: completedIds.has(lesson.id),
               revised: revisedIds.has(lesson.id), answer: answerStatuses?.[lesson.id],
-              needsAnswer: Boolean(workbook && lesson.exercise && answerStatuses && answerStatuses[lesson.id] !== 'current')
+              needsAnswer: needsAnswer(lesson), tables: tableStatuses?.[lesson.id]
             }))
           }))} />
       </section>
@@ -173,7 +184,7 @@ export default function LessonCourse({
               <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
             {reviewCards.length > 0 && <CourseFlashcardReview key={`${slug}-${version}`} cards={reviewCards} />}
             <div className={styles.materialActions}>
-              {nextExercise && <Link href={lessonHref(nextExercise.id)}>Nächste unbeantwortete Übung</Link>}
+              {nextExercise && <Link href={lessonHref(nextExercise.id)}>Nächste offene Arbeitsbuchaufgabe</Link>}
               {fullyCompleted && <Link href={`${base}/abschluss`}>Persönliche Abschlussübersicht öffnen</Link>}
               <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
             </div>

@@ -11,7 +11,7 @@ import { courseAudioReferences } from '../../../../../lib/course-media-reference
 import { courseAudioIds, isLessonId } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
-import { getWorkbookAnswerStatuses, getWorkbookAnswer, getWorkbookTableAnswers, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
+import { getWorkbookAnswerStatuses, getWorkbookAnswer, getWorkbookTableAnswers, getWorkbookTableStatuses, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import { workbookArchiveHref } from '../../../../../lib/workbook-archive-paths';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
@@ -112,15 +112,19 @@ export default async function MemberCourseMaterialPage({
   const hasLessonGoal = Boolean(lesson?.blocks?.some(block => block.kind === 'goal'));
   const goalMessage = hasLessonGoal && typeof meldung === 'string' && meldung.startsWith('lernziel-') ? message : undefined;
   const workbookSlug = material.content.details.linkedWorkbook;
-  const [answer, [workbook], audioTitles, answerStatuses, tableAnswers, note] = await Promise.all([
+  const workbookLessons = material.content.workbook ? material.content.chapters?.flatMap(chapter => chapter.lessons) : undefined;
+  const [answer, [workbook], audioTitles, answerStatuses, tableStatuses, tableAnswers, note] = await Promise.all([
     material.content.workbook && lesson?.exercise ? getWorkbookAnswer(member, slug, lesson.id)
       .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
       .catch(() => ({ error: true as const })) : null,
     !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
       ? getCourseCatalogue(member, workbookSlug).catch(() => []) : [],
     meditationIds.length ? getCourseAudioTitles(member, meditationIds).catch(() => undefined) : undefined,
-    material.content.workbook && material.content.chapters
-      ? getWorkbookAnswerStatuses(member, slug, material.content.chapters.flatMap(chapter => chapter.lessons)).catch(() => null)
+    workbookLessons
+      ? getWorkbookAnswerStatuses(member, slug, workbookLessons).catch(() => null)
+      : undefined,
+    workbookLessons
+      ? getWorkbookTableStatuses(member, slug, workbookLessons).catch(() => null)
       : undefined,
     material.content.workbook && lesson?.blocks?.some(block => block.table?.fillable)
       ? getWorkbookTableAnswers(member, slug, [lesson]).catch(() => null) : undefined,
@@ -164,7 +168,7 @@ export default async function MemberCourseMaterialPage({
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} revised={material.revisedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
-            audioTitles={audioTitles} answerStatuses={answerStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} />
+            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} />
         </>
       ) : (
         <>

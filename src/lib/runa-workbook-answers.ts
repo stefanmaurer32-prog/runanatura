@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import type { CourseLesson } from './course-curriculum';
-import { workbookTableAnswerFields, type WorkbookTableAnswer } from './workbook-table-answers';
+import type { CourseLesson, CourseTable } from './course-curriculum';
+import { sameWorkbookTableLayout, workbookTableAnswerFields, type WorkbookTableAnswer } from './workbook-table-answers';
 import type { requireRunaMember } from './runa-member';
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
@@ -56,6 +56,33 @@ export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: 
     .eq('user_id', user.id).eq('slug', slug).in('lesson_id', lessonIds);
   if (error) throw error;
   return data as Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>[];
+}
+
+export type WorkbookTableStatuses = Record<string, { total: number; current: number; previous: number }>;
+
+export async function getWorkbookTableStatuses({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
+  const statuses: WorkbookTableStatuses = {};
+  const tables = new Map<string, CourseTable>();
+  for (const lesson of lessons) {
+    for (const block of lesson.blocks ?? []) {
+      if (!block.table?.fillable || !block.table.rows.some(row => row.includes(''))) continue;
+      const status = statuses[lesson.id] ??= { total: 0, current: 0, previous: 0 };
+      status.total++;
+      tables.set(`${lesson.id}:${block.id}`, block.table);
+    }
+  }
+  if (!tables.size) return statuses;
+  const { data, error } = await supabase.from('runa_workbook_table_answers').select('lesson_id,block_id,layout')
+    .eq('user_id', user.id).eq('slug', slug).in('lesson_id', Object.keys(statuses));
+  if (error) throw error;
+  for (const answer of data ?? []) {
+    const table = tables.get(`${answer.lesson_id}:${answer.block_id}`);
+    if (!table) continue;
+    const status = statuses[answer.lesson_id];
+    if (sameWorkbookTableLayout(answer.layout, table)) status.current++;
+    else status.previous++;
+  }
+  return statuses;
 }
 
 export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {

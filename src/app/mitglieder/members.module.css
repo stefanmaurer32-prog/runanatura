@@ -490,6 +490,8 @@ audio.audioPlayer { display: block; }
   margin-bottom: 1rem;
 }
 
+.courseOpenFilter { display: flex; align-items: center; gap: .55rem; margin-block: .75rem; cursor: pointer; }
+.courseOpenFilter input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
 .courseLessonSearch { display: grid; gap: .35rem; margin-block: .75rem; }
 .courseLessonSearch :is(input, select) {
   box-sizing: border-box;

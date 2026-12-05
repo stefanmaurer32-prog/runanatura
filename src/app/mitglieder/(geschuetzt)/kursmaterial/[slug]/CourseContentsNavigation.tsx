@@ -16,6 +16,7 @@ type ChapterNavigation = {
     revised: boolean;
     needsAnswer: boolean;
     answer?: 'current' | 'previous';
+    tables?: { total: number; current: number; previous: number };
   }[];
 };
 
@@ -23,7 +24,7 @@ const lessonFilters = {
   all: 'Alle Lektionen',
   open: 'Nur offene Lektionen',
   revised: 'Überarbeitete Lektionen',
-  answer: 'Übungen ohne aktuelle Antwort'
+  answer: 'Aufgaben ohne aktuelle Eingabe'
 };
 
 type LessonFilter = keyof typeof lessonFilters;
@@ -120,6 +121,10 @@ export default function CourseContentsNavigation({ slug, chapters, currentLesson
               : lesson.revised && <span className={styles.courseComplete}>Überarbeitet</span>}
             {lesson.answer === 'current' && <span className={styles.courseComplete}>Antwort gespeichert</span>}
             {lesson.answer === 'previous' && <span className={styles.courseComplete}>Antwort zu früherer Fassung</span>}
+            {lesson.tables && <span className={styles.courseComplete}>
+              {lesson.tables.current} von {lesson.tables.total} Tabellen mit aktueller Eingabe
+              {lesson.tables.previous > 0 && ` · ${lesson.tables.previous} aus früherer Fassung`}
+            </span>}
           </li>)}
         </ol>}
       </section>;
