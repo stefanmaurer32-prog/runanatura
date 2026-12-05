@@ -76,7 +76,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
               {selected.id === scheduledVersionId && <p>Diese Fassung ist zur Freigabe eingeplant.</p>}
               {matchesDraft ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p> : <>
                 <CourseVersionChanges heading="Änderungen bei der Übernahme dieser Fassung"
-                  previous={draft} current={selected.content} slug={slug} versionId={selected.id} />
+                  previous={draft} current={selected.content} slug={slug} previousSource="entwurf" versionId={selected.id} />
                 <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />
               </>}
             </>

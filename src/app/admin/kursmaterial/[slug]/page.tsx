@@ -227,7 +227,8 @@ export default async function EditCourseMaterialPage({
 
         {material.published && material.hasUnpublishedChanges && (
           <CourseVersionChanges heading="Änderungen gegenüber der veröffentlichten Fassung"
-            previous={material.published} current={material.draft} slug={slug} />
+            previous={material.published} current={material.draft} slug={slug}
+            previousSource={material.visible ? 'veroeffentlicht' : undefined} />
         )}
 
         {canPublish && (!material.visible || material.hasUnpublishedChanges) &&

@@ -26,7 +26,7 @@ function lessonFields(previous: CourseLesson, current: CourseLesson) {
 
 type BlockLocation = { block: CourseBlock; lesson: CourseLesson; chapter: CourseChapter };
 type ReviewEntry = { key: string; text: string };
-type CourseChange = ReviewEntry & { lessonId?: string; blocks?: ReviewEntry[] };
+type CourseChange = ReviewEntry & { lessonId?: string; previousLessonId?: string; blocks?: ReviewEntry[] };
 
 function blockIndex(chapters: CourseChapter[]) {
   const index = new Map<string, BlockLocation>();
@@ -75,7 +75,7 @@ function reviewLessonBlocks(previous: CourseLesson | undefined, current: CourseL
 
 export function coursePublicationReview(previous: MaterialContent, current: MaterialContent) {
   const changes: CourseChange[] = [];
-  const add = (key: string, text: string, details?: Pick<CourseChange, 'lessonId' | 'blocks'>) =>
+  const add = (key: string, text: string, details?: Omit<CourseChange, keyof ReviewEntry>) =>
     changes.push({ key, text, ...details });
   const fields = [
     previous.title !== current.title && 'Titel',
@@ -123,18 +123,18 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
   const oldBlocks = blockIndex(oldChapters);
   const newBlocks = blockIndex(newChapters);
   for (const [id, entry] of oldLessons) {
-    if (!newLessons.has(id)) add(`lesson-removed-${id}`, `Lektion entfernt · ${entry.chapter.title} / ${entry.lesson.title}`);
+    if (!newLessons.has(id)) add(`lesson-removed-${id}`, `Lektion entfernt · ${entry.chapter.title} / ${entry.lesson.title}`, { previousLessonId: id });
   }
   for (const [id, { chapter, lesson }] of newLessons) {
     const old = oldLessons.get(id);
     const blocks = reviewLessonBlocks(old?.lesson, lesson, oldBlocks, newBlocks);
-    const lessonDetails = { lessonId: id, ...(blocks.length > 0 && { blocks }) };
+    const lessonDetails = { lessonId: id, ...(old && { previousLessonId: id }), ...(blocks.length > 0 && { blocks }) };
     if (!old) {
       add(`lesson-added-${id}`, `Neue Lektion · ${chapter.title} / ${lesson.title}`, lessonDetails);
       continue;
     }
     if (old.chapter.id !== chapter.id) {
-      add(`lesson-moved-${id}`, `Lektion verschoben · ${lesson.title} (${old.chapter.title} → ${chapter.title})`, { lessonId: id });
+      add(`lesson-moved-${id}`, `Lektion verschoben · ${lesson.title} (${old.chapter.title} → ${chapter.title})`, { lessonId: id, previousLessonId: id });
     }
     const changed = lessonFields(old.lesson, lesson);
     if (blocks.length > 0) changed.push('Inhaltsblöcke');
