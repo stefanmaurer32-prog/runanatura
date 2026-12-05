@@ -103,7 +103,8 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
     const title = item.content.title;
     if (matches(title)) return [item];
     const documents = item.documents.filter(document => matches(`${title} ${document.title} ${document.lessonTitle}`));
-    return documents.length ? [{ ...item, documents }] : [];
+    const printableChapters = item.printableChapters.filter(chapter => matches(`${title} ${chapter.title}`));
+    return documents.length || printableChapters.length ? [{ ...item, documents, printableChapters }] : [];
   });
   return (
     <section aria-labelledby="learning-downloads">
@@ -130,6 +131,27 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
                   </>
                 )}
               </div>
+              {item.printableChapters.length > 0 && (
+                <details className={styles.savedPreview} open={search ? true : undefined}>
+                  <summary>Kapitel drucken oder herunterladen</summary>
+                  <ul>
+                    {item.printableChapters.map(chapter => {
+                      const query = new URLSearchParams({ kapitel: chapter.id });
+                      return (
+                        <li key={chapter.id}>
+                          <strong>{chapter.title}</strong>
+                          <div className={styles.materialActions}>
+                            <Link href={`${path}/druckansicht?${query}`} prefetch={false}
+                              aria-label={`Druckansicht öffnen · ${chapter.title}`}>Druckansicht öffnen</Link>
+                            <a href={`${path}/download?${query}`}
+                              aria-label={`Text herunterladen · ${chapter.title}`}>Text herunterladen</a>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
               {item.documents.length > 0 && (
                 <>
                   <h4>Verknüpfte PDFs</h4>

@@ -290,7 +290,7 @@ export function selectCourseReadingLesson(lessons: CourseLesson[], completedIds:
   return { lastOpened, next };
 }
 
-export async function listVisibleMaterials(member: Member, includeDocuments = false) {
+export async function listVisibleMaterials(member: Member, includeDownloadDetails = false) {
   const { supabase, user } = member;
   const [catalogue, materials, completed, lessonProgress, positions] = await Promise.all([
     getCourseCatalogue(member),
@@ -321,7 +321,11 @@ export async function listVisibleMaterials(member: Member, includeDocuments = fa
       canOpen,
       isCourse: item.is_course,
       isWorkbook: item.is_workbook === true,
-      documents: includeDocuments && lessons ? courseDocuments(lessons) : [],
+      documents: includeDownloadDetails && lessons ? courseDocuments(lessons) : [],
+      printableChapters: includeDownloadDetails && item.is_workbook === true
+        ? (chapters ?? []).filter(chapter => chapter.lessons.length > 0)
+          .map(({ id, title }) => ({ id, title }))
+        : [],
       price: item.price_rappen,
       packageOnly: item.package_only,
       packageNames: item.package_names,
