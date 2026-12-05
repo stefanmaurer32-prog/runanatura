@@ -33,7 +33,7 @@ export async function changeMaterialProgress(slug: string, version: number, comp
   redirect(`/mitglieder/kursmaterial/${slug}?meldung=${status}`);
 }
 
-export async function changeLessonProgress(slug: string, lessonId: string, version: number, completed: boolean, _form: FormData) {
+export async function changeLessonProgress(slug: string, lessonId: string, version: number, completed: boolean, form: FormData) {
   const { supabase } = await requireRunaMember();
   if (!isMaterialSlug(slug) || !isLessonId(lessonId) || !Number.isInteger(version)
       || version < 1 || version > 2147483647 || typeof completed !== 'boolean') redirect('/mitglieder/kursmaterial');
@@ -42,5 +42,7 @@ export async function changeLessonProgress(slug: string, lessonId: string, versi
     p_slug: slug, p_lesson: lessonId, p_version: version, p_completed: completed
   });
   const status = error ? 'fehler' : !data ? 'konflikt' : completed ? 'erledigt' : 'offen';
-  redirect(`/mitglieder/kursmaterial/${slug}?lektion=${lessonId}&meldung=${status}`);
+  const next = form.get('weiter');
+  const destination = status === 'erledigt' && isLessonId(next) ? next : lessonId;
+  redirect(`/mitglieder/kursmaterial/${slug}?lektion=${destination}&meldung=${status}`);
 }
