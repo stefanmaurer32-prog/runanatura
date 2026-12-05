@@ -25,19 +25,27 @@ begin
       left join public.runa_common_course_starts s on s.slug=p.slug
       where p.slug=p_slug and p.visible and p.curriculum is not null
     ), lessons as materialized (
-      select lesson.value->>'id' as id,p.curriculum
+      select lesson.value->>'id' as id,lesson.value->>'title' as title,
+        chapter.value->>'title' as chapter_title,chapter.position as chapter_position,
+        lesson.position as lesson_position,p.curriculum
       from publication p
-      cross join lateral jsonb_array_elements(p.curriculum) chapter
+      cross join lateral jsonb_array_elements(p.curriculum) with ordinality chapter(value,position)
       cross join lateral jsonb_array_elements(
         case when jsonb_typeof(chapter.value->'lessons')='array' then chapter.value->'lessons' else '[]'::jsonb end
-      ) lesson
+      ) with ordinality lesson(value,position)
     ), hashes as materialized (
-      select l.id::uuid as id,public.runa_course_lesson_hash(l.curriculum,l.id::uuid) as hash
+      select l.id::uuid as id,l.title,l.chapter_title,l.chapter_position,l.lesson_position,
+        public.runa_course_lesson_hash(l.curriculum,l.id::uuid) as hash
       from lessons l where l.id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     ), totals as (
-      select count(*)::integer as lesson_count from hashes
+      select count(*)::integer as lesson_count,coalesce(
+        jsonb_agg(jsonb_build_object(
+          'id',h.id,'title',h.title,'chapter',h.chapter_title,'chapter_position',h.chapter_position
+        ) order by h.chapter_position,h.lesson_position),'[]'::jsonb
+      ) as lessons from hashes h
     ), progress as (
-      select r.user_id,count(h.id)::integer as completed
+      select r.user_id,count(h.id)::integer as completed,
+        array_agg(h.id order by h.chapter_position,h.lesson_position) filter (where h.id is not null) as completed_lessons
       from public.runa_course_lesson_progress r
       left join hashes h on h.id=r.lesson_id and h.hash=r.content_hash
       where r.slug=p_slug
@@ -60,17 +68,18 @@ begin
       from assigned a group by a.user_id
     ), members as (
       select coalesce(a.user_id,r.user_id) as id,coalesce(r.completed,0) as completed,
-        coalesce(a.kinds,array[]::text[]) as sources
+        coalesce(a.kinds,array[]::text[]) as sources,
+        coalesce(r.completed_lessons,array[]::uuid[]) as completed_lessons
       from sources a full join progress r on r.user_id=a.user_id
     ), named as (
-      select m.id, m.completed, m.sources, u.email,
+      select m.id, m.completed, m.sources, m.completed_lessons, u.email,
         concat_ws(' ',nullif(btrim(profile.first_name),''),nullif(btrim(profile.last_name),'')) as name
       from members m
       join auth.users u on u.id=m.id and u.email_confirmed_at is not null and u.is_anonymous is false and u.email is not null
       left join public.profiles profile on profile.id=u.id
       where exists (select 1 from public.user_roles r where r.user_id=u.id and r.role='member')
     ), filtered as materialized (
-      select n.id,n.completed,n.sources,n.email,n.name,lower(coalesce(nullif(n.name,''),n.email)) as sort_key
+      select n.id,n.completed,n.sources,n.completed_lessons,n.email,n.name,lower(coalesce(nullif(n.name,''),n.email)) as sort_key
       from named n cross join totals t
       where (
         p_state='alle' or (p_state='abgeschlossen' and t.lesson_count>0 and n.completed=t.lesson_count)
@@ -84,10 +93,11 @@ begin
     )
     select jsonb_build_object(
       'title',p.title,'version',p.version,'lesson_count',t.lesson_count,'starts_on',p.starts_on,'free',p.free,
-      'total',(select count(*) from filtered),
+      'total',(select count(*) from filtered),'lessons',t.lessons,
       'participants',coalesce((
         select jsonb_agg(jsonb_build_object(
-          'name',r.name,'email',r.email,'completed',r.completed,'sources',r.sources
+          'name',r.name,'email',r.email,'completed',r.completed,
+          'completed_lessons',r.completed_lessons,'sources',r.sources
         ) order by r.sort_key,r.id) from page r
       ),'[]'::jsonb)
     )

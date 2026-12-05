@@ -12,7 +12,8 @@ export type ParticipantOverview = {
   starts_on: string | null;
   free: boolean;
   total: number;
-  participants: { name: string; email: string; completed: number; sources: AccessSource[] }[];
+  lessons: { id: string; title: string; chapter: string; chapter_position: number }[];
+  participants: { name: string; email: string; completed: number; completed_lessons: string[]; sources: AccessSource[] }[];
 };
 
 export function readParticipantFilters(query: { suche?: unknown; status?: unknown; seite?: unknown }) {

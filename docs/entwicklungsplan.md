@@ -142,7 +142,7 @@
 
 - Nach Abschluss aller Lektionen können Mitglieder ein Lernangebot mit 1 bis 5 bewerten. Unter «Meine Bewertungen» können sie die Bewertung entfernen. Die Kursverwaltung sieht nur die Anzahl und Verteilung für die aktuelle Fassung.
 
-- Unter «Kursfortschritt» kann Fabienne die Teilnehmenden nach Name, E-Mail und Abschlussstatus filtern. Die Übersicht berücksichtigt zugewiesene Zugänge und bisherige Lektionsabschlüsse. Sie zeigt die Zugangswege und die Zahl der abgeschlossenen Lektionen der aktuellen Fassung.
+- Unter «Kursfortschritt» kann Fabienne die Teilnehmenden nach Name, E-Mail und Abschlussstatus filtern. Die Übersicht berücksichtigt zugewiesene Zugänge und bisherige Lektionsabschlüsse. Sie zeigt die Zugangswege und die Zahl der abgeschlossenen Lektionen der aktuellen Fassung. Pro Person lassen sich die offenen und abgeschlossenen Lektionen nach Kapitel aufklappen.
 
 ### Prüfung vor der Live-Freigabe
 

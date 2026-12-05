@@ -17,6 +17,13 @@ const accessLabels = {
 export default function CourseParticipantsView({ slug, initial }: { slug: string; initial: ParticipantSearch }) {
   const [{ overview, filters }, action, pending] = useActionState(searchParticipants.bind(null, slug), initial);
 
+  const chapters = new Map<number, NonNullable<typeof overview>['lessons']>();
+  for (const lesson of overview?.lessons ?? []) {
+    const chapter = chapters.get(lesson.chapter_position);
+    if (chapter) chapter.push(lesson);
+    else chapters.set(lesson.chapter_position, [lesson]);
+  }
+
   return <>
     {overview && <>
       <h2>{overview.title}</h2>
@@ -51,11 +58,24 @@ export default function CourseParticipantsView({ slug, initial }: { slug: string
             {overview.participants.map(row => {
               const sources = row.sources.map(source => accessLabels[source]);
               if (overview.free) sources.push('Kostenlos für Mitglieder');
+              const completed = new Set(row.completed_lessons);
               return <li className={styles.card} key={row.email}>
                 <h3 className={styles.materialText}>{row.name || row.email}</h3>
                 {row.name && <p className={styles.materialText}>{row.email}</p>}
                 <p>{row.completed} von {overview.lesson_count} Lektionen abgeschlossen</p>
                 <p>{sources.length ? sources.join(' · ') : 'Keine aktuelle oder geplante Einzelfreischaltung oder Paketzuordnung'}</p>
+                {chapters.size > 0 && <details className={styles.savedPreview} name="participant-progress">
+                  <summary>Lektionsfortschritt ansehen</summary>
+                  {[...chapters.values()].map(chapter => <div key={chapter[0].chapter_position}>
+                    <h4 className={styles.materialText}>{chapter[0].chapter}</h4>
+                    <ul className={styles.materialList}>
+                      {chapter.map(lesson => <li key={lesson.id}>
+                        <span className={styles.materialText}>{lesson.title}</span>
+                        <strong>{completed.has(lesson.id) ? 'Abgeschlossen' : 'Offen'}</strong>
+                      </li>)}
+                    </ul>
+                  </div>)}
+                </details>}
               </li>;
             })}
           </ul>}
