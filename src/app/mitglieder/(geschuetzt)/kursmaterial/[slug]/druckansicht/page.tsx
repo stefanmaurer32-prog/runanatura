@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import WorkbookPrintNavigation from '../../../../../../components/WorkbookPrintNavigation';
 import WorkbookSolutionsLink from '../../../../../../components/WorkbookSolutionsLink';
 import WorkbookPrintContent from '../../../../../../components/WorkbookPrintContent';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
@@ -66,6 +67,8 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
         </a>
         {answers !== null && <PrintWorkbook />}
       </div>
+      <WorkbookPrintNavigation path={printPath} chapters={workbook.chapters}
+        activeChapter={chapter?.id} activeLesson={worksheet?.id} showSolutions={loesungen !== 'aus'} />
       {answers === null && <p role="alert">Deine Antworten konnten gerade nicht geladen werden.</p>}
       <WorkbookPrintContent workbook={workbook} chapters={chapters} showIntroduction={!excerpt}
         showSolutions={loesungen !== 'aus'} answers={answers ?? []} audioTitles={audioTitles} />

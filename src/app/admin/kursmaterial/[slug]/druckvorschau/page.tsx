@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PrintWorkbook from '../../../../../components/PrintWorkbook';
+import WorkbookPrintNavigation from '../../../../../components/WorkbookPrintNavigation';
 import WorkbookSolutionsLink from '../../../../../components/WorkbookSolutionsLink';
 import WorkbookPrintContent from '../../../../../components/WorkbookPrintContent';
 import { selectCoursePrintChapters } from '../../../../../lib/course-curriculum';
@@ -50,26 +51,9 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
         <PrintWorkbook />
       </div>
       <p className={styles.notice}>Druckvorschau · Gespeicherter Entwurf</p>
-      {!excerpt && (
-        <details className={`${styles.savedPreview} ${styles.workbookControls}`}>
-          <summary>Kapitel oder Arbeitsblatt auswählen</summary>
-          {chapters.filter(chapter => chapter.lessons.length > 0).map(chapter => (
-            <section key={chapter.id}>
-              <h2>{chapter.title}</h2>
-              <Link href={`${previewPath}?kapitel=${encodeURIComponent(chapter.id)}${loesungen === 'aus' ? '&loesungen=aus' : ''}`}>
-                Ganzes Kapitel anzeigen
-              </Link>
-              <ul>
-                {chapter.lessons.map(lesson => (
-                  <li key={lesson.id}>
-                    <Link href={`${previewPath}?lektion=${encodeURIComponent(lesson.id)}${loesungen === 'aus' ? '&loesungen=aus' : ''}`}>{lesson.title}</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </details>
-      )}
+      <WorkbookPrintNavigation path={previewPath} chapters={chapters}
+        activeChapter={typeof kapitel === 'string' ? kapitel : undefined}
+        activeLesson={typeof lektion === 'string' ? lektion : undefined} showSolutions={loesungen !== 'aus'} />
       <WorkbookPrintContent workbook={workbook} chapters={selectedChapters} showIntroduction={!excerpt}
         showSolutions={loesungen !== 'aus'} audioTitles={audioTitles} />
     </section>
