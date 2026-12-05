@@ -176,6 +176,11 @@ audio.audioPlayer { display: block; }
 .savedPreview summary { color: var(--olive); cursor: pointer; }
 .courseComparisonFilters { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin-top: .75rem; }
 .courseComparisonFilters label { margin: 0; }
+.courseChangedValues { display: grid; gap: .75rem; margin-block: .65rem; }
+.courseChangedValues dt { font-weight: 700; margin-bottom: .35rem; }
+.courseChangedValues dd { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin: 0; }
+.courseChangedValues dd > div { border: 1px solid var(--sage); border-radius: .55rem; background: var(--paper); padding: .65rem; min-width: 0; }
+.courseChangedValues p { margin: .35rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comparisonChange { scroll-margin-top: 6rem; }
 .comparisonChange:target { outline: 2px solid var(--olive); outline-offset: 0.25rem; border-radius: 0.25rem; }
 .courseOfferHighlights { overflow-wrap: anywhere; }

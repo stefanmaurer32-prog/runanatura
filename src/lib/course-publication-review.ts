@@ -15,18 +15,52 @@ function lessonIndex(chapters: CourseChapter[]) {
   )));
 }
 
+type ComparableField = [label: string, previous: string | undefined, current: string | undefined];
+
+function changedFields(fields: ComparableField[]) {
+  return fields.filter(([, previous, current]) => (previous || undefined) !== (current || undefined))
+    .map(([label, previous, current]) => ({ label, previous, current }));
+}
+
 function lessonFields(previous: CourseLesson, current: CourseLesson) {
-  return [
-    previous.title !== current.title && 'Titel',
-    previous.minutes !== current.minutes && 'Lernzeit',
-    previous.text !== current.text && 'Lektionstext',
-    previous.exercise !== current.exercise && 'Praxisübung'
-  ].filter((field): field is string => Boolean(field));
+  const duration = (minutes: number | null) => minutes === null ? undefined : `${minutes} Min.`;
+  return changedFields([
+    ['Titel', previous.title, current.title],
+    ['Lernzeit', duration(previous.minutes), duration(current.minutes)],
+    ['Lektionstext', previous.text, current.text],
+    ['Praxisübung', previous.exercise, current.exercise]
+  ]);
+}
+
+function materialFields(previous: MaterialContent, current: MaterialContent) {
+  const format = (material: MaterialContent) => material.workbook ? 'Arbeitsbuch' : 'Kurs';
+  const structure = (material: MaterialContent) => material.chapters === null ? 'Freitext' : 'Kapitel und Lektionen';
+  return changedFields([
+    ['Titel', previous.title, current.title],
+    ['Kurzbeschreibung', previous.summary, current.summary],
+    ['Einführung oder Inhalt', previous.text, current.text],
+    ['Lernformat', format(previous), format(current)],
+    ['Kursstruktur', structure(previous), structure(current)],
+    ['Titelbild', previous.details.coverImage, current.details.coverImage],
+    ['Zielgruppe', previous.details.audience, current.details.audience],
+    ['Voraussetzungen', previous.details.prerequisites, current.details.prerequisites],
+    ['Einführungsvideo', previous.details.introVideo, current.details.introVideo],
+    ['Begleitendes Arbeitsbuch', previous.details.linkedWorkbook, current.details.linkedWorkbook],
+    ['Leistungen im Angebot', previous.details.offerHighlights, current.details.offerHighlights],
+    ['Ablauf im Angebot', previous.details.offerFlow, current.details.offerFlow],
+    ['Titel der Lektionsprobe', previous.details.previewTitle, current.details.previewTitle],
+    ['Text der Lektionsprobe', previous.details.previewText, current.details.previewText]
+  ]);
 }
 
 type BlockLocation = { block: CourseBlock; lesson: CourseLesson; chapter: CourseChapter };
 type ReviewEntry = { key: string; text: string };
-type CourseChange = ReviewEntry & { lessonId?: string; previousLessonId?: string; blocks?: ReviewEntry[] };
+type CourseChange = ReviewEntry & {
+  lessonId?: string;
+  previousLessonId?: string;
+  blocks?: ReviewEntry[];
+  fields?: ReturnType<typeof changedFields>;
+};
 
 function blockIndex(chapters: CourseChapter[]) {
   const index = new Map<string, BlockLocation>();
@@ -77,23 +111,8 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
   const changes: CourseChange[] = [];
   const add = (key: string, text: string, details?: Omit<CourseChange, keyof ReviewEntry>) =>
     changes.push({ key, text, ...details });
-  const fields = [
-    previous.title !== current.title && 'Titel',
-    previous.summary !== current.summary && 'Kurzbeschreibung',
-    previous.text !== current.text && 'Einführung oder Inhalt',
-    previous.workbook !== current.workbook && 'Lernformat',
-    (previous.chapters === null) !== (current.chapters === null) && 'Kursstruktur',
-    previous.details.coverImage !== current.details.coverImage && 'Titelbild',
-    previous.details.audience !== current.details.audience && 'Zielgruppe',
-    previous.details.prerequisites !== current.details.prerequisites && 'Voraussetzungen',
-    previous.details.introVideo !== current.details.introVideo && 'Einführungsvideo',
-    previous.details.linkedWorkbook !== current.details.linkedWorkbook && 'Begleitendes Arbeitsbuch',
-    previous.details.offerHighlights !== current.details.offerHighlights && 'Leistungen im Angebot',
-    previous.details.offerFlow !== current.details.offerFlow && 'Ablauf im Angebot',
-    (previous.details.previewTitle !== current.details.previewTitle
-      || previous.details.previewText !== current.details.previewText) && 'Lektionsprobe'
-  ].filter(Boolean);
-  if (fields.length) add('details', `Geänderte Angaben · ${fields.join(', ')}`);
+  const fields = materialFields(previous, current);
+  if (fields.length) add('details', `Geänderte Angaben · ${fields.map(field => field.label).join(', ')}`, { fields });
 
   const oldChapters = previous.chapters ?? [];
   const newChapters = current.chapters ?? [];
@@ -136,9 +155,13 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
     if (old.chapter.id !== chapter.id) {
       add(`lesson-moved-${id}`, `Lektion verschoben · ${lesson.title} (${old.chapter.title} → ${chapter.title})`, { lessonId: id, previousLessonId: id });
     }
-    const changed = lessonFields(old.lesson, lesson);
+    const fields = lessonFields(old.lesson, lesson);
+    const changed = fields.map(field => field.label);
     if (blocks.length > 0) changed.push('Inhaltsblöcke');
-    if (changed.length) add(`lesson-edited-${id}`, `Lektion bearbeitet · ${chapter.title} / ${lesson.title} · ${changed.join(', ')}`, lessonDetails);
+    if (changed.length) {
+      add(`lesson-edited-${id}`, `Lektion bearbeitet · ${chapter.title} / ${lesson.title} · ${changed.join(', ')}`,
+        { ...lessonDetails, ...(fields.length > 0 && { fields }) });
+    }
   }
 
   return changes;

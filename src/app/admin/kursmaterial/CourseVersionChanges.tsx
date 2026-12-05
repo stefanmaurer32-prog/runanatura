@@ -20,6 +20,9 @@ export default function CourseVersionChanges({ heading, previous, current, slug,
   if (!changes.length) return null;
   const previewPath = `/admin/kursmaterial/${slug}/lernvorschau`;
   const activeChange = location?.comparison === comparison ? location.change : null;
+  const previousLabel = comparison === 'verlauf' ? 'Gespeicherter Entwurf' : 'Veröffentlichte Fassung';
+  const currentLabel = comparison === 'verlauf' ? 'Ausgewählte Fassung'
+    : comparison === 'planung' ? 'Eingeplante Fassung' : 'Gespeicherter Entwurf';
 
   return <details className={styles.savedPreview} open={changes.some(change => change.key === activeChange)}>
     <summary>{heading} · {changes.length}</summary>
@@ -49,6 +52,18 @@ export default function CourseVersionChanges({ heading, previous, current, slug,
           {currentQuery && <>{' · '}<Link href={`${previewPath}?${currentQuery}`} prefetch={false}>
             {versionId === undefined ? 'Vorschau des Entwurfs' : 'Vorschau der ausgewählten Fassung'}
           </Link></>}
+          {change.fields && <details className={styles.savedPreview}>
+            <summary>Vorher und nachher ansehen</summary>
+            <dl className={styles.courseChangedValues}>
+              {change.fields.map(field => <div key={field.label}>
+                <dt>{field.label}</dt>
+                <dd>
+                  <div><strong>{previousLabel}</strong><p>{field.previous || 'Nicht ausgefüllt'}</p></div>
+                  <div><strong>{currentLabel}</strong><p>{field.current || 'Nicht ausgefüllt'}</p></div>
+                </dd>
+              </div>)}
+            </dl>
+          </details>}
           {change.blocks && <details className={styles.savedPreview}>
             <summary>Änderungen an Inhaltsblöcken · {change.blocks.length}</summary>
             <ul>{change.blocks.map(block => <li key={block.key}>{block.text}</li>)}</ul>
