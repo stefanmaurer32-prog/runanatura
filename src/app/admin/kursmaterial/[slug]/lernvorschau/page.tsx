@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import CourseBlocks from '../../../../../components/CourseBlocks';
-import { listCourseAudioChoices } from '../../../../../lib/runa-audio';
+import { courseAudioIds } from '../../../../../lib/course-curriculum';
+import { getCourseAudioTitles, listCourseAudioChoices } from '../../../../../lib/runa-audio';
 import { getAdminMaterial, getMaterialVersion, isMaterialSlug, readMaterialVersionId, requireCourseAdmin } from '../../../../../lib/runa-courses';
 import styles from '../../../../mitglieder/members.module.css';
 import LessonPreviewWidth from './LessonPreviewWidth';
@@ -15,15 +16,19 @@ export const metadata: Metadata = {
 
 export default async function LessonPreviewPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lektion?: string | string[]; fassung?: string | string[] }>;
+  searchParams: Promise<{ lektion?: string | string[]; fassung?: string | string[]; quelle?: string | string[] }>;
 }) {
-  const [{ slug }, { lektion, fassung }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { lektion, fassung, quelle }] = await Promise.all([params, searchParams]);
   const versionId = readMaterialVersionId(fassung);
-  if (!isMaterialSlug(slug) || (fassung !== undefined && versionId === null)) notFound();
+  const published = quelle === 'veroeffentlicht';
+  if (!isMaterialSlug(slug) || (fassung !== undefined && versionId === null)
+    || (quelle !== undefined && (!published || fassung !== undefined))) notFound();
   const admin = await requireCourseAdmin();
-  const content = versionId === null
-    ? (await getAdminMaterial(admin, slug))?.draft
-    : (await getMaterialVersion(admin, slug, versionId))?.content;
+  const material = versionId === null ? await getAdminMaterial(admin, slug) : null;
+  if (published && !material?.visible) notFound();
+  const content = versionId !== null
+    ? (await getMaterialVersion(admin, slug, versionId))?.content
+    : published ? material?.published : material?.draft;
   if (!content?.chapters) notFound();
 
   const lessons = content.chapters.flatMap(chapter => chapter.lessons.map(lesson => ({ chapter, lesson })));
@@ -33,24 +38,30 @@ export default async function LessonPreviewPage({ params, searchParams }: {
   const { chapter, lesson } = current;
   const previous = lessons[index - 1]?.lesson;
   const next = lessons[index + 1]?.lesson;
-  const audioChoices = lesson.blocks?.some(block => block.kind === 'audio')
-    ? await listCourseAudioChoices(admin).catch(() => [])
-    : [];
-  const audioTitles = new Map(audioChoices.map(choice => [choice.id, choice.title]));
+  const audioIds = courseAudioIds([lesson]);
+  const audioTitles = published
+    ? await getCourseAudioTitles(admin, audioIds).catch(() => undefined)
+    : new Map((audioIds.length ? await listCourseAudioChoices(admin).catch(() => []) : [])
+      .map(choice => [choice.id, choice.title]));
   const editPath = `/admin/kursmaterial/${slug}`;
   const lessonHref = (id: string) => {
     const query = new URLSearchParams({ lektion: id });
     if (versionId !== null) query.set('fassung', String(versionId));
+    if (published) query.set('quelle', 'veroeffentlicht');
     return `${editPath}/lernvorschau?${query}`;
   };
   const backHref = versionId === null ? `${editPath}#material-preview`
     : `${editPath}?fassung=${versionId}#versionsverlauf`;
+  const backLabel = published ? 'Zurück zur Kursverwaltung'
+    : versionId === null ? 'Zurück zum gespeicherten Entwurf' : 'Zur Fassung im Versionsverlauf';
+  const description = published ? 'Lektionsvorschau der aktuell veröffentlichten Fassung.'
+    : versionId === null ? 'Lektionsvorschau des gespeicherten Entwurfs.' : 'Lektionsvorschau der ausgewählten Fassung.';
 
   return <section className={styles.members}>
-    <Link href={backHref}>{versionId === null ? 'Zurück zum gespeicherten Entwurf' : 'Zur Fassung im Versionsverlauf'}</Link>
+    <Link href={backHref}>{backLabel}</Link>
     <h1>{content.title}</h1>
     <p className={styles.notice}>
-      {versionId === null ? 'Lektionsvorschau des gespeicherten Entwurfs.' : 'Lektionsvorschau der ausgewählten Fassung.'}
+      {description}
       {' '}Deine Testeingaben werden beim Verlassen der Lektion verworfen.
     </p>
     <LessonPreviewWidth>

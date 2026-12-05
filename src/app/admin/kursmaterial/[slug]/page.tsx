@@ -150,7 +150,12 @@ export default async function EditCourseMaterialPage({
         )}
         {chapters?.some(chapter => chapter.lessons.length > 0) && (
           <p><a href={`/admin/kursmaterial/${slug}/lernvorschau`} target="_blank" rel="noopener">
-            Lektionsvorschau aus Teilnehmendensicht öffnen
+            Lektionsvorschau des Entwurfs öffnen
+          </a></p>
+        )}
+        {material.visible && material.published?.chapters?.some(chapter => chapter.lessons.length > 0) && (
+          <p><a href={`/admin/kursmaterial/${slug}/lernvorschau?quelle=veroeffentlicht`} target="_blank" rel="noopener">
+            Lektionsvorschau der veröffentlichten Fassung öffnen
           </a></p>
         )}
         {chapters?.some(chapter => chapter.lessons.length > 0) && <p>
