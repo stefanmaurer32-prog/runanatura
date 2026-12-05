@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { getCourseCatalogue, getCourseFavorites, getOwnCourseAccessWindow, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
-import { requireRunaMember } from '../../../../../lib/runa-member';
+import { learningOfferLogin } from '../../../../../lib/public-learning-offers';
+import { getRunaMember } from '../../../../../lib/runa-member';
 import { courseAccessWindowStatus, courseAccessWindowText } from '../../../../../lib/course-access-window';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
@@ -53,7 +54,8 @@ export default async function MemberCourseMaterialPage({
   const [{ slug }, { meldung, lektion, favorit }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
 
-  const member = await requireRunaMember();
+  const member = await getRunaMember();
+  if (!member) redirect(learningOfferLogin(slug));
   const [material, favoriteIds, readingPositions, accessWindow] = await Promise.all([
     getVisibleMaterial(member, slug, { includeRevisedLessons: true }),
     !lektion ? getCourseFavorites(member, slug).catch(() => null) : null,

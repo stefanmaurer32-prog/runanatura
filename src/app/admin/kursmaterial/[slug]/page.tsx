@@ -17,6 +17,8 @@ import CourseDraftReview from '../CourseDraftReview';
 import CourseVersionChanges from '../CourseVersionChanges';
 import CourseProgressImpact from '../CourseProgressImpact';
 import MaterialPreview from '../MaterialPreview';
+import { getPublicLearningOffer } from '../../../../lib/public-learning-offers';
+import PublicLearningOfferReview from '../PublicLearningOfferReview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +29,10 @@ export const metadata: Metadata = {
 };
 
 const notices = new Map([
+  ['angebot-oeffentlich-aktiv', 'Das Angebot ist über seinen öffentlichen Link erreichbar.'],
+  ['angebot-oeffentlich-aus', 'Das öffentliche Angebot wurde zurückgezogen.'],
+  ['angebot-oeffentlich-konflikt', 'Die veröffentlichte Fassung hat sich geändert. Prüfe die Vorschau erneut.'],
+  ['angebot-oeffentlich-fehler', 'Die öffentliche Freigabe konnte gerade nicht geändert werden.'],
   ['zugang-gespeichert', 'Die Zugangsregeln wurden gespeichert.'],
   ['zugang-ungueltig', 'Prüfe den Einzelpreis oder die E-Mail-Adresse.'],
   ['zugang-fehler', 'Der Zugang konnte nicht aktualisiert werden.'],
@@ -81,6 +87,8 @@ export default async function EditCourseMaterialPage({
   ]);
   if (!material) notFound();
 
+  const publicOfferActive = material.visible && !material.isTemplate
+    ? await getPublicLearningOffer(slug).then(offer => Boolean(offer)).catch(() => null) : false;
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const retryTime = typeof meldung === 'string' && ['freigabe-datum', 'freigabe-zeitwahl', 'freigabe-zeitwechsel',
     'freigabe-konflikt', 'freigabe-fehler'].includes(meldung) ? readZurichLocalTimeInput(termin) : null;
@@ -189,6 +197,10 @@ export default async function EditCourseMaterialPage({
               </>}
           </div>
         </details>}
+        {!material.isTemplate && material.visible && material.published && material.publishedAt && (
+          <PublicLearningOfferReview slug={slug} published={material.published}
+            publishedAt={material.publishedAt} active={publicOfferActive} />
+        )}
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
           <MaterialPreview slug={slug} content={material.draft} workbooks={workbooks} audioChoices={audioChoices} />
