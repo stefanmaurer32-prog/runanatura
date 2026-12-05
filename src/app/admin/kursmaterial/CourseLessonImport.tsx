@@ -6,30 +6,40 @@ import type { CourseLessonSource } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 import { readLessonImportChapters, readLessonImportSources } from './actions';
 
-export default function CourseLessonImport({ slug, targets, saving, onImport, onJump }: {
+type Copy = { kind: 'chapter' | 'lesson'; id: string };
+
+export default function CourseLessonImport({ slug, targets, saving, onImportLesson, onImportChapter, onJump }: {
   slug: string;
   targets: CourseChapter[];
   saving: boolean;
-  onImport: (lesson: CourseLesson, target: CourseChapter) => string | undefined;
-  onJump: (id: string) => void;
+  onImportLesson: (lesson: CourseLesson, target: CourseChapter) => string | undefined;
+  onImportChapter: (chapter: CourseChapter) => { id: string } | { error: string };
+  onJump: (kind: Copy['kind'], id: string) => void;
 }) {
   const [sources, setSources] = useState<CourseLessonSource[] | null>(null);
   const [sourceSlug, setSourceSlug] = useState('');
   const [sourceChapters, setSourceChapters] = useState<CourseChapter[] | null>(null);
-  const [lessonId, setLessonId] = useState('');
+  const [selection, setSelection] = useState('');
   const [targetId, setTargetId] = useState('');
-  const [copiedId, setCopiedId] = useState('');
+  const [copy, setCopy] = useState<Copy | null>(null);
   const [error, setError] = useState('');
+  const [importError, setImportError] = useState('');
   const [loading, startLoading] = useTransition();
   const disabled = saving || loading;
 
-  const sourceLessons = sourceChapters?.flatMap(chapter => chapter.lessons) ?? [];
-  const lesson = sourceLessons.find(item => item.id === lessonId);
+  const populatedChapters = sourceChapters?.filter(chapter => chapter.lessons.length > 0) ?? [];
+  const chapter = populatedChapters.find(item => item.id === selection);
+  const lesson = populatedChapters.flatMap(item => item.lessons).find(item => item.id === selection);
   const target = targets.find(item => item.id === targetId && item.lessons.length < courseLimits.lessonsPerChapter);
-  const copyVisible = copiedId && targets.some(item => item.lessons.some(entry => entry.id === copiedId));
+  const visibleCopy = copy && targets.some(item => copy.kind === 'chapter' ? item.id === copy.id
+    : item.lessons.some(entry => entry.id === copy.id)) ? copy : null;
   const availableSources = sources?.filter(source => source.slug !== slug);
-  const canImport = targets.reduce((total, chapter) => total + chapter.lessons.length, 0) < courseLimits.lessons
-    && targets.some(chapter => chapter.lessons.length < courseLimits.lessonsPerChapter);
+  const remainingLessons = courseLimits.lessons - targets.reduce((total, item) => total + item.lessons.length, 0);
+  const canImportLesson = remainingLessons > 0 && targets.some(item => item.lessons.length < courseLimits.lessonsPerChapter);
+  const canImportChapter = remainingLessons > 0 && targets.length < courseLimits.chapters;
+  const canImport = canImportLesson || canImportChapter;
+  const canImportSelection = chapter
+    ? canImportChapter && chapter.lessons.length <= remainingLessons : Boolean(lesson && target && canImportLesson);
 
   function loadSources() {
     setError('');
@@ -45,22 +55,41 @@ export default function CourseLessonImport({ slug, targets, saving, onImport, on
   function selectSource(value: string) {
     setSourceSlug(value);
     setSourceChapters(null);
-    setLessonId('');
+    setSelection('');
+    setImportError('');
     setError('');
     if (!value) return;
     startLoading(async () => {
       try {
         setSourceChapters(await readLessonImportChapters(value) ?? []);
       } catch {
-        setError('Die Lektionen konnten gerade nicht geladen werden.');
+        setError('Die Kapitel und Lektionen konnten gerade nicht geladen werden.');
       }
     });
+  }
+
+  function importSelection() {
+    if (!canImportSelection) return;
+    setImportError('');
+    if (chapter) {
+      const result = onImportChapter(chapter);
+      if ('error' in result) {
+        setImportError(result.error);
+        return;
+      }
+      setCopy({ kind: 'chapter', id: result.id });
+    } else if (lesson && target) {
+      const id = onImportLesson(lesson, target);
+      if (!id) return;
+      setCopy({ kind: 'lesson', id });
+    }
+    setSelection('');
   }
 
   return <details className={styles.savedPreview} onToggle={event => {
     if (event.currentTarget.open && canImport && !sources && !disabled && !error) loadSources();
   }}>
-    <summary>Lektion aus anderem Entwurf übernehmen</summary>
+    <summary>Kapitel oder Lektion aus anderem Entwurf übernehmen</summary>
     {!canImport && <p>Im Kurs ist kein Platz für eine weitere Lektion.</p>}
     {canImport && availableSources && (availableSources.length ? <label>
       Quellentwurf
@@ -71,17 +100,26 @@ export default function CourseLessonImport({ slug, targets, saving, onImport, on
         </option>)}
       </select>
     </label> : <p>Es gibt keine weiteren Entwürfe mit Kursaufbau.</p>)}
-    {canImport && sourceChapters && (sourceLessons.length ? <>
+    {canImport && sourceChapters && (populatedChapters.length ? <>
       <label>
-        Lektion zum Übernehmen
-        <select value={lessonId} disabled={disabled} onChange={event => setLessonId(event.target.value)}>
-          <option value="">Lektion auswählen</option>
-          {sourceChapters.filter(chapter => chapter.lessons.length > 0).map(chapter => <optgroup key={chapter.id} label={chapter.title}>
-            {chapter.lessons.map(entry => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
+        Inhalt zum Übernehmen
+        <select value={selection} disabled={disabled} onChange={event => {
+          setSelection(event.target.value);
+          setImportError('');
+        }}>
+          <option value="">Kapitel oder Lektion auswählen</option>
+          {canImportChapter && <optgroup label="Ganze Kapitel">
+            {populatedChapters.map(item => <option key={item.id} value={item.id} disabled={item.lessons.length > remainingLessons}>
+              {item.title} · {item.lessons.length} {item.lessons.length === 1 ? 'Lektion' : 'Lektionen'}
+              {item.lessons.length > remainingLessons ? ' (zu viele Lektionen)' : ''}
+            </option>)}
+          </optgroup>}
+          {canImportLesson && populatedChapters.map(item => <optgroup key={item.id} label={`Lektionen in «${item.title}»`}>
+            {item.lessons.map(entry => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
           </optgroup>)}
         </select>
       </label>
-      <label>
+      {!chapter && canImportLesson && <label>
         Zielkapitel
         <select value={target?.id ?? ''} disabled={disabled} onChange={event => setTargetId(event.target.value)}>
           <option value="">Kapitel auswählen</option>
@@ -90,23 +128,23 @@ export default function CourseLessonImport({ slug, targets, saving, onImport, on
             {chapter.title.trim() ? `Kapitel ${index + 1} · ${chapter.title}` : `Kapitel ${index + 1}`}
           </option>)}
         </select>
-      </label>
-      <button type="button" className={styles.secondary} disabled={disabled || !lesson || !target} onClick={() => {
-        if (!lesson || !target) return;
-        const id = onImport(lesson, target);
-        if (id) {
-          setCopiedId(id);
-          setLessonId('');
-        }
-      }}>Lektion in den Entwurf übernehmen</button>
+      </label>}
+      {chapter && <p>Das Kapitel wird am Ende der Kursgliederung eingefügt.</p>}
+      <button type="button" className={styles.secondary} disabled={disabled || !canImportSelection} onClick={importSelection}>
+        {chapter ? 'Kapitel in den Entwurf übernehmen' : 'Lektion in den Entwurf übernehmen'}
+      </button>
     </> : <p>Dieser gespeicherte Entwurf enthält keine Lektionen.</p>)}
     {canImport && error && <p role="alert">{error}{' '}
       <button type="button" className={styles.secondary} disabled={disabled}
         onClick={() => sourceSlug ? selectSource(sourceSlug) : loadSources()}>Erneut laden</button>
     </p>}
+    {importError && <p role="alert">{importError}</p>}
     <div role="status">
-      {loading ? 'Wird geladen …' : copyVisible ? 'Die Lektion wurde in den Entwurf übernommen.' : ''}
+      {loading ? 'Wird geladen …' : visibleCopy?.kind === 'chapter' ? 'Das Kapitel wurde in den Entwurf übernommen.'
+        : visibleCopy ? 'Die Lektion wurde in den Entwurf übernommen.' : ''}
     </div>
-    {copyVisible && <button type="button" className={styles.secondary} onClick={() => onJump(copiedId)}>Zur übernommenen Lektion</button>}
+    {visibleCopy && <button type="button" className={styles.secondary} onClick={() => onJump(visibleCopy.kind, visibleCopy.id)}>
+      {visibleCopy.kind === 'chapter' ? 'Zum übernommenen Kapitel' : 'Zur übernommenen Lektion'}
+    </button>}
   </details>;
 }

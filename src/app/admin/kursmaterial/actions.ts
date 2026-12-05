@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { copyCourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseChapter } from '../../../lib/course-curriculum';
 import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/zurich-local-time';
 
 import {
@@ -160,9 +160,7 @@ export async function duplicateMaterial(source: string, target: string, expected
     const suffix = asTemplate ? ' (Vorlage)' : ' (Kopie)';
     const saved=await saveMaterialDraft(member,target,null,{
       ...draft,title:draft.title.slice(0,120-suffix.length).trimEnd()+suffix,
-      chapters:draft.chapters?.map(chapter=>({...chapter,id:crypto.randomUUID(),
-        lessons:chapter.lessons.map(lesson=>copyCourseLesson(lesson))
-      }))??null
+      chapters:draft.chapters?.map(chapter=>copyCourseChapter(chapter))??null
     }, asTemplate);
     if (!saved && (await getAdminMaterial(member,target))?.isTemplate !== asTemplate) {
       throw new Error('Course draft was not duplicated');
