@@ -7,6 +7,16 @@ export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; 
   const duplicateHintId = useId();
   const duplicates = duplicateCourseQuizOptions(options);
 
+  function moveOption(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= options.length) return;
+    const nextOptions = options.slice();
+    nextOptions[index] = options[target];
+    nextOptions[target] = options[index];
+    const nextCorrectIndex = correctIndex === index ? target : correctIndex === target ? index : correctIndex;
+    onChange({ ...quiz, options: nextOptions, correctIndex: nextCorrectIndex });
+  }
+
   function removeOption(index: number) {
     let nextCorrectIndex = correctIndex;
     if (correctIndex === index) nextCorrectIndex = null;
@@ -34,8 +44,14 @@ export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; 
           onChange={event => onChange({ ...quiz, options: options.map((current, position) =>
             position === index ? event.target.value : current) })} />
       </label>
-      <button type="button" className={styles.secondary} disabled={options.length <= courseQuizLimits.minOptions}
-        onClick={() => removeOption(index)} aria-label={`Antwort ${index + 1} entfernen`}>Entfernen</button>
+      <div className={styles.materialActions}>
+        <button type="button" className={styles.secondary} disabled={index === 0}
+          onClick={() => moveOption(index, -1)} aria-label={`Antwort ${index + 1} nach oben verschieben`}>Nach oben</button>
+        <button type="button" className={styles.secondary} disabled={index === options.length - 1}
+          onClick={() => moveOption(index, 1)} aria-label={`Antwort ${index + 1} nach unten verschieben`}>Nach unten</button>
+        <button type="button" className={styles.secondary} disabled={options.length <= courseQuizLimits.minOptions}
+          onClick={() => removeOption(index)} aria-label={`Antwort ${index + 1} entfernen`}>Entfernen</button>
+      </div>
     </div>)}
     <div>
       <button type="button" className={styles.secondary} disabled={options.length >= courseQuizLimits.maxOptions}
