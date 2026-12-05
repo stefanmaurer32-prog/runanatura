@@ -119,10 +119,11 @@ export default function LessonCourse({
           <>
             <RememberOpenedLesson slug={slug} lessonId={selected.id} version={version} />
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
-            <h2>{selected.title}</h2>
+            <h2 id="lektionsinhalt">{selected.title}</h2>
             {isRevised && <p className={styles.notice}>Diese Lektion wurde seit deinem letzten Abschluss überarbeitet. Du kannst die neue Fassung erneut abschliessen.</p>}
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
             <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}
+              audioLesson={{ slug, id: selected.id }}
               checklistScope={`${memberId}:${slug}:${version}:${selected.id}`}
               goalHref="#course-learning-goals"
               tableStorage={tableAnswers ? { slug, lessonId: selected.id, version, saved: tableAnswers } : undefined} />

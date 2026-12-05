@@ -12,8 +12,9 @@ import CourseMatching from './CourseMatching';
 import CourseGapText from './CourseGapText';
 import { courseGapWorksheetText, readCourseGapText } from '../lib/course-gap-text';
 
-export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, printTableAnswers, mode = 'lesson' }: {
-  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string;
+export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, audioLesson, checklistScope, goalHref, tableStorage, printTableAnswers, mode = 'lesson' }: {
+  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>;
+  audioLesson?: { slug: string; id: string }; checklistScope?: string; goalHref?: string;
   printTableAnswers?: WorkbookTableAnswer[];
   tableStorage?: { slug: string; lessonId: string; version: number; saved: WorkbookTableAnswer[] };
   mode?: 'lesson' | 'preview' | 'participant-preview' | 'print';
@@ -199,7 +200,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
           </div>;
           if (!title || !block.audioId) return null;
           return <div className={styles.courseCallout} key={block.id}>
-            <p><a href={meditationInLibraryHref(block.audioId)}>{title} · In der Audiothek öffnen</a></p>
+            <p><a href={meditationInLibraryHref(block.audioId, audioLesson)}>{title} · In der Audiothek öffnen</a></p>
             {block.text && <p className={styles.materialText}>{block.text}</p>}
           </div>;
         }

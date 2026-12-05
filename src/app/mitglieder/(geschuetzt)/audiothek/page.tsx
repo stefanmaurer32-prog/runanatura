@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 
 import { listAudioCategories, listAudioEntries, listPlayableAudio, isAudioAdmin, isAudioId, readInsightEmbed, readInsightSource } from '../../../../lib/runa-audio';
 import { getMembershipPackages } from '../../../../lib/runa-memberships';
+import { isMaterialSlug } from '../../../../lib/runa-courses';
+import { isLessonId } from '../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import type { SoundCredits } from '../../../../lib/sound-library';
 import { formatPrice } from '../../../../lib/public-offers';
@@ -11,9 +13,12 @@ import AudioLibrary, { type LibraryTrack } from './AudioLibrary';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Audiothek | RUNA NATURA', robots: { index: false, follow: false } };
 
-export default async function AudioLibraryPage({ searchParams }: { searchParams: Promise<{ meditation?: string | string[] }> }) {
-  const [member, { meditation }] = await Promise.all([requireRunaMember(), searchParams]);
+export default async function AudioLibraryPage({ searchParams }: { searchParams: Promise<{ meditation?: string | string[]; kurs?: string | string[]; lektion?: string | string[] }> }) {
+  const [member, { meditation, kurs, lektion }] = await Promise.all([requireRunaMember(), searchParams]);
   const focus = isAudioId(meditation) ? meditation : undefined;
+  const lessonHref = focus && isMaterialSlug(kurs) && isLessonId(lektion)
+    ? `/mitglieder/kursmaterial/${kurs}?lektion=${lektion}#lektionsinhalt`
+    : null;
   const { supabase, user } = member;
   const data = await Promise.all([
     meditation === undefined || focus ? listAudioEntries(member, false, focus) : [],
@@ -61,6 +66,7 @@ export default async function AudioLibraryPage({ searchParams }: { searchParams:
     <section className={styles.members}>
       <a href="/mitglieder">Zum Mitgliederbereich</a>
       <h1>Audiothek</h1>
+      {lessonHref && <p><a href={lessonHref}>Zurück zur Lektion</a></p>}
       {meditation !== undefined && <p><a href="/mitglieder/audiothek">Alle Meditationen</a></p>}
       <p><a href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</a></p>
       {library}
