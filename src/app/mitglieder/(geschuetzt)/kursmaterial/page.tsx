@@ -26,8 +26,8 @@ function hasCompletedCourse(item: LearningItem) {
   return item.canOpen && Boolean(item.course && item.course.total > 0 && item.course.completed === item.course.total);
 }
 
-function CourseCard({ item, favorite, view, search }: {
-  item: LearningItem; favorite: boolean | null; view: CardView; search?: string;
+function CourseCard({ item, favorite, view, search, openOnly }: {
+  item: LearningItem; favorite: boolean | null; view: CardView; search?: string; openOnly?: boolean;
 }) {
   const { content, course, slug } = item;
   const href = `/mitglieder/kursmaterial/${slug}`;
@@ -43,7 +43,7 @@ function CourseCard({ item, favorite, view, search }: {
       </div>
       {content.summary && <p>{content.summary}</p>}
       {view === 'completed' && <p><Link href={`${href}/abschluss`} prefetch={false}>Abschlussübersicht öffnen</Link></p>}
-      {favorite !== null && <CourseFavorite slug={slug} title={content.title} active={favorite} returnTo={view} search={search} />}
+      {favorite !== null && <CourseFavorite slug={slug} title={content.title} active={favorite} returnTo={view} search={search} openOnly={openOnly} />}
       {!item.canOpen && <CourseOffer slug={slug} price={item.price} packageOnly={item.packageOnly} packageNames={item.packageNames} />}
       {course && (
         <>
@@ -76,7 +76,9 @@ function learningSearchMatcher(search: string) {
   };
 }
 
-function LearningSearch({ search, downloads = false }: { search: string; downloads?: boolean }) {
+function LearningSearch({ search, downloads = false, openOnly = false }: {
+  search: string; downloads?: boolean; openOnly?: boolean;
+}) {
   const path = '/mitglieder/kursmaterial';
   return (
     <form action={path} method="get" className={styles.materialActions}>
@@ -84,8 +86,12 @@ function LearningSearch({ search, downloads = false }: { search: string; downloa
       <label>{downloads ? 'Downloads suchen' : 'Lerninhalte suchen'}
         <input type="search" name="suche" defaultValue={search} maxLength={120} />
       </label>
+      {!downloads && <label className={styles.courseOpenFilter}>
+        <input type="checkbox" name="zugang" value="offen" defaultChecked={openOnly} />
+        Nur freigeschaltete Inhalte
+      </label>}
       <button type="submit" className={styles.secondary}>Suchen</button>
-      {search && <Link href={downloads ? `${path}?ansicht=downloads` : path}>Suche zurücksetzen</Link>}
+      {(search || openOnly) && <Link href={downloads ? `${path}?ansicht=downloads` : path}>Suche zurücksetzen</Link>}
     </form>
   );
 }
@@ -148,9 +154,9 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
 }
 
 export default async function MemberCourseMaterialsPage({ searchParams }: {
-  searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[]; suche?: string | string[] }>;
+  searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[]; suche?: string | string[]; zugang?: string | string[] }>;
 }) {
-  const [member, { ansicht, favorit, suche }] = await Promise.all([requireRunaMember(), searchParams]);
+  const [member, { ansicht, favorit, suche, zugang }] = await Promise.all([requireRunaMember(), searchParams]);
   const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent'
     : ansicht === 'downloads' ? 'downloads' : ansicht === 'abgeschlossen' ? 'completed'
       : ansicht === 'in-bearbeitung' ? 'in-progress' : 'list';
@@ -170,9 +176,11 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   ) : [];
   const completed = view === 'completed' ? items.filter(hasCompletedCourse) : [];
   const search = typeof suche === 'string' ? suche.slice(0, 120).trim() : '';
+  const openOnly = view === 'list' && zugang === 'offen';
+  const filteringCatalogue = view === 'list' && (Boolean(search) || openOnly);
   const matchesCatalogue = learningSearchMatcher(search);
-  const catalogue = view === 'list' && search
-    ? items.filter(item => matchesCatalogue(`${item.content.title} ${item.content.summary ?? ''}`))
+  const catalogue = filteringCatalogue
+    ? items.filter(item => (!openOnly || item.canOpen) && matchesCatalogue(`${item.content.title} ${item.content.summary ?? ''}`))
     : items;
   const courses = catalogue.filter(item => item.isCourse && !item.isWorkbook);
   const workbooks = catalogue.filter(item => item.isWorkbook);
@@ -181,7 +189,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   function renderCards(cards: LearningItem[], cardView: CardView = 'list') {
     return <ul className={styles.materialCards}>{cards.map(item => (
       <CourseCard key={item.slug} item={item} favorite={favoriteIds?.has(item.slug) ?? null} view={cardView}
-        search={cardView === 'list' ? search : undefined} />
+        search={cardView === 'list' ? search : undefined} openOnly={cardView === 'list' && openOnly} />
     ))}</ul>;
   }
 
@@ -227,9 +235,9 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         </section>
       ) : view === 'downloads' ? <CourseDownloads items={items} search={search} /> : (
         <>
-          {items.length > 0 && <LearningSearch search={search} />}
-          {search && catalogue.length === 0 && <p>Keine passenden Lerninhalte gefunden.</p>}
-          {(courses.length > 0 || !search) && <section aria-labelledby="learning-courses">
+          {items.length > 0 && <LearningSearch search={search} openOnly={openOnly} />}
+          {filteringCatalogue && catalogue.length === 0 && <p>Keine passenden Lerninhalte gefunden.</p>}
+          {(courses.length > 0 || !filteringCatalogue) && <section aria-labelledby="learning-courses">
             <h2 id="learning-courses">Kurse</h2>
             {courses.length ? renderCards(courses) : <p>Es sind noch keine Kurse verfügbar.</p>}
           </section>}
