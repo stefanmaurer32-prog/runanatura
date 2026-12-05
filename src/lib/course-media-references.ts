@@ -1,4 +1,5 @@
-import { courseMediaUrl, type CourseChapter } from './course-curriculum';
+import { courseMediaUrl, type CourseBlock, type CourseChapter } from './course-curriculum';
+import { isAudioId } from './meditation-format';
 
 export const courseFileTypes = {
   document: { mime: 'application/pdf', label: 'PDF', picker: 'pdf' },
@@ -7,7 +8,7 @@ export const courseFileTypes = {
 
 type CourseFileKind = keyof typeof courseFileTypes;
 
-type CourseFileUsage = {
+type CourseMediaUsage = {
   blockId: string;
   lessonId: string;
   lesson: string;
@@ -18,7 +19,7 @@ type CourseFileUsage = {
 export type CourseFileReference = {
   kind: CourseFileKind;
   url: string;
-  usages: CourseFileUsage[];
+  usages: CourseMediaUsage[];
 };
 
 export function courseFileReferences(chapters: CourseChapter[]): CourseFileReference[] {
@@ -44,15 +45,46 @@ export function replaceCourseFile(chapters: CourseChapter[], source: Pick<Course
   if (!source.url || url === source.url || url.length > 1400 ||
       !courseMediaUrl(url, courseFileTypes[source.kind].picker)) return chapters;
 
+  return replaceMatchingBlocks(chapters, block =>
+    block.kind === source.kind && block.url === source.url ? { ...block, url } : block);
+}
+
+export type CourseAudioReference = { kind: 'audio'; audioId: string; usages: CourseMediaUsage[] };
+export type CourseMediaReference = CourseFileReference | CourseAudioReference;
+
+export function courseAudioReferences(chapters: CourseChapter[]): CourseAudioReference[] {
+  const references = new Map<string, CourseAudioReference>();
+  for (const chapter of chapters) {
+    for (const lesson of chapter.lessons) {
+      for (const block of lesson.blocks ?? []) {
+        if (block.kind !== 'audio' || !block.audioId) continue;
+        const { audioId } = block;
+        const usage = { blockId: block.id, lessonId: lesson.id, lesson: lesson.title, chapter: chapter.title, label: block.text };
+        const existing = references.get(audioId);
+        if (existing) existing.usages.push(usage);
+        else references.set(audioId, { kind: 'audio', audioId, usages: [usage] });
+      }
+    }
+  }
+  return [...references.values()];
+}
+
+export function replaceCourseAudio(chapters: CourseChapter[], from: string, to: string) {
+  if (!isAudioId(from) || !isAudioId(to) || from === to) return chapters;
+  return replaceMatchingBlocks(chapters, block =>
+    block.kind === 'audio' && block.audioId === from ? { ...block, audioId: to } : block);
+}
+
+function replaceMatchingBlocks(chapters: CourseChapter[], replace: (block: CourseBlock) => CourseBlock) {
   let changed = false;
   const updated = chapters.map(chapter => {
     let chapterChanged = false;
     const lessons = chapter.lessons.map(lesson => {
       let lessonChanged = false;
       const blocks = lesson.blocks?.map(block => {
-        if (block.kind !== source.kind || block.url !== source.url) return block;
-        lessonChanged = true;
-        return { ...block, url };
+        const updated = replace(block);
+        if (updated !== block) lessonChanged = true;
+        return updated;
       });
       if (!lessonChanged) return lesson;
       chapterChanged = true;

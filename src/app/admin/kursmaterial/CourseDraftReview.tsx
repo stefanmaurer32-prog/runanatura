@@ -1,4 +1,5 @@
 import { courseStudyTime, type CourseChapter } from '../../../lib/course-curriculum';
+import { courseAudioReferences } from '../../../lib/course-media-references';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import { courseAudioAccessLabels, courseAudioStatusLabels } from './course-audio-labels';
 import styles from '../../mitglieder/members.module.css';
@@ -19,15 +20,7 @@ export default function CourseDraftReview({ chapters, audioChoices, slug }: {
     .map(block => ({ id: block.id, title: block.text, chapter: chapter.title, lesson: lesson.title })));
 
   const choices = new Map(audioChoices?.map(choice => [choice.id, choice]));
-  const audioReferences = new Map<string, typeof lessons>();
-  for (const reference of lessons) {
-    for (const block of reference.lesson.blocks ?? []) {
-      if (block.kind !== 'audio' || !block.audioId) continue;
-      const references = audioReferences.get(block.audioId) ?? [];
-      if (!references.some(item => item.lesson.id === reference.lesson.id)) references.push(reference);
-      audioReferences.set(block.audioId, references);
-    }
-  }
+  const audioReferences = courseAudioReferences(chapters);
 
   return <details className={styles.savedPreview}>
     <summary>Inhalte im gespeicherten Entwurf prüfen</summary>
@@ -39,19 +32,20 @@ export default function CourseDraftReview({ chapters, audioChoices, slug }: {
       <div><dt>Lernkarten</dt><dd>{flashcardCount}</dd></div>
       {studyTime && <div><dt>Lernzeit</dt><dd>{studyTime}</dd></div>}
     </dl>
-    {audioReferences.size > 0 && <details className={styles.savedPreview}>
+    {audioReferences.length > 0 && <details className={styles.savedPreview}>
       <summary>Meditationen und Zugang prüfen</summary>
       {audioChoices === null ? <p role="alert">Die Audiothek konnte gerade nicht geprüft werden.</p> :
         <><p>Für die Wiedergabe gilt die Freigabe der jeweiligen Meditation in der Audiothek.</p>
         <ul className={styles.materialCards}>
-          {[...audioReferences].map(([id, references]) => {
-            const choice = choices.get(id);
-            return <li key={id} className={styles.card}>
+          {audioReferences.map(({ audioId, usages }) => {
+            const choice = choices.get(audioId);
+            const lessons = new Map(usages.map(usage => [usage.lessonId, usage]));
+            return <li key={audioId} className={styles.card}>
               <strong className={styles.materialText}>{choice?.title ?? 'Meditation nicht in der aktiven Audiothek'}</strong>
               {choice && <p>{courseAudioStatusLabels[choice.status]} · {courseAudioAccessLabels[choice.access]}</p>}
-              <ul>{references.map(({ chapter, lesson }) => <li key={lesson.id}>
-                <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(lesson.id)}`}>
-                  {chapter.title} · {lesson.title}
+              <ul>{[...lessons.values()].map(({ chapter, lesson, lessonId }) => <li key={lessonId}>
+                <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(lessonId)}`}>
+                  {chapter} · {lesson}
                 </a>
               </li>)}</ul>
             </li>;

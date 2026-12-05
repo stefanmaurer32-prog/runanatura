@@ -6,10 +6,12 @@ import { createTextSearch } from '../../../lib/search-text';
 import styles from '../../mitglieder/members.module.css';
 import { courseAudioAccessLabels, courseAudioStatusLabels } from './course-audio-labels';
 
-export default function CourseAudioSelector({ choices, value, onChange }: {
+export default function CourseAudioSelector({ choices, value, onChange, replacement = false, disabled = false }: {
   choices: CourseAudioChoice[] | null;
   value: string;
   onChange: (value: string) => void;
+  replacement?: boolean;
+  disabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -22,18 +24,19 @@ export default function CourseAudioSelector({ choices, value, onChange }: {
   return <>
     {!!choices?.length && <>
       <label>Meditation suchen
-        <input type="search" value={query} maxLength={140} onChange={event => setQuery(event.target.value)} />
+        <input type="search" disabled={disabled} value={query} maxLength={140} onChange={event => setQuery(event.target.value)} />
       </label>
       <label>Veröffentlichungsstatus
-        <select value={status} onChange={event => setStatus(event.target.value)}>
+        <select disabled={disabled} value={status} onChange={event => setStatus(event.target.value)}>
           <option value="">Alle</option>
           {Object.entries(courseAudioStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
       {results.length === 0 && <p role="status">Keine Meditation passt zu dieser Suche.</p>}
     </>}
-    <label className={styles.courseAudioSelect}>Meditation auswählen
-      <select required value={value} onChange={event => onChange(event.target.value)}>
+    <label className={styles.courseAudioSelect}>
+      {replacement ? 'Ersatzmeditation auswählen' : 'Meditation auswählen'}
+      <select required={!replacement} disabled={disabled} value={value} onChange={event => onChange(event.target.value)}>
         <option value="">Meditation wählen</option>
         {value && !results.some(choice => choice.id === value) &&
           <option value={value}>{selected?.title ?? 'Bisherige Meditation'} · Aktuelle Auswahl</option>}
