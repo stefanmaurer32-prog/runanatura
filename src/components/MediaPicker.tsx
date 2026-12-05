@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { courseMediaUrl } from '../lib/course-curriculum';
 import { createClient } from '../lib/supabase/client';
 import { isWebsiteOriginal } from '../lib/website-media';
 
@@ -19,6 +20,7 @@ type MediaPickerProps = {
   value: string;
   onChange: (url: string) => void;
   disabled?: boolean;
+  kind?: 'image' | 'pdf';
 };
 
 const originalImages = [
@@ -126,8 +128,11 @@ function validImageUrl(value: string) {
 export default function MediaPicker({
   value,
   onChange,
-  disabled = false
+  disabled = false,
+  kind = 'image'
 }: MediaPickerProps) {
+  const pdf = kind === 'pdf';
+  const validUrl = (url: string) => pdf ? courseMediaUrl(url, 'pdf') : validImageUrl(url);
 
   const [supabase] = useState(
     () => createClient()
@@ -218,7 +223,7 @@ export default function MediaPicker({
             'id,file_name,file_path,file_url,file_type,folder,title'
           )
           .eq('folder', 'cms-media')
-          .like('file_type', 'image/%')
+          .like('file_type', pdf ? 'application/pdf' : 'image/%')
           .not('file_url', 'is', null)
           .order('created_at', {
             ascending: false
@@ -237,7 +242,7 @@ export default function MediaPicker({
 
           if (
             item.file_url &&
-            validImageUrl(item.file_url)
+            validUrl(item.file_url)
           ) {
 
             items.push({
@@ -342,7 +347,7 @@ export default function MediaPicker({
   // ========================================
 
   const registeredUrls = new Set(library.map(item => item.url));
-  const allMedia = [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
+  const allMedia = pdf ? library : [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
 
   const filteredMedia = allMedia.filter(
     item => {
@@ -381,7 +386,7 @@ export default function MediaPicker({
     if (
       disabled ||
       !selectedItem ||
-      !validImageUrl(selectedItem.url)
+      !validUrl(selectedItem.url)
     ) {
       return;
     }
@@ -420,7 +425,7 @@ export default function MediaPicker({
             opacity: disabled ? 0.5 : 1
           }}
         >
-          🖼️ Bild auswählen
+          {pdf ? 'PDF auswählen' : '🖼️ Bild auswählen'}
         </button>
 
         {value && (
@@ -432,7 +437,7 @@ export default function MediaPicker({
 
               if (
                 window.confirm(
-                  'Möchtest du das Angebotsbild entfernen?'
+                  pdf ? 'Möchtest du den PDF-Verweis entfernen?' : 'Möchtest du das Bild entfernen?'
                 )
               ) {
                 onChange('');
@@ -445,7 +450,7 @@ export default function MediaPicker({
               borderColor: colors.brown
             }}
           >
-            Bild entfernen
+            {pdf ? 'PDF-Verweis entfernen' : 'Bild entfernen'}
           </button>
 
         )}
@@ -458,8 +463,8 @@ export default function MediaPicker({
           margin: '12px 0'
         }}
       >
-        Wähle ein Originalbild oder ein Bild
-        aus deiner öffentlichen Medienbibliothek.
+        {pdf ? 'Wähle ein öffentliches PDF aus der Medienbibliothek.'
+          : 'Wähle ein Originalbild oder ein Bild aus deiner öffentlichen Medienbibliothek.'}
       </p>
 
 
@@ -495,12 +500,12 @@ export default function MediaPicker({
                 margin: 0
               }}
             >
-              Bild auswählen
+              {pdf ? 'PDF auswählen' : 'Bild auswählen'}
             </h2>
 
             <button
               type="button"
-              aria-label="Bildauswahl schliessen"
+              aria-label={pdf ? 'PDF-Auswahl schliessen' : 'Bildauswahl schliessen'}
               onClick={() => setOpen(false)}
               style={{
                 background: 'transparent',
@@ -533,7 +538,7 @@ export default function MediaPicker({
               rel="noopener noreferrer"
               style={secondaryButton}
             >
-              + Neue Bilder hochladen
+              {pdf ? 'Neue PDFs hochladen' : '+ Neue Bilder hochladen'}
             </Link>
 
             <button
@@ -552,8 +557,8 @@ export default function MediaPicker({
 
           <input
             type="search"
-            aria-label="Bilder suchen"
-            placeholder="Bild suchen ..."
+            aria-label={pdf ? 'PDFs suchen' : 'Bilder suchen'}
+            placeholder={pdf ? 'PDF suchen …' : 'Bild suchen ...'}
             value={search}
             onChange={event => {
               setSearch(event.target.value);
@@ -566,8 +571,9 @@ export default function MediaPicker({
           {/* FILTER */}
 
           <div
+            hidden={pdf}
             style={{
-              display: 'flex',
+              display: pdf ? 'none' : 'flex',
               flexWrap: 'wrap',
               gap: '10px',
               margin: '18px 0'
@@ -632,7 +638,7 @@ export default function MediaPicker({
           )}
 
           <p style={{ fontSize: '13px' }}>
-            {filteredMedia.length} Bilder gefunden
+            {filteredMedia.length} {pdf ? 'PDFs' : 'Bilder'} gefunden
           </p>
 
 
@@ -684,7 +690,7 @@ export default function MediaPicker({
                   }}
                 >
 
-                  <img
+                  {!pdf && <img
                     src={item.url}
                     alt={item.title || item.name}
                     loading="lazy"
@@ -694,7 +700,7 @@ export default function MediaPicker({
                       objectFit: 'contain',
                       borderRadius: '8px'
                     }}
-                  />
+                  />}
 
                   <div
                     style={{
@@ -761,11 +767,10 @@ export default function MediaPicker({
               }}
             >
 
-              <h3>Keine Bilder gefunden</h3>
+              <h3>{pdf ? 'Keine PDFs gefunden' : 'Keine Bilder gefunden'}</h3>
 
               <p>
-                Ändere deine Suche oder lade
-                neue Bilder hoch.
+                {pdf ? 'Ändere deine Suche oder lade ein PDF hoch.' : 'Ändere deine Suche oder lade neue Bilder hoch.'}
               </p>
 
             </div>
@@ -790,7 +795,7 @@ export default function MediaPicker({
                 margin: '20px auto'
               }}
             >
-              Weitere Bilder anzeigen
+              {pdf ? 'Weitere PDFs anzeigen' : 'Weitere Bilder anzeigen'}
             </button>
 
           )}
@@ -813,7 +818,7 @@ export default function MediaPicker({
               }}
             >
 
-              <img
+              {!pdf && <img
                 src={selectedItem.url}
                 alt={selectedItem.name}
                 style={{
@@ -821,12 +826,12 @@ export default function MediaPicker({
                   height: '70px',
                   objectFit: 'contain'
                 }}
-              />
+              />}
 
               <div style={{ minWidth: 0 }}>
 
                 <strong>
-                  Ausgewähltes Bild
+                  {pdf ? 'Ausgewähltes PDF' : 'Ausgewähltes Bild'}
                 </strong>
 
                 <p
@@ -870,7 +875,7 @@ export default function MediaPicker({
                     : 1
               }}
             >
-              ✓ Bild übernehmen
+              {pdf ? 'PDF übernehmen' : '✓ Bild übernehmen'}
             </button>
 
             <button

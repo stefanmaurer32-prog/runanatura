@@ -291,17 +291,21 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           </label>}
           {block.kind === 'image' && <MediaPicker value={block.url ?? ''}
             onChange={url => onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />}
-          {block.kind === 'document' && <label>Adresse des PDFs
-            <input type="url" value={block.url ?? ''} maxLength={1400} required
-              ref={input => {
-                if (!input) return;
-                input.setCustomValidity(block.url && !courseMediaUrl(block.url, 'pdf')
-                  ? 'Verwende die öffentliche Adresse eines PDFs aus der Medienbibliothek.' : '');
-              }}
-              onChange={event => onChange(blocks.map(row =>
-                row.id === block.id ? { ...row, url: event.target.value.trim() } : row))} />
-            <small>Füge die Adresse eines öffentlichen PDFs aus der Medienbibliothek ein. Die Datei ist über ihre Adresse öffentlich abrufbar.</small>
-          </label>}
+          {block.kind === 'document' && <>
+            <MediaPicker kind="pdf" value={block.url ?? ''} onChange={url =>
+              onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />
+            <label>Adresse des PDFs
+              <input type="url" value={block.url ?? ''} maxLength={1400} required
+                ref={input => {
+                  if (!input) return;
+                  input.setCustomValidity(block.url && !courseMediaUrl(block.url, 'pdf')
+                    ? 'Verwende die öffentliche Adresse eines PDFs aus der Medienbibliothek.' : '');
+                }}
+                onChange={event => onChange(blocks.map(row =>
+                  row.id === block.id ? { ...row, url: event.target.value.trim() } : row))} />
+              <small>Die Datei ist über ihre Adresse öffentlich abrufbar.</small>
+            </label>
+          </>}
           {block.kind === 'link' && <label>Linkadresse
             <input value={block.url ?? ''} maxLength={1400} required onChange={event =>
               onChange(blocks.map(row => row.id === block.id ? { ...row, url: event.target.value } : row))} />
