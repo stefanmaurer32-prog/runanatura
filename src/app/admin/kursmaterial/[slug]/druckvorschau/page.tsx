@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PrintWorkbook from '../../../../../components/PrintWorkbook';
+import WorkbookSolutionsLink from '../../../../../components/WorkbookSolutionsLink';
 import WorkbookPrintContent from '../../../../../components/WorkbookPrintContent';
 import { listCourseAudioChoices } from '../../../../../lib/runa-audio';
 import { getAdminMaterial, isMaterialSlug, requireCourseAdmin } from '../../../../../lib/runa-courses';
@@ -15,9 +16,9 @@ export const metadata: Metadata = {
 
 export default async function AdminWorkbookPrintPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ lektion?: string | string[] }>;
+  searchParams: Promise<{ lektion?: string | string[]; loesungen?: string | string[] }>;
 }) {
-  const [{ slug }, { lektion }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { lektion, loesungen }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const admin = await requireCourseAdmin();
   const material = await getAdminMaterial(admin, slug);
@@ -30,6 +31,10 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
   });
   if (selectedChapters.length === 0) notFound();
   const previewPath = `/admin/kursmaterial/${slug}/druckvorschau`;
+  const printQuery = new URLSearchParams();
+  if (loesungen === 'aus') printQuery.set('loesungen', 'aus');
+  const fullWorkbookHref = printQuery.size ? `${previewPath}?${printQuery}` : previewPath;
+  if (typeof lektion === 'string') printQuery.set('lektion', lektion);
   const choices = await listCourseAudioChoices(admin).catch(() => []);
   const audioTitles = new Map(choices.map(choice => [choice.id, choice.title]));
 
@@ -37,7 +42,8 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
     <section className={`${styles.members} ${styles.workbookPrint}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
         <Link href={`/admin/kursmaterial/${slug}#material-preview`}>Zurück zum gespeicherten Entwurf</Link>
-        {lektion !== undefined && <Link href={previewPath}>Ganzes Arbeitsbuch anzeigen</Link>}
+        {lektion !== undefined && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch anzeigen</Link>}
+        <WorkbookSolutionsLink path={previewPath} query={printQuery} chapters={selectedChapters} />
         <PrintWorkbook />
       </div>
       <p className={styles.notice}>Druckvorschau · Gespeicherter Entwurf</p>
@@ -50,7 +56,7 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
               <ul>
                 {chapter.lessons.map(lesson => (
                   <li key={lesson.id}>
-                    <Link href={`${previewPath}?lektion=${encodeURIComponent(lesson.id)}`}>{lesson.title}</Link>
+                    <Link href={`${previewPath}?lektion=${encodeURIComponent(lesson.id)}${loesungen === 'aus' ? '&loesungen=aus' : ''}`}>{lesson.title}</Link>
                   </li>
                 ))}
               </ul>
@@ -59,7 +65,7 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
         </details>
       )}
       <WorkbookPrintContent workbook={workbook} chapters={selectedChapters} showIntroduction={lektion === undefined}
-        audioTitles={audioTitles} />
+        showSolutions={loesungen !== 'aus'} audioTitles={audioTitles} />
     </section>
   );
 }

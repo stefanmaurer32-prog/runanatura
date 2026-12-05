@@ -7,15 +7,16 @@ import styles from '../app/mitglieder/members.module.css';
 
 type PrintAnswer = Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>;
 
-export default function WorkbookPrintContent({ workbook, chapters, showIntroduction = true, answers = [], audioTitles }: {
+export default function WorkbookPrintContent({ workbook, chapters, showIntroduction = true, showSolutions = true, answers = [], audioTitles }: {
   workbook: Pick<MaterialContent, 'title' | 'summary' | 'text'>;
   chapters: CourseChapter[];
   showIntroduction?: boolean;
+  showSolutions?: boolean;
   answers?: PrintAnswer[];
   audioTitles?: Map<string, string>;
 }) {
   const byLesson = new Map(answers.map(answer => [answer.lesson_id, answer]));
-  const solutions = courseQuizSolutions(chapters.flatMap(chapter => chapter.lessons));
+  const solutions = showSolutions ? courseQuizSolutions(chapters.flatMap(chapter => chapter.lessons)) : [];
   return (
     <>
       <img className={styles.workbookLogo} src="/images/logo.png" alt="Runa Natura" />

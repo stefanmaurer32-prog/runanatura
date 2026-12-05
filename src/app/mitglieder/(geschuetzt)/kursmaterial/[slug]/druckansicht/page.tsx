@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import WorkbookSolutionsLink from '../../../../../../components/WorkbookSolutionsLink';
 import WorkbookPrintContent from '../../../../../../components/WorkbookPrintContent';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
@@ -17,9 +18,9 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkbookPrintPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; lektion?: string | string[] }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; lektion?: string | string[]; loesungen?: string | string[] }>;
 }) {
-  const [{ slug }, { antworten, lektion }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { antworten, lektion, loesungen }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const member = await requireRunaMember();
   const workbook = await getVisibleWorkbook(member, slug);
@@ -38,9 +39,14 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   const workbookPath = `/mitglieder/kursmaterial/${slug}`;
   const printPath = `${workbookPath}/druckansicht`;
   const printQuery = new URLSearchParams();
+  if (loesungen === 'aus') printQuery.set('loesungen', 'aus');
+  const fullWorkbookHref = printQuery.size ? `${printPath}?${printQuery}` : printPath;
   if (worksheet) printQuery.set('lektion', worksheet.id);
-  if (!includeAnswers) printQuery.set('antworten', 'eigene');
-  const toggleHref = printQuery.size ? `${printPath}?${printQuery}` : printPath;
+  if (includeAnswers) printQuery.set('antworten', 'eigene');
+  const answerQuery = new URLSearchParams(printQuery);
+  if (includeAnswers) answerQuery.delete('antworten');
+  else answerQuery.set('antworten', 'eigene');
+  const toggleHref = answerQuery.size ? `${printPath}?${answerQuery}` : printPath;
 
   return (
     <section className={`${styles.members} ${styles.workbookPrint}`}>
@@ -48,15 +54,16 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
         <Link href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
           {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
         </Link>
-        {worksheet && <Link href={printPath}>Ganzes Arbeitsbuch öffnen</Link>}
+        {worksheet && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch öffnen</Link>}
         <Link href={toggleHref} prefetch={false}>
           {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
         </Link>
+        <WorkbookSolutionsLink path={printPath} query={printQuery} chapters={chapters} />
         {answers !== null && <PrintWorkbook />}
       </div>
       {answers === null && <p role="alert">Deine Antworten konnten gerade nicht geladen werden.</p>}
       <WorkbookPrintContent workbook={workbook} chapters={chapters} showIntroduction={!worksheet}
-        answers={answers ?? []} audioTitles={audioTitles} />
+        showSolutions={loesungen !== 'aus'} answers={answers ?? []} audioTitles={audioTitles} />
     </section>
   );
 }
