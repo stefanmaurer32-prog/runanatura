@@ -245,6 +245,11 @@ export default function CourseOutlineEditor({
   );
 }
 
+function courseMediaTitle(item: { title?: string | null; name: string } | undefined) {
+  return (item?.title?.trim() || item?.name || '').replace(/\.(?:pdf|mp4)$/i, '').trim()
+    .slice(0, courseBlockMaxLength('document')).trimEnd();
+}
+
 function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onTransfer, blockAnchor, onJumpToBlock }: {
   blockAnchor: (blockId: string) => string;
   onJumpToBlock: (blockId: string) => void;
@@ -256,6 +261,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
   const [worksheet, setWorksheet] = useState<'week' | 'month' | ''>('');
   const draggedBlock = useRef<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; edge: 'before' | 'after' } | null>(null);
+  const linkedPdfs = new Set(blocks.flatMap(block => block.kind === 'document' && block.url ? [block.url] : []));
+  const availableBlocks = courseBlockLimit - blocks.length;
   const hasWorksheetSpace = blocks.length + courseWorksheetBlockCount <= courseBlockLimit;
   const [destination, setDestination] = useState<{ blockId: string; lessonId: string } | null>(null);
   const [transfer, setTransfer] = useState<{ blockId: string; lessonTitle: string; operation: 'copy' | 'move' } | null>(null);
@@ -372,8 +379,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             onChange={images => onChange(blocks.map(row => row.id === block.id ? { ...row, images } : row))} />}
           {(block.kind === 'document' || block.kind === 'video') && <>
             <MediaPicker kind={block.kind === 'video' ? 'video' : 'pdf'} value={block.url ?? ''} onChange={(url, item) => {
-              const suggested = (item?.title?.trim() || item?.name || '').replace(/\.(?:pdf|mp4)$/i, '').trim();
-              const label = suggested.slice(0, courseBlockMaxLength('document')).trimEnd();
+              const label = courseMediaTitle(item);
               onChange(blocks.map(row => row.id === block.id
                 ? { ...row, url, text: row.text.trim() ? row.text : label }
                 : row));
@@ -488,6 +494,16 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             ...(kind === 'table' && { table: createCourseTable() }),
             ...(kind === 'scale' && { scale: { steps: 5, lowLabel: '', highLabel: '' } }) }])}>Block hinzufügen</button>
       </div>
+      <MediaPicker kind="pdf" disabled={availableBlocks === 0} multiple={{
+        limit: availableBlocks,
+        excludedUrls: linkedPdfs,
+        onApply: items => {
+          const added = items.slice(0, availableBlocks).map((item): CourseBlock => ({
+            id: crypto.randomUUID(), kind: 'document', url: item.url, text: courseMediaTitle(item) || 'PDF-Dokument'
+          }));
+          onChange([...blocks, ...added]);
+        }
+      }} />
       <div className={styles.materialActions}>
         <label>Arbeitsblatt-Vorlage
           <select value={worksheet} onChange={event => {
