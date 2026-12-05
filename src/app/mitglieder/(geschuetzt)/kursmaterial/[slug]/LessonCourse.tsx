@@ -121,8 +121,8 @@ export default function LessonCourse({
             {answer && ('error' in answer ? (
               <p className={styles.notice} role="alert">Deine private Antwort konnte gerade nicht geladen werden.</p>
             ) : (
-              <WorkbookAnswerForm key={`${selected.id}-${answer.saved?.revision ?? 'new'}`}
-                slug={slug} lessonId={selected.id} exerciseHash={answer.exerciseHash} saved={answer.saved} />
+              <WorkbookAnswerForm key={`${memberId}-${slug}-${selected.id}-${answer.exerciseHash}-${answer.saved?.revision ?? 'new'}`}
+                memberId={memberId} slug={slug} lessonId={selected.id} exerciseHash={answer.exerciseHash} saved={answer.saved} />
             ))}
             <div className={styles.materialActions}>
               <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
