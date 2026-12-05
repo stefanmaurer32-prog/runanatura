@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { courseLimits, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { courseBlockKinds, courseLimits, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseLessonSource } from '../../../lib/runa-courses';
+import { createTextSearch } from '../../../lib/search-text';
 import styles from '../../mitglieder/members.module.css';
 import { readLessonImportChapters, readLessonImportSources } from './actions';
 
@@ -17,6 +18,7 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   onJump: (kind: Copy['kind'], id: string) => void;
 }) {
   const [sources, setSources] = useState<CourseLessonSource[] | null>(null);
+  const [sourceSearch, setSourceSearch] = useState('');
   const [sourceSlug, setSourceSlug] = useState('');
   const [sourceChapters, setSourceChapters] = useState<CourseChapter[] | null>(null);
   const [selection, setSelection] = useState('');
@@ -34,6 +36,9 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   const visibleCopy = copy && targets.some(item => copy.kind === 'chapter' ? item.id === copy.id
     : item.lessons.some(entry => entry.id === copy.id)) ? copy : null;
   const availableSources = sources?.filter(source => source.slug !== slug);
+  const matchesSource = createTextSearch(sourceSearch);
+  const matchingSources = availableSources?.filter(source => matchesSource(source.title));
+  const selectedSourceOutsideSearch = availableSources?.find(source => source.slug === sourceSlug && !matchesSource(source.title));
   const remainingLessons = courseLimits.lessons - targets.reduce((total, item) => total + item.lessons.length, 0);
   const canImportLesson = remainingLessons > 0 && targets.some(item => item.lessons.length < courseLimits.lessonsPerChapter);
   const canImportChapter = remainingLessons > 0 && targets.length < courseLimits.chapters;
@@ -91,15 +96,34 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   }}>
     <summary>Kapitel oder Lektion aus anderem Entwurf übernehmen</summary>
     {!canImport && <p>Im Kurs ist kein Platz für eine weitere Lektion.</p>}
-    {canImport && availableSources && (availableSources.length ? <label>
-      Quellentwurf
-      <select value={sourceSlug} disabled={disabled} onChange={event => selectSource(event.target.value)}>
-        <option value="">Entwurf auswählen</option>
-        {availableSources.map(source => <option key={source.slug} value={source.slug}>
-          {source.title}{source.is_template ? ' (Vorlage)' : ''}
-        </option>)}
-      </select>
-    </label> : <p>Es gibt keine weiteren Entwürfe mit Kursaufbau.</p>)}
+    {canImport && availableSources && (availableSources.length ? <>
+      {availableSources.length > 1 && <label>
+        Quellentwurf suchen
+        <input type="search" value={sourceSearch} onChange={event => setSourceSearch(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
+          }} />
+      </label>}
+      <label>
+        Quellentwurf
+        <select value={sourceSlug} disabled={disabled} onChange={event => selectSource(event.target.value)}>
+          <option value="">Entwurf auswählen</option>
+          {selectedSourceOutsideSearch && <optgroup label="Ausgewählter Entwurf">
+            <option value={selectedSourceOutsideSearch.slug}>
+              {selectedSourceOutsideSearch.title}{selectedSourceOutsideSearch.is_template ? ' (Vorlage)' : ''}
+            </option>
+          </optgroup>}
+          {matchingSources?.map(source => <option key={source.slug} value={source.slug}>
+            {source.title}{source.is_template ? ' (Vorlage)' : ''}
+          </option>)}
+        </select>
+      </label>
+      {sourceSearch.trim() && <p role="status">
+        {matchingSources?.length
+          ? `${matchingSources.length} von ${availableSources.length} Quellentwürfen`
+          : 'Keine passenden Quellentwürfe.'}
+      </p>}
+    </> : <p>Es gibt keine weiteren Entwürfe mit Kursaufbau.</p>)}
     {canImport && sourceChapters && (populatedChapters.length ? <>
       <label>
         Inhalt zum Übernehmen
@@ -119,6 +143,19 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
           </optgroup>)}
         </select>
       </label>
+      {chapter && <details key={chapter.id} className={styles.savedPreview}>
+        <summary>Vorschau des Kapitels</summary>
+        <ol>{chapter.lessons.map(entry => <li key={entry.id}>
+          <details className={styles.savedPreview}>
+            <summary>{entry.title}</summary>
+            <LessonImportPreview lesson={entry} />
+          </details>
+        </li>)}</ol>
+      </details>}
+      {lesson && <details key={lesson.id} className={styles.savedPreview}>
+        <summary>Vorschau der Lektion</summary>
+        <LessonImportPreview lesson={lesson} />
+      </details>}
       {!chapter && canImportLesson && <label>
         Zielkapitel
         <select value={target?.id ?? ''} disabled={disabled} onChange={event => setTargetId(event.target.value)}>
@@ -147,4 +184,20 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
       {visibleCopy.kind === 'chapter' ? 'Zum übernommenen Kapitel' : 'Zur übernommenen Lektion'}
     </button>}
   </details>;
+}
+
+function LessonImportPreview({ lesson }: { lesson: CourseLesson }) {
+  return <>
+    {lesson.minutes !== null && <p>Lernzeit {lesson.minutes} Min.</p>}
+    {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
+    {lesson.exercise && <p><strong>Praxisübung</strong><br /><span className={styles.materialText}>{lesson.exercise}</span></p>}
+    {Boolean(lesson.blocks?.length) && <>
+      <p>Inhaltsblöcke</p>
+      <ul>{lesson.blocks?.map(block => {
+        const excerpt = Array.from(block.text.trim().replace(/\s+/g, ' '));
+        const description = excerpt.length > 90 ? `${excerpt.slice(0, 90).join('')}…` : excerpt.join('');
+        return <li key={block.id}>{courseBlockKinds[block.kind]}{description && ` · ${description}`}</li>;
+      })}</ul>
+    </>}
+  </>;
 }
