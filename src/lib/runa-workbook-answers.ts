@@ -31,14 +31,22 @@ export async function getWorkbookAnswer({ supabase, user }: Member, slug: string
   return data as WorkbookAnswer | null;
 }
 
-export async function getAnsweredWorkbookLessons({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
+export type WorkbookAnswerStatuses = Record<string, 'current' | 'previous'>;
+
+export async function getWorkbookAnswerStatuses({ supabase, user }: Member, slug: string, lessons: CourseLesson[]): Promise<WorkbookAnswerStatuses> {
   const hashes = new Map(lessons.filter(lesson => lesson.exercise)
     .map(lesson => [lesson.id, workbookExerciseHash(lesson.exercise)]));
-  if (hashes.size === 0) return [];
+  if (hashes.size === 0) return {};
   const { data, error } = await supabase.from('runa_workbook_answers').select('lesson_id,exercise_hash')
     .eq('user_id', user.id).eq('slug', slug).in('lesson_id', [...hashes.keys()]);
   if (error) throw error;
-  return (data ?? []).filter(answer => answer.exercise_hash === hashes.get(answer.lesson_id)).map(answer => answer.lesson_id as string);
+  const statuses: WorkbookAnswerStatuses = {};
+  for (const answer of data ?? []) {
+    if (hashes.has(answer.lesson_id)) {
+      statuses[answer.lesson_id] = answer.exercise_hash === hashes.get(answer.lesson_id) ? 'current' : 'previous';
+    }
+  }
+  return statuses;
 }
 
 export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: string, lessonIds: string[]) {

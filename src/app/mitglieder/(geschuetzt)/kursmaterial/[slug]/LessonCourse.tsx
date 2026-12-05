@@ -2,7 +2,7 @@ import Link from 'next/link';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import { isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
 import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
-import type { WorkbookAnswer } from '../../../../../lib/runa-workbook-answers';
+import type { WorkbookAnswer, WorkbookAnswerStatuses } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeLessonProgress } from './actions';
 import WorkbookAnswerForm from './WorkbookAnswerForm';
@@ -10,7 +10,7 @@ import RememberOpenedLesson from './RememberOpenedLesson';
 import CourseProgressButtons from './CourseProgressButtons';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId, answeredExercises
+  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses
 }: {
   slug: string;
   version: number;
@@ -22,7 +22,7 @@ export default function LessonCourse({
   readingPosition?: CourseReadingPosition;
   audioTitles?: Map<string, string>;
   memberId: string;
-  answeredExercises?: string[] | null;
+  answerStatuses?: WorkbookAnswerStatuses | null;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -30,8 +30,9 @@ export default function LessonCourse({
   const selectedIndex = allLessons.findIndex(lesson => lesson.id === current);
   const selected = allLessons[selectedIndex];
   const completedIds = new Set(completed);
-  const answeredIds = new Set(answeredExercises ?? []);
-  const exerciseCount = workbook ? allLessons.filter(lesson => lesson.exercise).length : 0;
+  const exercises = workbook ? allLessons.filter(lesson => lesson.exercise) : [];
+  const answeredCount = exercises.filter(lesson => answerStatuses?.[lesson.id] === 'current').length;
+  const nextExercise = answerStatuses ? exercises.find(lesson => answerStatuses[lesson.id] !== 'current') : undefined;
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
   const hasStarted = Boolean(completedCount || lastOpened);
@@ -51,10 +52,10 @@ export default function LessonCourse({
       <section className={styles.courseContents} aria-label={workbook ? 'Inhalt des Arbeitsbuchs' : 'Kursinhalt'}>
         <p><strong>{completedCount} von {allLessons.length} Lektionen abgeschlossen</strong></p>
         {allLessons.length > 0 && <progress max={allLessons.length} value={completedCount} aria-label="Lernfortschritt" />}
-        {exerciseCount > 0 && Array.isArray(answeredExercises) && (
-          <p>{answeredIds.size} von {exerciseCount} Übungen mit gespeicherter Antwort</p>
+        {exercises.length > 0 && answerStatuses && (
+          <p>{answeredCount} von {exercises.length} Übungen mit gespeicherter Antwort</p>
         )}
-        {answeredExercises === null && <p role="status">Der Stand deiner Arbeitsbuchantworten konnte gerade nicht geladen werden.</p>}
+        {answerStatuses === null && <p role="status">Der Stand deiner Arbeitsbuchantworten konnte gerade nicht geladen werden.</p>}
         {completedCount > 0 && completedCount < allLessons.length && (
           <label className={styles.courseOpenFilter}>
             <input type="checkbox" />
@@ -75,7 +76,8 @@ export default function LessonCourse({
                     className={completedIds.has(lesson.id) && lesson.id !== current ? styles.courseFinishedLesson : undefined}>
                     <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
                     {completedIds.has(lesson.id) && <span className={styles.courseComplete}>Erledigt</span>}
-                    {answeredIds.has(lesson.id) && <span className={styles.courseComplete}>Antwort gespeichert</span>}
+                    {answerStatuses?.[lesson.id] === 'current' && <span className={styles.courseComplete}>Antwort gespeichert</span>}
+                    {answerStatuses?.[lesson.id] === 'previous' && <span className={styles.courseComplete}>Antwort zu früherer Fassung</span>}
                   </li>
                 ))}
               </ol>
@@ -141,6 +143,7 @@ export default function LessonCourse({
             {lastOpened && lastOpened.id !== upcoming?.id &&
               <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
             <div className={styles.materialActions}>
+              {nextExercise && <Link href={lessonHref(nextExercise.id)}>Nächste unbeantwortete Übung</Link>}
               {fullyCompleted && <Link href={`${base}/abschluss`}>Persönliche Abschlussübersicht öffnen</Link>}
               <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
             </div>
