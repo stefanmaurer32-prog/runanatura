@@ -10,6 +10,7 @@ import { getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
+import CourseProgressButtons from './CourseProgressButtons';
 import CourseOffer from '../CourseOffer';
 import CourseFavorite, { FavoriteNotice } from '../CourseFavorite';
 import CourseGoals from '../CourseGoals';
@@ -129,9 +130,8 @@ export default async function MemberCourseMaterialPage({
 
           <div className={styles.materialActions}>
             <form action={action}>
-              <button type="submit" className={material.completed ? styles.secondary : styles.primary}>
-                {material.completed ? 'Wieder als offen markieren' : 'Als erledigt markieren'}
-              </button>
+              <CourseProgressButtons completed={material.completed}
+                label={material.completed ? 'Wieder als offen markieren' : 'Als erledigt markieren'} />
             </form>
             <a href={`/mitglieder/kursmaterial/${slug}/download`}>Text herunterladen</a>
             <a href="/mitglieder/community">In der Community austauschen</a>

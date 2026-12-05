@@ -7,6 +7,7 @@ import styles from '../../../members.module.css';
 import { changeLessonProgress } from './actions';
 import WorkbookAnswerForm from './WorkbookAnswerForm';
 import RememberOpenedLesson from './RememberOpenedLesson';
+import CourseProgressButtons from './CourseProgressButtons';
 
 export default function LessonCourse({
   slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId
@@ -97,14 +98,8 @@ export default function LessonCourse({
             ))}
             <div className={styles.materialActions}>
               <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
-                <button className={isComplete ? styles.secondary : styles.primary}>
-                  {isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'}
-                </button>
-                {!isComplete && (
-                  <button type="submit" className={styles.secondary} name="weiter" value={nextOpen?.id ?? 'uebersicht'}>
-                    {nextOpen ? 'Abschliessen und weiterlernen' : 'Abschliessen und zur Übersicht'}
-                  </button>
-                )}
+                <CourseProgressButtons completed={isComplete} continueTo={isComplete ? undefined : nextOpen?.id ?? 'uebersicht'}
+                  label={isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'} />
               </form>
               {workbook && <>
                 <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>
