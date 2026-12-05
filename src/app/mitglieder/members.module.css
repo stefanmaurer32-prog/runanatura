@@ -96,6 +96,29 @@
   margin-top: 0.85rem;
 }
 
+.learningDownloadsFilter { align-items: end; }
+.learningDownloadsFilter label {
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  flex: 1 1 12rem;
+}
+.learningDownloadsFilter :is(input[type="search"], select) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .55rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: var(--paper);
+  font: inherit;
+}
+.learningDownloadsFilter select:focus-visible {
+  outline: 3px solid var(--olive);
+  outline-offset: 3px;
+}
+
 .audioPlayer {
   display: grid;
   justify-items: start;

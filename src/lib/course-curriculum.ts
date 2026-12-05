@@ -267,15 +267,25 @@ export function isCourseFullyCompleted(chapters: CourseChapter[] | null, complet
 }
 
 export function courseDocuments(lessons: CourseLesson[]) {
-  const documents = new Map<string, { url: string; title: string; lessonId: string; lessonTitle: string }>();
+  const documents = new Map<string, {
+    url: string;
+    title: string;
+    lessons: Map<string, { id: string; title: string; labels: Set<string> }>;
+  }>();
   for (const lesson of lessons) {
     for (const block of lesson.blocks ?? []) {
-      if (block.kind === 'document' && block.url && !documents.has(block.url)) {
-        documents.set(block.url, { url: block.url, title: block.text, lessonId: lesson.id, lessonTitle: lesson.title });
-      }
+      if (block.kind !== 'document' || !block.url) continue;
+      const document = documents.get(block.url) ?? { url: block.url, title: block.text, lessons: new Map() };
+      const reference = document.lessons.get(lesson.id) ?? { id: lesson.id, title: lesson.title, labels: new Set<string>() };
+      reference.labels.add(block.text);
+      document.lessons.set(lesson.id, reference);
+      documents.set(block.url, document);
     }
   }
-  return [...documents.values()];
+  return [...documents.values()].map(({ url, title, lessons }) => ({
+    url, title,
+    lessons: [...lessons.values()].map(lesson => ({ ...lesson, labels: [...lesson.labels] }))
+  }));
 }
 
 export function courseAudioIds(lessons: CourseLesson[]) {

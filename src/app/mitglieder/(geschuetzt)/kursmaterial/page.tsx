@@ -23,6 +23,18 @@ type LearningItem = Awaited<ReturnType<typeof listVisibleMaterials>>['items'][nu
 type CardView = Exclude<CourseFavoriteSource, 'detail'>;
 type View = CardView | 'downloads';
 
+const downloadTypes = {
+  alle: 'Alle Downloads',
+  pdf: 'Verknüpfte PDFs',
+  druck: 'Druckansichten',
+  text: 'Textdateien'
+} as const;
+type DownloadType = keyof typeof downloadTypes;
+
+function readDownloadType(value?: string | string[]): DownloadType {
+  return typeof value === 'string' && Object.hasOwn(downloadTypes, value) ? value as DownloadType : 'alle';
+}
+
 function hasCompletedCourse(item: LearningItem) {
   return item.canOpen && Boolean(item.course && item.course.total > 0 && item.course.completed === item.course.total);
 }
@@ -73,40 +85,53 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
   );
 }
 
-function LearningSearch({ search, downloads = false, openOnly = false }: {
-  search: string; downloads?: boolean; openOnly?: boolean;
+function LearningSearch({ search, downloadType, openOnly = false }: {
+  search: string; downloadType?: DownloadType; openOnly?: boolean;
 }) {
   const path = '/mitglieder/kursmaterial';
   return (
-    <form action={path} method="get" className={styles.materialActions}>
-      {downloads && <input type="hidden" name="ansicht" value="downloads" />}
-      <label>{downloads ? 'Downloads suchen' : 'Lerninhalte suchen'}
+    <form action={path} method="get" className={downloadType ? `${styles.materialActions} ${styles.learningDownloadsFilter}` : styles.materialActions}>
+      {downloadType && <input type="hidden" name="ansicht" value="downloads" />}
+      <label>{downloadType ? 'Downloads suchen' : 'Lerninhalte suchen'}
         <input type="search" name="suche" defaultValue={search} maxLength={120} />
       </label>
-      {!downloads && <label className={styles.courseOpenFilter}>
+      {downloadType && <label>Downloadtyp
+        <select name="typ" defaultValue={downloadType}>
+          {Object.entries(downloadTypes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+        </select>
+      </label>}
+      {!downloadType && <label className={styles.courseOpenFilter}>
         <input type="checkbox" name="zugang" value="offen" defaultChecked={openOnly} />
         Nur freigeschaltete Inhalte
       </label>}
-      <button type="submit" className={styles.secondary}>Suchen</button>
-      {(search || openOnly) && <Link href={downloads ? `${path}?ansicht=downloads` : path}>Suche zurücksetzen</Link>}
+      <button type="submit" className={styles.secondary}>{downloadType ? 'Filtern' : 'Suchen'}</button>
+      {(search || openOnly || (downloadType && downloadType !== 'alle')) && <Link
+        href={downloadType ? `${path}?ansicht=downloads` : path}>{downloadType ? 'Filter zurücksetzen' : 'Suche zurücksetzen'}</Link>}
     </form>
   );
 }
 
-function CourseDownloads({ items, search }: { items: LearningItem[]; search: string }) {
+function CourseDownloads({ items, search, type }: { items: LearningItem[]; search: string; type: DownloadType }) {
   const available = items.filter(item => item.canOpen);
   const matches = createTextSearch(search);
+  const showPdf = type === 'alle' || type === 'pdf';
+  const showPrint = type === 'alle' || type === 'druck';
+  const showText = type === 'alle' || type === 'text';
   const results = available.flatMap(item => {
     const title = item.content.title;
-    if (matches(title)) return [item];
-    const documents = item.documents.filter(document => matches(`${title} ${document.title} ${document.lessonTitle}`));
-    const printableChapters = item.printableChapters.filter(chapter => matches(`${title} ${chapter.title}`));
-    return documents.length || printableChapters.length ? [{ ...item, documents, printableChapters }] : [];
+    const matchesTitle = matches(title);
+    const documents = showPdf ? item.documents.filter(document => matchesTitle || document.lessons.some(lesson =>
+      lesson.labels.some(label => matches(`${title} ${label} ${lesson.title}`)))) : [];
+    const printableChapters = showPrint || showText
+      ? item.printableChapters.filter(chapter => matchesTitle || matches(`${title} ${chapter.title}`)) : [];
+    const hasMainDownload = showText || (showPrint && item.isWorkbook && Boolean(item.course));
+    if ((!matchesTitle || !hasMainDownload) && !documents.length && !printableChapters.length) return [];
+    return [{ ...item, documents, printableChapters }];
   });
   return (
     <section aria-labelledby="learning-downloads">
       <h2 id="learning-downloads">Meine Downloads</h2>
-      {available.length > 0 && <LearningSearch search={search} downloads />}
+      {available.length > 0 && <LearningSearch search={search} downloadType={type} />}
       {results.length ? (
         <ul className={styles.materialCards}>{results.map(item => {
           const path = `/mitglieder/kursmaterial/${item.slug}`;
@@ -114,23 +139,23 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
           return (
             <li className={styles.card} key={item.slug}>
               <h3><Link href={path}>{title}</Link></h3>
-              <div className={styles.materialActions}>
-                <a href={`${path}/download`} aria-label={`Text herunterladen · ${title}`}>Text herunterladen</a>
-                {hasCompletedCourse(item) && (
+              {type !== 'pdf' && <div className={styles.materialActions}>
+                {showText && <a href={`${path}/download`} aria-label={`Text herunterladen · ${title}`}>Text herunterladen</a>}
+                {type === 'alle' && hasCompletedCourse(item) && (
                   <Link href={`${path}/abschluss`} prefetch={false}
                     aria-label={`Abschlussübersicht öffnen · ${title}`}>Abschlussübersicht öffnen</Link>
                 )}
-                {item.isWorkbook && item.course && (
+                {showPrint && item.isWorkbook && item.course && (
                   <>
                     <Link href={`${path}/druckansicht`} prefetch={false} aria-label={`Druckansicht öffnen · ${title}`}>Druckansicht öffnen</Link>
                     <Link href={`${path}/druckansicht?antworten=eigene`} prefetch={false}
                       aria-label={`Mit eigenen Antworten drucken · ${title}`}>Mit eigenen Antworten drucken</Link>
                   </>
                 )}
-              </div>
+              </div>}
               {item.printableChapters.length > 0 && (
                 <details className={styles.savedPreview} open={search ? true : undefined}>
-                  <summary>Kapitel drucken oder herunterladen</summary>
+                  <summary>{type === 'druck' ? 'Kapitel drucken' : type === 'text' ? 'Kapitel herunterladen' : 'Kapitel drucken oder herunterladen'}</summary>
                   <ul>
                     {item.printableChapters.map(chapter => {
                       const query = new URLSearchParams({ kapitel: chapter.id });
@@ -138,10 +163,10 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
                         <li key={chapter.id}>
                           <strong>{chapter.title}</strong>
                           <div className={styles.materialActions}>
-                            <Link href={`${path}/druckansicht?${query}`} prefetch={false}
-                              aria-label={`Druckansicht öffnen · ${chapter.title}`}>Druckansicht öffnen</Link>
-                            <a href={`${path}/download?${query}`}
-                              aria-label={`Text herunterladen · ${chapter.title}`}>Text herunterladen</a>
+                            {showPrint && <Link href={`${path}/druckansicht?${query}`} prefetch={false}
+                              aria-label={`Druckansicht öffnen · ${chapter.title}`}>Druckansicht öffnen</Link>}
+                            {showText && <a href={`${path}/download?${query}`}
+                              aria-label={`Text herunterladen · ${chapter.title}`}>Text herunterladen</a>}
                           </div>
                         </li>
                       );
@@ -156,8 +181,11 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
                     {item.documents.map(document => (
                       <li key={document.url}>
                         <a href={document.url} rel="noreferrer">{document.title} (PDF)</a>
-                        {' · '}
-                        <Link href={`${path}?lektion=${encodeURIComponent(document.lessonId)}`}>{document.lessonTitle}</Link>
+                        <ul aria-label="Lektionen zu diesem PDF">
+                          {document.lessons.map(lesson => <li key={lesson.id}>
+                            <Link href={`${path}?lektion=${encodeURIComponent(lesson.id)}`}>{lesson.title}</Link>
+                          </li>)}
+                        </ul>
                       </li>
                     ))}
                   </ul>
@@ -173,9 +201,9 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
 }
 
 export default async function MemberCourseMaterialsPage({ searchParams }: {
-  searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[]; suche?: string | string[]; zugang?: string | string[] }>;
+  searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[]; suche?: string | string[]; typ?: string | string[]; zugang?: string | string[] }>;
 }) {
-  const [member, { ansicht, favorit, suche, zugang }] = await Promise.all([requireRunaMember(), searchParams]);
+  const [member, { ansicht, favorit, suche, typ, zugang }] = await Promise.all([requireRunaMember(), searchParams]);
   const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent'
     : ansicht === 'downloads' ? 'downloads' : ansicht === 'abgeschlossen' ? 'completed'
       : ansicht === 'in-bearbeitung' ? 'in-progress' : 'list';
@@ -252,7 +280,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
           <h2 id="learning-completed">Abgeschlossene Kurse und Arbeitsbücher</h2>
           {completed.length ? renderCards(completed, 'completed') : <p>Hier erscheinen Kurse und Arbeitsbücher, sobald du alle Lektionen abgeschlossen hast.</p>}
         </section>
-      ) : view === 'downloads' ? <CourseDownloads items={items} search={search} /> : (
+      ) : view === 'downloads' ? <CourseDownloads items={items} search={search} type={readDownloadType(typ)} /> : (
         <>
           {items.length > 0 && <LearningSearch search={search} openOnly={openOnly} />}
           {filteringCatalogue && catalogue.length === 0 && <p>Keine passenden Lerninhalte gefunden.</p>}
