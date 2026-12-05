@@ -331,6 +331,13 @@ audio.audioPlayer { display: block; }
 .courseQuiz input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
 .courseQuiz:disabled label { cursor: default; }
 .courseChecklist { padding-inline-start: 1.4rem; list-style-type: square; }
+.courseWorksheetChecklist { padding-inline-start: 0; list-style: none; }
+.courseWorksheetChecklist li { display: flex; align-items: baseline; gap: .55rem; margin-block: .4rem; }
+.courseWorksheetChecklist li > [aria-hidden] {
+  flex: 0 0 .85em;
+  height: .85em;
+  border: 1px solid currentColor;
+}
 .courseDivider { border: 0; border-top: 1px solid var(--sage); width: 100%; }
 .courseBlockImage { display: block; max-width: 100%; max-height: 30rem; object-fit: contain; border-radius: .6rem; }
 

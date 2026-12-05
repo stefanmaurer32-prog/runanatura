@@ -1,6 +1,7 @@
 import { courseBlockKinds, courseChecklistItems, type CourseBlock } from '../lib/course-curriculum';
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
+import CourseChecklist from './CourseChecklist';
 import CourseQuizQuestion from './CourseQuizQuestion';
 
 export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, mode = 'lesson' }: {
@@ -19,9 +20,17 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
           <p><strong>{courseBlockKinds[block.kind]}</strong></p>
           <p className={styles.materialText}>{block.text}</p>
         </div>;
-        case 'checklist': return <ul className={styles.courseChecklist} key={block.id} aria-label="Checkliste">
-          {courseChecklistItems(block.text).map((item, index) => <li key={index}>{item}</li>)}
-        </ul>;
+        case 'checklist': {
+          const items = courseChecklistItems(block.text);
+          if (!items.length) return null;
+          if (mode === 'lesson') return <CourseChecklist key={block.id} items={items} />;
+          return <ul className={styles.courseWorksheetChecklist} key={block.id} aria-label="Checkliste">
+            {items.map((item, index) => <li key={index}>
+              <span aria-hidden="true" />
+              <span>{item}</span>
+            </li>)}
+          </ul>;
+        }
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
         case 'link': return <p key={block.id}><a href={block.url} rel="noreferrer">{block.text}</a></p>;

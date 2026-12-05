@@ -209,7 +209,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
           </label>}
           {block.kind === 'quiz' && block.quiz && <QuizBlockEditor quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
-          {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
+          {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte. In der Lektion können Teilnehmende die Punkte abhaken.</small>}
           <div className={styles.materialActions}>
             <button type="button" className={styles.secondary} disabled={index === 0}
               onClick={() => onChange(move(blocks, index, -1))} aria-label={`${courseBlockKinds[block.kind]} nach oben`}>Nach oben</button>
