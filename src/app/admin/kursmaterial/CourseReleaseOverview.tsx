@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { compareCourseRelease, courseReleaseTitle, isUpcomingCourseRelease } from '../../../lib/course-release-calendar';
 import { listMaterialReleaseSchedules, listPlannedMaterialVersionTitles, type CourseReleaseSchedule } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
 
@@ -18,14 +19,12 @@ export default async function CourseReleaseOverview({ member }: {
 
   for (const schedule of schedules ?? []) {
     if (schedule.failed_at) failed.push(schedule);
-    else if (Date.parse(schedule.release_at) <= now) due.push(schedule);
-    else pending.push(schedule);
+    else if (isUpcomingCourseRelease(schedule, now)) pending.push(schedule);
+    else due.push(schedule);
   }
-  const byRelease = (a: CourseReleaseSchedule, b: CourseReleaseSchedule) =>
-    Date.parse(a.release_at) - Date.parse(b.release_at) || a.slug.localeCompare(b.slug, 'de-CH');
-  due.sort(byRelease);
-  pending.sort(byRelease);
-  failed.sort((a, b) => Date.parse(b.failed_at ?? '') - Date.parse(a.failed_at ?? '') || byRelease(a, b));
+  due.sort(compareCourseRelease);
+  pending.sort(compareCourseRelease);
+  failed.sort((a, b) => Date.parse(b.failed_at ?? '') - Date.parse(a.failed_at ?? '') || compareCourseRelease(a, b));
 
   const groups = [
     { id: 'due-releases', heading: 'Fällig', items: due },
@@ -38,13 +37,14 @@ export default async function CourseReleaseOverview({ member }: {
     {schedules === null ? <p role="alert">Die Freigaben konnten gerade nicht geladen werden.</p>
       : schedules.length === 0 ? <p>Es sind keine Freigaben geplant.</p> : <>
         <p>Alle Termine in Schweizer Zeit.</p>
+        {pending.length > 0 && <p><a href="/admin/kursmaterial/freigabekalender">Bevorstehende Freigaben als ICS herunterladen</a>
+          {' · '}Planungsstand zum Zeitpunkt des Downloads</p>}
         {titles === null && <p role="status">Die Titel der eingeplanten Fassungen konnten gerade nicht geladen werden.</p>}
         {groups.map(({ id, heading, items }) => items.length > 0 && <section key={id} aria-labelledby={id}>
           <h3 id={id}>{heading}</h3>
           <ul className={styles.materialList}>
             {items.map(schedule => {
-              const version = titles?.get(schedule.version_id);
-              const title = version?.slug === schedule.slug ? version.title : `Fassung ${schedule.version_id}`;
+              const title = courseReleaseTitle(schedule, titles);
               const href = `/admin/kursmaterial/${schedule.slug}`;
               return <li key={schedule.slug}>
                 <div>
