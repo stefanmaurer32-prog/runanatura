@@ -13,8 +13,8 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   slug: string;
   targets: CourseChapter[];
   saving: boolean;
-  onImportLesson: (lesson: CourseLesson, target: CourseChapter) => string | undefined;
-  onImportChapter: (chapter: CourseChapter) => { id: string } | { error: string };
+  onImportLesson: (lesson: CourseLesson, target: CourseChapter, beforeId: string) => string | undefined;
+  onImportChapter: (chapter: CourseChapter, beforeId: string) => { id: string } | { error: string };
   onJump: (kind: Copy['kind'], id: string) => void;
 }) {
   const [sources, setSources] = useState<CourseLessonSource[] | null>(null);
@@ -23,6 +23,7 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   const [sourceChapters, setSourceChapters] = useState<CourseChapter[] | null>(null);
   const [selection, setSelection] = useState('');
   const [targetId, setTargetId] = useState('');
+  const [beforeId, setBeforeId] = useState('');
   const [copy, setCopy] = useState<Copy | null>(null);
   const [error, setError] = useState('');
   const [importError, setImportError] = useState('');
@@ -33,6 +34,8 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   const chapter = populatedChapters.find(item => item.id === selection);
   const lesson = populatedChapters.flatMap(item => item.lessons).find(item => item.id === selection);
   const target = targets.find(item => item.id === targetId && item.lessons.length < courseLimits.lessonsPerChapter);
+  const positions = chapter ? targets : lesson && target ? target.lessons : [];
+  const insertionPoint = positions.some(item => item.id === beforeId) ? beforeId : '';
   const visibleCopy = copy && targets.some(item => copy.kind === 'chapter' ? item.id === copy.id
     : item.lessons.some(entry => entry.id === copy.id)) ? copy : null;
   const availableSources = sources?.filter(source => source.slug !== slug);
@@ -61,6 +64,7 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
     setSourceSlug(value);
     setSourceChapters(null);
     setSelection('');
+    setBeforeId('');
     setImportError('');
     setError('');
     if (!value) return;
@@ -77,18 +81,19 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
     if (!canImportSelection) return;
     setImportError('');
     if (chapter) {
-      const result = onImportChapter(chapter);
+      const result = onImportChapter(chapter, insertionPoint);
       if ('error' in result) {
         setImportError(result.error);
         return;
       }
       setCopy({ kind: 'chapter', id: result.id });
     } else if (lesson && target) {
-      const id = onImportLesson(lesson, target);
+      const id = onImportLesson(lesson, target, insertionPoint);
       if (!id) return;
       setCopy({ kind: 'lesson', id });
     }
     setSelection('');
+    setBeforeId('');
   }
 
   return <details className={styles.savedPreview} onToggle={event => {
@@ -129,6 +134,7 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
         Inhalt zum Übernehmen
         <select value={selection} disabled={disabled} onChange={event => {
           setSelection(event.target.value);
+          setBeforeId('');
           setImportError('');
         }}>
           <option value="">Kapitel oder Lektion auswählen</option>
@@ -158,7 +164,10 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
       </details>}
       {!chapter && canImportLesson && <label>
         Zielkapitel
-        <select value={target?.id ?? ''} disabled={disabled} onChange={event => setTargetId(event.target.value)}>
+        <select value={target?.id ?? ''} disabled={disabled} onChange={event => {
+          setTargetId(event.target.value);
+          setBeforeId('');
+        }}>
           <option value="">Kapitel auswählen</option>
           {targets.map((chapter, index) => <option key={chapter.id} value={chapter.id}
             disabled={chapter.lessons.length >= courseLimits.lessonsPerChapter}>
@@ -166,7 +175,15 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
           </option>)}
         </select>
       </label>}
-      {chapter && <p>Das Kapitel wird am Ende der Kursgliederung eingefügt.</p>}
+      {positions.length > 0 && <label>
+        Einfügeposition
+        <select value={insertionPoint} disabled={disabled} onChange={event => setBeforeId(event.target.value)}>
+          <option value="">{chapter ? 'Ans Ende der Kursgliederung' : 'Ans Ende des Kapitels'}</option>
+          {positions.map((item, index) => <option key={item.id} value={item.id}>
+            Vor {chapter ? 'Kapitel' : 'Lektion'} {index + 1}{item.title.trim() ? ` · ${item.title}` : ''}
+          </option>)}
+        </select>
+      </label>}
       <button type="button" className={styles.secondary} disabled={disabled || !canImportSelection} onClick={importSelection}>
         {chapter ? 'Kapitel in den Entwurf übernehmen' : 'Lektion in den Entwurf übernehmen'}
       </button>

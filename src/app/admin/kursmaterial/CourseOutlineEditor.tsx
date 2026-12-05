@@ -30,6 +30,11 @@ function insertAt<T>(items: T[], value: T, index: number) {
   return [...items.slice(0,index),value,...items.slice(index)];
 }
 
+function insertionIndex(items: { id: string }[], beforeId: string) {
+  const index = items.findIndex(item => item.id === beforeId);
+  return index < 0 ? items.length : index;
+}
+
 export default function CourseOutlineEditor({
   slug, chapters, onChange, audioChoices, workbook, saving
 }: {
@@ -84,14 +89,14 @@ export default function CourseOutlineEditor({
     return copy.id;
   }
 
-  function importChapter(chapter: CourseChapter) {
+  function importChapter(chapter: CourseChapter, beforeId: string) {
     if (chapters.length >= courseLimits.chapters || total + chapter.lessons.length > courseLimits.lessons) {
       return { error: 'Im Zielentwurf ist kein Platz für dieses Kapitel mit allen Lektionen.' };
     }
     const suffix = ' (Kopie)';
     const title = chapter.title.slice(0, courseLimits.title - suffix.length).trimEnd() + suffix;
     const copy = copyCourseChapter(chapter, title);
-    const next = [...chapters, copy];
+    const next = insertAt(chapters, copy, insertionIndex(chapters, beforeId));
     if (new TextEncoder().encode(JSON.stringify(next)).length > courseCurriculumByteLimit) {
       return { error: 'Das Kapitel würde den Zielentwurf zu gross zum Speichern machen. Übernimm einzelne Lektionen oder kürze zuerst den Entwurf.' };
     }
@@ -152,7 +157,8 @@ export default function CourseOutlineEditor({
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
       <CourseLessonImport slug={slug} targets={chapters} saving={saving}
-        onImportLesson={duplicateLesson} onImportChapter={importChapter}
+        onImportLesson={(lesson, target, beforeId) => duplicateLesson(lesson, target, insertionIndex(target.lessons, beforeId))}
+        onImportChapter={importChapter}
         onJump={(kind, id) => jumpToOutline(kind === 'chapter' ? chapterAnchor(id) : lessonAnchor(id))} />
       {chapters.length > 0 && (
         <>
