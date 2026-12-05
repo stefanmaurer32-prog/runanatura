@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
+import type { CourseLesson } from './course-curriculum';
+import { workbookTableAnswerFields, type WorkbookTableAnswer } from './workbook-table-answers';
 import type { requireRunaMember } from './runa-member';
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
@@ -30,6 +32,24 @@ export async function getWorkbookAnswer({ supabase, user }: Member, slug: string
   return data as WorkbookAnswer | null;
 }
 
+export type WorkbookAnswerStatuses = Record<string, 'current' | 'previous'>;
+
+export async function getWorkbookAnswerStatuses({ supabase, user }: Member, slug: string, lessons: CourseLesson[]): Promise<WorkbookAnswerStatuses> {
+  const hashes = new Map(lessons.filter(lesson => lesson.exercise)
+    .map(lesson => [lesson.id, workbookExerciseHash(lesson.exercise)]));
+  if (hashes.size === 0) return {};
+  const { data, error } = await supabase.from('runa_workbook_answers').select('lesson_id,exercise_hash')
+    .eq('user_id', user.id).eq('slug', slug).in('lesson_id', [...hashes.keys()]);
+  if (error) throw error;
+  const statuses: WorkbookAnswerStatuses = {};
+  for (const answer of data ?? []) {
+    if (hashes.has(answer.lesson_id)) {
+      statuses[answer.lesson_id] = answer.exercise_hash === hashes.get(answer.lesson_id) ? 'current' : 'previous';
+    }
+  }
+  return statuses;
+}
+
 export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: string, lessonIds: string[]) {
   if (!lessonIds.length) return [];
   const { data, error } = await supabase.from('runa_workbook_answers').select('lesson_id,answer,exercise_hash')
@@ -38,8 +58,47 @@ export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: 
   return data as Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>[];
 }
 
-export async function listWorkbookAnswers({ supabase, user }: Member, after: string | null, limit: number) {
+export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
+  const eligible = lessons.filter(lesson => lesson.blocks?.some(block => block.table?.fillable));
+  if (!eligible.length) return [];
+  const { data, error } = await supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
+    .eq('user_id', user.id).eq('slug', slug).in('lesson_id', eligible.map(lesson => lesson.id));
+  if (error) throw error;
+  return (data ?? []) as unknown as WorkbookTableAnswer[];
+}
+
+export async function listWorkbookTableAnswers(
+  { supabase, user }: Member, after: string | null, limit: number, { workbookSlug }: { workbookSlug?: string } = {}
+) {
+  const query = supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
+    .eq('user_id', user.id).order('id').limit(limit);
+  if (workbookSlug) query.eq('slug', workbookSlug);
+  if (after) query.gt('id', after);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as unknown as WorkbookTableAnswer[];
+}
+
+export type WorkbookAnswerTitleSearch = { term: string; field: 'arbeitsbuch' | 'lektion' };
+
+export function readWorkbookAnswerTitleSearch(term: unknown, field: unknown): WorkbookAnswerTitleSearch {
+  return {
+    term: typeof term === 'string' ? term.slice(0, 120).replace(/[\u0000*]/g, '').trim() : '',
+    field: field === 'lektion' ? 'lektion' : 'arbeitsbuch'
+  };
+}
+
+export async function listWorkbookAnswers(
+  { supabase, user }: Member, after: string | null, limit: number,
+  { search, workbookSlug }: { search?: WorkbookAnswerTitleSearch; workbookSlug?: string } = {}
+) {
   const query = supabase.from('runa_workbook_answers').select(fields).eq('user_id', user.id).order('id').limit(limit);
+  if (workbookSlug) query.eq('slug', workbookSlug);
+  if (search?.term) {
+    const column = search.field === 'lektion' ? 'lesson_title' : 'workbook_title';
+    const literal = search.term.replace(/[\\%_]/g, '\\$&');
+    query.ilike(column, `%${literal}%`);
+  }
   if (after) query.gt('id', after);
   const { data, error } = await query;
   if (error) throw error;

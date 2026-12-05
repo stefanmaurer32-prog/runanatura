@@ -2,8 +2,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { courseMediaUrl } from '../lib/course-curriculum';
+import { createTextSearch } from '../lib/search-text';
 import { createClient } from '../lib/supabase/client';
 import { isWebsiteOriginal } from '../lib/website-media';
 
@@ -15,11 +17,23 @@ type MediaItem = {
   source: 'original' | 'library';
 };
 
-type MediaPickerProps = {
+type SelectedMedia = Pick<MediaItem, 'url' | 'name' | 'title'>;
+
+type MediaPickerProps = { disabled?: boolean } & ({
+  kind?: 'image' | 'pdf' | 'video';
   value: string;
-  onChange: (url: string) => void;
-  disabled?: boolean;
-};
+  onChange: (url: string, item?: Omit<SelectedMedia, 'url'>) => void;
+  multiple?: never;
+} | {
+  kind: 'pdf';
+  value?: never;
+  onChange?: never;
+  multiple: {
+    limit: number;
+    excludedUrls: ReadonlySet<string>;
+    onApply: (items: SelectedMedia[]) => void;
+  };
+});
 
 const originalImages = [
   'atelier.png',
@@ -124,10 +138,17 @@ function validImageUrl(value: string) {
 }
 
 export default function MediaPicker({
-  value,
+  value = '',
   onChange,
-  disabled = false
+  multiple,
+  disabled = false,
+  kind = 'image'
 }: MediaPickerProps) {
+  const image = kind === 'image';
+  const type = kind === 'pdf' ? 'PDF' : 'Video';
+  const plural = kind === 'pdf' ? 'PDFs' : 'Videos';
+  const mime = kind === 'pdf' ? 'application/pdf' : kind === 'video' ? 'video/mp4' : 'image/%';
+  const validUrl = (url: string) => kind === 'image' ? validImageUrl(url) : courseMediaUrl(url, kind);
 
   const [supabase] = useState(
     () => createClient()
@@ -143,7 +164,7 @@ export default function MediaPicker({
     useState<MediaItem[]>([]);
 
   const [selected, setSelected] =
-    useState('');
+    useState<string[]>([]);
 
   const [search, setSearch] =
     useState('');
@@ -158,6 +179,7 @@ export default function MediaPicker({
 
   const [visibleCount, setVisibleCount] =
     useState(24);
+  const latestLoad = useRef(0);
 
 
   // ========================================
@@ -166,6 +188,7 @@ export default function MediaPicker({
 
   async function loadMedia() {
 
+    const request = ++latestLoad.current;
     setLoading(true);
     setMessage('');
 
@@ -218,7 +241,7 @@ export default function MediaPicker({
             'id,file_name,file_path,file_url,file_type,folder,title'
           )
           .eq('folder', 'cms-media')
-          .like('file_type', 'image/%')
+          .like('file_type', mime)
           .not('file_url', 'is', null)
           .order('created_at', {
             ascending: false
@@ -237,7 +260,7 @@ export default function MediaPicker({
 
           if (
             item.file_url &&
-            validImageUrl(item.file_url)
+            validUrl(item.file_url)
           ) {
 
             items.push({
@@ -260,10 +283,16 @@ export default function MediaPicker({
 
       }
 
+      if (request !== latestLoad.current) return;
       setLibrary(items);
+      if (multiple) {
+        const available = new Set(items.map(item => item.url));
+        setSelected(current => current.filter(url => available.has(url)));
+      }
 
     } catch (error) {
 
+      if (request !== latestLoad.current) return;
       console.error(error);
 
       setLibrary([]);
@@ -276,7 +305,7 @@ export default function MediaPicker({
 
     } finally {
 
-      setLoading(false);
+      if (request === latestLoad.current) setLoading(false);
 
     }
 
@@ -291,7 +320,7 @@ export default function MediaPicker({
 
     if (disabled) return;
 
-    setSelected(value);
+    setSelected(value ? [value] : []);
     setSearch('');
     setFilter('all');
     setVisibleCount(24);
@@ -342,54 +371,43 @@ export default function MediaPicker({
   // ========================================
 
   const registeredUrls = new Set(library.map(item => item.url));
-  const allMedia = [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
+  const allMedia = !image ? library : [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
 
-  const filteredMedia = allMedia.filter(
-    item => {
-
-      const matchesFilter =
-        filter === 'all' ||
-        item.source === filter;
-
-      const matchesSearch =
-        `${item.title ?? ''} ${item.name}`.toLowerCase().includes(
-          search.trim().toLowerCase()
-        );
-
-      return (
-        matchesFilter &&
-        matchesSearch
-      );
-
-    }
+  const matchesSearch = createTextSearch(search);
+  const filteredMedia = allMedia.filter(item =>
+    (filter === 'all' || item.source === filter) && matchesSearch(`${item.title ?? ''} ${item.name}`)
   );
 
   const visibleMedia =
     filteredMedia.slice(0, visibleCount);
 
-  const selectedItem = allMedia.find(
-    item => item.url === selected
-  );
+  const selectedItems = selected.flatMap(url => {
+    const item = allMedia.find(item => item.url === url);
+    return item && !multiple?.excludedUrls.has(url) ? [item] : [];
+  });
+  const selectedItem = !multiple ? selectedItems[0] : undefined;
+  const canApply = !disabled && !loading && selectedItems.length > 0 &&
+    (!multiple || selectedItems.length <= multiple.limit);
 
-
-  // ========================================
-  // BILD ÜBERNEHMEN
-  // ========================================
-
-  function applyImage() {
-
-    if (
-      disabled ||
-      !selectedItem ||
-      !validImageUrl(selectedItem.url)
-    ) {
+  function selectItem(item: MediaItem) {
+    if (!multiple) {
+      setSelected([item.url]);
       return;
     }
+    if (loading || multiple.excludedUrls.has(item.url)) return;
+    setSelected(current => current.includes(item.url)
+      ? current.filter(url => url !== item.url)
+      : current.length < multiple.limit ? [...current, item.url] : current);
+  }
 
-    onChange(selectedItem.url);
-
+  function applySelection() {
+    if (!canApply || selectedItems.some(item => !validUrl(item.url))) return;
+    if (multiple) {
+      multiple.onApply(selectedItems.map(({ url, name, title }) => ({ url, name, title })));
+    } else if (selectedItem) {
+      onChange?.(selectedItem.url, { name: selectedItem.name, title: selectedItem.title });
+    }
     setOpen(false);
-
   }
 
 
@@ -420,7 +438,7 @@ export default function MediaPicker({
             opacity: disabled ? 0.5 : 1
           }}
         >
-          🖼️ Bild auswählen
+          {multiple ? 'PDFs zur Lektion hinzufügen' : !image ? `${type} auswählen` : '🖼️ Bild auswählen'}
         </button>
 
         {value && (
@@ -432,10 +450,10 @@ export default function MediaPicker({
 
               if (
                 window.confirm(
-                  'Möchtest du das Angebotsbild entfernen?'
+                  !image ? `Möchtest du den ${type}-Verweis entfernen?` : 'Möchtest du das Bild entfernen?'
                 )
               ) {
-                onChange('');
+                onChange?.('');
               }
 
             }}
@@ -445,7 +463,7 @@ export default function MediaPicker({
               borderColor: colors.brown
             }}
           >
-            Bild entfernen
+            {!image ? `${type}-Verweis entfernen` : 'Bild entfernen'}
           </button>
 
         )}
@@ -458,8 +476,8 @@ export default function MediaPicker({
           margin: '12px 0'
         }}
       >
-        Wähle ein Originalbild oder ein Bild
-        aus deiner öffentlichen Medienbibliothek.
+        {multiple ? 'Wähle öffentliche PDFs aus der Medienbibliothek.' : !image ? `Wähle ein öffentliches ${type} aus der Medienbibliothek.`
+          : 'Wähle ein Originalbild oder ein Bild aus deiner öffentlichen Medienbibliothek.'}
       </p>
 
 
@@ -495,12 +513,12 @@ export default function MediaPicker({
                 margin: 0
               }}
             >
-              Bild auswählen
+              {multiple ? 'PDFs auswählen' : !image ? `${type} auswählen` : 'Bild auswählen'}
             </h2>
 
             <button
               type="button"
-              aria-label="Bildauswahl schliessen"
+              aria-label={!image ? `${type}-Auswahl schliessen` : 'Bildauswahl schliessen'}
               onClick={() => setOpen(false)}
               style={{
                 background: 'transparent',
@@ -533,7 +551,7 @@ export default function MediaPicker({
               rel="noopener noreferrer"
               style={secondaryButton}
             >
-              + Neue Bilder hochladen
+              {!image ? `Neue ${plural} hochladen` : '+ Neue Bilder hochladen'}
             </Link>
 
             <button
@@ -552,8 +570,8 @@ export default function MediaPicker({
 
           <input
             type="search"
-            aria-label="Bilder suchen"
-            placeholder="Bild suchen ..."
+            aria-label={!image ? `${plural} suchen` : 'Bilder suchen'}
+            placeholder={!image ? `${type} suchen …` : 'Bild suchen ...'}
             value={search}
             onChange={event => {
               setSearch(event.target.value);
@@ -566,8 +584,9 @@ export default function MediaPicker({
           {/* FILTER */}
 
           <div
+            hidden={!image}
             style={{
-              display: 'flex',
+              display: !image ? 'none' : 'flex',
               flexWrap: 'wrap',
               gap: '10px',
               margin: '18px 0'
@@ -632,8 +651,9 @@ export default function MediaPicker({
           )}
 
           <p style={{ fontSize: '13px' }}>
-            {filteredMedia.length} Bilder gefunden
+            {filteredMedia.length} {!image ? plural : 'Bilder'} gefunden
           </p>
+          {multiple && <p role="status">{selectedItems.length} von {multiple.limit} verfügbaren Plätzen ausgewählt.</p>}
 
 
           {/* BILDERGALERIE */}
@@ -652,8 +672,10 @@ export default function MediaPicker({
 
             {visibleMedia.map(item => {
 
-              const isSelected =
-                selected === item.url;
+              const isSelected = selected.includes(item.url);
+              const alreadyLinked = multiple?.excludedUrls.has(item.url) === true;
+              const unavailable = alreadyLinked || (multiple !== undefined &&
+                (loading || (selectedItems.length >= multiple.limit && !isSelected)));
 
               return (
 
@@ -661,9 +683,8 @@ export default function MediaPicker({
                   type="button"
                   key={item.id}
                   aria-pressed={isSelected}
-                  onClick={() =>
-                    setSelected(item.url)
-                  }
+                  disabled={unavailable}
+                  onClick={() => selectItem(item)}
                   style={{
                     position: 'relative',
                     background:
@@ -679,12 +700,12 @@ export default function MediaPicker({
                     minWidth: 0,
                     color: colors.green,
                     fontFamily: 'inherit',
-                    cursor: 'pointer',
+                    cursor: unavailable ? 'default' : 'pointer',
                     textAlign: 'center'
                   }}
                 >
 
-                  <img
+                  {image && <img
                     src={item.url}
                     alt={item.title || item.name}
                     loading="lazy"
@@ -694,7 +715,7 @@ export default function MediaPicker({
                       objectFit: 'contain',
                       borderRadius: '8px'
                     }}
-                  />
+                  />}
 
                   <div
                     style={{
@@ -713,9 +734,7 @@ export default function MediaPicker({
                       color: colors.olive
                     }}
                   >
-                    {item.source === 'original'
-                      ? 'Originalbild'
-                      : 'Medienbibliothek'}
+                    {alreadyLinked ? 'Bereits in dieser Lektion' : item.source === 'original' ? 'Originalbild' : 'Medienbibliothek'}
                   </div>
 
                   {isSelected && (
@@ -761,11 +780,10 @@ export default function MediaPicker({
               }}
             >
 
-              <h3>Keine Bilder gefunden</h3>
+              <h3>{!image ? `Keine ${plural} gefunden` : 'Keine Bilder gefunden'}</h3>
 
               <p>
-                Ändere deine Suche oder lade
-                neue Bilder hoch.
+                {!image ? `Ändere deine Suche oder lade ein ${type} hoch.` : 'Ändere deine Suche oder lade neue Bilder hoch.'}
               </p>
 
             </div>
@@ -790,7 +808,7 @@ export default function MediaPicker({
                 margin: '20px auto'
               }}
             >
-              Weitere Bilder anzeigen
+              {!image ? `Weitere ${plural} anzeigen` : 'Weitere Bilder anzeigen'}
             </button>
 
           )}
@@ -813,7 +831,7 @@ export default function MediaPicker({
               }}
             >
 
-              <img
+              {image && <img
                 src={selectedItem.url}
                 alt={selectedItem.name}
                 style={{
@@ -821,12 +839,12 @@ export default function MediaPicker({
                   height: '70px',
                   objectFit: 'contain'
                 }}
-              />
+              />}
 
               <div style={{ minWidth: 0 }}>
 
                 <strong>
-                  Ausgewähltes Bild
+                  {!image ? `Ausgewähltes ${type}` : 'Ausgewähltes Bild'}
                 </strong>
 
                 <p
@@ -839,12 +857,24 @@ export default function MediaPicker({
                   {selectedItem.name}
                 </p>
 
+                {!image && <a href={selectedItem.url} target="_blank" rel="noopener noreferrer">
+                  {type} in neuem Tab ansehen
+                </a>}
+
               </div>
 
             </div>
 
           )}
 
+
+          {multiple && selectedItems.length > 0 && <ol aria-label="Ausgewählte PDFs" style={{ paddingInlineStart: '24px' }}>
+            {selectedItems.map(item => <li key={item.url} style={{ marginBlock: '10px', overflowWrap: 'anywhere' }}>
+              <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title || item.name}</a>{' '}
+              <button type="button" style={secondaryButton} aria-label={`${item.title || item.name} aus Auswahl entfernen`}
+                onClick={() => setSelected(current => current.filter(url => url !== item.url))}>Entfernen</button>
+            </li>)}
+          </ol>}
 
           {/* BILD ÜBERNEHMEN */}
 
@@ -860,17 +890,11 @@ export default function MediaPicker({
 
             <button
               type="button"
-              disabled={!selectedItem || disabled}
-              onClick={applyImage}
-              style={{
-                ...button,
-                opacity:
-                  !selectedItem || disabled
-                    ? 0.5
-                    : 1
-              }}
+              disabled={!canApply}
+              onClick={applySelection}
+              style={{ ...button, opacity: canApply ? 1 : 0.5 }}
             >
-              ✓ Bild übernehmen
+              {multiple ? 'Ausgewählte PDFs übernehmen' : !image ? `${type} übernehmen` : '✓ Bild übernehmen'}
             </button>
 
             <button

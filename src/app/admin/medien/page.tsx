@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { createTextSearch } from '../../../lib/search-text';
 import { createClient } from '../../../lib/supabase/client';
 import { isWebsiteOriginal } from '../../../lib/website-media';
 
@@ -53,6 +54,8 @@ export default function MedienPage() {
   const [busy, setBusy] = useState(false);
   const [bucket, setBucket] = useState('cms-media');
   const [filter, setFilter] = useState('all');
+  const [fileTypeFilter, setFileTypeFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
   const [altText, setAltText] = useState('');
@@ -61,18 +64,26 @@ export default function MedienPage() {
   const [usage, setUsage] = useState<MediaUsage | null>(null);
 
   async function loadMedia() {
-    const { data, error } = await supabase
-      .from('cms_media')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .order('file_name');
+    const entries: Media[] = [];
+    const pageSize = 200;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase
+        .from('cms_media')
+        .select('id,file_name,file_path,file_url,file_type,file_size,alt_text,title,folder')
+        .order('created_at', { ascending: false })
+        .order('file_name')
+        .order('id')
+        .range(offset, offset + pageSize - 1);
 
-    if (error) {
-      setError('Medien konnten nicht geladen werden.');
-      return;
+      if (error) {
+        setError('Medien konnten nicht geladen werden.');
+        return;
+      }
+
+      entries.push(...(data ?? []));
+      if (!data || data.length < pageSize) break;
     }
-
-    setMedia(data || []);
+    setMedia(entries);
   }
 
   useEffect(() => {
@@ -383,8 +394,13 @@ export default function MedienPage() {
       : `${(size / 1024).toFixed(1)} KB`;
   }
 
+  const matchesSearch = createTextSearch(search);
   const visibleMedia = media.filter(item =>
-    filter === 'all' || (filter === 'originals' ? isWebsiteOriginal(item) : item.folder === filter)
+    (filter === 'all' || (filter === 'originals' ? isWebsiteOriginal(item) : item.folder === filter)) &&
+    (fileTypeFilter === 'all' || (fileTypeFilter === 'pdf'
+      ? item.file_type === 'application/pdf'
+      : item.file_type?.startsWith(`${fileTypeFilter}/`))) &&
+    matchesSearch(`${item.title ?? ''} ${item.file_name} ${item.alt_text ?? ''}`)
   );
 
   if (loading) {
@@ -511,27 +527,38 @@ export default function MedienPage() {
       </div>
 
       <h2>Meine Medien ({visibleMedia.length})</h2>
-
-      <select
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        style={inputStyle}
-        aria-label="Medien filtern"
-      >
-        <option value="all">Alle Dateien</option>
-        <option value="originals">Website-Originale</option>
-
-        {buckets.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.label}
-          </option>
-        ))}
-      </select>
+      <label>
+        Medien suchen
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+          placeholder="Titel, Dateiname oder Bildbeschreibung" style={inputStyle} />
+      </label>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0 15px' }}>
+        <div>
+          <label htmlFor="media-area-filter">Ablagebereich</label>
+          <select id="media-area-filter" value={filter} onChange={event => setFilter(event.target.value)} style={inputStyle}>
+            <option value="all">Alle Ablagebereiche</option>
+            <option value="originals">Website-Originale</option>
+            {buckets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="media-type-filter">Dateityp</label>
+          <select id="media-type-filter" value={fileTypeFilter} onChange={event => setFileTypeFilter(event.target.value)} style={inputStyle}>
+            <option value="all">Alle Dateitypen</option>
+            <option value="image">Bilder</option>
+            <option value="pdf">PDFs</option>
+            <option value="video">Videos</option>
+            <option value="audio">Audio</option>
+          </select>
+        </div>
+      </div>
 
       {visibleMedia.length === 0 && (
-        <div style={cardStyle}>
-          Noch keine Dateien vorhanden.
-        </div>
+        <p style={cardStyle} role="status">
+          {search.trim() || filter !== 'all' || fileTypeFilter !== 'all'
+            ? 'Keine Dateien passen zur Suche und den Filtern.'
+            : 'Noch keine Dateien vorhanden.'}
+        </p>
       )}
 
       <div

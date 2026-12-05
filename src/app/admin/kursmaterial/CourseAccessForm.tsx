@@ -1,12 +1,16 @@
 import Link from 'next/link';
+import { courseAccessWindowStatus, courseAccessWindowText } from '../../../lib/course-access-window';
+import { calendarDateKey } from '../../../lib/zurich-calendar';
 import type { getAdminCourseAccess } from '../../../lib/runa-courses';
 import styles from '../../mitglieder/members.module.css';
-import { grantCourse, revokeCourse, saveCourseAccess } from './access-actions';
+import { grantCourse, revokeCourse, revokeCourseAccessWindow, saveCourseAccess, saveCourseAccessWindow } from './access-actions';
 
 export default function CourseAccessForm({ slug, access }: {
   slug: string;
   access: Awaited<ReturnType<typeof getAdminCourseAccess>> | null;
 }) {
+  const today = calendarDateKey(new Date());
+  const allowsWindow = Boolean(access?.rule?.price_rappen || access?.rule?.package_only);
   return (
     <section className={styles.profile} id="kurszugang" aria-labelledby="course-access-heading">
       <h2 id="course-access-heading">Zugang und Einzelpreis</h2>
@@ -46,6 +50,29 @@ export default function CourseAccessForm({ slug, access }: {
               </ul>}
             </details>
           )}
+          {(allowsWindow || Boolean(access.windows?.length)) && <details className={styles.savedPreview}>
+            <summary>Befristete Einzelfreischaltungen</summary>
+            {access.windows === null ? <p role="alert">Befristete Zugänge konnten nicht geladen werden.</p> : <>
+              {allowsWindow && <form action={saveCourseAccessWindow.bind(null, slug)}>
+                <p>Der Zugang gilt vom Starttag bis zum Endtag. Beide Daten gelten in Schweizer Zeit. Erneutes Speichern aktualisiert den Zeitraum für dieses Mitglied.</p>
+                <label>E-Mail-Adresse des Mitglieds<input name="email" type="email" required maxLength={254} /></label>
+                <label>Zugang ab<input name="from" type="date" defaultValue={today} required /></label>
+                <label>Zugang bis einschliesslich<input name="until" type="date" min={today} required /></label>
+                <button type="submit" className={styles.secondary}>Befristeten Zugang speichern</button>
+              </form>}
+              {!!access.windows?.length && <ul className={styles.materialList}>
+                {access.windows.map(window => <li key={window.user_id}>
+                  <div>
+                    <strong>{window.email}</strong>
+                    <p>{courseAccessWindowStatus(window, today)} · {courseAccessWindowText(window)}</p>
+                  </div>
+                  <form action={revokeCourseAccessWindow.bind(null, slug, window.user_id)}>
+                    <button type="submit" className={styles.secondary}>Befristeten Zugang entziehen</button>
+                  </form>
+                </li>)}
+              </ul>}
+            </>}
+          </details>}
         </>
       )}
     </section>

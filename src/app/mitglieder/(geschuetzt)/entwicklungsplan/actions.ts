@@ -10,10 +10,14 @@ import { developmentCheckInTable, developmentGoalTable, developmentId, developme
 const resultsPath = '/mitglieder/kompass-ergebnisse';
 const goalPath = (id: string) => developmentPlanPath + '/' + id;
 
-async function saveNewGoal(id: string, form: FormData, learningSlug?: string) {
+async function saveNewGoal(id: string, form: FormData, learningSlug?: string, lessonId?: string) {
   const { supabase,user } = await requireRunaMember();
   const origin = learningSlug ? `/mitglieder/kursmaterial/${learningSlug}` : developmentPlanPath;
-  const failure = (message: string) => `${origin}?meldung=${learningSlug ? 'lernziel-' : ''}${message}`;
+  const failure = (message: string) => {
+    const query = new URLSearchParams({ meldung: `${learningSlug ? 'lernziel-' : ''}${message}` });
+    if (learningSlug && developmentId(lessonId)) query.set('lektion', lessonId);
+    return `${origin}?${query}${learningSlug && lessonId ? '#course-learning-goals' : ''}`;
+  };
   const goal = readDevelopmentGoal(form);
   if (!developmentId(id) || !goal) redirect(failure('eingaben'));
   const learningSource = learningSlug ? { learning_slug: learningSlug } : {};
@@ -35,9 +39,9 @@ export async function createDevelopmentGoal(id: string, form: FormData) {
   await saveNewGoal(id, form);
 }
 
-export async function createLearningGoal(slug: string, id: string, form: FormData) {
+export async function createLearningGoal(slug: string, id: string, lessonId: string | undefined, form: FormData) {
   if (!isMaterialSlug(slug)) redirect('/mitglieder/kursmaterial');
-  await saveNewGoal(id, form, slug);
+  await saveNewGoal(id, form, slug, developmentId(lessonId) ? lessonId : undefined);
 }
 
 export async function importDevelopmentGoal(resultId: string, form: FormData) {

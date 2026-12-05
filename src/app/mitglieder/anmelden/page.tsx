@@ -6,6 +6,7 @@ import { compassTransferPath, readCompassTransfer } from '../../../lib/compass-t
 import { discardCompassResult } from '../../natur-kompass/transfer-actions';
 import PasswordLogin from '../../../components/PasswordLogin';
 import { isLessonId } from '../../../lib/course-curriculum';
+import { isMaterialSlug } from '../../../lib/runa-courses';
 import { sessionChangeAccountHref } from '../../../lib/session-change';
 
 export const metadata: Metadata = { title: 'Mitgliederanmeldung | RUNA NATURA', robots: { index: false, follow: false } };
@@ -13,13 +14,14 @@ export const metadata: Metadata = { title: 'Mitgliederanmeldung | RUNA NATURA', 
 export default async function MemberLogin({
   searchParams
 }: {
-  searchParams: Promise<{ weiter?: string | string[]; status?: string | string[]; antwort?: string | string[] }>;
+  searchParams: Promise<{ weiter?: string | string[]; status?: string | string[]; antwort?: string | string[]; kurs?: string | string[] }>;
 }) {
-  const { weiter, status, antwort } = await searchParams;
+  const { weiter, status, antwort, kurs } = await searchParams;
   const authReady = Boolean(getMemberAuthOrigin());
   const pending = await readCompassTransfer();
   const registrationReady = authReady && Boolean(await getRegistrationDocuments());
   const destination = weiter === 'terminwechsel' ? sessionChangeAccountHref(isLessonId(antwort) ? antwort : undefined)
+    : weiter === 'lernangebot' && isMaterialSlug(kurs) ? `/mitglieder/kursmaterial/${kurs}` as const
     : weiter === 'einladung' ? '/mitglieder/einladung' : pending || weiter === 'kompass' ? compassTransferPath : '/mitglieder';
   const message = status === 'link' ? 'Der Link konnte in diesem Browser nicht verwendet werden. Falls du die E-Mail-Adresse bereits bestätigt hast, versuche dich anzumelden.'
     : status === 'passwort' ? 'Dein Passwort wurde geändert. Melde dich mit dem neuen Passwort an.'

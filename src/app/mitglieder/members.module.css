@@ -18,7 +18,7 @@
 .members h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 .members a { color: var(--olive); text-decoration: underline; text-underline-offset: 0.2em; }
 
-.members :is(a, input, textarea, button, summary):focus-visible {
+.members :is(a, input, textarea, select, button, summary):focus-visible {
   outline: 3px solid var(--olive);
   outline-offset: 3px;
 }
@@ -96,6 +96,29 @@
   margin-top: 0.85rem;
 }
 
+.learningDownloadsFilter { align-items: end; }
+.learningDownloadsFilter label {
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  flex: 1 1 12rem;
+}
+.learningDownloadsFilter :is(input[type="search"], select) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .55rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: var(--paper);
+  font: inherit;
+}
+.learningDownloadsFilter select:focus-visible {
+  outline: 3px solid var(--olive);
+  outline-offset: 3px;
+}
+
 .audioPlayer {
   display: grid;
   justify-items: start;
@@ -139,6 +162,7 @@ audio.audioPlayer { display: block; }
 .materialStatus { background: #e7efdc; padding: 0.25rem 0.55rem; border-radius: 0.45rem; }
 .savedPreview { margin-block: 0.7rem; }
 .savedPreview summary { color: var(--olive); cursor: pointer; }
+.courseOfferHighlights { overflow-wrap: anywhere; }
 .materialText { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .courseCover, .courseIntroVideo {
   display: block;
@@ -320,6 +344,8 @@ audio.audioPlayer { display: block; }
 
 .courseBlockEditor { padding: .65rem; border: 1px solid var(--sage); border-radius: .55rem; }
 .courseBlockEditor p { margin: 0; }
+.courseBlockEditor[data-block-drop="before"] { box-shadow: inset 0 3px var(--olive); }
+.courseBlockEditor[data-block-drop="after"] { box-shadow: inset 0 -3px var(--olive); }
 .courseBlockList { display: grid; gap: .9rem; margin-block: 1rem; overflow-wrap: anywhere; }
 .courseBlockList > *, .courseBlockList :is(blockquote, .courseCallout) p { margin: 0; }
 .courseBlockList :is(blockquote, .courseCallout) p + p { margin-top: .35rem; }
@@ -330,9 +356,89 @@ audio.audioPlayer { display: block; }
 .courseQuiz label { display: flex; align-items: baseline; gap: .55rem; padding: .4rem 0; cursor: pointer; }
 .courseQuiz input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
 .courseQuiz:disabled label { cursor: default; }
+.courseMatchField {
+  display: grid;
+  gap: .35rem;
+  margin-block: .65rem;
+}
+.courseMatchField label { padding: 0; }
+.courseMatchField select {
+  width: 100%;
+  max-width: 28rem;
+  min-height: 2.75rem;
+  padding: .55rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: var(--paper);
+  font: inherit;
+}
+.courseMatchEditorRow {
+  min-inline-size: 0;
+  padding: .55rem .7rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+}
+.courseSequenceSteps { padding-inline-start: 1.5rem; }
+.courseSequenceSteps li { margin-block: .65rem; overflow-wrap: anywhere; }
+.courseSequenceSteps .materialActions { margin-block: .35rem 0; }
+.courseSequenceSteps button[aria-disabled="true"] { opacity: .6; cursor: default; }
+
 .courseChecklist { padding-inline-start: 1.4rem; list-style-type: square; }
 .courseDivider { border: 0; border-top: 1px solid var(--sage); width: 100%; }
 .courseBlockImage { display: block; max-width: 100%; max-height: 30rem; object-fit: contain; border-radius: .6rem; }
+
+.courseGallery figcaption { font-weight: 700; }
+.courseGallery ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+  padding: 0;
+  list-style: none;
+}
+.courseGallery li { break-inside: avoid; }
+.courseGallery img { margin-inline: auto; }
+
+
+.courseTable { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.courseTable caption { text-align: start; font-weight: 700; padding-bottom: .4rem; }
+.courseTable :is(th, td) {
+  border: 1px solid var(--sage);
+  padding: .5rem;
+  height: 2rem;
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.courseTable th { background: #edf2e7; }
+.courseTable tr { break-inside: avoid; }
+.courseTableChoices { display: block; margin-top: .25rem; font-weight: 400; }
+.courseTableInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.4rem;
+  padding: .25rem;
+  font: inherit;
+  resize: vertical;
+}
+
+.courseScaleChoices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .8rem;
+  margin-block: .5rem;
+  padding: 0;
+  list-style: none;
+}
+.courseScaleBox {
+  display: inline-block;
+  width: .85em;
+  height: .85em;
+  border: 1px solid currentColor;
+}
 
 .courseLayout {
   display: grid;
@@ -355,6 +461,9 @@ audio.audioPlayer { display: block; }
   margin-bottom: 1rem;
 }
 
+.courseOpenFilter { display: flex; align-items: center; gap: .55rem; margin-block: .75rem; cursor: pointer; }
+.courseOpenFilter input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
+.courseContents:has(> .courseOpenFilter input:checked) .courseFinishedLesson { display: none; }
 .courseContents ol { padding-inline-start: 1.25rem; }
 .courseContents li { margin-bottom: .55rem; }
 .courseContents [aria-current="page"] { font-weight: 700; }
@@ -692,7 +801,51 @@ audio.audioPlayer { display: block; }
 .workbookChapter article { margin: 1.2rem 0; }
 .workbookExercise { padding: 0.8rem; border: 1px solid var(--sage); border-radius: 0.6rem; }
 .workbookExercise h4 { margin: 0; }
+.workbookChecklist li::marker { content: "☐  "; }
 .workbookLines i { display: block; height: 1.7rem; border-bottom: 1px solid #738267; }
+
+.completionDocument {
+  border: 1px solid var(--sage);
+  border-radius: .8rem;
+  margin-top: 1rem;
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+.completionHeader { text-align: center; }
+.completionHeader .workbookLogo { margin-inline: auto; }
+.completionHeader .workbookBrand { margin-top: 1rem; }
+.completionHeader h2 { margin-bottom: 0; }
+.completionSample {
+  display: inline-block;
+  padding: .3rem .65rem;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  font-weight: 700;
+}
+.completionDetails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .75rem 1.25rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--sage);
+}
+.completionDetails dt { font-weight: 700; }
+.completionDetails dd { margin: .25rem 0 0; }
+.completionChapters { padding-inline-start: 1.5rem; }
+.completionChapters > li { margin-block: .65rem; }
+.completionChapterHeading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
+.completionNote { margin-top: 1.5rem; font-size: .9em; }
+
+@page runa-workbook {
+  size: A4;
+  margin: 14mm 14mm 18mm;
+
+  @bottom-center {
+    content: "Seite " counter(page);
+    font: 9pt Georgia, serif;
+    color: #333;
+  }
+}
 
 @media print {
   body:has(.workbookPrint),
@@ -715,8 +868,14 @@ audio.audioPlayer { display: block; }
   }
 
   .workbookBrand { margin-top: 0; color: black; }
+  .workbookNumberedPrint { page: runa-workbook; }
+  .workbookSeparateLessons .workbookLesson + .workbookLesson,
+  .workbookSeparateLessons .workbookLessonChapter ~ .workbookLessonChapter { break-before: page; }
   .workbookPrint :is(h1, h2, h3, h4, h5) { break-after: avoid; }
   .workbookExercise { border-color: #737373; }
+  .completionDocument { border: 0; margin: 0; padding: 0; font-family: var(--font, Comfortaa, sans-serif); }
+  .completionHeader, .completionDetails { break-inside: avoid; }
+  .completionChapterHeading { break-after: avoid; }
   .workbookLines { break-inside: avoid; }
 }
 

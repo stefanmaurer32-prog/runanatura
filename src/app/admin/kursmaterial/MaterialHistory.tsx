@@ -3,6 +3,7 @@ import { getMaterialVersion, listMaterialVersions, sameCourseContent, type Linka
 import styles from '../../mitglieder/members.module.css';
 import { restoreVersion } from './actions';
 import MaterialPreview from './MaterialPreview';
+import CourseVersionChanges from './CourseVersionChanges';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import RestoreVersionForm from './RestoreVersionForm';
 
@@ -12,13 +13,14 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, workbooks, audioChoices }: {
+export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, scheduledVersionId, workbooks, audioChoices }: {
   member: Parameters<typeof listMaterialVersions>[0];
   slug: string;
   revision: number;
   draft: MaterialContent;
   before: number | null;
   selectedId: number | null;
+  scheduledVersionId?: number;
   workbooks: LinkableWorkbook[] | null;
   audioChoices: CourseAudioChoice[] | null;
 }) {
@@ -32,6 +34,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
   ]);
   const history = historyResult.status === 'fulfilled' ? historyResult.value : null;
   const selected = previewResult.status === 'fulfilled' ? previewResult.value : null;
+  const matchesDraft = selected ? sameCourseContent(draft, selected.content) : false;
 
   return (
     <section id="versionsverlauf" className={styles.profile} aria-labelledby="course-history">
@@ -44,6 +47,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
                 <li key={version.id}>
                   <div><strong>{version.title}</strong><br />
                     <time dateTime={version.saved_at}>{dateFormatter.format(new Date(version.saved_at))}</time>
+                    {version.id === scheduledVersionId && <span> · Zur Freigabe eingeplant</span>}
                   </div>
                   <Link href={`${path}${previewSearch}fassung=${version.id}${anchor}`}
                     aria-current={version.id === selectedId ? 'true' : undefined} prefetch={false}>Fassung ansehen</Link>
@@ -63,8 +67,18 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
             <>
               <p>Fassung vom <time dateTime={selected.savedAt}>{dateFormatter.format(new Date(selected.savedAt))}</time></p>
               <MaterialPreview content={selected.content} workbooks={workbooks} audioChoices={audioChoices} />
-              {sameCourseContent(draft, selected.content) ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p>
-                : <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />}
+              {selected.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
+                <Link href={`${path}/lernvorschau?fassung=${selected.id}`} prefetch={false}>Lektionsvorschau dieser Fassung öffnen</Link>
+              </p>}
+              {selected.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
+                <Link href={`${path}/abschlussvorschau?fassung=${selected.id}`} prefetch={false}>Abschlussübersicht dieser Fassung als Muster ansehen</Link>
+              </p>}
+              {selected.id === scheduledVersionId && <p>Diese Fassung ist zur Freigabe eingeplant.</p>}
+              {matchesDraft ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p> : <>
+                <CourseVersionChanges heading="Änderungen bei der Übernahme dieser Fassung"
+                  previous={draft} current={selected.content} slug={slug} versionId={selected.id} />
+                <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />
+              </>}
             </>
           ) : <p role="alert">Diese Fassung konnte nicht geladen werden.</p>}
           <Link href={`${path}${listSearch}${anchor}`}>Vorschau schliessen</Link>

@@ -1,10 +1,13 @@
 import CourseBlocks from '../../../components/CourseBlocks';
+import CourseOfferDetails from '../../../components/CourseOfferDetails';
+import CourseLessonSample from '../../../components/CourseLessonSample';
 import CoursePresentation from '../../../components/CoursePresentation';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 
-export default function MaterialPreview({ content, workbooks, audioChoices }: {
+export default function MaterialPreview({ content, workbooks, audioChoices, slug }: {
+  slug?: string;
   content: MaterialContent; workbooks: LinkableWorkbook[] | null; audioChoices: CourseAudioChoice[] | null;
 }) {
   const linkedWorkbook = workbooks?.find(workbook => workbook.slug === content.details.linkedWorkbook);
@@ -14,6 +17,8 @@ export default function MaterialPreview({ content, workbooks, audioChoices }: {
       <h3>{content.title}</h3>
       {content.summary && <p>{content.summary}</p>}
       <CoursePresentation details={content.details} />
+      <CourseOfferDetails details={content.details} heading="h3" />
+      <CourseLessonSample details={content.details} heading="h3" />
       {content.details.linkedWorkbook && (linkedWorkbook
         ? <p>Begleitendes Arbeitsbuch <a href={`/admin/kursmaterial/${linkedWorkbook.slug}`}>{linkedWorkbook.title}</a></p>
         : <p>Das verknüpfte Arbeitsbuch konnte nicht geladen werden.</p>)}
@@ -27,6 +32,12 @@ export default function MaterialPreview({ content, workbooks, audioChoices }: {
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
               <CourseBlocks blocks={lesson.blocks} heading="h5" audioTitles={audioTitles} mode="preview" />
               {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
+              {content.workbook && slug && (
+                <p><a href={`/admin/kursmaterial/${slug}/druckvorschau?lektion=${encodeURIComponent(lesson.id)}`}
+                  target="_blank" rel="noopener">
+                  Druckvorschau für dieses Arbeitsblatt in neuem Tab öffnen
+                </a></p>
+              )}
             </details>
           ))}
         </section>

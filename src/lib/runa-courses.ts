@@ -1,8 +1,11 @@
 import 'server-only';
 
+import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseBlockText, courseQuizSolutions, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseFileReferences, courseFileTypes, type CourseFileReference } from './course-media-references';
+import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -64,13 +67,22 @@ export async function listLinkableWorkbooks({ supabase }: Member, slug: string) 
 }
 
 export async function getAdminCourseAccess({ supabase }: Member, slug: string) {
-  const [rule, grants, linked] = await Promise.all([
+  const [rule, grants, linked, windows] = await Promise.all([
     supabase.from('runa_course_access_settings').select('price_rappen,package_only,revision').eq('slug', slug).maybeSingle(),
     supabase.from('runa_course_entitlements').select('user_id,email').eq('slug', slug).order('email'),
-    supabase.from('runa_membership_courses').select('package_id').eq('slug', slug)
+    supabase.from('runa_membership_courses').select('package_id').eq('slug', slug),
+    supabase.from('runa_course_access_windows').select('user_id,email,starts_on,ends_on').eq('slug', slug).order('email')
   ]);
   if (rule.error || grants.error || linked.error) throw rule.error ?? grants.error ?? linked.error;
-  return { rule: rule.data, grants: grants.data, linked: linked.data };
+  return { rule: rule.data, grants: grants.data, linked: linked.data,
+    windows: windows.error ? null : windows.data as (CourseAccessWindow & { user_id: string; email: string })[] };
+}
+
+export async function getOwnCourseAccessWindow({ supabase, user }: Member, slug: string) {
+  const { data, error } = await supabase.from('runa_course_access_windows').select('starts_on,ends_on')
+    .eq('slug', slug).eq('user_id', user.id).maybeSingle();
+  if (error) throw error;
+  return data as CourseAccessWindow | null;
 }
 
 export function isMaterialSlug(value: unknown): value is string {
@@ -95,7 +107,11 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     audience: form.get('audience') ?? '',
     prerequisites: form.get('prerequisites') ?? '',
     introVideo: form.get('introVideo') ?? '',
-    linkedWorkbook: workbook || !form.get('curriculum') ? '' : form.get('linkedWorkbook') ?? ''
+    linkedWorkbook: workbook || !form.get('curriculum') ? '' : form.get('linkedWorkbook') ?? '',
+    previewTitle: form.get('previewTitle') ?? '',
+    previewText: form.get('previewText') ?? '',
+    offerHighlights: form.get('offerHighlights') ?? '',
+    offerFlow: form.get('offerFlow') ?? ''
   });
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
@@ -104,7 +120,7 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     try { chapters = readCourseCurriculum(JSON.parse(input)); } catch { return null; }
     if (!chapters) return null;
   }
-  return title && summary !== null && text && details && (!workbook || chapters) ? { title, summary, text, chapters, workbook, details } : null;
+  return title && summary !== null && text && details && (!(workbook || details.previewText) || chapters) ? { title, summary, text, chapters, workbook, details } : null;
 }
 
 function materialContent(row: MaterialRow): MaterialContent {
@@ -114,7 +130,9 @@ function materialContent(row: MaterialRow): MaterialContent {
 
 function sameCourseDetails(a: CourseDetails, b: CourseDetails) {
   return a.coverImage === b.coverImage && a.audience === b.audience
-    && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo && a.linkedWorkbook === b.linkedWorkbook;
+    && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo && a.linkedWorkbook === b.linkedWorkbook
+    && a.previewTitle === b.previewTitle && a.previewText === b.previewText
+    && a.offerHighlights === b.offerHighlights && a.offerFlow === b.offerFlow;
 }
 
 export function sameCourseContent(a: MaterialContent, b: MaterialContent) {
@@ -131,12 +149,14 @@ function readAdminMaterial(draft: Draft, publication: Publication | null) {
     isTemplate: draft.is_template === true,
     draft: draftContent,
     published,
+    draftCurriculum: draft.curriculum,
+    publishedCurriculum: publication?.curriculum ?? null,
     publishedAt: publication?.published_at,
     visible: publication?.visible ?? false,
     hasUnpublishedChanges: draft.title !== publication?.title || draft.summary !== publication?.summary || draft.body !== publication?.body
       || draft.is_workbook !== publication?.is_workbook
       || !sameCourseDetails(draftContent.details, published?.details ?? {})
-      || JSON.stringify(draftContent.chapters) !== JSON.stringify(published?.chapters ?? null)
+      || !isDeepStrictEqual(draft.curriculum, publication?.curriculum ?? null)
   };
 }
 
@@ -157,6 +177,20 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
   ]);
   if (draftResult.error || publishedResult.error) throw draftResult.error ?? publishedResult.error;
   return draftResult.data ? readAdminMaterial(draftResult.data, publishedResult.data) : null;
+}
+
+type CourseProgressSummary = {
+  title: string;
+  version: number;
+  members_with_completions: number;
+  members_finished: number;
+  lessons: { id: string; title: string; completed: number }[];
+};
+
+export async function getAdminCourseProgressSummary({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.rpc('runa_admin_course_progress_summary', { p_slug: slug });
+  if (error) throw error;
+  return data as CourseProgressSummary | null;
 }
 
 const historyPageSize = 15;
@@ -180,7 +214,7 @@ export async function getMaterialVersion({ supabase }: Member, slug: string, id:
   const { data, error } = await supabase.from(draftVersions).select(`id,saved_at,${contentFields}`)
     .eq('slug', slug).eq('id', id).maybeSingle();
   if (error) throw error;
-  return data ? { id: data.id, savedAt: data.saved_at, content: materialContent(data) } : null;
+  return data ? { id: data.id, savedAt: data.saved_at, content: materialContent(data), curriculum: data.curriculum as unknown } : null;
 }
 
 export async function restoreMaterialVersion({ supabase }: Member, slug: string, revision: number, versionId: number) {
@@ -192,9 +226,32 @@ export async function restoreMaterialVersion({ supabase }: Member, slug: string,
 }
 
 export async function listMaterialReleaseSchedules({ supabase }: Member) {
-  const { data, error } = await supabase.from(releaseSchedule).select(scheduleFields);
-  if (error) throw error;
-  return data as CourseReleaseSchedule[];
+  const pageSize = 200;
+  const schedules: CourseReleaseSchedule[] = [];
+  let after: string | undefined;
+  for (;;) {
+    const query = supabase.from(releaseSchedule).select(scheduleFields).order('slug').limit(pageSize);
+    if (after) query.gt('slug', after);
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows: CourseReleaseSchedule[] = data;
+    schedules.push(...rows);
+    if (rows.length < pageSize) return schedules;
+    after = rows[rows.length - 1].slug;
+  }
+}
+
+export async function listPlannedMaterialVersionTitles({ supabase }: Member, schedules: CourseReleaseSchedule[]) {
+  const ids = [...new Set(schedules.map(schedule => schedule.version_id))];
+  const batchSize = 100;
+  const titles = new Map<number, { slug: string; title: string }>();
+  for (let index = 0; index < ids.length; index += batchSize) {
+    const { data, error } = await supabase.from(draftVersions).select('id,slug,title')
+      .in('id', ids.slice(index, index + batchSize));
+    if (error) throw error;
+    for (const { id, slug, title } of data) titles.set(id, { slug, title });
+  }
+  return titles;
 }
 
 export async function getMaterialReleaseSchedule({ supabase }: Member, slug: string) {
@@ -209,6 +266,32 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
   });
   if (error) throw error;
   return data === true;
+}
+
+export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null,
+  { firstMissingOnly = false } = {}) {
+  const files = courseFileReferences(chapters ?? []);
+  const missing: { url: string; type: 'PDF' | 'Video'; usages: CourseFileReference['usages'] }[] = [];
+  let checked = 0;
+  const batchSize = 5;
+  for (const kind of ['document', 'video'] as const) {
+    const references = files.filter(file => file.kind === kind);
+    const { mime, label } = courseFileTypes[kind];
+    for (let start = 0; start < references.length; start += batchSize) {
+      const batch = references.slice(start, start + batchSize);
+      const { data, error } = await supabase.from('cms_media').select('file_url')
+        .eq('folder', 'cms-media').eq('file_type', mime).in('file_url', batch.map(file => file.url));
+      if (error) throw error;
+      checked += batch.length;
+      const registered = new Set((data ?? []).map(row => row.file_url));
+      for (const { url, usages } of batch) {
+        if (registered.has(url)) continue;
+        missing.push({ url, type: label, usages });
+        if (firstMissingOnly) return { checked, missing };
+      }
+    }
+  }
+  return { checked, missing };
 }
 
 export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent, asTemplate = false) {
@@ -265,7 +348,7 @@ export function selectCourseReadingLesson(lessons: CourseLesson[], completedIds:
   return { lastOpened, next };
 }
 
-export async function listVisibleMaterials(member: Member) {
+export async function listVisibleMaterials(member: Member, includeDownloadDetails = false) {
   const { supabase, user } = member;
   const [catalogue, materials, completed, lessonProgress, positions] = await Promise.all([
     getCourseCatalogue(member),
@@ -296,12 +379,19 @@ export async function listVisibleMaterials(member: Member) {
       canOpen,
       isCourse: item.is_course,
       isWorkbook: item.is_workbook === true,
+      documents: includeDownloadDetails && lessons ? courseDocuments(lessons) : [],
+      printableChapters: includeDownloadDetails && item.is_workbook === true
+        ? (chapters ?? []).filter(chapter => chapter.lessons.length > 0)
+          .map(({ id, title }) => ({ id, title }))
+        : [],
       price: item.price_rappen,
       packageOnly: item.package_only,
       packageNames: item.package_names,
       completed: canOpen && versions.get(item.slug) === row?.version,
       course: lessons && reading ? {
         total: lessons.length,
+        studyTime: courseStudyTime(lessons),
+        remainingStudyTime: courseStudyTime(lessons, completedIds),
         completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,
         lastOpened: reading.lastOpened,
         upcoming: reading.next ? { id: reading.next.id, title: reading.next.title, minutes: reading.next.minutes } : null
@@ -311,7 +401,7 @@ export async function listVisibleMaterials(member: Member) {
   return { items, readingAvailable: positions !== null };
 }
 
-export async function getVisibleMaterial({ supabase, user }: Member, slug: string) {
+export async function getVisibleMaterial({ supabase, user }: Member, slug: string, { includeRevisedLessons = false } = {}) {
   const [material, completed] = await Promise.all([
     supabase.from(publications).select(publicationFields).eq('visible', true).eq('slug', slug).maybeSingle(),
     supabase.from(progress).select('version').eq('user_id', user.id).eq('slug', slug).maybeSingle()
@@ -319,15 +409,24 @@ export async function getVisibleMaterial({ supabase, user }: Member, slug: strin
   if (material.error || completed.error) throw material.error ?? completed.error;
   if (!material.data) return null;
   const content = materialContent(material.data);
-  const lessons = content.chapters
+  const version = material.data.version;
+  const status = content.chapters && includeRevisedLessons
+    ? await supabase.rpc('runa_course_lesson_completion_status', { p_slug: slug, p_version: version })
+    : null;
+  const statuses: { lesson_id: string; completed: boolean }[] | null = status && !status.error ? status.data ?? [] : null;
+  const lessons = content.chapters && statuses === null
     ? await supabase.rpc('runa_completed_course_lessons', { p_slug: slug })
     : null;
   if (lessons?.error) throw lessons.error;
+  const completedLessons = statuses
+    ? statuses.filter(row => row.completed).map(row => row.lesson_id)
+    : (lessons?.data ?? []).map((row: { lesson_id: string }) => row.lesson_id);
   return {
     content,
-    completedLessons: (lessons?.data ?? []).map((row: { lesson_id: string }) => row.lesson_id),
-    version: material.data.version,
-    completed: completed.data?.version === material.data.version
+    completedLessons,
+    revisedLessons: statuses?.filter(row => !row.completed).map(row => row.lesson_id) ?? [],
+    version,
+    completed: completed.data?.version === version
   };
 }
 
@@ -360,7 +459,11 @@ export async function setCourseFavorite({ supabase, user }: Member, slug: string
   if (error) throw error;
 }
 
-export async function downloadCourseMaterial(slug: string, filename = `runa-kursmaterial-${slug}.txt`) {
+export async function downloadCourseMaterial(
+  slug: string,
+  filename = `runa-kursmaterial-${slug}.txt`,
+  { chapterId, lessonId, showSolutions = true }: { chapterId?: string; lessonId?: string; showSolutions?: boolean } = {}
+) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   const member = await getRunaMember();
   if (!member) return new Response('Anmeldung erforderlich', { status: 403, headers });
@@ -371,26 +474,17 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
       .eq('visible', true).eq('slug', slug).maybeSingle();
     if (error) throw error;
     if (!data) return new Response('Material nicht gefunden', { status: 404, headers });
+    const curriculum = readCourseCurriculum(data.curriculum) ?? [];
+    const chapters = selectCoursePrintChapters(curriculum, { chapterId, lessonId });
+    if (!chapters) return new Response('Auswahl nicht gefunden', { status: 404, headers });
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-    const parts = [data.title, data.summary, data.body];
-    const chapters = readCourseCurriculum(data.curriculum) ?? [];
     const lessons = chapters.flatMap(chapter => chapter.lessons);
     const audioTitles = await getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined);
-    for (const chapter of chapters) {
-      parts.push(chapter.title);
-      for (const lesson of chapter.lessons) {
-        parts.push(lesson.title, lesson.text);
-        if (lesson.blocks) parts.push(...lesson.blocks.map(block => courseBlockText(block, audioTitles)));
-        if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
-      }
-    }
-    const solutions = courseQuizSolutions(lessons);
-    if (solutions.length > 0) {
-      parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
-        [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
-    }
-    return new Response(parts.filter(Boolean).join('\n\n'), { headers });
+    return new Response(courseMaterialText({
+      title: data.title, introduction: chapterId === undefined && lessonId === undefined ? [data.summary, data.body] : [],
+      chapters, audioTitles, showSolutions
+    }), { headers });
   } catch (error) {
     console.error('[RUNA NATURA] Kursmaterial-Download fehlgeschlagen', error);
     return new Response('Der Download ist vorübergehend nicht verfügbar.', { status: 503, headers });
