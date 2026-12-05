@@ -26,6 +26,22 @@ export function createCourseQuiz(): CourseQuiz {
   return { options: ['', ''], correctIndex: null, explanation: '' };
 }
 
+export function duplicateCourseQuizOptions(options: string[]): Set<number> {
+  const firstByValue = new Map<string, number>();
+  const duplicates = new Set<number>();
+  options.forEach((option, index) => {
+    const normalized = option.trim().normalize().toLowerCase();
+    if (!normalized) return;
+    const first = firstByValue.get(normalized);
+    if (first === undefined) firstByValue.set(normalized, index);
+    else {
+      duplicates.add(first);
+      duplicates.add(index);
+    }
+  });
+  return duplicates;
+}
+
 function readCourseQuiz(value: unknown): CourseQuiz | null {
   if (!value || typeof value !== 'object') return null;
   const { options, correctIndex, explanation } = value as Partial<CourseQuiz>;
@@ -35,7 +51,7 @@ function readCourseQuiz(value: unknown): CourseQuiz | null {
   if (options.some(option => typeof option !== 'string' || !option.trim() ||
       option.length > courseQuizLimits.option || /[\r\n]/.test(option))) return null;
   const trimmed = options.map(option => option.trim());
-  if (new Set(trimmed.map(option => option.normalize().toLowerCase())).size !== trimmed.length) return null;
+  if (duplicateCourseQuizOptions(trimmed).size > 0) return null;
   return { options: trimmed, correctIndex, explanation: explanation.trim() };
 }
 

@@ -1,8 +1,11 @@
-import { courseQuizLimits, type CourseQuiz } from '../../../lib/course-curriculum';
+import { useId } from 'react';
+import { courseQuizLimits, duplicateCourseQuizOptions, type CourseQuiz } from '../../../lib/course-curriculum';
 import styles from '../../mitglieder/members.module.css';
 
 export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; onChange: (quiz: CourseQuiz) => void }) {
   const { options, correctIndex, explanation } = quiz;
+  const duplicateHintId = useId();
+  const duplicates = duplicateCourseQuizOptions(options);
 
   function removeOption(index: number) {
     let nextCorrectIndex = correctIndex;
@@ -14,9 +17,14 @@ export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; 
   return <fieldset className={styles.courseOutlineEditor}>
     <legend>Antwortmöglichkeiten</legend>
     <small>Erfasse zwei bis sechs unterschiedliche Antworten und wähle eine richtige Antwort.</small>
+    {duplicates.size > 0 && <p id={duplicateHintId} className={styles.notice} role="status">
+      Prüfe die doppelten Antworten {Array.from(duplicates, index => index + 1).sort((a, b) => a - b).join(', ')}.
+    </p>}
     {options.map((option, index) => <div key={index}>
       <label>Antwort {index + 1}
         <input required maxLength={courseQuizLimits.option} value={option}
+          aria-invalid={duplicates.has(index) || undefined}
+          aria-describedby={duplicates.has(index) ? duplicateHintId : undefined}
           onChange={event => onChange({ ...quiz, options: options.map((current, position) =>
             position === index ? event.target.value : current) })} />
       </label>
