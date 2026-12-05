@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { isMaterialSlug, setCourseFavorite } from '../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../lib/runa-member';
 
-export type CourseFavoriteSource = 'list' | 'favorites' | 'recent' | 'completed' | 'detail';
+export type CourseFavoriteSource = 'list' | 'favorites' | 'recent' | 'in-progress' | 'completed' | 'detail';
 
 export async function changeCourseFavorite(slug: string, favorite: boolean, returnTo: CourseFavoriteSource) {
   const member = await requireRunaMember();
@@ -15,6 +15,7 @@ export async function changeCourseFavorite(slug: string, favorite: boolean, retu
   const query = new URLSearchParams();
   if (returnTo === 'favorites') query.set('ansicht', 'favoriten');
   if (returnTo === 'recent') query.set('ansicht', 'zuletzt');
+  if (returnTo === 'in-progress') query.set('ansicht', 'in-bearbeitung');
   if (returnTo === 'completed') query.set('ansicht', 'abgeschlossen');
   try {
     await setCourseFavorite(member, slug, favorite);
