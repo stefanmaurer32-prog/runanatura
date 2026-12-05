@@ -27,32 +27,40 @@ export default function LessonCourse({
   const allLessons = chapters.flatMap(chapter => chapter.lessons);
   const selectedIndex = allLessons.findIndex(lesson => lesson.id === current);
   const selected = allLessons[selectedIndex];
-  const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, new Set(completed), readingPosition);
-  const hasStarted = Boolean(completed.length || lastOpened);
+  const completedIds = new Set(completed);
+  const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
+  const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
+  const hasStarted = Boolean(completedCount || lastOpened);
   const selectedChapter = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
-  const isComplete = selected ? completed.includes(selected.id) : false;
+  const isComplete = selected ? completedIds.has(selected.id) : false;
   const overview = workbook ? 'Arbeitsbuch-Übersicht' : 'Kursübersicht';
 
   return (
     <div className={styles.courseLayout}>
       <section className={styles.courseContents} aria-label={workbook ? 'Inhalt des Arbeitsbuchs' : 'Kursinhalt'}>
-        <p><strong>{completed.length} von {allLessons.length} Lektionen abgeschlossen</strong></p>
-        {allLessons.length > 0 && <progress max={allLessons.length} value={completed.length} aria-label="Lernfortschritt" />}
-        {chapters.map(chapter => (
-          <section key={chapter.id}>
-            <h2>{chapter.title}</h2>
-            <ol>
-              {chapter.lessons.map(lesson => (
-                <li key={lesson.id}>
-                  <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
-                  {completed.includes(lesson.id) && <span className={styles.courseComplete}>Erledigt</span>}
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+        <p><strong>{completedCount} von {allLessons.length} Lektionen abgeschlossen</strong></p>
+        {allLessons.length > 0 && <progress max={allLessons.length} value={completedCount} aria-label="Lernfortschritt" />}
+        {chapters.map(chapter => {
+          const done = chapter.lessons.filter(lesson => completedIds.has(lesson.id)).length;
+          return (
+            <section key={chapter.id}>
+              <h2>{chapter.title}</h2>
+              {chapter.lessons.length > 0 && <p className={styles.meditationMeta}>
+                {done === chapter.lessons.length ? 'Kapitel abgeschlossen' : `${done} von ${chapter.lessons.length} abgeschlossen`}
+              </p>}
+              <ol>
+                {chapter.lessons.map(lesson => (
+                  <li key={lesson.id}>
+                    <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
+                    {completedIds.has(lesson.id) && <span className={styles.courseComplete}>Erledigt</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })}
       </section>
 
       <article className={styles.card}>
