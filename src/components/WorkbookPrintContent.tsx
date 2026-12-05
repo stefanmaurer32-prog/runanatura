@@ -58,10 +58,10 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
       ))}
       {solutions.length > 0 && <section className={styles.workbookChapter}>
         <h2>Lösungen zur Selbstkontrolle</h2>
-        {solutions.map(({ id, lesson, question, answer, explanation }) => <article key={id}>
+        {solutions.map(({ id, lesson, question, answers, explanation }) => <article key={id}>
           <p><strong>{lesson}</strong></p>
           <h3 className={styles.materialText}>{question}</h3>
-          <p>Richtige Antwort · {answer}</p>
+          <ul>{answers.map(answer => <li key={answer}>{answer}</li>)}</ul>
           {explanation && <p className={styles.materialText}>{explanation}</p>}
         </article>)}
       </section>}

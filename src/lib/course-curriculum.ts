@@ -8,7 +8,7 @@ export const courseBlockKinds = {
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
-export type CourseQuiz = { options: string[]; correctIndex: number | null; explanation: string };
+export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
 export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
@@ -24,7 +24,7 @@ export function courseBlockMaxLength(kind: BlockKind) {
 }
 
 export function createCourseQuiz(): CourseQuiz {
-  return { options: ['', ''], correctIndex: null, explanation: '' };
+  return { options: ['', ''], correctIndices: [], explanation: '' };
 }
 
 export function duplicateCourseQuizOptions(options: string[]): Set<number> {
@@ -45,22 +45,25 @@ export function duplicateCourseQuizOptions(options: string[]): Set<number> {
 
 export function readCourseQuiz(value: unknown): CourseQuiz | null {
   if (!value || typeof value !== 'object') return null;
-  const { options, correctIndex, explanation } = value as Partial<CourseQuiz>;
+  const { options, correctIndex, correctIndices, explanation } = value as Partial<CourseQuiz> & { correctIndex?: number };
+  const indices = correctIndices === undefined && typeof correctIndex === 'number' ? [correctIndex] : correctIndices;
   if (!Array.isArray(options) || options.length < courseQuizLimits.minOptions || options.length > courseQuizLimits.maxOptions ||
-      typeof correctIndex !== 'number' || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= options.length ||
+      !Array.isArray(indices) || !indices.length || indices.length > options.length ||
+      new Set(indices).size !== indices.length ||
+      Array.from(indices).some(index => typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= options.length) ||
       typeof explanation !== 'string' || explanation.length > courseQuizLimits.explanation) return null;
   if (options.some(option => typeof option !== 'string' || !option.trim() ||
       option.length > courseQuizLimits.option || /[\r\n]/.test(option))) return null;
   const trimmed = options.map(option => option.trim());
   if (duplicateCourseQuizOptions(trimmed).size > 0) return null;
-  return { options: trimmed, correctIndex, explanation: explanation.trim() };
+  return { options: trimmed, correctIndices: [...indices].sort((a, b) => a - b), explanation: explanation.trim() };
 }
 
 export function courseQuizSolutions(lessons: CourseLesson[]) {
   return lessons.flatMap(lesson => (lesson.blocks ?? []).flatMap(block => {
-    if (block.kind !== 'quiz' || !block.quiz || block.quiz.correctIndex === null) return [];
-    const { options, correctIndex, explanation } = block.quiz;
-    return [{ id: block.id, lesson: lesson.title, question: block.text, answer: options[correctIndex], explanation }];
+    if (block.kind !== 'quiz' || !block.quiz || !block.quiz.correctIndices.length) return [];
+    const { options, correctIndices, explanation } = block.quiz;
+    return [{ id: block.id, lesson: lesson.title, question: block.text, answers: correctIndices.map(index => options[index]), explanation }];
   }));
 }
 
@@ -87,7 +90,9 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'document':
     case 'link': return `${block.text}\n${block.url}`;
     case 'quiz': return block.quiz ? [
-      courseBlockKinds.quiz, block.text, ...block.quiz.options.map(option => `[ ] ${option}`)
+      courseBlockKinds.quiz, block.text,
+      ...(block.quiz.correctIndices.length > 1 ? ['Wähle alle richtigen Antworten aus.'] : []),
+      ...block.quiz.options.map(option => `[ ] ${option}`)
     ].join('\n') : '';
     case 'audio': {
       const title = block.audioId && audioTitles?.get(block.audioId);
@@ -112,8 +117,8 @@ export function courseMaterialText({ title, introduction = [], chapters, audioTi
   }
   const solutions = showSolutions ? courseQuizSolutions(chapters.flatMap(chapter => chapter.lessons)) : [];
   if (solutions.length > 0) {
-    parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
-      [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
+    parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answers, explanation }) =>
+      [lesson, question, ...answers.map(answer => `✓ ${answer}`), explanation].filter(Boolean).join('\n')));
   }
   const examples = showSolutions ? courseReflectionExamples(chapters.flatMap(chapter => chapter.lessons)) : [];
   if (examples.length > 0) {
@@ -172,7 +177,7 @@ export function isLessonId(value: unknown): value is string {
 export function copyCourseBlock(block: CourseBlock): CourseBlock {
   return {
     ...block, id: crypto.randomUUID(),
-    ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options] } })
+    ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options], correctIndices: [...block.quiz.correctIndices] } })
   };
 }
 
