@@ -1,6 +1,7 @@
 import { courseBlockKinds, courseChecklistItems, type CourseBlock } from '../lib/course-curriculum';
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
+import CourseFormattedText from './CourseFormattedText';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 
@@ -12,6 +13,9 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
   return <div className={styles.courseBlockList}>
     {blocks.map(block => {
       switch (block.kind) {
+        case 'paragraph': return block.format === 'formatted'
+          ? <CourseFormattedText key={block.id} text={block.text} />
+          : <p className={styles.materialText} key={block.id}>{block.text}</p>;
         case 'heading': return <Heading key={block.id}>{block.text}</Heading>;
         case 'quote': return <blockquote className={styles.courseQuote} key={block.id}>
           <p className={styles.materialText}>{block.text}</p>

@@ -7,6 +7,7 @@ import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, 
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
+import CourseParagraphEditor from './CourseParagraphEditor';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -278,7 +279,9 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
       )}
       {blocks.map((block, index) => (
         <div className={styles.courseBlockEditor} key={block.id} id={blockAnchor(block.id)} tabIndex={-1}>
-          {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
+          {block.kind === 'paragraph' ? <CourseParagraphEditor block={block}
+            onChange={updated => onChange(blocks.map(row => row.id === block.id ? updated : row))} />
+            : block.kind === 'divider' ? <p>Trennlinie</p> : <label>
             <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext'
               : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
               : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle'

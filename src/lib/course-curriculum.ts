@@ -1,3 +1,4 @@
+import { plainCourseFormattedText } from './course-formatted-text';
 import { menuUrl } from './site-navigation';
 import { isAudioId, meditationInLibraryHref } from './meditation-format';
 
@@ -9,7 +10,7 @@ export const courseBlockKinds = {
 
 type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted' };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
@@ -86,6 +87,7 @@ export function courseChecklistItems(text: string) {
 
 export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, string>) {
   switch (block.kind) {
+    case 'paragraph': return block.format === 'formatted' ? plainCourseFormattedText(block.text) : block.text;
     case 'divider': return '---';
     case 'checklist': return courseChecklistItems(block.text).map(item => `[ ] ${item}`).join('\n');
     case 'quote': return `«${block.text}»`;
@@ -257,7 +259,8 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'document' && !courseMediaUrl(block.url, 'pdf')) return null;
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
-      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }), ...(back && { back }) });
+      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }), ...(back && { back }),
+      ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
   }
   return blocks;
 }
