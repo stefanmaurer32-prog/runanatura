@@ -8,6 +8,7 @@ import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
 import CourseAccessForm from '../CourseAccessForm';
 import MaterialHistory from '../MaterialHistory';
+import CourseDraftReview from '../CourseDraftReview';
 import MaterialPreview from '../MaterialPreview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 
@@ -103,6 +104,7 @@ export default async function EditCourseMaterialPage({
             Gespeichertes Arbeitsbuch in neuem Tab als Druckvorschau öffnen
           </a></p>
         )}
+        <CourseDraftReview chapters={chapters} />
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
           <MaterialPreview slug={slug} content={material.draft} workbooks={workbooks} audioChoices={audioChoices} />

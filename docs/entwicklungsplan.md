@@ -104,6 +104,7 @@
 - Der Mitgliederbereich zeigt die geschätzte Gesamtlernzeit und die bekannte Restlernzeit für offene Lektionen. Bei fehlenden Zeitangaben wird die bekannte Dauer als Mindestwert angezeigt. Er zeigt den Fortschritt pro Kapitel, blendet erledigte Lektionen auf Wunsch aus und bietet «Abschliessen und weiterlernen». Checklisten behalten ihre Häkchen beim Wechsel innerhalb desselben Browser-Tabs.
 - Nach Abschluss aller Lektionen der aktuellen Fassung können Mitglieder eine persönliche Übersicht im Runa-Design drucken oder als PDF speichern. Sie enthält die Kapitel mit Lektionsanzahl. Name und einzelne Lektionstitel lassen sich für den Ausdruck ein- oder ausblenden.
 - Fabienne kann Lernkarten mit Vorder- und Rückseite erstellen. Teilnehmende decken die Antwort in der Lektion auf. In der Kurs- oder Arbeitsbuchübersicht können sie die Karten der freigegebenen Fassung gesammelt wiederholen und direkt zur jeweiligen Lektion wechseln. Schwierige Karten lassen sich für eine weitere Übungsrunde markieren. Markierungen gelten für die geöffnete Ansicht. Im Ausdruck und Textdownload steht sie im optionalen Lösungsteil.
+- Beim gespeicherten Entwurf sieht Fabienne die Anzahl Kapitel, Lektionen, Praxisübungen, Selbstkontrollfragen und Lernkarten sowie die erfasste Lernzeit. Listen zeigen Lektionen ohne Zeitangaben und Videos ohne Transkript.
 
 ### Offene Lernwelt-Module
 
