@@ -3,10 +3,11 @@ import { isAudioId } from './meditation-format';
 
 export const courseFileTypes = {
   document: { mime: 'application/pdf', label: 'PDF', picker: 'pdf' },
-  video: { mime: 'video/mp4', label: 'Video', picker: 'video' }
+  video: { mime: 'video/mp4', label: 'Video', picker: 'video' },
+  image: { label: 'Bild', picker: 'image' }
 } as const;
 
-type CourseFileKind = keyof typeof courseFileTypes;
+type CourseFileKind = Exclude<keyof typeof courseFileTypes, 'image'>;
 
 type CourseMediaUsage = {
   blockId: string;
@@ -21,6 +22,8 @@ export type CourseFileReference = {
   url: string;
   usages: CourseMediaUsage[];
 };
+
+type CourseImageReference = { kind: 'image'; url: string; usages: CourseMediaUsage[] };
 
 export function courseFileReferences(chapters: CourseChapter[]): CourseFileReference[] {
   const references: Record<CourseFileKind, Map<string, CourseFileReference>> = {
@@ -41,19 +44,24 @@ export function courseFileReferences(chapters: CourseChapter[]): CourseFileRefer
   return [...references.document.values(), ...references.video.values()];
 }
 
+export function courseLibraryImageUrl(value: unknown) {
+  if (!courseMediaUrl(value, 'image') || value.startsWith('/')) return null;
+  const url = new URL(value);
+  url.search = '';
+  url.hash = '';
+  return url.href;
+}
+
 export function courseImageReferences(chapters: CourseChapter[]) {
-  const references = new Map<string, { kind: 'image'; url: string; usages: CourseMediaUsage[] }>();
+  const references = new Map<string, CourseImageReference>();
   for (const chapter of chapters) {
     for (const lesson of chapter.lessons) {
       for (const block of lesson.blocks ?? []) {
         const images = block.kind === 'gallery' ? block.images ?? []
           : block.kind === 'image' ? [{ url: block.url, alt: block.text }] : [];
         for (const image of images) {
-          if (!courseMediaUrl(image.url, 'image') || image.url.startsWith('/')) continue;
-          const imageUrl = new URL(image.url);
-          imageUrl.search = '';
-          imageUrl.hash = '';
-          const url = imageUrl.href;
+          const url = courseLibraryImageUrl(image.url);
+          if (!url) continue;
           const usage = { blockId: block.id, lessonId: lesson.id, lesson: lesson.title, chapter: chapter.title, label: image.alt };
           const existing = references.get(url);
           if (!existing) references.set(url, { kind: 'image', url, usages: [usage] });
@@ -65,16 +73,38 @@ export function courseImageReferences(chapters: CourseChapter[]) {
   return [...references.values()];
 }
 
-export function replaceCourseFile(chapters: CourseChapter[], source: Pick<CourseFileReference, 'kind' | 'url'>, url: string) {
+export function courseImageReplacementConflicts(chapters: CourseChapter[], sourceUrl: string, replacement: string) {
+  return chapters.some(chapter => chapter.lessons.some(lesson => lesson.blocks?.some(block => {
+    if (block.kind !== 'gallery' || !block.images) return false;
+    let replacements = 0;
+    let alreadyUsed = false;
+    for (const image of block.images) {
+      if (courseLibraryImageUrl(image.url) === sourceUrl) replacements++;
+      else if (image.url === replacement) alreadyUsed = true;
+    }
+    return replacements > 1 || (replacements === 1 && alreadyUsed);
+  })));
+}
+
+export function replaceCourseFile(chapters: CourseChapter[], source: Pick<CourseFileReference | CourseImageReference, 'kind' | 'url'>, url: string) {
   if (!source.url || url === source.url || url.length > 1400 ||
       !courseMediaUrl(url, courseFileTypes[source.kind].picker)) return chapters;
+
+  if (source.kind === 'image') {
+    if (courseLibraryImageUrl(url) === source.url || courseImageReplacementConflicts(chapters, source.url, url)) return chapters;
+    return replaceMatchingBlocks(chapters, block => {
+      if (block.kind === 'image' && courseLibraryImageUrl(block.url) === source.url) return { ...block, url };
+      if (block.kind !== 'gallery' || !block.images?.some(image => courseLibraryImageUrl(image.url) === source.url)) return block;
+      return { ...block, images: block.images.map(image => courseLibraryImageUrl(image.url) === source.url ? { ...image, url } : image) };
+    });
+  }
 
   return replaceMatchingBlocks(chapters, block =>
     block.kind === source.kind && block.url === source.url ? { ...block, url } : block);
 }
 
 export type CourseAudioReference = { kind: 'audio'; audioId: string; usages: CourseMediaUsage[] };
-export type CourseMediaReference = CourseFileReference | CourseAudioReference;
+export type CourseMediaReference = CourseFileReference | CourseImageReference | CourseAudioReference;
 
 export function courseAudioReferences(chapters: CourseChapter[]): CourseAudioReference[] {
   const references = new Map<string, CourseAudioReference>();

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseMediaUrl, type CourseChapter } from '../../../lib/course-curriculum';
-import { courseAudioReferences, courseFileReferences, courseFileTypes, type CourseMediaReference } from '../../../lib/course-media-references';
+import { courseAudioReferences, courseFileReferences, courseFileTypes, courseImageReferences, courseImageReplacementConflicts, courseLibraryImageUrl, type CourseMediaReference } from '../../../lib/course-media-references';
 import { isAudioId } from '../../../lib/meditation-format';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
@@ -22,11 +22,14 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
   const [replacement, setReplacement] = useState({ value: '', label: '' });
   const [notice, setNotice] = useState('');
   const audio = courseAudioReferences(chapters);
-  const sources = [...courseFileReferences(chapters), ...audio];
+  const sources = [...courseFileReferences(chapters), ...courseImageReferences(chapters), ...audio];
   const choices = new Map(audioChoices?.map(choice => [choice.id, choice]));
   const source = sources.find(file => sourceKey(file) === selection);
   const original = source?.kind === 'audio' ? source.audioId : source?.url;
-  const canReplace = source && !disabled && original !== replacement.value && (source.kind === 'audio'
+  const sameFile = original === replacement.value || (source?.kind === 'image' && courseLibraryImageUrl(replacement.value) === source.url);
+  const imageConflict = source?.kind === 'image' && replacement.value && !sameFile
+    && courseImageReplacementConflicts(chapters, source.url, replacement.value);
+  const canReplace = source && !disabled && !sameFile && !imageConflict && (source.kind === 'audio'
     ? isAudioId(replacement.value) && choices.has(replacement.value)
     : replacement.value.length <= 1400 && courseMediaUrl(replacement.value, courseFileTypes[source.kind].picker));
 
@@ -72,13 +75,15 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
         : <MediaPicker key={selection} kind={courseFileTypes[source.kind].picker} disabled={disabled}
           value={replacement.value} onChange={(url, item) => setReplacement({ value: url, label: item?.title || item?.name || '' })} />}
       {replacement.value && <p>Gewählter Ersatz <strong>{replacement.label}</strong></p>}
-      {original === replacement.value && <p>{source.kind === 'audio' ? 'Wähle eine andere Meditation.' : 'Wähle eine andere Ersatzdatei.'}</p>}
+      {sameFile && <p>{source.kind === 'audio' ? 'Wähle eine andere Meditation.' : 'Wähle eine andere Ersatzdatei.'}</p>}
+      {imageConflict && <p role="status">Nach dem Austausch wäre das Ersatzbild in mindestens einer Galerie mehrfach vorhanden. Passe die betreffende Galerie einzeln an oder wähle ein anderes Bild.</p>}
       <button type="button" className={styles.secondary}
         disabled={!canReplace}
         onClick={() => {
           if (!canReplace) return;
           onReplace(source, replacement.value);
-          setNotice(source.usages.length === 1
+          setNotice(source.kind === 'image' ? `Bild in ${source.usages.length === 1 ? '1 Inhaltsblock' : `${source.usages.length} Inhaltsblöcken`} ersetzt. Speichere den Entwurf, um die Änderung zu übernehmen.`
+            : source.usages.length === 1
             ? '1 Verweis ersetzt. Speichere den Entwurf, um die Änderung zu übernehmen.'
             : `${source.usages.length} Verweise ersetzt. Speichere den Entwurf, um die Änderungen zu übernehmen.`);
           setSelection('');

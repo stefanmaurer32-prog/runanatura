@@ -175,7 +175,7 @@ export default async function EditCourseMaterialPage({
             : mediaCheck.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({mediaCheck.checked}).</p>
             : <>
               <p role="status">{mediaCheck.missing.length} von {mediaCheck.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>
-              {mediaCheck.missing.some(file => file.type !== 'Bild') && <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>}
+              <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>
               <ul>
                 {mediaCheck.missing.map(file => <li key={`${file.type}:${file.url}`}>
                   <strong>{file.type} · {file.usages[0].label}</strong>

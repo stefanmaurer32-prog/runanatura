@@ -304,7 +304,7 @@ export async function checkCourseMedia({ supabase }: Member, chapters: CourseCha
   const batchSize = 5;
   for (const kind of ['document', 'video', 'image'] as const) {
     const references = files.filter(file => file.kind === kind);
-    const label = kind === 'image' ? 'Bild' : courseFileTypes[kind].label;
+    const { label } = courseFileTypes[kind];
     for (let start = 0; start < references.length; start += batchSize) {
       const batch = references.slice(start, start + batchSize);
       const query = supabase.from('cms_media').select('file_url')
