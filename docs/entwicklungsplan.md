@@ -72,7 +72,7 @@
 
 ## Runa Lernwelt – Raum für dein persönliches Wachstum
 
-- Die Administration erstellt Kurse mit Kapiteln und Lektionen. Die Reihenfolge lässt sich per Ziehen oder über Schaltflächen ändern. Lektionen können zwischen Kapiteln verschoben werden. Lektionen, Kapitel und vollständige Kursentwürfe lassen sich duplizieren. Kopien erhalten neue Kennungen für ihren Lernfortschritt.
+- Die Administration erstellt Kurse mit Kapiteln und Lektionen. Die Reihenfolge lässt sich per Ziehen oder über Schaltflächen ändern. Lektionen können zwischen Kapiteln verschoben werden. Lektionen, Kapitel und vollständige Kursentwürfe lassen sich duplizieren. Fabienne kann eine Lektion mit ihren Inhaltsblöcken direkt ans Ende eines anderen Kapitels desselben Entwurfs kopieren und zur Kopie springen. Kopien erhalten neue Kennungen für ihren Lernfortschritt.
 - Der Kursentwurf wird vor der Freigabe geprüft. Mitglieder erhalten die freigegebene Fassung, ihren persönlichen Lernfortschritt und eine Möglichkeit, Kursinhalte und Übungen als Textdatei herunterzuladen.
 - Bereits freigegebene Einzelmaterialien können weiter verwendet und bei Bedarf in einen Kurs umgebaut werden.
 

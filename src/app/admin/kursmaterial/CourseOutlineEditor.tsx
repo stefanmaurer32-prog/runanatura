@@ -72,6 +72,15 @@ export default function CourseOutlineEditor({
     changeChapter(chapter.id, { lessons: chapter.lessons.map(lesson => lesson.id === id ? { ...lesson, ...update } : lesson) });
   }
 
+  function duplicateLesson(lesson: CourseLesson, target: CourseChapter, index = target.lessons.length) {
+    if (total >= courseLimits.lessons || target.lessons.length >= courseLimits.lessonsPerChapter) return;
+    const suffix = ' (Kopie)';
+    const title = (lesson.title.trim() || 'Unbenannte Lektion').slice(0, courseLimits.title - suffix.length).trimEnd();
+    const copy = copyCourseLesson(lesson, title + suffix);
+    changeChapter(target.id, { lessons: insertAt(target.lessons, copy, index) });
+    return copy.id;
+  }
+
   function transferBlock(source: string, blockId: string, target: string, operation: 'copy' | 'move') {
     const result = transferCourseBlock(chapters, source, target, blockId, operation);
     if (!result) return;
@@ -220,8 +229,7 @@ export default function CourseOutlineEditor({
                 <button className={styles.secondary} type="button" disabled={lessonIndex === 0} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, -1) })}>Nach oben</button>
                 <button className={styles.secondary} type="button" disabled={lessonIndex === chapter.lessons.length - 1} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, 1) })}>Nach unten</button>
                 <button className={styles.secondary} type="button" disabled={total>=courseLimits.lessons || chapter.lessons.length>=courseLimits.lessonsPerChapter}
-                  onClick={()=>changeChapter(chapter.id,{lessons:insertAt(chapter.lessons,
-                    copyCourseLesson(lesson,lesson.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)'),lessonIndex+1)})}>Lektion duplizieren</button>
+                  onClick={() => duplicateLesson(lesson, chapter, lessonIndex + 1)}>Lektion duplizieren</button>
                 <button className={styles.secondary} type="button" onClick={() => {
                   if (window.confirm('Diese Lektion aus dem Entwurf entfernen?')) changeChapter(chapter.id, { lessons: chapter.lessons.filter(row => row.id !== lesson.id) });
                 }}>Lektion entfernen</button>
@@ -233,6 +241,9 @@ export default function CourseOutlineEditor({
                     disabled={row.lessons.length>=courseLimits.lessonsPerChapter}>{row.title||'Unbenanntes Kapitel'}</option>)}
                 </select>
               </label>}
+              {chapters.length > 1 && <LessonCopyTarget chapters={chapters} sourceId={chapter.id}
+                atCourseLimit={total >= courseLimits.lessons}
+                onCopy={target => duplicateLesson(lesson, target)} onJump={id => jumpToOutline(lessonAnchor(id))} />}
             </fieldset>
           ))}
           <button className={styles.secondary} type="button" disabled={total >= courseLimits.lessons || chapter.lessons.length >= courseLimits.lessonsPerChapter}
@@ -247,6 +258,50 @@ export default function CourseOutlineEditor({
       </button>
     </section>
   );
+}
+
+function LessonCopyTarget({ chapters, sourceId, atCourseLimit, onCopy, onJump }: {
+  chapters: CourseChapter[];
+  sourceId: string;
+  atCourseLimit: boolean;
+  onCopy: (target: CourseChapter) => string | undefined;
+  onJump: (id: string) => void;
+}) {
+  const [targetId, setTargetId] = useState('');
+  const [copiedId, setCopiedId] = useState<string | undefined>();
+  const targets = chapters.map((chapter, index) => ({
+    chapter,
+    label: chapter.title.trim() ? `Kapitel ${index + 1} · ${chapter.title}` : `Kapitel ${index + 1}`,
+    full: chapter.lessons.length >= courseLimits.lessonsPerChapter
+  })).filter(target => target.chapter.id !== sourceId);
+  const selected = targets.find(target => target.chapter.id === targetId && !target.full);
+  const copyVisible = copiedId && chapters.some(chapter => chapter.lessons.some(lesson => lesson.id === copiedId));
+  const available = !atCourseLimit && targets.some(target => !target.full);
+
+  return <details className={styles.savedPreview}>
+    <summary>In anderes Kapitel kopieren</summary>
+    {available ? <>
+      <label>
+        Zielkapitel für die Kopie
+        <select value={selected?.chapter.id ?? ''} onChange={event => setTargetId(event.target.value)}>
+          <option value="">Kapitel wählen</option>
+          {targets.map(({ chapter, label, full }) => <option key={chapter.id} value={chapter.id} disabled={full}>
+            {label}{full ? ' (voll)' : ''}
+          </option>)}
+        </select>
+      </label>
+      <button className={styles.secondary} type="button" disabled={!selected} onClick={() => {
+        if (!selected) return;
+        const id = onCopy(selected.chapter);
+        if (id) {
+          setCopiedId(id);
+          setTargetId('');
+        }
+      }}>Lektion ins Zielkapitel kopieren</button>
+    </> : <p>{atCourseLimit ? 'Dieser Kurs hat bereits die maximale Anzahl Lektionen.' : 'Die anderen Kapitel sind voll.'}</p>}
+    <div role="status">{copyVisible && 'Die Lektion wurde im Entwurf kopiert.'}</div>
+    {copyVisible && <button className={styles.secondary} type="button" onClick={() => onJump(copiedId)}>Zur kopierten Lektion</button>}
+  </details>;
 }
 
 function courseMediaTitle(item: { title?: string | null; name: string } | undefined) {
