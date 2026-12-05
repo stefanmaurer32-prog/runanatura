@@ -125,6 +125,10 @@ function validImageUrl(value: string) {
 
 }
 
+function normalizeSearch(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export default function MediaPicker({
   value,
   onChange,
@@ -349,6 +353,7 @@ export default function MediaPicker({
   const registeredUrls = new Set(library.map(item => item.url));
   const allMedia = pdf ? library : [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
 
+  const searchTerms = normalizeSearch(search).trim().split(/\s+/).filter(Boolean);
   const filteredMedia = allMedia.filter(
     item => {
 
@@ -356,10 +361,8 @@ export default function MediaPicker({
         filter === 'all' ||
         item.source === filter;
 
-      const matchesSearch =
-        `${item.title ?? ''} ${item.name}`.toLowerCase().includes(
-          search.trim().toLowerCase()
-        );
+      const searchableName = normalizeSearch(`${item.title ?? ''} ${item.name}`);
+      const matchesSearch = searchTerms.every(term => searchableName.includes(term));
 
       return (
         matchesFilter &&
@@ -843,6 +846,10 @@ export default function MediaPicker({
                 >
                   {selectedItem.name}
                 </p>
+
+                {pdf && <a href={selectedItem.url} target="_blank" rel="noopener noreferrer">
+                  PDF in neuem Tab ansehen
+                </a>}
 
               </div>
 
