@@ -29,7 +29,7 @@ export default function WorkbookAnswerForm({ slug, lessonId, exerciseHash, saved
       {saved && (
         <details className={styles.materialActions}>
           <summary>Antwort löschen</summary>
-          <form action={deleteWorkbookAnswer.bind(null, saved.id, saved.revision, slug, lessonId)}>
+          <form action={deleteWorkbookAnswer.bind(null, saved.id, saved.revision, slug, lessonId, undefined)}>
             <button className={styles.secondary}>Antwort endgültig löschen</button>
           </form>
         </details>
