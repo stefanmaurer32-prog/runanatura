@@ -5,12 +5,14 @@ import { useActionState, useId, useState } from 'react';
 import { useCourseDraftRecovery } from '../../../hooks/useCourseDraftRecovery';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
+import { replaceCourseFile } from '../../../lib/course-media-references';
 import { courseLink } from '../../../lib/course-curriculum';
 import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
+import CourseMediaReplacement from './CourseMediaReplacement';
 import CourseOutlineEditor from './CourseOutlineEditor';
 import CourseStarterPicker from './CourseStarterPicker';
 import MaterialPreview from './MaterialPreview';
@@ -171,6 +173,9 @@ export default function MaterialDraftForm({
         }} />}
       <div role="status">{starterAdded && draft.chapters && draft.chapters.length > 0 &&
         'Gliederung eingefügt. Die Kapitel, Lektionen und Übungen lassen sich unten bearbeiten.'}</div>
+      {draft.chapters && <CourseMediaReplacement chapters={draft.chapters} disabled={pending}
+        onReplace={(source, url) => setDraft(current => current.chapters
+          ? { ...current, chapters: replaceCourseFile(current.chapters, source, url) } : current)} />}
       {draft.chapters ? (
         <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
