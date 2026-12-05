@@ -26,9 +26,21 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
             </>
           )}
         </div>;
-        case 'checklist': return <ul className={checklistClass} key={block.id} aria-label="Checkliste">
-          {courseChecklistItems(block.text).map((item, index) => <li key={index}>{item}</li>)}
-        </ul>;
+        case 'checklist': {
+          const items = courseChecklistItems(block.text);
+          if (mode === 'lesson') return (
+            <fieldset className={styles.courseQuiz} key={block.id}>
+              <legend>Checkliste</legend>
+              {items.map((item, index) => <label key={index}>
+                <input type="checkbox" />
+                <span>{item}</span>
+              </label>)}
+            </fieldset>
+          );
+          return <ul className={checklistClass} key={block.id} aria-label="Checkliste">
+            {items.map((item, index) => <li key={index}>{item}</li>)}
+          </ul>;
+        }
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
         case 'link': return <p key={block.id}><a href={block.url} rel="noreferrer">{block.text}</a></p>;
