@@ -33,7 +33,10 @@ export default async function CourseCompletionPage({ params, searchParams }: {
   const name = [profile?.data?.first_name, profile?.data?.last_name]
     .filter((part): part is string => typeof part === 'string' && Boolean(part.trim()))
     .map(part => part.trim()).join(' ');
-  const lessonCount = chapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
+  const completedChapters = chapters.filter(chapter => chapter.lessons.length > 0);
+  const lessonCount = completedChapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
+  const materialType = material.content.workbook ? 'Arbeitsbuch' : 'Online-Kurs';
+  const printDate = swissDate.format(new Date());
   const base = `/mitglieder/kursmaterial/${slug}`;
   function optionsHref(withName: boolean, withLessons: boolean) {
     const options = new URLSearchParams();
@@ -54,22 +57,35 @@ export default async function CourseCompletionPage({ params, searchParams }: {
         </Link>
         <PrintWorkbook />
       </div>
-      <img className={styles.workbookLogo} src="/images/logo.png" alt="Runa Natura" />
-      <p className={styles.workbookBrand}>RUNA NATURA · Runa Lernwelt</p>
-      <h1>Persönliche Abschlussübersicht</h1>
-      <h2>{material.content.title}</h2>
-      {name && <p>{name}</p>}
-      <p>{lessonCount} von {lessonCount} Lektionen abgeschlossen.</p>
-      <p>Stand der Übersicht am {swissDate.format(new Date())}</p>
-      <p>Diese Übersicht dokumentiert den persönlichen Lernfortschritt bei Runa Natura.</p>
-      <ul>
-        {chapters.filter(chapter => chapter.lessons.length > 0).map(chapter => (
-          <li key={chapter.id}>
-            {chapter.title}
-            {showLessons && <ul>{chapter.lessons.map(lesson => <li key={lesson.id}>{lesson.title}</li>)}</ul>}
-          </li>
-        ))}
-      </ul>
+      <article className={styles.completionDocument}>
+        <header className={styles.completionHeader}>
+          <img className={styles.workbookLogo} src="/images/logo.png" alt="Runa Natura" />
+          <p className={styles.workbookBrand}>Runa Lernwelt</p>
+          <h1>Persönliche Abschlussübersicht</h1>
+          <p>{materialType}</p>
+          <h2>{material.content.title}</h2>
+        </header>
+        <dl className={styles.completionDetails}>
+          {name && <div><dt>Name</dt><dd>{name}</dd></div>}
+          <div><dt>Lektionen abgeschlossen</dt><dd>{lessonCount} von {lessonCount}</dd></div>
+          <div><dt>Stand der Übersicht</dt><dd>{printDate}</dd></div>
+        </dl>
+        <section aria-labelledby="completion-chapters">
+          <h3 id="completion-chapters">Abgeschlossene Kapitel</h3>
+          <ol className={styles.completionChapters}>
+            {completedChapters.map(chapter => (
+              <li key={chapter.id}>
+                <div className={styles.completionChapterHeading}>
+                  <strong>{chapter.title}</strong>
+                  <span>{chapter.lessons.length} {chapter.lessons.length === 1 ? 'Lektion' : 'Lektionen'}</span>
+                </div>
+                {showLessons && <ul>{chapter.lessons.map(lesson => <li key={lesson.id}>{lesson.title}</li>)}</ul>}
+              </li>
+            ))}
+          </ol>
+        </section>
+        <p className={styles.completionNote}>Diese Übersicht dokumentiert den persönlichen Lernfortschritt bei Runa Natura.</p>
+      </article>
     </section>
   );
 }
