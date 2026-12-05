@@ -1,13 +1,14 @@
 import { menuUrl } from './site-navigation';
+import { isAudioId, meditationInLibraryHref } from './meditation-format';
 
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', link: 'Link'
+  image: 'Bild', link: 'Link', audio: 'Meditation aus der Audiothek'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
@@ -22,7 +23,7 @@ export function courseChecklistItems(text: string) {
   return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
 
-export function courseBlockText(block: CourseBlock) {
+export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, string>) {
   switch (block.kind) {
     case 'divider': return '---';
     case 'checklist': return courseChecklistItems(block.text).map(item => `[ ] ${item}`).join('\n');
@@ -31,8 +32,17 @@ export function courseBlockText(block: CourseBlock) {
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
     case 'image':
     case 'link': return `${block.text}\n${block.url}`;
+    case 'audio': {
+      const title = block.audioId && audioTitles?.get(block.audioId);
+      return title && block.audioId ? [title, block.text, meditationInLibraryHref(block.audioId)].filter(Boolean).join('\n') : '';
+    }
     default: return block.text;
   }
+}
+
+export function courseAudioIds(lessons: CourseLesson[]) {
+  return [...new Set(lessons.flatMap(lesson => (lesson.blocks ?? [])
+    .flatMap(block => block.kind === 'audio' && block.audioId ? [block.audioId] : [])))];
 }
 
 export function courseLink(value: unknown): value is string {
@@ -70,12 +80,13 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
         typeof block.text !== 'string') return null;
     const kind: BlockKind = block.kind;
     const text = block.text.trim();
-    if (block.text.length > courseBlockMaxLength(kind) || (kind === 'divider' ? text !== '' : !text)) return null;
+    if (block.text.length > courseBlockMaxLength(kind) || (kind === 'divider' ? text !== '' : kind !== 'audio' && !text)) return null;
+    if (kind === 'audio' && !isAudioId(block.audioId)) return null;
     if (kind === 'checklist' && courseChecklistItems(text).length > 20) return null;
     const usesUrl = kind === 'image' || kind === 'link';
     if (usesUrl && !(kind === 'image' ? courseMediaUrl(block.url, 'image') : courseLink(block.url))) return null;
     usedIds.add(block.id);
-    blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }) });
+    blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }), ...(kind === 'audio' && { audioId: block.audioId }) });
   }
   return blocks;
 }

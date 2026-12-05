@@ -25,9 +25,10 @@ type Props = {
   initialListening: Listening[];
   initialPlaylists: Playlist[];
   initialItems: PlaylistItem[];
+  focused?: boolean;
 };
 
-export default function AudioLibrary({ userId, tracks, categories, initialListening, initialPlaylists, initialItems }: Props) {
+export default function AudioLibrary({ userId, tracks, categories, initialListening, initialPlaylists, initialItems, focused = false }: Props) {
   const supabase = useMemo(createClient, []);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [search, setSearch] = useState('');
@@ -117,7 +118,7 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
 
   return (
     <>
-      <div className={styles.audioFilters}>
+      {!focused && <div className={styles.audioFilters}>
         <label><span>Suchen</span><input value={search} onChange={event => setSearch(event.target.value)} type="search" placeholder="Titel oder Stimme" /></label>
         <label>
           <span>Kategorie</span>
@@ -134,7 +135,7 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
             {playlists.map(playlist => <option key={playlist.id} value={playlist.id}>{playlist.name}</option>)}
           </select>
         </label>
-      </div>
+      </div>}
       <details className={styles.savedPreview}>
         <summary>Persönliche Playlists</summary>
         <form onSubmit={newPlaylist} className={styles.audioOptions}>
@@ -152,7 +153,7 @@ export default function AudioLibrary({ userId, tracks, categories, initialListen
           const category = categories.find(row => row.id === track.categoryId);
           const playable = track.kind === 'insight' ? Boolean(track.widgetUrl) : track.canPlay;
           return (
-            <article className={styles.meditationCard} key={track.id}>
+            <article className={styles.meditationCard} key={track.id} id={`audio-${track.id}`}>
               <div className={styles.meditationHeading}>
                 {track.hasCover && <img src={`/mitglieder/audiothek/${track.id}/titelbild`} alt="" loading="lazy" />}
                 <div>

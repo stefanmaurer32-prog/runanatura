@@ -6,6 +6,7 @@ import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseDetailLimits, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
+import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
 import CourseOutlineEditor from './CourseOutlineEditor';
@@ -17,7 +18,7 @@ export default function MaterialDraftForm({
   revision,
   content,
   limits,
-  workbooks,
+  workbooks, audioChoices,
   asTemplate = false
 }: {
   slug: string;
@@ -25,6 +26,7 @@ export default function MaterialDraftForm({
   content: MaterialContent;
   limits: Record<'title' | 'summary' | 'text', number>;
   workbooks: LinkableWorkbook[] | null;
+  audioChoices: CourseAudioChoice[] | null;
   asTemplate?: boolean;
 }) {
   const [draft, setDraft] = useState(content);
@@ -105,7 +107,8 @@ export default function MaterialDraftForm({
       </label>
       <input type="hidden" name="curriculum" value={draft.chapters ? JSON.stringify(draft.chapters) : ''} />
       {draft.chapters ? (
-        <CourseOutlineEditor chapters={draft.chapters} onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
+        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices}
+          onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
       ) : (
         <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>
           In Kurs oder Arbeitsbuch umwandeln

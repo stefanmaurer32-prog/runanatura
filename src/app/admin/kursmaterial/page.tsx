@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { listAdminMaterials, listMaterialReleaseSchedules, materialLimits, requireCourseAdmin, type CourseReleaseSchedule } from '../../../lib/runa-courses';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
+import { listCourseAudioChoices } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import MaterialDraftForm from './MaterialDraftForm';
 
@@ -55,11 +56,12 @@ function viewHref(view: View) {
 
 export default async function AdminCourseMaterialsPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const [member, { ansicht, status, suche }] = await Promise.all([requireCourseAdmin(), searchParams]);
-  const [materials, schedules] = await Promise.all([
-    listAdminMaterials(member).catch(() => null), listMaterialReleaseSchedules(member).catch(() => null)
+  const view = typeof ansicht === 'string' && Object.hasOwn(views, ansicht) ? ansicht as View : 'uebersicht';
+  const [materials, schedules, audioChoices] = await Promise.all([
+    listAdminMaterials(member).catch(() => null), listMaterialReleaseSchedules(member).catch(() => null),
+    view === 'zugang' ? null : listCourseAudioChoices(member).catch(() => null)
   ]);
   const plannedBySlug = new Map(schedules?.map(schedule => [schedule.slug, schedule]));
-  const view = typeof ansicht === 'string' && Object.hasOwn(views, ansicht) ? ansicht as View : 'uebersicht';
   const state = view !== 'vorlagen' && typeof status === 'string' && Object.hasOwn(states, status) ? status as keyof typeof states : 'alle';
   const search = typeof suche === 'string' ? suche.trim().slice(0, 100) : '';
   const keyword = search.toLocaleLowerCase('de-CH');
@@ -140,6 +142,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
           asTemplate={view === 'vorlagen'}
           content={{ title: '', summary: '', text: '', chapters: view === 'materialien' ? null : [], workbook: view === 'arbeitsbuecher', details: {} }}
           limits={materialLimits}
+          audioChoices={audioChoices}
           workbooks={materials?.filter(item => !item.isTemplate && item.draft.workbook)
             .map(item => ({ slug: item.slug, title: item.draft.title })) ?? null}
         />

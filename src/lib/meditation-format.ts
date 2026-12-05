@@ -4,6 +4,20 @@ export type RecordingFormat = keyof typeof audioMimeTypes;
 
 export const coverMimeTypes = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
 
+export function isAudioUuid(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
+}
+
+export function isAudioId(value: unknown): value is string {
+  return typeof value === 'string' && (
+    ['waldspaziergang-schweizerdeutsch', 'achtsamkeit-auf-schweizerdeutsch'].includes(value) || isAudioUuid(value)
+  );
+}
+
+export function meditationInLibraryHref(id: string) {
+  return `/mitglieder/audiothek?meditation=${encodeURIComponent(id)}`;
+}
+
 export function isRecordingFormat(value: string): value is RecordingFormat {
   return Object.hasOwn(audioMimeTypes, value);
 }

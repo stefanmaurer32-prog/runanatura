@@ -2,7 +2,8 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseBlockText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseBlockText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
 export type MaterialContent = { title: string; summary: string; text: string; chapters: CourseChapter[] | null; workbook: boolean; details: CourseDetails };
@@ -373,11 +374,13 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
     const parts = [data.title, data.summary, data.body];
-    for (const chapter of readCourseCurriculum(data.curriculum) ?? []) {
+    const chapters = readCourseCurriculum(data.curriculum) ?? [];
+    const audioTitles = await getCourseAudioTitles(member, courseAudioIds(chapters.flatMap(chapter => chapter.lessons))).catch(() => undefined);
+    for (const chapter of chapters) {
       parts.push(chapter.title);
       for (const lesson of chapter.lessons) {
         parts.push(lesson.title, lesson.text);
-        if (lesson.blocks) parts.push(...lesson.blocks.map(courseBlockText));
+        if (lesson.blocks) parts.push(...lesson.blocks.map(block => courseBlockText(block, audioTitles)));
         if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
       }
     }

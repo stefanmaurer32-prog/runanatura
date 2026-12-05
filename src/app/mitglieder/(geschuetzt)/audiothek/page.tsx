@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { listAudioCategories, listAudioEntries, listPlayableAudio, isAudioAdmin, readInsightEmbed, readInsightSource } from '../../../../lib/runa-audio';
+import { listAudioCategories, listAudioEntries, listPlayableAudio, isAudioAdmin, isAudioId, readInsightEmbed, readInsightSource } from '../../../../lib/runa-audio';
 import { getMembershipPackages } from '../../../../lib/runa-memberships';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import type { SoundCredits } from '../../../../lib/sound-library';
@@ -11,11 +11,13 @@ import AudioLibrary, { type LibraryTrack } from './AudioLibrary';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Audiothek | RUNA NATURA', robots: { index: false, follow: false } };
 
-export default async function AudioLibraryPage() {
-  const member = await requireRunaMember();
+export default async function AudioLibraryPage({ searchParams }: { searchParams: Promise<{ meditation?: string | string[] }> }) {
+  const [member, { meditation }] = await Promise.all([requireRunaMember(), searchParams]);
+  const focus = isAudioId(meditation) ? meditation : undefined;
   const { supabase, user } = member;
   const data = await Promise.all([
-    listAudioEntries(member), listAudioCategories(member), listPlayableAudio(member),
+    meditation === undefined || focus ? listAudioEntries(member, false, focus) : [],
+    listAudioCategories(member), listPlayableAudio(member, focus),
     getMembershipPackages(member, user.id).catch(() => null),
     supabase.from('runa_audio_listening').select('entry_id,favorite,resume_seconds,media_version').eq('user_id', user.id),
     supabase.from('runa_audio_playlists').select('id,name').eq('user_id', user.id).order('created_at'),
@@ -49,9 +51,9 @@ export default async function AudioLibraryPage() {
         };
       });
       library = tracks.length ? (
-        <AudioLibrary userId={user.id} tracks={tracks} categories={categories}
+        <AudioLibrary key={focus ?? 'all'} userId={user.id} tracks={tracks} categories={categories} focused={Boolean(focus)}
           initialListening={listening.data} initialPlaylists={playlists.data} initialItems={items.data} />
-      ) : <p>Es sind noch keine Meditationen freigegeben.</p>;
+      ) : <p>{meditation === undefined ? 'Es sind noch keine Meditationen freigegeben.' : 'Diese Meditation ist derzeit nicht verfügbar.'}</p>;
     }
   }
 
@@ -59,6 +61,7 @@ export default async function AudioLibraryPage() {
     <section className={styles.members}>
       <a href="/mitglieder">Zum Mitgliederbereich</a>
       <h1>Audiothek</h1>
+      {meditation !== undefined && <p><a href="/mitglieder/audiothek">Alle Meditationen</a></p>}
       <p><a href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</a></p>
       {library}
     </section>

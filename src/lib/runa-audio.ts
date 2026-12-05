@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import type { RecordingFormat } from './meditation-format';
+import { isAudioUuid, type RecordingFormat } from './meditation-format';
 import type { AudioFilters, AudioLifecycle } from './audio-admin-filters';
 import { parseZurichLocalTime } from './zurich-local-time';
 
@@ -10,7 +10,7 @@ export const AUDIO_TITLE_LIMIT = 140;
 export const AUDIO_AUTHOR_LIMIT = 100;
 export const AUDIO_DESCRIPTION_LIMIT = 700;
 export const INSIGHT_EMBED_LIMIT = 4500;
-export { AUDIO_UPLOAD_LIMIT } from './meditation-format';
+export { AUDIO_UPLOAD_LIMIT, isAudioId, isAudioUuid } from './meditation-format';
 export const COVER_UPLOAD_LIMIT = 2 * 1024 * 1024;
 export const AUDIO_BUCKET = 'meditations';
 
@@ -54,17 +54,6 @@ export async function requireAudioAdmin() {
   if (!member) redirect('/admin/login');
   if (!isAudioAdmin(member)) redirect('/mitglieder/audiothek');
   return member;
-}
-
-export function isAudioUuid(value: unknown): value is string {
-  return typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
-}
-
-export function isAudioId(value: unknown): value is string {
-  return typeof value === 'string' && (
-    ['waldspaziergang-schweizerdeutsch', 'achtsamkeit-auf-schweizerdeutsch'].includes(value) ||
-    isAudioUuid(value)
-  );
 }
 
 function readText(value: FormDataEntryValue | null, limit: number) {
@@ -148,12 +137,43 @@ export function needsTrackLink(widgetUrl: string | null, sourceUrl: string | nul
   return Boolean(widgetUrl?.startsWith('https://widgets.insighttimer.com/track/') && !readInsightSource(sourceUrl, widgetUrl));
 }
 
-export async function listAudioEntries({ supabase }: Member, allowDrafts = false) {
+export async function listAudioEntries({ supabase }: Member, allowDrafts = false, focus?: string) {
   let query = supabase.from(entries).select(entryFields).order('created_at', { ascending: false }).order('id', { ascending: false });
   if (!allowDrafts) query = query.eq('visible', true).or(`release_at.is.null,release_at.lte.${new Date().toISOString()}`);
+  if (focus) query = query.eq('id', focus).eq('lifecycle', 'active');
   const { data, error } = await query;
   if (error) throw error;
   return data as AudioEntry[];
+}
+
+export type CourseAudioChoice = { id: string; title: string; status: 'visible' | 'draft' | 'scheduled' };
+
+export async function listCourseAudioChoices({ supabase }: Member) {
+  const choices: CourseAudioChoice[] = [];
+  const batchSize = 200;
+  const now = Date.now();
+  while (true) {
+    const { data, error } = await supabase.from(entries).select('id,title,visible,release_at')
+      .eq('lifecycle', 'active').order('title').order('id').range(choices.length, choices.length + batchSize - 1);
+    if (error) throw error;
+    choices.push(...data.map(entry => ({
+      id: entry.id, title: entry.title,
+      status: !entry.visible ? 'draft' as const : entry.release_at && Date.parse(entry.release_at) > now ? 'scheduled' as const : 'visible' as const
+    })));
+    if (data.length < batchSize) return choices;
+  }
+}
+
+export async function getCourseAudioTitles({ supabase }: Member, ids: string[]) {
+  const titles = new Map<string, string>();
+  const now = new Date().toISOString();
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    const { data, error } = await supabase.from(entries).select('id,title').in('id', ids.slice(offset, offset + 100))
+      .eq('lifecycle', 'active').eq('visible', true).or(`release_at.is.null,release_at.lte.${now}`);
+    if (error) throw error;
+    for (const row of data) titles.set(row.id, row.title);
+  }
+  return titles;
 }
 
 const audioPageSize = 24;

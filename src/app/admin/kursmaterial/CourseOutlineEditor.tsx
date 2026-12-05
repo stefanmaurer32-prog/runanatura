@@ -3,6 +3,7 @@
 import { useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
@@ -20,10 +21,11 @@ function insertAt<T>(items: T[], value: T, index: number) {
 }
 
 export default function CourseOutlineEditor({
-  chapters, onChange
+  chapters, onChange, audioChoices
 }: {
   chapters: CourseChapter[];
   onChange: (next: CourseChapter[]) => void;
+  audioChoices: CourseAudioChoice[] | null;
 }) {
   const dragged=useRef<DragItem|null>(null);
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
@@ -128,7 +130,8 @@ export default function CourseOutlineEditor({
                 <textarea value={lesson.text} onChange={event => changeLesson(chapter, lesson.id, { text: event.target.value })}
                   required={!lesson.blocks?.some(block => block.kind !== 'divider')} rows={5} maxLength={courseLimits.text} />
               </label>
-              <LessonBlocksEditor blocks={lesson.blocks ?? []} onChange={blocks => changeLesson(chapter, lesson.id, { blocks })} />
+              <LessonBlocksEditor blocks={lesson.blocks ?? []} audioChoices={audioChoices}
+                onChange={blocks => changeLesson(chapter, lesson.id, { blocks })} />
               <label>
                 <span>Praxisübung (optional)</span>
                 <textarea value={lesson.exercise} onChange={event => changeLesson(chapter, lesson.id, { exercise: event.target.value })} rows={3} maxLength={courseLimits.exercise} />
@@ -166,7 +169,9 @@ export default function CourseOutlineEditor({
   );
 }
 
-function LessonBlocksEditor({ blocks, onChange }: { blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void }) {
+function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
+  blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void; audioChoices: CourseAudioChoice[] | null;
+}) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
 
   return (
@@ -175,8 +180,9 @@ function LessonBlocksEditor({ blocks, onChange }: { blocks: CourseBlock[]; onCha
       {blocks.map((block, index) => (
         <div className={styles.courseBlockEditor} key={block.id}>
           {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
-            <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext' : courseBlockKinds[block.kind]}</span>
-            <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required
+            <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext'
+              : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)' : courseBlockKinds[block.kind]}</span>
+            <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required={block.kind !== 'audio'}
               maxLength={courseBlockMaxLength(block.kind)} onChange={event =>
                 onChange(blocks.map(row => row.id === block.id ? { ...row, text: event.target.value } : row))} />
           </label>}
@@ -185,6 +191,19 @@ function LessonBlocksEditor({ blocks, onChange }: { blocks: CourseBlock[]; onCha
           {block.kind === 'link' && <label>Linkadresse
             <input value={block.url ?? ''} maxLength={1400} required onChange={event =>
               onChange(blocks.map(row => row.id === block.id ? { ...row, url: event.target.value } : row))} />
+          </label>}
+          {block.kind === 'audio' && <label>Meditation auswählen
+            <select required value={block.audioId ?? ''} onChange={event =>
+              onChange(blocks.map(row => row.id === block.id ? { ...row, audioId: event.target.value } : row))}>
+              <option value="">Meditation wählen</option>
+              {block.audioId && !audioChoices?.some(entry => entry.id === block.audioId) &&
+                <option value={block.audioId}>Bisherige Meditation</option>}
+              {(audioChoices ?? []).map(entry => (
+                <option key={entry.id} value={entry.id}>{entry.title}
+                  {entry.status === 'draft' ? ' · Entwurf' : entry.status === 'scheduled' ? ' · Geplant' : ''}
+                </option>
+              ))}
+            </select>
           </label>}
           {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
           <div className={styles.materialActions}>
@@ -204,9 +223,11 @@ function LessonBlocksEditor({ blocks, onChange }: { blocks: CourseBlock[]; onCha
             {Object.entries(courseBlockKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit}
+        <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit || (kind === 'audio' && !audioChoices?.length)}
           onClick={() => onChange([...blocks, { id: crypto.randomUUID(), kind, text: '' }])}>Block hinzufügen</button>
       </div>
+      {kind === 'audio' && !audioChoices?.length && <p>{audioChoices === null ?
+        'Die Audiothek konnte gerade nicht geladen werden.' : 'In der Audiothek sind noch keine Meditationen zur Auswahl vorhanden.'}</p>}
     </fieldset>
   );
 }

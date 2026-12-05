@@ -9,7 +9,7 @@ import WorkbookAnswerForm from './WorkbookAnswerForm';
 import RememberOpenedLesson from './RememberOpenedLesson';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook, answer, readingPosition
+  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles
 }: {
   slug: string;
   version: number;
@@ -19,6 +19,7 @@ export default function LessonCourse({
   workbook: boolean;
   answer: { exerciseHash: string; saved: WorkbookAnswer | null } | { error: true } | null;
   readingPosition?: CourseReadingPosition;
+  audioTitles?: Map<string, string>;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -60,7 +61,7 @@ export default function LessonCourse({
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2>{selected.title}</h2>
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
-            <CourseBlocks blocks={selected.blocks} />
+            <CourseBlocks blocks={selected.blocks} audioTitles={audioTitles} />
             {selected.exercise && (
               <section className={styles.notice}>
                 <h3>Praxisübung</h3>

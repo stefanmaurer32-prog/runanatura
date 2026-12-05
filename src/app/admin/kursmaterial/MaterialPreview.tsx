@@ -1,10 +1,14 @@
 import CourseBlocks from '../../../components/CourseBlocks';
 import CoursePresentation from '../../../components/CoursePresentation';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
+import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 
-export default function MaterialPreview({ content, workbooks }: { content: MaterialContent; workbooks: LinkableWorkbook[] | null }) {
+export default function MaterialPreview({ content, workbooks, audioChoices }: {
+  content: MaterialContent; workbooks: LinkableWorkbook[] | null; audioChoices: CourseAudioChoice[] | null;
+}) {
   const linkedWorkbook = workbooks?.find(workbook => workbook.slug === content.details.linkedWorkbook);
+  const audioTitles = new Map((audioChoices ?? []).map(entry => [entry.id, entry.title]));
   return (
     <>
       <h3>{content.title}</h3>
@@ -21,7 +25,7 @@ export default function MaterialPreview({ content, workbooks }: { content: Mater
             <details className={styles.savedPreview} key={lesson.id}>
               <summary>{lesson.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</summary>
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-              <CourseBlocks blocks={lesson.blocks} heading="h5" />
+              <CourseBlocks blocks={lesson.blocks} heading="h5" audioTitles={audioTitles} audioPreview />
               {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
             </details>
           ))}

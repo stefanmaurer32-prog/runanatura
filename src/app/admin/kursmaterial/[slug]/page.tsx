@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { listCourseAudioChoices } from '../../../../lib/runa-audio';
 
 import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
@@ -58,10 +59,10 @@ export default async function EditCourseMaterialPage({
   const member = await requireCourseAdmin();
   const [{ slug }, { meldung, fassung, vor }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
-  const [material, access, workbooks, schedule] = await Promise.all([
+  const [material, access, workbooks, schedule, audioChoices] = await Promise.all([
     getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
     listLinkableWorkbooks(member, slug).catch(() => null),
-    getMaterialReleaseSchedule(member, slug).catch(() => undefined)
+    getMaterialReleaseSchedule(member, slug).catch(() => undefined), listCourseAudioChoices(member).catch(() => null)
   ]);
   if (!material) notFound();
 
@@ -91,6 +92,7 @@ export default async function EditCourseMaterialPage({
           content={material.draft}
           limits={materialLimits}
           workbooks={workbooks}
+          audioChoices={audioChoices}
         />
       </section>
 
@@ -98,7 +100,7 @@ export default async function EditCourseMaterialPage({
         <h2 id="material-preview">{material.isTemplate ? 'Gespeicherte Vorlage' : 'Gespeicherter Entwurf'}</h2>
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
-          <MaterialPreview content={material.draft} workbooks={workbooks} />
+          <MaterialPreview content={material.draft} workbooks={workbooks} audioChoices={audioChoices} />
         </details>
 
         {material.visible && material.publishedAt && (
@@ -138,7 +140,7 @@ export default async function EditCourseMaterialPage({
       </section>
       {!material.isTemplate && <MaterialReleaseSchedule slug={slug} revision={material.revision} canSchedule={canPublish} schedule={schedule} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
-        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} workbooks={workbooks} />
+        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} workbooks={workbooks} audioChoices={audioChoices} />
     </section>
   );
 }

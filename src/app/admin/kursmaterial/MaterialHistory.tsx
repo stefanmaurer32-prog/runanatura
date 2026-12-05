@@ -3,6 +3,7 @@ import { getMaterialVersion, listMaterialVersions, sameCourseContent, type Linka
 import styles from '../../mitglieder/members.module.css';
 import { restoreVersion } from './actions';
 import MaterialPreview from './MaterialPreview';
+import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import RestoreVersionForm from './RestoreVersionForm';
 
 const dateFormatter = new Intl.DateTimeFormat('de-CH', {
@@ -11,7 +12,7 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, workbooks }: {
+export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, workbooks, audioChoices }: {
   member: Parameters<typeof listMaterialVersions>[0];
   slug: string;
   revision: number;
@@ -19,6 +20,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
   before: number | null;
   selectedId: number | null;
   workbooks: LinkableWorkbook[] | null;
+  audioChoices: CourseAudioChoice[] | null;
 }) {
   const path = `/admin/kursmaterial/${slug}`;
   const listSearch = before === null ? '' : `?vor=${before}`;
@@ -60,7 +62,7 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
           {selected ? (
             <>
               <p>Fassung vom <time dateTime={selected.savedAt}>{dateFormatter.format(new Date(selected.savedAt))}</time></p>
-              <MaterialPreview content={selected.content} workbooks={workbooks} />
+              <MaterialPreview content={selected.content} workbooks={workbooks} audioChoices={audioChoices} />
               {sameCourseContent(draft, selected.content) ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p>
                 : <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />}
             </>

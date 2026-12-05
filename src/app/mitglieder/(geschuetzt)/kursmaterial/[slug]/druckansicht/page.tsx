@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import CourseBlocks from '../../../../../../components/CourseBlocks';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
+import { courseAudioIds } from '../../../../../../lib/course-curriculum';
+import { getCourseAudioTitles } from '../../../../../../lib/runa-audio';
 import { getWorkbookPrintAnswers, workbookExerciseHash } from '../../../../../../lib/runa-workbook-answers';
 import styles from '../../../../members.module.css';
 import PrintWorkbook from './PrintWorkbook';
@@ -23,8 +25,11 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   const workbook = await getVisibleWorkbook(member, slug);
   if (!workbook) notFound();
   const includeAnswers = antworten === 'eigene';
-  const answers = includeAnswers ? await getWorkbookPrintAnswers(member, slug, workbook.chapters
-    .flatMap(chapter => chapter.lessons.filter(lesson => lesson.exercise).map(lesson => lesson.id))).catch(() => null) : [];
+  const lessons = workbook.chapters.flatMap(chapter => chapter.lessons);
+  const [answers, audioTitles] = await Promise.all([
+    includeAnswers ? getWorkbookPrintAnswers(member, slug, lessons.filter(lesson => lesson.exercise).map(lesson => lesson.id)).catch(() => null) : [],
+    getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined)
+  ]);
   const byLesson = new Map((answers ?? []).map(answer => [answer.lesson_id, answer]));
   const printPath = `/mitglieder/kursmaterial/${slug}/druckansicht`;
 
@@ -52,7 +57,7 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
             return <article key={lesson.id}>
               <h3>{lesson.title}</h3>
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-              <CourseBlocks blocks={lesson.blocks} heading="h4" />
+              <CourseBlocks blocks={lesson.blocks} heading="h4" audioTitles={audioTitles} />
               {lesson.exercise && (
                 <section className={styles.workbookExercise}>
                   <h4>Praxisübung</h4>

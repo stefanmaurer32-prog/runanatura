@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 
 import { getCourseCatalogue, getCourseFavorites, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
+import { courseAudioIds } from '../../../../../lib/course-curriculum';
+import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
 import { getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
@@ -76,17 +78,17 @@ export default async function MemberCourseMaterialPage({
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const action = changeMaterialProgress.bind(null, slug, material.version, !material.completed);
-  const lesson = material.content.workbook && material.content.chapters
+  const lesson = material.content.chapters
     ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
-  const answer = lesson && lesson.exercise
-    ? await getWorkbookAnswer(member, slug, lesson.id)
-      .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
-      .catch(() => ({ error: true as const }))
-    : null;
   const workbookSlug = material.content.details.linkedWorkbook;
-  const [workbook] = !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
-    ? await getCourseCatalogue(member, workbookSlug).catch(() => [])
-    : [];
+  const [answer, [workbook], audioTitles] = await Promise.all([
+    material.content.workbook && lesson?.exercise ? getWorkbookAnswer(member, slug, lesson.id)
+      .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
+      .catch(() => ({ error: true as const })) : null,
+    !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
+      ? getCourseCatalogue(member, workbookSlug).catch(() => []) : [],
+    lesson ? getCourseAudioTitles(member, courseAudioIds([lesson])).catch(() => undefined) : undefined
+  ]);
 
   return (
     <section className={styles.members}>
@@ -116,7 +118,8 @@ export default async function MemberCourseMaterialPage({
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
-            current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)} />
+            current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
+            audioTitles={audioTitles} />
         </>
       ) : (
         <>
