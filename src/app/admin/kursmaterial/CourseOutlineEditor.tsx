@@ -33,6 +33,7 @@ export default function CourseOutlineEditor({
   const outlineId = useId();
   const chapterAnchor = (id: string) => `${outlineId}-chapter-${id}`;
   const lessonAnchor = (id: string) => `${outlineId}-lesson-${id}`;
+  const blockAnchor = (id: string) => `${outlineId}-block-${id}`;
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
 
   const terms = outlineSearch.trim().normalize().toLowerCase().split(/\s+/).filter(Boolean);
@@ -71,10 +72,10 @@ export default function CourseOutlineEditor({
       const lesson = chapter.lessons.find(row => row.id === lessonId);
       if (!lesson) continue;
       const blocks = lesson.blocks ?? [];
-      if (blocks.length < courseBlockLimit) {
-        changeLesson(chapter, lesson.id, { blocks: [...blocks, copyCourseBlock(block)] });
-      }
-      return;
+      if (blocks.length >= courseBlockLimit) return;
+      const copy = copyCourseBlock(block);
+      changeLesson(chapter, lesson.id, { blocks: [...blocks, copy] });
+      return copy.id;
     }
   }
 
@@ -208,6 +209,8 @@ export default function CourseOutlineEditor({
                   ...row, lessons: row.lessons.filter(target => target.id !== lesson.id)
                 })).filter(row => row.lessons.length > 0)}
                 onCopyToLesson={copyBlockToLesson}
+                blockAnchor={blockAnchor}
+                onJumpToBlock={id => jumpToOutline(blockAnchor(id))}
                 onChange={blocks => changeLesson(chapter, lesson.id, { blocks })} />
               <label>
                 <span>Praxisübung (optional)</span>
@@ -246,27 +249,38 @@ export default function CourseOutlineEditor({
   );
 }
 
-function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onCopyToLesson }: {
+function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onCopyToLesson, blockAnchor, onJumpToBlock }: {
+  blockAnchor: (blockId: string) => string;
+  onJumpToBlock: (blockId: string) => void;
   targetChapters: CourseChapter[];
-  onCopyToLesson: (block: CourseBlock, lessonId: string) => void;
+  onCopyToLesson: (block: CourseBlock, lessonId: string) => string | undefined;
   blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void; audioChoices: CourseAudioChoice[] | null;
 }) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
-  const [copiedTo, setCopiedTo] = useState('');
+  const [copy, setCopy] = useState<{ blockId: string; lessonTitle: string } | null>(null);
+  const targetExists = copy !== null && targetChapters.some(chapter =>
+    chapter.lessons.some(lesson => lesson.blocks?.some(block => block.id === copy.blockId)));
 
   function copyToSelectedLesson(block: CourseBlock, lessonId: string) {
     const lesson = targetChapters.flatMap(chapter => chapter.lessons).find(row => row.id === lessonId);
     if (!lesson || (lesson.blocks?.length ?? 0) >= courseBlockLimit) return;
-    onCopyToLesson(block, lessonId);
-    setCopiedTo(lesson.title || 'Unbenannte Lektion');
+    const blockId = onCopyToLesson(block, lessonId);
+    if (blockId) setCopy({ blockId, lessonTitle: lesson.title || 'Unbenannte Lektion' });
   }
 
   return (
     <fieldset className={styles.courseOutlineEditor}>
       <legend>Inhaltsblöcke</legend>
-      <div role="status">{copiedTo && `Block nach «${copiedTo}» kopiert. Speichere den Entwurf, um die Änderung zu übernehmen.`}</div>
+      <div role="status">
+        {copy && targetExists && `Block nach «${copy.lessonTitle}» kopiert. Speichere den Entwurf, um die Änderung zu übernehmen.`}
+      </div>
+      {copy && targetExists && (
+        <button type="button" className={styles.secondary} onClick={() => onJumpToBlock(copy.blockId)}>
+          Zum kopierten Block springen
+        </button>
+      )}
       {blocks.map((block, index) => (
-        <div className={styles.courseBlockEditor} key={block.id}>
+        <div className={styles.courseBlockEditor} key={block.id} id={blockAnchor(block.id)} tabIndex={-1}>
           {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
             <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext'
               : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
