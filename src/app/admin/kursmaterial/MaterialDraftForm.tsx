@@ -12,6 +12,7 @@ import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import { saveMaterial, type SaveMaterialState } from './actions';
 import CourseOutlineEditor from './CourseOutlineEditor';
+import CourseStarterPicker from './CourseStarterPicker';
 import MaterialPreview from './MaterialPreview';
 
 const initialState: SaveMaterialState = { error: null };
@@ -36,6 +37,7 @@ export default function MaterialDraftForm({
 }) {
   const [draft, setDraft] = useState(content);
   const [showPreview, setShowPreview] = useState(false);
+  const [starterAdded, setStarterAdded] = useState(false);
   const previewId = useId();
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
@@ -130,6 +132,13 @@ export default function MaterialDraftForm({
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />
       </label>
       <input type="hidden" name="curriculum" value={draft.chapters ? JSON.stringify(draft.chapters) : ''} />
+      {draft.chapters?.length === 0 && <CourseStarterPicker key={draft.workbook ? 'workbook' : 'course'}
+        workbook={draft.workbook} disabled={pending} onApply={chapters => {
+          setDraft(current => current.chapters?.length === 0 ? { ...current, chapters } : current);
+          setStarterAdded(true);
+        }} />}
+      <div role="status">{starterAdded && draft.chapters && draft.chapters.length > 0 &&
+        'Gliederung eingefügt. Die Kapitel, Lektionen und Übungen lassen sich unten bearbeiten.'}</div>
       {draft.chapters ? (
         <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
