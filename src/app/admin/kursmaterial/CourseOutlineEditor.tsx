@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
+import { createTextSearch } from '../../../lib/search-text';
 import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, courseMediaUrl, courseReflectionExampleLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
@@ -36,11 +37,7 @@ export default function CourseOutlineEditor({
   const blockAnchor = (id: string) => `${outlineId}-block-${id}`;
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
 
-  const terms = outlineSearch.trim().normalize().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = (text: string) => {
-    const normalized = text.normalize().toLowerCase();
-    return terms.every(term => normalized.includes(term));
-  };
+  const matches = createTextSearch(outlineSearch);
   const jumpChapters = chapters.map((chapter, index) => ({
     id: chapter.id,
     label: chapter.title || `Kapitel ${index + 1}`,

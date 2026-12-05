@@ -5,6 +5,7 @@ import { getCourseFavorites, listVisibleMaterials } from '../../../../lib/runa-c
 import { requireRunaMember } from '../../../../lib/runa-member';
 import { developmentPlanPath } from '../../../../lib/runa-development-plan';
 import { growthPath } from '../../../../lib/runa-growth';
+import { createTextSearch } from '../../../../lib/search-text';
 import styles from '../../members.module.css';
 import CourseOffer from './CourseOffer';
 import CoursePresentation from '../../../../components/CoursePresentation';
@@ -68,14 +69,6 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
   );
 }
 
-function learningSearchMatcher(search: string) {
-  const terms = search.normalize().toLowerCase().split(/\s+/).filter(Boolean);
-  return (value: string) => {
-    const normalized = value.normalize().toLowerCase();
-    return terms.every(term => normalized.includes(term));
-  };
-}
-
 function LearningSearch({ search, downloads = false, openOnly = false }: {
   search: string; downloads?: boolean; openOnly?: boolean;
 }) {
@@ -98,7 +91,7 @@ function LearningSearch({ search, downloads = false, openOnly = false }: {
 
 function CourseDownloads({ items, search }: { items: LearningItem[]; search: string }) {
   const available = items.filter(item => item.canOpen);
-  const matches = learningSearchMatcher(search);
+  const matches = createTextSearch(search);
   const results = available.flatMap(item => {
     const title = item.content.title;
     if (matches(title)) return [item];
@@ -200,7 +193,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   const search = typeof suche === 'string' ? suche.slice(0, 120).trim() : '';
   const openOnly = view === 'list' && zugang === 'offen';
   const filteringCatalogue = view === 'list' && (Boolean(search) || openOnly);
-  const matchesCatalogue = learningSearchMatcher(search);
+  const matchesCatalogue = createTextSearch(search);
   const catalogue = filteringCatalogue
     ? items.filter(item => (!openOnly || item.canOpen) && matchesCatalogue(`${item.content.title} ${item.content.summary ?? ''}`))
     : items;

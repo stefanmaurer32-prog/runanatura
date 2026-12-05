@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { courseMediaUrl } from '../lib/course-curriculum';
+import { createTextSearch } from '../lib/search-text';
 import { createClient } from '../lib/supabase/client';
 import { isWebsiteOriginal } from '../lib/website-media';
 
@@ -123,10 +124,6 @@ function validImageUrl(value: string) {
 
   }
 
-}
-
-function normalizeSearch(value: string) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
 export default function MediaPicker({
@@ -353,23 +350,9 @@ export default function MediaPicker({
   const registeredUrls = new Set(library.map(item => item.url));
   const allMedia = pdf ? library : [...originalMedia.filter(item => !registeredUrls.has(item.url)), ...library];
 
-  const searchTerms = normalizeSearch(search).trim().split(/\s+/).filter(Boolean);
-  const filteredMedia = allMedia.filter(
-    item => {
-
-      const matchesFilter =
-        filter === 'all' ||
-        item.source === filter;
-
-      const searchableName = normalizeSearch(`${item.title ?? ''} ${item.name}`);
-      const matchesSearch = searchTerms.every(term => searchableName.includes(term));
-
-      return (
-        matchesFilter &&
-        matchesSearch
-      );
-
-    }
+  const matchesSearch = createTextSearch(search);
+  const filteredMedia = allMedia.filter(item =>
+    (filter === 'all' || item.source === filter) && matchesSearch(`${item.title ?? ''} ${item.name}`)
   );
 
   const visibleMedia =
