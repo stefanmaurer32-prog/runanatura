@@ -35,6 +35,7 @@ export default async function AdminOrders({ searchParams }: {
       <Link href="/admin">Administration</Link>
       <h1>Bestellanfragen</h1>
       <p>Bestätige den Zahlungseingang erst, wenn die Zahlung eingetroffen ist.</p>
+      <p><Link href="/admin/bestellungen/auswertung">Bestellauswertung öffnen</Link></p>
       {message && <p className={styles.notice} role="status">{message}</p>}
       <nav className={styles.audioAdminTabs} aria-label="Bestellansicht">
         <Link aria-current={view === 'offen' ? 'page' : undefined} href="?ansicht=offen">Offene Anfragen</Link>
