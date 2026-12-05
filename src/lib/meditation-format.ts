@@ -14,9 +14,10 @@ export function isAudioId(value: unknown): value is string {
   );
 }
 
-export function meditationInLibraryHref(id: string, lesson?: { slug: string; id: string }) {
-  if (!lesson) return `/mitglieder/audiothek?meditation=${encodeURIComponent(id)}`;
-  const query = new URLSearchParams({ meditation: id, kurs: lesson.slug, lektion: lesson.id });
+export function meditationInLibraryHref(id: string, course?: { slug: string; id?: string }) {
+  if (!course) return `/mitglieder/audiothek?meditation=${encodeURIComponent(id)}`;
+  const query = new URLSearchParams({ meditation: id, kurs: course.slug });
+  if (course.id) query.set('lektion', course.id);
   return `/mitglieder/audiothek?${query}`;
 }
 

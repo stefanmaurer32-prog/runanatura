@@ -7,6 +7,7 @@ import { learningOfferLogin } from '../../../../../lib/public-learning-offers';
 import { getRunaMember } from '../../../../../lib/runa-member';
 import { courseAccessWindowStatus, courseAccessWindowText } from '../../../../../lib/course-access-window';
 import { formatCalendarDay } from '../../../../../lib/zurich-calendar';
+import { courseAudioReferences } from '../../../../../lib/course-media-references';
 import { courseAudioIds, isLessonId } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
@@ -14,6 +15,7 @@ import { getWorkbookAnswerStatuses, getWorkbookAnswer, getWorkbookTableAnswers, 
 import { workbookArchiveHref } from '../../../../../lib/workbook-archive-paths';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
+import CourseMeditations from './CourseMeditations';
 import LessonCourse from './LessonCourse';
 import CourseProgressButtons from './CourseProgressButtons';
 import CourseOffer from '../CourseOffer';
@@ -104,6 +106,9 @@ export default async function MemberCourseMaterialPage({
   const lesson = material.content.chapters
     ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
   if (lektion !== undefined && !lesson) redirect(`/mitglieder/kursmaterial/${slug}?meldung=lektion-fehlt`);
+  const meditationReferences = !lesson && material.content.chapters
+    ? courseAudioReferences(material.content.chapters) : [];
+  const meditationIds = lesson ? courseAudioIds([lesson]) : meditationReferences.map(reference => reference.audioId);
   const hasLessonGoal = Boolean(lesson?.blocks?.some(block => block.kind === 'goal'));
   const goalMessage = hasLessonGoal && typeof meldung === 'string' && meldung.startsWith('lernziel-') ? message : undefined;
   const workbookSlug = material.content.details.linkedWorkbook;
@@ -113,7 +118,7 @@ export default async function MemberCourseMaterialPage({
       .catch(() => ({ error: true as const })) : null,
     !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
       ? getCourseCatalogue(member, workbookSlug).catch(() => []) : [],
-    lesson ? getCourseAudioTitles(member, courseAudioIds([lesson])).catch(() => undefined) : undefined,
+    meditationIds.length ? getCourseAudioTitles(member, meditationIds).catch(() => undefined) : undefined,
     !lektion && material.content.workbook && material.content.chapters
       ? getWorkbookAnswerStatuses(member, slug, material.content.chapters.flatMap(chapter => chapter.lessons)).catch(() => null)
       : undefined,
@@ -133,6 +138,7 @@ export default async function MemberCourseMaterialPage({
         <CoursePresentation details={material.content.details} />
         <CourseOfferDetails details={material.content.details} />
         {windowNotice}
+        {Boolean(audioTitles?.size) && <p><a href="#kursmeditationen">Meditationen zum Lerninhalt</a></p>}
       </>}
       {workbook?.is_workbook && <section className={styles.card} aria-labelledby="linked-workbook">
         <h2 id="linked-workbook">Begleitendes Arbeitsbuch</h2>
@@ -176,6 +182,9 @@ export default async function MemberCourseMaterialPage({
           </div>
         </>
       )}
+      {meditationReferences.length > 0 && (audioTitles
+        ? <CourseMeditations slug={slug} references={meditationReferences} titles={audioTitles} />
+        : <p role="status">Die Meditationen zum Lerninhalt konnten gerade nicht geladen werden.</p>)}
       {(!lektion || hasLessonGoal) && <CourseGoals slug={slug} lessonId={lesson?.id} message={goalMessage} />}
     </section>
   );

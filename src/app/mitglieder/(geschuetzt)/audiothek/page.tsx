@@ -17,8 +17,9 @@ export const metadata: Metadata = { title: 'Audiothek | RUNA NATURA', robots: { 
 export default async function AudioLibraryPage({ searchParams }: { searchParams: Promise<{ meditation?: string | string[]; kurs?: string | string[]; lektion?: string | string[] }> }) {
   const [member, { meditation, kurs, lektion }] = await Promise.all([requireRunaMember(), searchParams]);
   const focus = isAudioId(meditation) ? meditation : undefined;
-  const lessonHref = focus && isMaterialSlug(kurs) && isLessonId(lektion)
-    ? memberCourseLessonHref(kurs, lektion)
+  const courseHref = focus && isMaterialSlug(kurs)
+    ? isLessonId(lektion) ? memberCourseLessonHref(kurs, lektion)
+      : lektion === undefined ? `/mitglieder/kursmaterial/${kurs}#kursmeditationen` : null
     : null;
   const { supabase, user } = member;
   const data = await Promise.all([
@@ -67,7 +68,7 @@ export default async function AudioLibraryPage({ searchParams }: { searchParams:
     <section className={styles.members}>
       <a href="/mitglieder">Zum Mitgliederbereich</a>
       <h1>Audiothek</h1>
-      {lessonHref && <p><a href={lessonHref}>Zurück zur Lektion</a></p>}
+      {courseHref && <p><a href={courseHref}>{lektion ? 'Zurück zur Lektion' : 'Zurück zum Lerninhalt'}</a></p>}
       {meditation !== undefined && <p><a href="/mitglieder/audiothek">Alle Meditationen</a></p>}
       <p><a href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</a></p>
       {library}
