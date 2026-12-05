@@ -1,3 +1,4 @@
+import { participationPath } from '../../../../lib/runa-course-participation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -252,6 +253,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         <Link href={`${path}?ansicht=in-bearbeitung`} aria-current={view === 'in-progress' ? 'page' : undefined}>In Bearbeitung</Link>
         <Link href={`${path}?ansicht=abgeschlossen`} aria-current={view === 'completed' ? 'page' : undefined}>Abgeschlossen</Link>
         <Link href={`${path}?ansicht=downloads`} aria-current={view === 'downloads' ? 'page' : undefined}>Meine Downloads</Link>
+        <Link href={participationPath}>Meine Teilnahmebestätigungen</Link>
         <Link href={developmentPlanPath}>Lernziele und Aufgaben</Link>
         <Link href={`${growthPath}#tagebuch`}>Entwicklungstagebuch</Link>
         <Link href={`${path}/antworten`}>Meine Arbeitsbuchantworten</Link>

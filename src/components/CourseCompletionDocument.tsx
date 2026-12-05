@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { CourseChapter } from '../lib/course-curriculum';
 import styles from '../app/mitglieder/members.module.css';
 import PrintWorkbook from './PrintWorkbook';
@@ -6,7 +7,7 @@ import PrintWorkbook from './PrintWorkbook';
 const swissDate = new Intl.DateTimeFormat('de-CH', { dateStyle: 'long', timeZone: 'Europe/Zurich' });
 
 export default function CourseCompletionDocument({
-  title, workbook, chapters, name, showName, showLessons, href, backHref, backLabel, previewVersion
+  title, workbook, chapters, name, showName, showLessons, href, backHref, backLabel, previewVersion, afterDocument
 }: {
   title: string;
   workbook: boolean;
@@ -18,6 +19,7 @@ export default function CourseCompletionDocument({
   backHref: string;
   backLabel: string;
   previewVersion?: 'draft' | number;
+  afterDocument?: ReactNode;
 }) {
   const completedChapters = chapters.filter(chapter => chapter.lessons.length > 0);
   const lessonCount = completedChapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
@@ -69,5 +71,6 @@ export default function CourseCompletionDocument({
       </section>
       <p className={styles.completionNote}>Diese Übersicht dokumentiert den persönlichen Lernfortschritt bei Runa Natura.</p>
     </article>
+    {afterDocument}
   </section>;
 }
