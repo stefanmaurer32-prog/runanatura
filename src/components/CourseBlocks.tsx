@@ -1,4 +1,4 @@
-import { courseBlockKinds, courseChecklistItems, courseScaleValues, type CourseBlock } from '../lib/course-curriculum';
+import { courseBlockKinds, courseChecklistItems, courseScaleValues, courseSequenceOrder, courseSequenceSteps, type CourseBlock } from '../lib/course-curriculum';
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
 import CourseFormattedText from './CourseFormattedText';
@@ -7,6 +7,7 @@ import CourseWorksheetTable from './CourseWorksheetTable';
 import CourseRatingScale from './CourseRatingScale';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
+import CourseSequence from './CourseSequence';
 
 export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, printTableAnswers, mode = 'lesson' }: {
   blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string;
@@ -110,6 +111,20 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
           {mode === 'print' && <small className={styles.materialText}> · {block.url}</small>}
         </p>;
         case 'link': return <p key={block.id}><a href={block.url} rel="noreferrer">{block.text}</a></p>;
+        case 'sequence': {
+          const steps = courseSequenceSteps(block.sequence);
+          if (!steps) return null;
+          const order = courseSequenceOrder(block.id, steps.length);
+          if (mode !== 'print') return <CourseSequence key={JSON.stringify([block.id, steps])}
+            prompt={block.text} steps={steps} initialOrder={order} />;
+          return <section className={styles.courseCallout} key={block.id} aria-label="Reihenfolge">
+            <p className={styles.materialText}><strong>{block.text}</strong></p>
+            <p>Trage die Position jedes Schritts ein.</p>
+            <ul className={styles.courseSequenceSteps}>
+              {order.map(index => <li key={index}>___ &nbsp; {steps[index]}</li>)}
+            </ul>
+          </section>;
+        }
         case 'flashcard': return <div className={styles.courseCallout} key={block.id}>
           <p><strong>Lernkarte</strong></p>
           <p className={styles.materialText}>{block.text}</p>

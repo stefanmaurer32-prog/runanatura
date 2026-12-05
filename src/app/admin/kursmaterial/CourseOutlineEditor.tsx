@@ -4,7 +4,7 @@ import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseWorksheetBlockCount, courseWorksheetTemplates, createCourseWorksheet } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
@@ -50,7 +50,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, block.scale?.lowLabel, block.scale?.highLabel, ...(block.table?.columns ?? []), ...(block.table?.rows.flat() ?? []), ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, block.sequence, block.scale?.lowLabel, block.scale?.highLabel, ...(block.table?.columns ?? []), ...(block.table?.rows.flat() ?? []), ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? [])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -340,7 +340,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'gallery' ? 'Galerietitel' : block.kind === 'link' ? 'Linktext'
               : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
               : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle'
-              : block.kind === 'flashcard' ? 'Vorderseite der Lernkarte' : courseBlockKinds[block.kind]}</span>
+              : block.kind === 'flashcard' ? 'Vorderseite der Lernkarte'
+              : block.kind === 'sequence' ? 'Aufgabenstellung' : courseBlockKinds[block.kind]}</span>
             <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required={block.kind !== 'audio'}
               maxLength={courseBlockMaxLength(block.kind)} onChange={event =>
                 onChange(blocks.map(row => row.id === block.id ? { ...row, text: event.target.value } : row))} />
@@ -423,6 +424,13 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
               onChange={event => onChange(blocks.map(row => row.id === block.id
                 ? { ...row, back: event.target.value }
                 : row))} />
+          </label>}
+          {block.kind === 'sequence' && <label>Schritte in der richtigen Reihenfolge
+            <textarea required value={block.sequence ?? ''} rows={5} maxLength={courseSequenceLimits.input}
+              onChange={event => onChange(blocks.map(row => row.id === block.id
+                ? { ...row, sequence: event.target.value }
+                : row))} />
+            <small>Zwei bis acht unterschiedliche Schritte, je einer pro Zeile (maximal {courseSequenceLimits.step} Zeichen pro Schritt).</small>
           </label>}
           {block.kind === 'quiz' && block.quiz && <QuizBlockEditor question={block.text} quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}

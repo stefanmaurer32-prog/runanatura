@@ -2,7 +2,7 @@ import { courseBlockKinds, courseBlockLimit, courseLimits, isLessonId } from './
 import type { MaterialContent } from './runa-courses';
 
 type StoredDraft = { revision: number; content: MaterialContent };
-const optionalText = ['url', 'audioId', 'example', 'transcript', 'back'];
+const optionalText = ['url', 'audioId', 'example', 'transcript', 'back', 'sequence'];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const isString = (value: unknown): value is string => typeof value === 'string';

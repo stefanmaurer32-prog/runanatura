@@ -332,6 +332,11 @@ audio.audioPlayer { display: block; }
 .courseQuiz label { display: flex; align-items: baseline; gap: .55rem; padding: .4rem 0; cursor: pointer; }
 .courseQuiz input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
 .courseQuiz:disabled label { cursor: default; }
+.courseSequenceSteps { padding-inline-start: 1.5rem; }
+.courseSequenceSteps li { margin-block: .65rem; overflow-wrap: anywhere; }
+.courseSequenceSteps .materialActions { margin-block: .35rem 0; }
+.courseSequenceSteps button[aria-disabled="true"] { opacity: .6; cursor: default; }
+
 .courseChecklist { padding-inline-start: 1.4rem; list-style-type: square; }
 .courseDivider { border: 0; border-top: 1px solid var(--sage); width: 100%; }
 .courseBlockImage { display: block; max-width: 100%; max-height: 30rem; object-fit: contain; border-radius: .6rem; }

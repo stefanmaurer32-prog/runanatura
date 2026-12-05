@@ -5,7 +5,7 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', goal: 'Persönliches Lernziel', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', gallery: 'Bildergalerie', table: 'Tabelle', scale: 'Bewertungsskala', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', flashcard: 'Lernkarte'
+  image: 'Bild', gallery: 'Bildergalerie', table: 'Tabelle', scale: 'Bewertungsskala', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', sequence: 'Reihenfolge', flashcard: 'Lernkarte'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
@@ -13,7 +13,7 @@ export type CourseQuiz = { options: string[]; correctIndices: number[]; explanat
 export type CourseGalleryImage = { url: string; alt: string };
 export type CourseScale = { steps: 5 | 10; lowLabel: string; highLabel: string };
 export type CourseTable = { columns: string[]; rows: string[][]; fillable?: true; choices?: string[][] };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[]; table?: CourseTable; scale?: CourseScale };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[]; table?: CourseTable; scale?: CourseScale; sequence?: string };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
@@ -25,10 +25,11 @@ export const courseTableLimits = { columns: 4, rows: 12, heading: 80, cell: 300,
 export const courseReflectionExampleLimit = 1200;
 export const courseVideoTranscriptLimit = 8000;
 export const courseFlashcardBackLimit = 3000;
+export const courseSequenceLimits = { minSteps: 2, maxSteps: 8, step: 240, input: 1927 };
 export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, option: 240, explanation: 1200 };
 
 export function courseBlockMaxLength(kind: BlockKind) {
-  if (kind === 'quiz' || kind === 'flashcard' || kind === 'scale') return courseQuizLimits.question;
+  if (kind === 'quiz' || kind === 'flashcard' || kind === 'scale' || kind === 'sequence') return courseQuizLimits.question;
   return kind === 'heading' || kind === 'image' || kind === 'gallery' || kind === 'table' || kind === 'video' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
 }
 
@@ -111,10 +112,34 @@ export function readCourseQuiz(value: unknown): CourseQuiz | null {
   return { options: trimmed, correctIndices: [...indices].sort((a, b) => a - b), explanation: explanation.trim() };
 }
 
+export function courseSequenceSteps(value: unknown): string[] | null {
+  if (typeof value !== 'string' || value.length > courseSequenceLimits.input) return null;
+  const steps = courseChecklistItems(value);
+  if (steps.length < courseSequenceLimits.minSteps || steps.length > courseSequenceLimits.maxSteps ||
+      steps.some(step => step.length > courseSequenceLimits.step) || duplicateCourseQuizOptions(steps).size) return null;
+  return steps;
+}
+
+export function courseSequenceOrder(id: string, count: number) {
+  const order = Array.from({ length: count }, (_, index) => index);
+  let seed = Number.parseInt(id.slice(0, 8), 16);
+  for (let index = count - 1; index > 0; index--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const other = seed % (index + 1);
+    [order[index], order[other]] = [order[other], order[index]];
+  }
+  return order.every((step, index) => step === index) ? [...order.slice(1), ...order.slice(0, 1)] : order;
+}
+
 export function courseSelfCheckSolutions(lessons: CourseLesson[]) {
   return lessons.flatMap(lesson => (lesson.blocks ?? []).flatMap(block => {
     if (block.kind === 'flashcard' && block.back) {
       return [{ id: block.id, lesson: lesson.title, question: block.text, answers: [block.back], explanation: '' }];
+    }
+    if (block.kind === 'sequence') {
+      const steps = courseSequenceSteps(block.sequence);
+      return steps ? [{ id: block.id, lesson: lesson.title, question: block.text,
+        answers: steps.map((step, index) => `${index + 1}. ${step}`), explanation: '' }] : [];
     }
     if (block.kind !== 'quiz' || !block.quiz || !block.quiz.correctIndices.length) return [];
     const { options, correctIndices, explanation } = block.quiz;
@@ -158,6 +183,11 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'image':
     case 'document':
     case 'link': return `${block.text}\n${block.url}`;
+    case 'sequence': {
+      const steps = courseSequenceSteps(block.sequence);
+      return steps ? [courseBlockKinds.sequence, block.text, 'Trage die Position jedes Schritts ein.',
+        ...courseSequenceOrder(block.id, steps.length).map(index => `___  ${steps[index]}`)].join('\n') : '';
+    }
     case 'flashcard': return `Lernkarte\n${block.text}`;
     case 'quiz': return block.quiz ? [
       courseBlockKinds.quiz, block.text,
@@ -355,6 +385,8 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'flashcard' && (typeof block.back !== 'string' || !block.back.trim() ||
         block.back.length > courseFlashcardBackLimit)) return null;
     const back = kind === 'flashcard' ? block.back.trim() : undefined;
+    const sequence = kind === 'sequence' ? courseSequenceSteps(block.sequence) : null;
+    if (kind === 'sequence' && !sequence) return null;
     const scale = kind === 'scale' ? readCourseScale(block.scale) : null;
     if (kind === 'scale' && !scale) return null;
     const table = kind === 'table' ? readCourseTable(block.table) : null;
@@ -368,7 +400,7 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
       ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }), ...(back && { back }),
-      ...(scale && { scale }), ...(table && { table }), ...(images && { images }), ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
+      ...(sequence && { sequence: sequence.join('\n') }), ...(scale && { scale }), ...(table && { table }), ...(images && { images }), ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
   }
   return blocks;
 }
