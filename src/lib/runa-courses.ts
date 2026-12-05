@@ -387,8 +387,8 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
     }
     const solutions = courseQuizSolutions(lessons);
     if (solutions.length > 0) {
-      parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
-        [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
+      parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answers, explanation }) =>
+        [lesson, question, ...answers.map(answer => `✓ ${answer}`), explanation].filter(Boolean).join('\n')));
     }
     return new Response(parts.filter(Boolean).join('\n\n'), { headers });
   } catch (error) {

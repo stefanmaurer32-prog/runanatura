@@ -26,18 +26,20 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
         case 'link': return <p key={block.id}><a href={block.url} rel="noreferrer">{block.text}</a></p>;
         case 'quiz': {
-          if (!block.quiz || block.quiz.correctIndex === null) return null;
-          const { options, correctIndex, explanation } = block.quiz;
+          if (!block.quiz || !block.quiz.correctIndices.length) return null;
+          const { options, correctIndices, explanation } = block.quiz;
           if (mode === 'lesson') return <CourseQuizQuestion key={block.id}
-            question={block.text} options={options} correctIndex={correctIndex} explanation={explanation} />;
+            question={block.text} options={options} correctIndices={correctIndices} explanation={explanation} />;
           return <div className={styles.courseCallout} key={block.id}>
             <p><strong>Selbstkontrollfrage</strong></p>
             <p className={styles.materialText}>{block.text}</p>
+            {correctIndices.length > 1 && <p>Wähle alle richtigen Antworten aus.</p>}
             <ul className={styles.courseChecklist}>
               {options.map((option, index) => <li key={index}>{option}</li>)}
             </ul>
             {mode === 'preview' && <>
-              <p><strong>Richtige Antwort</strong> {options[correctIndex]}</p>
+              <p><strong>Lösung</strong></p>
+              <ul>{correctIndices.map(index => <li key={index}>{options[index]}</li>)}</ul>
               {explanation && <p className={styles.materialText}>{explanation}</p>}
             </>}
           </div>;

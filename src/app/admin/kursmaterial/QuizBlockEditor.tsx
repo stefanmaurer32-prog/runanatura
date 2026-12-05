@@ -2,23 +2,35 @@ import { courseQuizLimits, type CourseQuiz } from '../../../lib/course-curriculu
 import styles from '../../mitglieder/members.module.css';
 
 export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; onChange: (quiz: CourseQuiz) => void }) {
-  const { options, correctIndex, explanation } = quiz;
+  const { options, correctIndices, explanation } = quiz;
 
   function removeOption(index: number) {
-    let nextCorrectIndex = correctIndex;
-    if (correctIndex === index) nextCorrectIndex = null;
-    else if (correctIndex !== null && correctIndex > index) nextCorrectIndex = correctIndex - 1;
-    onChange({ ...quiz, options: options.filter((_, position) => position !== index), correctIndex: nextCorrectIndex });
+    onChange({
+      ...quiz,
+      options: options.filter((_, position) => position !== index),
+      correctIndices: correctIndices.filter(position => position !== index)
+        .map(position => position > index ? position - 1 : position)
+    });
   }
 
   return <fieldset className={styles.courseOutlineEditor}>
     <legend>Antwortmöglichkeiten</legend>
-    <small>Erfasse zwei bis sechs unterschiedliche Antworten und wähle eine richtige Antwort.</small>
+    <small>Erfasse zwei bis sechs unterschiedliche Antworten und markiere alle richtigen Antworten.</small>
     {options.map((option, index) => <div key={index}>
       <label>Antwort {index + 1}
         <input required maxLength={courseQuizLimits.option} value={option}
           onChange={event => onChange({ ...quiz, options: options.map((current, position) =>
             position === index ? event.target.value : current) })} />
+      </label>
+      <label>
+        <input type="checkbox" checked={correctIndices.includes(index)}
+          onChange={event => onChange({
+            ...quiz,
+            correctIndices: event.target.checked
+              ? [...correctIndices, index]
+              : correctIndices.filter(position => position !== index)
+          })} />
+        Antwort {index + 1} ist richtig
       </label>
       <button type="button" className={styles.secondary} disabled={options.length <= courseQuizLimits.minOptions}
         onClick={() => removeOption(index)} aria-label={`Antwort ${index + 1} entfernen`}>Entfernen</button>
@@ -27,15 +39,7 @@ export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; 
       <button type="button" className={styles.secondary} disabled={options.length >= courseQuizLimits.maxOptions}
         onClick={() => onChange({ ...quiz, options: [...options, ''] })}>Antwort hinzufügen</button>
     </div>
-    <label>Richtige Antwort
-      <select required value={correctIndex ?? ''} onChange={event =>
-        onChange({ ...quiz, correctIndex: event.target.value === '' ? null : Number(event.target.value) })}>
-        <option value="">Antwort wählen</option>
-        {options.map((option, index) => <option key={index} value={index}>
-          {option.trim() ? `Antwort ${index + 1} · ${option.trim()}` : `Antwort ${index + 1}`}
-        </option>)}
-      </select>
-    </label>
+    {!correctIndices.length && <small>Markiere mindestens eine richtige Antwort.</small>}
     <label>Erklärung zur Lösung (freiwillig)
       <textarea rows={3} maxLength={courseQuizLimits.explanation} value={explanation}
         onChange={event => onChange({ ...quiz, explanation: event.target.value })} />
