@@ -114,6 +114,11 @@ export default function MaterialDraftForm({
           In Kurs oder Arbeitsbuch umwandeln
         </button>
       )}
+      <div role="status">
+        {changed && !pending && <p className={styles.notice}>
+          Du hast ungespeicherte Änderungen. Die Vorschau zeigt den zuletzt gespeicherten Stand.
+        </p>}
+      </div>
       <button type="submit" className={styles.primary} disabled={pending}>
         {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
       </button>

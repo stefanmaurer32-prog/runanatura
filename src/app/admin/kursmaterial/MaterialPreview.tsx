@@ -29,8 +29,9 @@ export default function MaterialPreview({ content, workbooks, audioChoices, slug
               <CourseBlocks blocks={lesson.blocks} heading="h5" audioTitles={audioTitles} mode="preview" />
               {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
               {content.workbook && slug && (
-                <p><a href={`/admin/kursmaterial/${slug}/druckvorschau?lektion=${encodeURIComponent(lesson.id)}`}>
-                  Druckvorschau für dieses Arbeitsblatt öffnen
+                <p><a href={`/admin/kursmaterial/${slug}/druckvorschau?lektion=${encodeURIComponent(lesson.id)}`}
+                  target="_blank" rel="noopener">
+                  Druckvorschau für dieses Arbeitsblatt in neuem Tab öffnen
                 </a></p>
               )}
             </details>

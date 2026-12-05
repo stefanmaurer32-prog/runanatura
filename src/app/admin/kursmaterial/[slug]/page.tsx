@@ -99,7 +99,9 @@ export default async function EditCourseMaterialPage({
       <section className={styles.profile} aria-labelledby="material-preview">
         <h2 id="material-preview">{material.isTemplate ? 'Gespeicherte Vorlage' : 'Gespeicherter Entwurf'}</h2>
         {material.draft.workbook && chapters?.some(chapter => chapter.lessons.length > 0) && (
-          <p><a href={`/admin/kursmaterial/${slug}/druckvorschau`}>Druckvorschau des gespeicherten Arbeitsbuchs öffnen</a></p>
+          <p><a href={`/admin/kursmaterial/${slug}/druckvorschau`} target="_blank" rel="noopener">
+            Gespeichertes Arbeitsbuch in neuem Tab als Druckvorschau öffnen
+          </a></p>
         )}
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
