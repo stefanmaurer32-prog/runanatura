@@ -9,6 +9,8 @@ import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 import CourseSequence from './CourseSequence';
 import CourseMatching from './CourseMatching';
+import CourseGapText from './CourseGapText';
+import { courseGapWorksheetText, readCourseGapText } from '../lib/course-gap-text';
 
 export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, printTableAnswers, mode = 'lesson' }: {
   blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string;
@@ -124,6 +126,16 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
             <ul className={styles.courseSequenceSteps}>
               {order.map(index => <li key={index}>___ &nbsp; {steps[index]}</li>)}
             </ul>
+          </section>;
+        }
+        case 'gapText': {
+          const content = readCourseGapText(block.gapText);
+          if (!content || !block.text.trim()) return null;
+          if (mode !== 'print') return <CourseGapText key={JSON.stringify([block.id, content])}
+            prompt={block.text} content={content} />;
+          return <section className={styles.courseCallout} key={block.id} aria-label="Lückentext">
+            <p className={styles.materialText}><strong>{block.text}</strong></p>
+            <p className={styles.materialText}>{courseGapWorksheetText(content).trim()}</p>
           </section>;
         }
         case 'matching': {

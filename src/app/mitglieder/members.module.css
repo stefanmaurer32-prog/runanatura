@@ -355,6 +355,19 @@ audio.audioPlayer { display: block; }
 .courseQuiz legend { padding: 0; margin-bottom: .5rem; font-weight: 700; overflow-wrap: anywhere; white-space: pre-line; }
 .courseQuiz label { display: flex; align-items: baseline; gap: .55rem; padding: .4rem 0; cursor: pointer; }
 .courseQuiz input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
+.courseQuiz .courseGapInput {
+  box-sizing: border-box;
+  width: min(100%, 13rem);
+  max-width: calc(100% - .6rem);
+  margin: .25rem .3rem;
+  min-height: 2.75rem;
+  padding: .45rem .6rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  background: var(--paper);
+  color: var(--forest);
+  font: inherit;
+}
 .courseQuiz:disabled label { cursor: default; }
 .courseMatchField {
   display: grid;

@@ -1,3 +1,4 @@
+import { courseGapWorksheetText, readCourseGapText, type CourseGapText } from './course-gap-text';
 import { plainCourseFormattedText } from './course-formatted-text';
 import { menuUrl } from './site-navigation';
 import { isAudioId, meditationInLibraryHref } from './meditation-format';
@@ -5,7 +6,7 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', goal: 'Persönliches Lernziel', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', gallery: 'Bildergalerie', table: 'Tabelle', scale: 'Bewertungsskala', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', sequence: 'Reihenfolge', matching: 'Zuordnung', flashcard: 'Lernkarte'
+  image: 'Bild', gallery: 'Bildergalerie', table: 'Tabelle', scale: 'Bewertungsskala', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', sequence: 'Reihenfolge', matching: 'Zuordnung', gapText: 'Lückentext', flashcard: 'Lernkarte'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
@@ -14,7 +15,7 @@ export type CourseMatchPair = { term: string; answer: string };
 export type CourseGalleryImage = { url: string; alt: string };
 export type CourseScale = { steps: 5 | 10; lowLabel: string; highLabel: string };
 export type CourseTable = { columns: string[]; rows: string[][]; fillable?: true; choices?: string[][] };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[]; table?: CourseTable; scale?: CourseScale; sequence?: string; matching?: CourseMatchPair[] };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[]; table?: CourseTable; scale?: CourseScale; sequence?: string; matching?: CourseMatchPair[]; gapText?: CourseGapText };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
@@ -31,7 +32,7 @@ export const courseMatchingLimits = { minPairs: 2, maxPairs: 8, label: 120 };
 export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, option: 240, explanation: 1200 };
 
 export function courseBlockMaxLength(kind: BlockKind) {
-  if (kind === 'quiz' || kind === 'flashcard' || kind === 'scale' || kind === 'sequence' || kind === 'matching') return courseQuizLimits.question;
+  if (kind === 'quiz' || kind === 'flashcard' || kind === 'scale' || kind === 'sequence' || kind === 'matching' || kind === 'gapText') return courseQuizLimits.question;
   return kind === 'heading' || kind === 'image' || kind === 'gallery' || kind === 'table' || kind === 'video' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
 }
 
@@ -159,6 +160,10 @@ export function courseSelfCheckSolutions(lessons: CourseLesson[]) {
       return steps ? [{ id: block.id, lesson: lesson.title, question: block.text,
         answers: steps.map((step, index) => `${index + 1}. ${step}`), explanation: '' }] : [];
     }
+    if (block.kind === 'gapText' && block.gapText) {
+      return [{ id: block.id, lesson: lesson.title, question: block.text,
+        answers: block.gapText.gaps.map((gap, index) => `Lücke ${index + 1} · ${gap.answer}`), explanation: '' }];
+    }
     if (block.kind === 'matching' && block.matching) {
       return [{ id: block.id, lesson: lesson.title, question: block.text,
         answers: block.matching.map(pair => `${pair.term} → ${pair.answer}`), explanation: '' }];
@@ -210,6 +215,9 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
       return steps ? [courseBlockKinds.sequence, block.text, 'Trage die Position jedes Schritts ein.',
         ...courseShuffledOrder(block.id, steps.length).map(index => `___  ${steps[index]}`)].join('\n') : '';
     }
+    case 'gapText': return block.gapText ? [
+      courseBlockKinds.gapText, block.text, courseGapWorksheetText(block.gapText).trim()
+    ].join('\n') : '';
     case 'matching': {
       const pairs = block.matching;
       return pairs ? [courseBlockKinds.matching, block.text, 'Trage zu jedem Begriff die Nummer der passenden Antwort ein.',
@@ -367,6 +375,7 @@ export function isLessonId(value: unknown): value is string {
 export function copyCourseBlock(block: CourseBlock): CourseBlock {
   return {
     ...block, id: crypto.randomUUID(),
+    ...(block.gapText && { gapText: { gaps: block.gapText.gaps.map(gap => ({ ...gap })), tail: block.gapText.tail } }),
     ...(block.matching && { matching: block.matching.map(pair => ({ ...pair })) }),
     ...(block.scale && { scale: { ...block.scale } }),
     ...(block.table && { table: { ...block.table, columns: [...block.table.columns], rows: block.table.rows.map(row => [...row]),
@@ -433,6 +442,8 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     const back = kind === 'flashcard' ? block.back.trim() : undefined;
     const sequence = kind === 'sequence' ? courseSequenceSteps(block.sequence) : null;
     if (kind === 'sequence' && !sequence) return null;
+    const gapText = kind === 'gapText' ? readCourseGapText(block.gapText) : null;
+    if (kind === 'gapText' && !gapText) return null;
     const matching = kind === 'matching' ? readCourseMatching(block.matching) : null;
     if (kind === 'matching' && !matching) return null;
     const scale = kind === 'scale' ? readCourseScale(block.scale) : null;
@@ -448,7 +459,7 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
       ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }), ...(back && { back }),
-      ...(sequence && { sequence: sequence.join('\n') }), ...(matching && { matching }), ...(scale && { scale }), ...(table && { table }), ...(images && { images }), ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
+      ...(sequence && { sequence: sequence.join('\n') }), ...(matching && { matching }), ...(gapText && { gapText }), ...(scale && { scale }), ...(table && { table }), ...(images && { images }), ...(kind === 'paragraph' && block.format === 'formatted' && { format: 'formatted' }) });
   }
   return blocks;
 }
