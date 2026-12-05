@@ -325,6 +325,11 @@ audio.audioPlayer { display: block; }
 .courseBlockList :is(blockquote, .courseCallout) p + p { margin-top: .35rem; }
 .courseQuote { padding: .6rem .85rem; border-inline-start: .2rem solid var(--olive); }
 .courseCallout { padding: .7rem .85rem; border-radius: .55rem; border: 1px solid var(--sage); background: #edf2e7; }
+.courseQuiz { border: 0; min-inline-size: 0; margin: 0; padding: 0; }
+.courseQuiz legend { padding: 0; margin-bottom: .5rem; font-weight: 700; overflow-wrap: anywhere; white-space: pre-line; }
+.courseQuiz label { display: flex; align-items: baseline; gap: .55rem; padding: .4rem 0; cursor: pointer; }
+.courseQuiz input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
+.courseQuiz:disabled label { cursor: default; }
 .courseChecklist { padding-inline-start: 1.4rem; list-style-type: square; }
 .courseDivider { border: 0; border-top: 1px solid var(--sage); width: 100%; }
 .courseBlockImage { display: block; max-width: 100%; max-height: 30rem; object-fit: contain; border-radius: .6rem; }

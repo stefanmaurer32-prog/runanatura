@@ -4,19 +4,47 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', link: 'Link', audio: 'Meditation aus der Audiothek'
+  image: 'Bild', link: 'Link', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string };
+export type CourseQuiz = { options: string[]; correctIndex: number | null; explanation: string };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
 export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, title: 120, text: 8000, exercise: 3000 };
 export const courseBlockLimit = 12;
+export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, option: 240, explanation: 1200 };
 
 export function courseBlockMaxLength(kind: BlockKind) {
+  if (kind === 'quiz') return courseQuizLimits.question;
   return kind === 'heading' || kind === 'image' || kind === 'link' ? courseLimits.title : 3000;
+}
+
+export function createCourseQuiz(): CourseQuiz {
+  return { options: ['', ''], correctIndex: null, explanation: '' };
+}
+
+function readCourseQuiz(value: unknown): CourseQuiz | null {
+  if (!value || typeof value !== 'object') return null;
+  const { options, correctIndex, explanation } = value as Partial<CourseQuiz>;
+  if (!Array.isArray(options) || options.length < courseQuizLimits.minOptions || options.length > courseQuizLimits.maxOptions ||
+      typeof correctIndex !== 'number' || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= options.length ||
+      typeof explanation !== 'string' || explanation.length > courseQuizLimits.explanation) return null;
+  if (options.some(option => typeof option !== 'string' || !option.trim() ||
+      option.length > courseQuizLimits.option || /[\r\n]/.test(option))) return null;
+  const trimmed = options.map(option => option.trim());
+  if (new Set(trimmed.map(option => option.normalize().toLowerCase())).size !== trimmed.length) return null;
+  return { options: trimmed, correctIndex, explanation: explanation.trim() };
+}
+
+export function courseQuizSolutions(lessons: CourseLesson[]) {
+  return lessons.flatMap(lesson => (lesson.blocks ?? []).flatMap(block => {
+    if (block.kind !== 'quiz' || !block.quiz || block.quiz.correctIndex === null) return [];
+    const { options, correctIndex, explanation } = block.quiz;
+    return [{ id: block.id, lesson: lesson.title, question: block.text, answer: options[correctIndex], explanation }];
+  }));
 }
 
 export function courseChecklistItems(text: string) {
@@ -32,6 +60,9 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'reflection': return `${courseBlockKinds[block.kind]}\n${block.text}`;
     case 'image':
     case 'link': return `${block.text}\n${block.url}`;
+    case 'quiz': return block.quiz ? [
+      courseBlockKinds.quiz, block.text, ...block.quiz.options.map(option => `[ ] ${option}`)
+    ].join('\n') : '';
     case 'audio': {
       const title = block.audioId && audioTitles?.get(block.audioId);
       return title && block.audioId ? [title, block.text, meditationInLibraryHref(block.audioId)].filter(Boolean).join('\n') : '';
@@ -66,7 +97,10 @@ export function isLessonId(value: unknown): value is string {
 export function copyCourseLesson(lesson: CourseLesson, title = lesson.title): CourseLesson {
   return {
     ...lesson, id: crypto.randomUUID(), title,
-    ...(lesson.blocks && { blocks: lesson.blocks.map(block => ({ ...block, id: crypto.randomUUID() })) })
+    ...(lesson.blocks && { blocks: lesson.blocks.map(block => ({
+      ...block, id: crypto.randomUUID(),
+      ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options] } })
+    })) })
   };
 }
 
@@ -83,10 +117,13 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (block.text.length > courseBlockMaxLength(kind) || (kind === 'divider' ? text !== '' : kind !== 'audio' && !text)) return null;
     if (kind === 'audio' && !isAudioId(block.audioId)) return null;
     if (kind === 'checklist' && courseChecklistItems(text).length > 20) return null;
+    const quiz = kind === 'quiz' ? readCourseQuiz(block.quiz) : null;
+    if (kind === 'quiz' && !quiz) return null;
     const usesUrl = kind === 'image' || kind === 'link';
     if (usesUrl && !(kind === 'image' ? courseMediaUrl(block.url, 'image') : courseLink(block.url))) return null;
     usedIds.add(block.id);
-    blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }), ...(kind === 'audio' && { audioId: block.audioId }) });
+    blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
+      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }) });
   }
   return blocks;
 }

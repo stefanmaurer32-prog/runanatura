@@ -25,7 +25,7 @@ export default function MaterialPreview({ content, workbooks, audioChoices }: {
             <details className={styles.savedPreview} key={lesson.id}>
               <summary>{lesson.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</summary>
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-              <CourseBlocks blocks={lesson.blocks} heading="h5" audioTitles={audioTitles} audioPreview />
+              <CourseBlocks blocks={lesson.blocks} heading="h5" audioTitles={audioTitles} mode="preview" />
               {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
             </details>
           ))}

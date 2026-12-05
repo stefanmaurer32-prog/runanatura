@@ -1,0 +1,44 @@
+import { courseQuizLimits, type CourseQuiz } from '../../../lib/course-curriculum';
+import styles from '../../mitglieder/members.module.css';
+
+export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; onChange: (quiz: CourseQuiz) => void }) {
+  const { options, correctIndex, explanation } = quiz;
+
+  function removeOption(index: number) {
+    let nextCorrectIndex = correctIndex;
+    if (correctIndex === index) nextCorrectIndex = null;
+    else if (correctIndex !== null && correctIndex > index) nextCorrectIndex = correctIndex - 1;
+    onChange({ ...quiz, options: options.filter((_, position) => position !== index), correctIndex: nextCorrectIndex });
+  }
+
+  return <fieldset className={styles.courseOutlineEditor}>
+    <legend>Antwortmöglichkeiten</legend>
+    <small>Erfasse zwei bis sechs unterschiedliche Antworten und wähle eine richtige Antwort.</small>
+    {options.map((option, index) => <div key={index}>
+      <label>Antwort {index + 1}
+        <input required maxLength={courseQuizLimits.option} value={option}
+          onChange={event => onChange({ ...quiz, options: options.map((current, position) =>
+            position === index ? event.target.value : current) })} />
+      </label>
+      <button type="button" className={styles.secondary} disabled={options.length <= courseQuizLimits.minOptions}
+        onClick={() => removeOption(index)} aria-label={`Antwort ${index + 1} entfernen`}>Entfernen</button>
+    </div>)}
+    <div>
+      <button type="button" className={styles.secondary} disabled={options.length >= courseQuizLimits.maxOptions}
+        onClick={() => onChange({ ...quiz, options: [...options, ''] })}>Antwort hinzufügen</button>
+    </div>
+    <label>Richtige Antwort
+      <select required value={correctIndex ?? ''} onChange={event =>
+        onChange({ ...quiz, correctIndex: event.target.value === '' ? null : Number(event.target.value) })}>
+        <option value="">Antwort wählen</option>
+        {options.map((option, index) => <option key={index} value={index}>
+          {option.trim() ? `Antwort ${index + 1} · ${option.trim()}` : `Antwort ${index + 1}`}
+        </option>)}
+      </select>
+    </label>
+    <label>Erklärung zur Lösung (freiwillig)
+      <textarea rows={3} maxLength={courseQuizLimits.explanation} value={explanation}
+        onChange={event => onChange({ ...quiz, explanation: event.target.value })} />
+    </label>
+  </fieldset>;
+}

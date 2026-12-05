@@ -2,9 +2,10 @@
 
 import { useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
-import { copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
+import QuizBlockEditor from './QuizBlockEditor';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -181,7 +182,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
         <div className={styles.courseBlockEditor} key={block.id}>
           {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
             <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext'
-              : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)' : courseBlockKinds[block.kind]}</span>
+              : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
+              : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle' : courseBlockKinds[block.kind]}</span>
             <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required={block.kind !== 'audio'}
               maxLength={courseBlockMaxLength(block.kind)} onChange={event =>
                 onChange(blocks.map(row => row.id === block.id ? { ...row, text: event.target.value } : row))} />
@@ -205,6 +207,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
               ))}
             </select>
           </label>}
+          {block.kind === 'quiz' && block.quiz && <QuizBlockEditor quiz={block.quiz}
+            onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
           {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
           <div className={styles.materialActions}>
             <button type="button" className={styles.secondary} disabled={index === 0}
@@ -224,7 +228,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
           </select>
         </label>
         <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit || (kind === 'audio' && !audioChoices?.length)}
-          onClick={() => onChange([...blocks, { id: crypto.randomUUID(), kind, text: '' }])}>Block hinzufügen</button>
+          onClick={() => onChange([...blocks, { id: crypto.randomUUID(), kind, text: '',
+            ...(kind === 'quiz' && { quiz: createCourseQuiz() }) }])}>Block hinzufügen</button>
       </div>
       {kind === 'audio' && !audioChoices?.length && <p>{audioChoices === null ?
         'Die Audiothek konnte gerade nicht geladen werden.' : 'In der Audiothek sind noch keine Meditationen zur Auswahl vorhanden.'}</p>}

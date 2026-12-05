@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseBlockText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseBlockText, courseQuizSolutions, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -375,7 +375,8 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
     const parts = [data.title, data.summary, data.body];
     const chapters = readCourseCurriculum(data.curriculum) ?? [];
-    const audioTitles = await getCourseAudioTitles(member, courseAudioIds(chapters.flatMap(chapter => chapter.lessons))).catch(() => undefined);
+    const lessons = chapters.flatMap(chapter => chapter.lessons);
+    const audioTitles = await getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined);
     for (const chapter of chapters) {
       parts.push(chapter.title);
       for (const lesson of chapter.lessons) {
@@ -383,6 +384,11 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
         if (lesson.blocks) parts.push(...lesson.blocks.map(block => courseBlockText(block, audioTitles)));
         if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
       }
+    }
+    const solutions = courseQuizSolutions(lessons);
+    if (solutions.length > 0) {
+      parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
+        [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
     }
     return new Response(parts.filter(Boolean).join('\n\n'), { headers });
   } catch (error) {

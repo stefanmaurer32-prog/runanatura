@@ -61,7 +61,7 @@ export default function LessonCourse({
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2>{selected.title}</h2>
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
-            <CourseBlocks blocks={selected.blocks} audioTitles={audioTitles} />
+            <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles} />
             {selected.exercise && (
               <section className={styles.notice}>
                 <h3>Praxisübung</h3>
