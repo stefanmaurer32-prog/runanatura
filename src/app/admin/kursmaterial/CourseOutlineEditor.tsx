@@ -260,7 +260,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
               ))}
             </select>
           </label>}
-          {block.kind === 'quiz' && block.quiz && <QuizBlockEditor quiz={block.quiz}
+          {block.kind === 'quiz' && block.quiz && <QuizBlockEditor question={block.text} quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
           {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
           {targetChapters.length > 0 && (

@@ -42,7 +42,7 @@ export function duplicateCourseQuizOptions(options: string[]): Set<number> {
   return duplicates;
 }
 
-function readCourseQuiz(value: unknown): CourseQuiz | null {
+export function readCourseQuiz(value: unknown): CourseQuiz | null {
   if (!value || typeof value !== 'object') return null;
   const { options, correctIndex, explanation } = value as Partial<CourseQuiz>;
   if (!Array.isArray(options) || options.length < courseQuizLimits.minOptions || options.length > courseQuizLimits.maxOptions ||

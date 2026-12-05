@@ -1,11 +1,14 @@
 import { useId } from 'react';
-import { courseQuizLimits, duplicateCourseQuizOptions, type CourseQuiz } from '../../../lib/course-curriculum';
+import CourseQuizQuestion from '../../../components/CourseQuizQuestion';
+import { courseQuizLimits, duplicateCourseQuizOptions, readCourseQuiz, type CourseQuiz } from '../../../lib/course-curriculum';
 import styles from '../../mitglieder/members.module.css';
 
-export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; onChange: (quiz: CourseQuiz) => void }) {
+export default function QuizBlockEditor({ question, quiz, onChange }: { question: string; quiz: CourseQuiz; onChange: (quiz: CourseQuiz) => void }) {
   const { options, correctIndex, explanation } = quiz;
   const duplicateHintId = useId();
   const duplicates = duplicateCourseQuizOptions(options);
+  const testQuestion = question.trim();
+  const testQuiz = testQuestion ? readCourseQuiz(quiz) : null;
 
   function moveOption(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -70,5 +73,13 @@ export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; 
       <textarea rows={3} maxLength={courseQuizLimits.explanation} value={explanation}
         onChange={event => onChange({ ...quiz, explanation: event.target.value })} />
     </label>
+    {testQuiz && testQuiz.correctIndex !== null && (
+      <details className={styles.savedPreview}>
+        <summary>Aktuelle Frage ausprobieren</summary>
+        <CourseQuizQuestion key={JSON.stringify([testQuestion, testQuiz])}
+          question={testQuestion} options={testQuiz.options} correctIndex={testQuiz.correctIndex}
+          explanation={testQuiz.explanation} />
+      </details>
+    )}
   </fieldset>;
 }
