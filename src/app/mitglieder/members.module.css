@@ -368,6 +368,10 @@ audio.audioPlayer { display: block; }
 .courseAudioSelect select { box-sizing: border-box; }
 
 .courseBlockEditor { min-inline-size: 0; padding: .65rem; border: 1px solid var(--sage); border-radius: .55rem; }
+.courseOutlineEditor,
+.courseBlockEditor { scroll-margin-top: 6rem; }
+.courseOutlineEditor:target,
+.courseBlockEditor:target { outline: 2px solid var(--olive); outline-offset: .25rem; }
 .courseBlockEditor p { margin: 0; }
 .courseBlockEditor[data-block-drop="before"] { box-shadow: inset 0 3px var(--olive); }
 .courseBlockEditor[data-block-drop="after"] { box-shadow: inset 0 -3px var(--olive); }

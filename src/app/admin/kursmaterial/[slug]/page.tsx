@@ -21,6 +21,7 @@ import { getPublicLearningOffer } from '../../../../lib/public-learning-offers';
 import PublicLearningOfferReview from '../PublicLearningOfferReview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 import { readCourseComparisonLocation } from '../course-comparison-location';
+import { courseEditorAnchor } from '../course-editor-anchors';
 
 export const dynamic = 'force-dynamic';
 
@@ -163,7 +164,7 @@ export default async function EditCourseMaterialPage({
         {chapters?.some(chapter => chapter.lessons.length > 0) && <p>
           <a href={`/admin/kursmaterial/${slug}/abschlussvorschau`} target="_blank" rel="noopener">Abschlussübersicht als Muster ansehen</a>
         </p>}
-        <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} />
+        <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
         {(hasCourseMedia || mediaCheck !== undefined) && <section id="medienpruefung" aria-labelledby="medienpruefung-titel">
           <h3 id="medienpruefung-titel">Medienprüfung</h3>
           <p>Prüfe, ob die verknüpften PDFs und MP4-Videos in der Medienbibliothek registriert sind.</p>
@@ -182,7 +183,7 @@ export default async function EditCourseMaterialPage({
                   <ul>{file.usages.map(usage => <li key={usage.blockId}>
                     <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(usage.lessonId)}`}>
                       {usage.chapter} · {usage.lesson}
-                    </a> · {usage.label}
+                    </a> · {usage.label}{' · '}<a href={`#${courseEditorAnchor('block', usage.blockId)}`}>Im Editor öffnen</a>
                   </li>)}</ul>
                 </li>)}
               </ul>

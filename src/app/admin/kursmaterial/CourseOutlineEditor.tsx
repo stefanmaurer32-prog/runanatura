@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseWorksheetTemplates, createCourseWorksheet, type CourseWorksheetKey } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
@@ -15,6 +15,7 @@ import CourseGapTextEditor from './CourseGapTextEditor';
 import CourseMatchingEditor from './CourseMatchingEditor';
 import CourseTableEditor from './CourseTableEditor';
 import CourseLessonImport, { type CourseImportSummary } from './CourseLessonImport';
+import { courseEditorAnchor } from './course-editor-anchors';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -79,10 +80,9 @@ export default function CourseOutlineEditor({
   const dragged=useRef<DragItem|null>(null);
   const [outlineSearch, setOutlineSearch] = useState('');
   const [lastImport, setLastImport] = useState<CourseImport | null>(null);
-  const outlineId = useId();
-  const chapterAnchor = (id: string) => `${outlineId}-chapter-${id}`;
-  const lessonAnchor = (id: string) => `${outlineId}-lesson-${id}`;
-  const blockAnchor = (id: string) => `${outlineId}-block-${id}`;
+  const chapterAnchor = (id: string) => courseEditorAnchor('chapter', id);
+  const lessonAnchor = (id: string) => courseEditorAnchor('lesson', id);
+  const blockAnchor = (id: string) => courseEditorAnchor('block', id);
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
   const importSummary = summarizeImport(chapters, lastImport);
 
