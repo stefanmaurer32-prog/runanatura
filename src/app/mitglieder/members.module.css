@@ -18,7 +18,7 @@
 .members h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
 .members a { color: var(--olive); text-decoration: underline; text-underline-offset: 0.2em; }
 
-.members :is(a, input, textarea, button, summary):focus-visible {
+.members :is(a, input, textarea, select, button, summary):focus-visible {
   outline: 3px solid var(--olive);
   outline-offset: 3px;
 }
@@ -355,6 +355,29 @@ audio.audioPlayer { display: block; }
 .courseQuiz label { display: flex; align-items: baseline; gap: .55rem; padding: .4rem 0; cursor: pointer; }
 .courseQuiz input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
 .courseQuiz:disabled label { cursor: default; }
+.courseMatchField {
+  display: grid;
+  gap: .35rem;
+  margin-block: .65rem;
+}
+.courseMatchField label { padding: 0; }
+.courseMatchField select {
+  width: 100%;
+  max-width: 28rem;
+  min-height: 2.75rem;
+  padding: .55rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: var(--paper);
+  font: inherit;
+}
+.courseMatchEditorRow {
+  min-inline-size: 0;
+  padding: .55rem .7rem;
+  border: 1px solid var(--sage);
+  border-radius: .55rem;
+}
 .courseSequenceSteps { padding-inline-start: 1.5rem; }
 .courseSequenceSteps li { margin-block: .65rem; overflow-wrap: anywhere; }
 .courseSequenceSteps .materialActions { margin-block: .35rem 0; }

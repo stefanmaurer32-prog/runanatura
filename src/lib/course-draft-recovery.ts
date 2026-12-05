@@ -1,4 +1,4 @@
-import { courseBlockKinds, courseBlockLimit, courseLimits, isLessonId } from './course-curriculum';
+import { courseBlockKinds, courseBlockLimit, courseLimits, courseMatchingLimits, isLessonId } from './course-curriculum';
 import type { MaterialContent } from './runa-courses';
 
 type StoredDraft = { revision: number; content: MaterialContent };
@@ -11,7 +11,10 @@ function isEditableBlock(value: unknown) {
   if (!isRecord(value) || !isLessonId(value.id) || !isString(value.kind) ||
       !Object.hasOwn(courseBlockKinds, value.kind) || !isString(value.text) ||
       optionalText.some(field => value[field] !== undefined && !isString(value[field]))) return false;
-  const { quiz, images, table, scale } = value;
+  const { quiz, images, table, scale, matching } = value;
+  if (matching !== undefined && (!Array.isArray(matching) || matching.length < courseMatchingLimits.minPairs ||
+      matching.length > courseMatchingLimits.maxPairs ||
+      !matching.every(pair => isRecord(pair) && isString(pair.term) && isString(pair.answer)))) return false;
   if (quiz !== undefined && (!isRecord(quiz) || !Array.isArray(quiz.options) || !quiz.options.every(isString) ||
       !Array.isArray(quiz.correctIndices) || !quiz.correctIndices.every(Number.isInteger) || !isString(quiz.explanation))) return false;
   if (images !== undefined && (!Array.isArray(images) ||

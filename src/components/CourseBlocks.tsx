@@ -1,4 +1,4 @@
-import { courseBlockKinds, courseChecklistItems, courseScaleValues, courseSequenceOrder, courseSequenceSteps, type CourseBlock } from '../lib/course-curriculum';
+import { courseBlockKinds, courseChecklistItems, courseScaleValues, courseShuffledOrder, courseSequenceSteps, readCourseMatching, type CourseBlock } from '../lib/course-curriculum';
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
 import CourseFormattedText from './CourseFormattedText';
@@ -8,6 +8,7 @@ import CourseRatingScale from './CourseRatingScale';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 import CourseSequence from './CourseSequence';
+import CourseMatching from './CourseMatching';
 
 export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, printTableAnswers, mode = 'lesson' }: {
   blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string;
@@ -114,7 +115,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         case 'sequence': {
           const steps = courseSequenceSteps(block.sequence);
           if (!steps) return null;
-          const order = courseSequenceOrder(block.id, steps.length);
+          const order = courseShuffledOrder(block.id, steps.length);
           if (mode !== 'print') return <CourseSequence key={JSON.stringify([block.id, steps])}
             prompt={block.text} steps={steps} initialOrder={order} />;
           return <section className={styles.courseCallout} key={block.id} aria-label="Reihenfolge">
@@ -123,6 +124,24 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
             <ul className={styles.courseSequenceSteps}>
               {order.map(index => <li key={index}>___ &nbsp; {steps[index]}</li>)}
             </ul>
+          </section>;
+        }
+        case 'matching': {
+          const pairs = readCourseMatching(block.matching);
+          if (!pairs || !block.text.trim()) return null;
+          const order = courseShuffledOrder(block.id, pairs.length);
+          if (mode !== 'print') return <CourseMatching key={JSON.stringify([block.id, pairs])}
+            prompt={block.text} pairs={pairs} answerOrder={order} />;
+          return <section className={styles.courseCallout} key={block.id} aria-label="Zuordnung">
+            <p className={styles.materialText}><strong>{block.text}</strong></p>
+            <p>Trage zu jedem Begriff die Nummer der passenden Antwort ein.</p>
+            <ul className={styles.courseSequenceSteps}>
+              {pairs.map((pair, index) => <li key={index}>___ &nbsp; {pair.term}</li>)}
+            </ul>
+            <p><strong>Antworten</strong></p>
+            <ol className={styles.courseSequenceSteps}>
+              {order.map(index => <li key={index}>{pairs[index].answer}</li>)}
+            </ol>
           </section>;
         }
         case 'flashcard': return <div className={styles.courseCallout} key={block.id}>

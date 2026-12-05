@@ -10,6 +10,7 @@ import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
 import CourseParagraphEditor from './CourseParagraphEditor';
 import CourseGalleryEditor from './CourseGalleryEditor';
+import CourseMatchingEditor from './CourseMatchingEditor';
 import CourseTableEditor from './CourseTableEditor';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
@@ -51,7 +52,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, block.sequence, block.scale?.lowLabel, block.scale?.highLabel, ...(block.table?.columns ?? []), ...(block.table?.rows.flat() ?? []), ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, block.sequence, block.scale?.lowLabel, block.scale?.highLabel, ...(block.table?.columns ?? []), ...(block.table?.rows.flat() ?? []), ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? []), ...(block.matching ?? []).flatMap(pair => [pair.term, pair.answer])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -351,7 +352,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
               : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
               : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle'
               : block.kind === 'flashcard' ? 'Vorderseite der Lernkarte'
-              : block.kind === 'sequence' ? 'Aufgabenstellung' : courseBlockKinds[block.kind]}</span>
+              : block.kind === 'sequence' || block.kind === 'matching' ? 'Aufgabenstellung' : courseBlockKinds[block.kind]}</span>
             <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required={block.kind !== 'audio'}
               maxLength={courseBlockMaxLength(block.kind)} onChange={event =>
                 onChange(blocks.map(row => row.id === block.id ? { ...row, text: event.target.value } : row))} />
@@ -441,6 +442,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
                 : row))} />
             <small>Zwei bis acht unterschiedliche Schritte, je einer pro Zeile (maximal {courseSequenceLimits.step} Zeichen pro Schritt).</small>
           </label>}
+          {block.kind === 'matching' && block.matching && <CourseMatchingEditor pairs={block.matching}
+            onChange={matching => onChange(blocks.map(row => row.id === block.id ? { ...row, matching } : row))} />}
           {block.kind === 'quiz' && block.quiz && <QuizBlockEditor question={block.text} quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
           {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
@@ -494,6 +497,7 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
         <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit || (kind === 'audio' && !audioChoices?.length)}
           onClick={() => onChange([...blocks, { id: crypto.randomUUID(), kind, text: '',
             ...(kind === 'quiz' && { quiz: createCourseQuiz() }),
+            ...(kind === 'matching' && { matching: [{ term: '', answer: '' }, { term: '', answer: '' }] }),
             ...(kind === 'table' && { table: createCourseTable() }),
             ...(kind === 'scale' && { scale: { steps: 5, lowLabel: '', highLabel: '' } }) }])}>Block hinzufügen</button>
       </div>
