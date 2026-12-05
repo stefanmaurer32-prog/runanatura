@@ -2,7 +2,7 @@
 
 import { useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
-import { copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
@@ -215,6 +215,9 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
               onClick={() => onChange(move(blocks, index, -1))} aria-label={`${courseBlockKinds[block.kind]} nach oben`}>Nach oben</button>
             <button type="button" className={styles.secondary} disabled={index === blocks.length - 1}
               onClick={() => onChange(move(blocks, index, 1))} aria-label={`${courseBlockKinds[block.kind]} nach unten`}>Nach unten</button>
+            <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit}
+              onClick={() => onChange(insertAt(blocks, copyCourseBlock(block), index + 1))}
+              aria-label={`${courseBlockKinds[block.kind]} duplizieren`}>Duplizieren</button>
             <button type="button" className={styles.secondary}
               onClick={() => onChange(blocks.filter(row => row.id !== block.id))}
               aria-label={`${courseBlockKinds[block.kind]} entfernen`}>Entfernen</button>

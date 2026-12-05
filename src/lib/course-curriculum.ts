@@ -94,13 +94,17 @@ export function isLessonId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
 }
 
+export function copyCourseBlock(block: CourseBlock): CourseBlock {
+  return {
+    ...block, id: crypto.randomUUID(),
+    ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options] } })
+  };
+}
+
 export function copyCourseLesson(lesson: CourseLesson, title = lesson.title): CourseLesson {
   return {
     ...lesson, id: crypto.randomUUID(), title,
-    ...(lesson.blocks && { blocks: lesson.blocks.map(block => ({
-      ...block, id: crypto.randomUUID(),
-      ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options] } })
-    })) })
+    ...(lesson.blocks && { blocks: lesson.blocks.map(copyCourseBlock) })
   };
 }
 
