@@ -28,16 +28,23 @@ function TaskFields({ task }: { task?: DevelopmentTask }) {
 export default async function GoalTasks({ goalId, page, status }: { goalId: string; page: number; status?: string | string[] }) {
   const { supabase, user } = await requireRunaMember();
   const start = (page - 1) * developmentPageSize;
-  const { data, count, error } = await supabase.from(developmentTaskTable).select(taskFields, { count: 'exact' })
-    .eq('goal_id', goalId).eq('user_id', user.id)
-    .order('completed').order('due_on', { nullsFirst: false }).order('created_at').order('id')
-    .range(start, start + developmentPageSize - 1);
+  const [{ data, count, error }, exportable] = await Promise.all([
+    supabase.from(developmentTaskTable).select(taskFields, { count: 'exact' })
+      .eq('goal_id', goalId).eq('user_id', user.id)
+      .order('completed').order('due_on', { nullsFirst: false }).order('created_at').order('id')
+      .range(start, start + developmentPageSize - 1),
+    supabase.from(developmentTaskTable).select('id')
+      .eq('goal_id', goalId).eq('user_id', user.id).eq('completed', false).not('due_on', 'is', null).limit(1)
+  ]);
   const tasks = (data ?? []) as DevelopmentTask[];
   const message = typeof status === 'string' ? messages.get(status) : null;
 
   return (
     <section id="aufgaben" className={styles.profile} aria-labelledby="goal-tasks-heading">
       <h2 id="goal-tasks-heading">Meine Aufgaben</h2>
+      {Boolean(exportable.data?.length) && <p>
+        <a href={`${developmentPlanPath}/${goalId}/kalender`} download>Offene Aufgabentermine als Kalenderdatei herunterladen</a>
+      </p>}
       {message && <p className={styles.notice} role="status">{message}</p>}
       <form action={createDevelopmentTask.bind(null, goalId, crypto.randomUUID())}>
         <TaskFields />

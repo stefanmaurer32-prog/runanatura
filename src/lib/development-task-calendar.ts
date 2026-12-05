@@ -22,21 +22,28 @@ function escapeText(text: string) {
     .replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[;,]/g, '\\$&');
 }
 
-export function developmentTaskCalendar(task: Pick<DevelopmentTask, 'id' | 'title' | 'due_on' | 'completed' | 'revision'>, now = new Date()) {
-  if (task.completed || !developmentId(task.id) || !task.due_on || !isDevelopmentDate(task.due_on)) return null;
+export function developmentTasksCalendar(tasks: readonly DevelopmentTask[], now = new Date()) {
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const datedTasks = tasks.filter((task): task is DevelopmentTask & { due_on: string } =>
+    !task.completed && developmentId(task.id) && task.due_on !== null && isDevelopmentDate(task.due_on)
+  ).sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id.localeCompare(b.id));
+  if (!datedTasks.length) return null;
+
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Runa Natura//Entwicklungsplan//DE',
-    'BEGIN:VEVENT',
-    `UID:${task.id}@runanatura.ch`,
-    `DTSTAMP:${now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')}`,
-    `DTSTART;VALUE=DATE:${task.due_on.replace(/-/g, '')}`,
-    `SEQUENCE:${task.revision}`,
-    `SUMMARY:${escapeText(task.title)}`,
-    'TRANSP:TRANSPARENT',
-    'CLASS:PRIVATE',
-    'END:VEVENT',
+    ...datedTasks.flatMap(task => [
+      'BEGIN:VEVENT',
+      `UID:${task.id}@runanatura.ch`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${task.due_on.replace(/-/g, '')}`,
+      `SEQUENCE:${task.revision}`,
+      `SUMMARY:${escapeText(task.title)}`,
+      'TRANSP:TRANSPARENT',
+      'CLASS:PRIVATE',
+      'END:VEVENT'
+    ]),
     'END:VCALENDAR',
     ''
   ].map(foldLine).join('\r\n');
