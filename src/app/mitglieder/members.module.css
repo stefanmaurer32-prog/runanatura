@@ -346,6 +346,20 @@ audio.audioPlayer { display: block; }
 .courseGallery img { margin-inline: auto; }
 
 
+.courseTable { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.courseTable caption { text-align: start; font-weight: 700; padding-bottom: .4rem; }
+.courseTable :is(th, td) {
+  border: 1px solid var(--sage);
+  padding: .5rem;
+  height: 2rem;
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.courseTable th { background: #edf2e7; }
+.courseTable tr { break-inside: avoid; }
+
 .courseLayout {
   display: grid;
   grid-template-columns: minmax(12rem, .9fr) minmax(0, 2fr);

@@ -1,0 +1,57 @@
+import { courseTableLimits, type CourseTable } from '../../../lib/course-curriculum';
+import styles from '../../mitglieder/members.module.css';
+
+export default function CourseTableEditor({ table, onChange }: {
+  table: CourseTable;
+  onChange: (table: CourseTable) => void;
+}) {
+  const { columns, rows } = table;
+  const maxColumns = columns.length >= courseTableLimits.columns;
+
+  function removeColumn(index: number) {
+    onChange({
+      columns: columns.filter((_, position) => position !== index),
+      rows: rows.map(row => row.filter((_, position) => position !== index))
+    });
+  }
+
+  return <fieldset className={styles.courseOutlineEditor}>
+    <legend>Spalten und Zeilen</legend>
+    <div className={styles.completionDetails}>
+      {columns.map((column, index) => <div key={index}>
+        <label>Spaltenüberschrift {index + 1}
+          <input required maxLength={courseTableLimits.heading} value={column}
+            onChange={event => onChange({ ...table,
+              columns: columns.map((value, position) => position === index ? event.target.value : value)
+            })} />
+        </label>
+        <button type="button" className={styles.secondary} disabled={columns.length <= 2}
+          aria-label={`Spalte ${index + 1} entfernen`} onClick={() => removeColumn(index)}>Entfernen</button>
+      </div>)}
+    </div>
+    <div>
+      <button type="button" className={styles.secondary} disabled={maxColumns}
+        onClick={() => onChange({ columns: [...columns, ''], rows: rows.map(row => [...row, '']) })}>Spalte hinzufügen</button>
+    </div>
+    {rows.map((row, rowIndex) => <fieldset className={styles.courseOutlineEditor} key={rowIndex}>
+      <legend>Zeile {rowIndex + 1}</legend>
+      <div className={styles.completionDetails}>
+        {row.map((cell, columnIndex) => <label key={columnIndex}>{columns[columnIndex] || `Spalte ${columnIndex + 1}`}
+          <textarea rows={2} maxLength={courseTableLimits.cell} value={cell}
+            onChange={event => onChange({ ...table, rows: rows.map((current, position) => position === rowIndex
+              ? current.map((value, column) => column === columnIndex ? event.target.value : value)
+              : current) })} />
+        </label>)}
+      </div>
+      <div><button type="button" className={styles.secondary} disabled={rows.length <= 1}
+        aria-label={`Zeile ${rowIndex + 1} entfernen`} onClick={() => onChange({
+          ...table, rows: rows.filter((_, position) => position !== rowIndex)
+        })}>Zeile entfernen</button></div>
+    </fieldset>)}
+    <small>Leere Zellen bieten Platz für handschriftliche Einträge im Ausdruck.</small>
+    <div>
+      <button type="button" className={styles.secondary} disabled={rows.length >= courseTableLimits.rows}
+        onClick={() => onChange({ ...table, rows: [...rows, columns.map(() => '')] })}>Zeile hinzufügen</button>
+    </div>
+  </fieldset>;
+}

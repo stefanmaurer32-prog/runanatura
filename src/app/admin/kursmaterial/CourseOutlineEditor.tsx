@@ -3,12 +3,13 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseVideoTranscriptLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
 import CourseParagraphEditor from './CourseParagraphEditor';
 import CourseGalleryEditor from './CourseGalleryEditor';
+import CourseTableEditor from './CourseTableEditor';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -48,7 +49,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, ...(block.table?.columns ?? []), ...(block.table?.rows.flat() ?? []), ...(block.images ?? []).map(image => image.alt), ...(block.quiz?.options ?? [])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -293,6 +294,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           </label>}
           {block.kind === 'image' && <MediaPicker value={block.url ?? ''}
             onChange={url => onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />}
+          {block.kind === 'table' && block.table && <CourseTableEditor table={block.table}
+            onChange={table => onChange(blocks.map(row => row.id === block.id ? { ...row, table } : row))} />}
           {block.kind === 'gallery' && <CourseGalleryEditor images={block.images ?? []}
             onChange={images => onChange(blocks.map(row => row.id === block.id ? { ...row, images } : row))} />}
           {(block.kind === 'document' || block.kind === 'video') && <>
@@ -392,7 +395,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
         </label>
         <button type="button" className={styles.secondary} disabled={blocks.length >= courseBlockLimit || (kind === 'audio' && !audioChoices?.length)}
           onClick={() => onChange([...blocks, { id: crypto.randomUUID(), kind, text: '',
-            ...(kind === 'quiz' && { quiz: createCourseQuiz() }) }])}>Block hinzufügen</button>
+            ...(kind === 'quiz' && { quiz: createCourseQuiz() }),
+            ...(kind === 'table' && { table: createCourseTable() }) }])}>Block hinzufügen</button>
       </div>
       {kind === 'audio' && !audioChoices?.length && <p>{audioChoices === null ?
         'Die Audiothek konnte gerade nicht geladen werden.' : 'In der Audiothek sind noch keine Meditationen zur Auswahl vorhanden.'}</p>}

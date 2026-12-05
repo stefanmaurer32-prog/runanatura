@@ -47,6 +47,13 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         }
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
         case 'image': return <img className={styles.courseBlockImage} key={block.id} src={block.url} alt={block.text} />;
+        case 'table': return block.table && <table className={styles.courseTable} key={block.id}>
+          <caption>{block.text}</caption>
+          <thead><tr>{block.table.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
+          <tbody>{block.table.rows.map((row, index) => <tr key={index}>
+            {row.map((cell, index) => <td key={index}>{cell}</td>)}
+          </tr>)}</tbody>
+        </table>;
         case 'gallery': return <figure className={styles.courseGallery} key={block.id}>
           <figcaption className={styles.materialText}>{block.text}</figcaption>
           <ul>
