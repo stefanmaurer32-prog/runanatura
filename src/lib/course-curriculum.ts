@@ -4,12 +4,12 @@ import { isAudioId, meditationInLibraryHref } from './meditation-format';
 export const courseBlockKinds = {
   paragraph: 'Textabschnitt', heading: 'Zwischenüberschrift', quote: 'Zitat',
   info: 'Hinweis', reflection: 'Reflexionsfrage', checklist: 'Checkliste', divider: 'Trennlinie',
-  image: 'Bild', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage'
+  image: 'Bild', video: 'Video', link: 'Link', document: 'PDF-Dokument', audio: 'Meditation aus der Audiothek', quiz: 'Selbstkontrollfrage', flashcard: 'Lernkarte'
 } as const;
 
 type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
-export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string };
+export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
@@ -17,10 +17,11 @@ export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, 
 export const courseBlockLimit = 12;
 export const courseReflectionExampleLimit = 1200;
 export const courseVideoTranscriptLimit = 8000;
+export const courseFlashcardBackLimit = 3000;
 export const courseQuizLimits = { minOptions: 2, maxOptions: 6, question: 600, option: 240, explanation: 1200 };
 
 export function courseBlockMaxLength(kind: BlockKind) {
-  if (kind === 'quiz') return courseQuizLimits.question;
+  if (kind === 'quiz' || kind === 'flashcard') return courseQuizLimits.question;
   return kind === 'heading' || kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document' ? courseLimits.title : 3000;
 }
 
@@ -60,8 +61,11 @@ export function readCourseQuiz(value: unknown): CourseQuiz | null {
   return { options: trimmed, correctIndices: [...indices].sort((a, b) => a - b), explanation: explanation.trim() };
 }
 
-export function courseQuizSolutions(lessons: CourseLesson[]) {
+export function courseSelfCheckSolutions(lessons: CourseLesson[]) {
   return lessons.flatMap(lesson => (lesson.blocks ?? []).flatMap(block => {
+    if (block.kind === 'flashcard' && block.back) {
+      return [{ id: block.id, lesson: lesson.title, question: block.text, answers: [block.back], explanation: '' }];
+    }
     if (block.kind !== 'quiz' || !block.quiz || !block.quiz.correctIndices.length) return [];
     const { options, correctIndices, explanation } = block.quiz;
     return [{ id: block.id, lesson: lesson.title, question: block.text, answers: correctIndices.map(index => options[index]), explanation }];
@@ -91,6 +95,7 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
     case 'image':
     case 'document':
     case 'link': return `${block.text}\n${block.url}`;
+    case 'flashcard': return `Lernkarte\n${block.text}`;
     case 'quiz': return block.quiz ? [
       courseBlockKinds.quiz, block.text,
       ...(block.quiz.correctIndices.length > 1 ? ['Wähle alle richtigen Antworten aus.'] : []),
@@ -134,7 +139,7 @@ export function courseMaterialText({ title, introduction = [], chapters, audioTi
       if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
     }
   }
-  const solutions = showSolutions ? courseQuizSolutions(chapters.flatMap(chapter => chapter.lessons)) : [];
+  const solutions = showSolutions ? courseSelfCheckSolutions(chapters.flatMap(chapter => chapter.lessons)) : [];
   if (solutions.length > 0) {
     parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answers, explanation }) =>
       [lesson, question, ...answers.map(answer => `✓ ${answer}`), explanation].filter(Boolean).join('\n')));
@@ -228,13 +233,16 @@ function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] |
     if (kind === 'video' && block.transcript !== undefined &&
         (typeof block.transcript !== 'string' || block.transcript.length > courseVideoTranscriptLimit)) return null;
     const transcript = kind === 'video' ? block.transcript?.trim() : undefined;
+    if (kind === 'flashcard' && (typeof block.back !== 'string' || !block.back.trim() ||
+        block.back.length > courseFlashcardBackLimit)) return null;
+    const back = kind === 'flashcard' ? block.back.trim() : undefined;
     const usesUrl = kind === 'image' || kind === 'video' || kind === 'link' || kind === 'document';
     if ((kind === 'image' || kind === 'video') && !courseMediaUrl(block.url, kind)) return null;
     if (kind === 'link' && !courseLink(block.url)) return null;
     if (kind === 'document' && !courseMediaUrl(block.url, 'pdf')) return null;
     usedIds.add(block.id);
     blocks.push({ id: block.id, kind, text, ...(usesUrl && { url: block.url }),
-      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }) });
+      ...(kind === 'audio' && { audioId: block.audioId }), ...(quiz && { quiz }), ...(example && { example }), ...(transcript && { transcript }), ...(back && { back }) });
   }
   return blocks;
 }

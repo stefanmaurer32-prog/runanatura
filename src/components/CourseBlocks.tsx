@@ -62,6 +62,15 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
           {mode === 'print' && <small className={styles.materialText}> · {block.url}</small>}
         </p>;
         case 'link': return <p key={block.id}><a href={block.url} rel="noreferrer">{block.text}</a></p>;
+        case 'flashcard': return <div className={styles.courseCallout} key={block.id}>
+          <p><strong>Lernkarte</strong></p>
+          <p className={styles.materialText}>{block.text}</p>
+          {mode === 'print' ? <div className={styles.workbookLines} aria-hidden="true"><i /><i /></div>
+            : <details className={styles.savedPreview}>
+              <summary>Rückseite aufdecken</summary>
+              <p className={styles.materialText}>{block.back}</p>
+            </details>}
+        </div>;
         case 'quiz': {
           if (!block.quiz || !block.quiz.correctIndices.length) return null;
           const { options, correctIndices, explanation } = block.quiz;

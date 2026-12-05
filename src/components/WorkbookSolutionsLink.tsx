@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { courseQuizSolutions, courseReflectionExamples, type CourseChapter } from '../lib/course-curriculum';
+import { courseSelfCheckSolutions, courseReflectionExamples, type CourseChapter } from '../lib/course-curriculum';
 
 export default function WorkbookSolutionsLink({ path, query, chapters }: {
   path: string;
@@ -7,7 +7,7 @@ export default function WorkbookSolutionsLink({ path, query, chapters }: {
   chapters: CourseChapter[];
 }) {
   const lessons = chapters.flatMap(chapter => chapter.lessons);
-  const hasSolutions = courseQuizSolutions(lessons).length > 0;
+  const hasSolutions = courseSelfCheckSolutions(lessons).length > 0;
   const hasExamples = courseReflectionExamples(lessons).length > 0;
   if (!hasSolutions && !hasExamples) return null;
   const label = hasSolutions && hasExamples ? 'Lösungen und Beispielimpulse' : hasExamples ? 'Beispielimpulse' : 'Lösungen';

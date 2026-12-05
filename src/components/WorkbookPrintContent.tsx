@@ -1,6 +1,6 @@
 import CourseBlocks from './CourseBlocks';
 import type { CourseChapter } from '../lib/course-curriculum';
-import { courseQuizSolutions, courseReflectionExamples } from '../lib/course-curriculum';
+import { courseSelfCheckSolutions, courseReflectionExamples } from '../lib/course-curriculum';
 import type { MaterialContent } from '../lib/runa-courses';
 import { workbookExerciseHash, type WorkbookAnswer } from '../lib/runa-workbook-answers';
 import styles from '../app/mitglieder/members.module.css';
@@ -17,7 +17,7 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
 }) {
   const byLesson = new Map(answers.map(answer => [answer.lesson_id, answer]));
   const lessons = chapters.flatMap(chapter => chapter.lessons);
-  const solutions = showSolutions ? courseQuizSolutions(lessons) : [];
+  const solutions = showSolutions ? courseSelfCheckSolutions(lessons) : [];
   const examples = showSolutions ? courseReflectionExamples(lessons) : [];
   return (
     <>
@@ -61,7 +61,7 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
         {solutions.map(({ id, lesson, question, answers, explanation }) => <article key={id}>
           <p><strong>{lesson}</strong></p>
           <h3 className={styles.materialText}>{question}</h3>
-          <ul>{answers.map(answer => <li key={answer}>{answer}</li>)}</ul>
+          <ul>{answers.map(answer => <li className={styles.materialText} key={answer}>{answer}</li>)}</ul>
           {explanation && <p className={styles.materialText}>{explanation}</p>}
         </article>)}
       </section>}

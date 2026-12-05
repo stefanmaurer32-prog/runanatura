@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseVideoTranscriptLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseVideoTranscriptLimit, createCourseQuiz, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import QuizBlockEditor from './QuizBlockEditor';
@@ -46,7 +46,7 @@ export default function CourseOutlineEditor({
       id: lesson.id,
       label: lesson.title || `Lektion ${index + 1}`,
       searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
-        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, ...(block.quiz?.options ?? [])])].join(' ')
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, block.example, block.transcript, block.back, ...(block.quiz?.options ?? [])])].join(' ')
     })).filter(lesson => matches(lesson.searchable))
   })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
 
@@ -281,7 +281,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
             <span>{block.kind === 'image' ? 'Bildbeschreibung' : block.kind === 'link' ? 'Linktext'
               : block.kind === 'audio' ? 'Hinweis zur Meditation (freiwillig)'
-              : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle' : courseBlockKinds[block.kind]}</span>
+              : block.kind === 'quiz' ? 'Frage zur Selbstkontrolle'
+              : block.kind === 'flashcard' ? 'Vorderseite der Lernkarte' : courseBlockKinds[block.kind]}</span>
             <textarea value={block.text} rows={block.kind === 'heading' ? 1 : 3} required={block.kind !== 'audio'}
               maxLength={courseBlockMaxLength(block.kind)} onChange={event =>
                 onChange(blocks.map(row => row.id === block.id ? { ...row, text: event.target.value } : row))} />
@@ -336,6 +337,12 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             <textarea value={block.example ?? ''} maxLength={courseReflectionExampleLimit} rows={3}
               onChange={event => onChange(blocks.map(row =>
                 row.id === block.id ? { ...row, example: event.target.value } : row))} />
+          </label>}
+          {block.kind === 'flashcard' && <label>Rückseite der Lernkarte
+            <textarea required value={block.back ?? ''} rows={4} maxLength={courseFlashcardBackLimit}
+              onChange={event => onChange(blocks.map(row => row.id === block.id
+                ? { ...row, back: event.target.value }
+                : row))} />
           </label>}
           {block.kind === 'quiz' && block.quiz && <QuizBlockEditor question={block.text} quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
