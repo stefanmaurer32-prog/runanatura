@@ -23,7 +23,13 @@ export default function QuizBlockEditor({ quiz, onChange }: { quiz: CourseQuiz; 
     {options.map((option, index) => <div key={index}>
       <label>Antwort {index + 1}
         <input required maxLength={courseQuizLimits.option} value={option}
-          aria-invalid={duplicates.has(index) || undefined}
+          ref={input => {
+            if (!input) return;
+            const message = duplicates.has(index) ? 'Diese Antwort ist doppelt. Formuliere sie anders.'
+              : option.length > 0 && !option.trim() ? 'Gib eine Antwort ein.' : '';
+            input.setCustomValidity(message);
+          }}
+          aria-invalid={duplicates.has(index) || (option.length > 0 && !option.trim()) || undefined}
           aria-describedby={duplicates.has(index) ? duplicateHintId : undefined}
           onChange={event => onChange({ ...quiz, options: options.map((current, position) =>
             position === index ? event.target.value : current) })} />
