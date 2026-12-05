@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import { courseAudioIds, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
@@ -131,12 +132,14 @@ function readAdminMaterial(draft: Draft, publication: Publication | null) {
     isTemplate: draft.is_template === true,
     draft: draftContent,
     published,
+    draftCurriculum: draft.curriculum,
+    publishedCurriculum: publication?.curriculum ?? null,
     publishedAt: publication?.published_at,
     visible: publication?.visible ?? false,
     hasUnpublishedChanges: draft.title !== publication?.title || draft.summary !== publication?.summary || draft.body !== publication?.body
       || draft.is_workbook !== publication?.is_workbook
       || !sameCourseDetails(draftContent.details, published?.details ?? {})
-      || JSON.stringify(draftContent.chapters) !== JSON.stringify(published?.chapters ?? null)
+      || !isDeepStrictEqual(draft.curriculum, publication?.curriculum ?? null)
   };
 }
 
@@ -180,7 +183,7 @@ export async function getMaterialVersion({ supabase }: Member, slug: string, id:
   const { data, error } = await supabase.from(draftVersions).select(`id,saved_at,${contentFields}`)
     .eq('slug', slug).eq('id', id).maybeSingle();
   if (error) throw error;
-  return data ? { id: data.id, savedAt: data.saved_at, content: materialContent(data) } : null;
+  return data ? { id: data.id, savedAt: data.saved_at, content: materialContent(data), curriculum: data.curriculum as unknown } : null;
 }
 
 export async function restoreMaterialVersion({ supabase }: Member, slug: string, revision: number, versionId: number) {

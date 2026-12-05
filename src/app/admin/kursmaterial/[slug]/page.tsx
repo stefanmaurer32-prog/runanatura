@@ -12,6 +12,7 @@ import CoursePresentation from '../../../../components/CoursePresentation';
 import CourseOffer from '../../../mitglieder/(geschuetzt)/kursmaterial/CourseOffer';
 import CourseDraftReview from '../CourseDraftReview';
 import CourseVersionChanges from '../CourseVersionChanges';
+import CourseProgressImpact from '../CourseProgressImpact';
 import MaterialPreview from '../MaterialPreview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 
@@ -187,6 +188,9 @@ export default async function EditCourseMaterialPage({
             previous={material.published} current={material.draft} slug={slug} />
         )}
 
+        {canPublish && (!material.visible || material.hasUnpublishedChanges) &&
+          <CourseProgressImpact previous={material.publishedCurriculum} current={material.draftCurriculum} />}
+
         {!material.isTemplate && incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
         {!material.isTemplate && needsExercise && <p>Füge vor der Veröffentlichung mindestens eine Praxisübung hinzu.</p>}
         {schedule && <p>Eine sofortige Veröffentlichung oder das Ausblenden hebt die geplante Freigabe auf.</p>}
@@ -217,7 +221,8 @@ export default async function EditCourseMaterialPage({
       </section>
       {!material.isTemplate && <MaterialReleaseSchedule member={member} slug={slug} revision={material.revision}
         canSchedule={canPublish} schedule={schedule} draft={material.draft}
-        visiblePublication={material.visible ? material.published : null} />}
+        visiblePublication={material.visible ? material.published : null}
+        draftCurriculum={material.draftCurriculum} publishedCurriculum={material.publishedCurriculum} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
         workbooks={workbooks} audioChoices={audioChoices} />
