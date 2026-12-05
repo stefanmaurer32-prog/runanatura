@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
 import { courseStudyTime, isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
@@ -11,7 +12,7 @@ import RememberOpenedLesson from './RememberOpenedLesson';
 import CourseProgressButtons from './CourseProgressButtons';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses
+  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableAnswers
 }: {
   slug: string;
   version: number;
@@ -23,6 +24,7 @@ export default function LessonCourse({
   readingPosition?: CourseReadingPosition;
   audioTitles?: Map<string, string>;
   memberId: string;
+  tableAnswers?: WorkbookTableAnswer[] | null;
   answerStatuses?: WorkbookAnswerStatuses | null;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
@@ -111,7 +113,9 @@ export default function LessonCourse({
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
             <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}
               checklistScope={`${memberId}:${slug}:${version}:${selected.id}`}
-              goalHref="#course-learning-goals" />
+              goalHref="#course-learning-goals"
+              tableStorage={tableAnswers ? { slug, lessonId: selected.id, version, saved: tableAnswers } : undefined} />
+            {tableAnswers === null && <p role="status">Gespeicherte Tabellen konnten gerade nicht geladen werden.</p>}
             {selected.exercise && (
               <section className={styles.notice}>
                 <h3>Praxisübung</h3>

@@ -2,13 +2,16 @@ import { courseBlockKinds, courseChecklistItems, courseScaleValues, type CourseB
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
 import CourseFormattedText from './CourseFormattedText';
+import type { WorkbookTableAnswer } from '../lib/workbook-table-answers';
 import CourseWorksheetTable from './CourseWorksheetTable';
 import CourseRatingScale from './CourseRatingScale';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 
-export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, mode = 'lesson' }: {
-  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string; mode?: 'lesson' | 'preview' | 'participant-preview' | 'print';
+export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, mode = 'lesson' }: {
+  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string;
+  tableStorage?: { slug: string; lessonId: string; version: number; saved: WorkbookTableAnswer[] };
+  mode?: 'lesson' | 'preview' | 'participant-preview' | 'print';
 }) {
   if (!blocks?.length) return null;
   const checklistClass = mode === 'print' ? `${styles.courseChecklist} ${styles.workbookChecklist}` : styles.courseChecklist;
@@ -67,7 +70,9 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
           </> : <CourseRatingScale prompt={block.text} scale={block.scale} />}
         </div>;
         case 'table': return block.table && <CourseWorksheetTable key={block.id} title={block.text} table={block.table}
-          interactive={mode === 'lesson' || mode === 'participant-preview'} download={mode === 'lesson'} />;
+          interactive={mode === 'lesson' || mode === 'participant-preview'} download={mode === 'lesson'}
+          storage={tableStorage && { ...tableStorage, blockId: block.id,
+            saved: tableStorage.saved.find(answer => answer.block_id === block.id) }} />;
         case 'gallery': return <figure className={styles.courseGallery} key={block.id}>
           <figcaption className={styles.materialText}>{block.text}</figcaption>
           <ul>

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { getCourseCatalogue, getCourseFavorites, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
+import { workbookTableAnswerFields, type WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
 import { getWorkbookAnswerStatuses, getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
@@ -84,7 +85,7 @@ export default async function MemberCourseMaterialPage({
   const hasLessonGoal = Boolean(lesson?.blocks?.some(block => block.kind === 'goal'));
   const goalMessage = hasLessonGoal && typeof meldung === 'string' && meldung.startsWith('lernziel-') ? message : undefined;
   const workbookSlug = material.content.details.linkedWorkbook;
-  const [answer, [workbook], audioTitles, answerStatuses] = await Promise.all([
+  const [answer, [workbook], audioTitles, answerStatuses, tableAnswers] = await Promise.all([
     material.content.workbook && lesson?.exercise ? getWorkbookAnswer(member, slug, lesson.id)
       .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
       .catch(() => ({ error: true as const })) : null,
@@ -93,6 +94,11 @@ export default async function MemberCourseMaterialPage({
     lesson ? getCourseAudioTitles(member, courseAudioIds([lesson])).catch(() => undefined) : undefined,
     !lektion && material.content.workbook && material.content.chapters
       ? getWorkbookAnswerStatuses(member, slug, material.content.chapters.flatMap(chapter => chapter.lessons)).catch(() => null)
+      : undefined,
+    material.content.workbook && lesson?.blocks?.some(block => block.table?.fillable)
+      ? member.supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
+        .eq('user_id', member.user.id).eq('slug', slug).eq('lesson_id', lesson.id)
+        .then(({ data, error }) => error ? null : data as unknown as WorkbookTableAnswer[])
       : undefined
   ]);
 
@@ -125,7 +131,7 @@ export default async function MemberCourseMaterialPage({
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
-            audioTitles={audioTitles} answerStatuses={answerStatuses} />
+            audioTitles={audioTitles} answerStatuses={answerStatuses} tableAnswers={tableAnswers} />
         </>
       ) : (
         <>

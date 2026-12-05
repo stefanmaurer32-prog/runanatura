@@ -44,6 +44,7 @@ export default async function WorkbookAnswersPage({ searchParams }: {
     <section className={styles.members}>
       <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
       <h1>Meine Arbeitsbuchantworten</h1>
+      <p><Link href="/mitglieder/kursmaterial/antworten/tabellen">Meine ausgefüllten Tabellen</Link></p>
       <p>Hier findest du deine privaten Antworten, auch wenn ein Arbeitsbuch später aus dem Angebot genommen wird.</p>
       <form action={path} method="get" className={styles.materialActions}>
         <label>Nach Titel suchen
