@@ -355,6 +355,9 @@ audio.audioPlayer { display: block; }
   margin-bottom: 1rem;
 }
 
+.courseOpenFilter { display: flex; align-items: center; gap: .55rem; margin-block: .75rem; cursor: pointer; }
+.courseOpenFilter input { flex-shrink: 0; width: auto; accent-color: var(--olive); }
+.courseContents:has(> .courseOpenFilter input:checked) .courseFinishedLesson { display: none; }
 .courseContents ol { padding-inline-start: 1.25rem; }
 .courseContents li { margin-bottom: .55rem; }
 .courseContents [aria-current="page"] { font-weight: 700; }

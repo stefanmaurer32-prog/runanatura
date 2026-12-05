@@ -42,6 +42,12 @@ export default function LessonCourse({
       <section className={styles.courseContents} aria-label={workbook ? 'Inhalt des Arbeitsbuchs' : 'Kursinhalt'}>
         <p><strong>{completedCount} von {allLessons.length} Lektionen abgeschlossen</strong></p>
         {allLessons.length > 0 && <progress max={allLessons.length} value={completedCount} aria-label="Lernfortschritt" />}
+        {completedCount > 0 && completedCount < allLessons.length && (
+          <label className={styles.courseOpenFilter}>
+            <input type="checkbox" />
+            Nur offene Lektionen anzeigen
+          </label>
+        )}
         {chapters.map(chapter => {
           const done = chapter.lessons.filter(lesson => completedIds.has(lesson.id)).length;
           return (
@@ -51,8 +57,9 @@ export default function LessonCourse({
                 {done === chapter.lessons.length ? 'Kapitel abgeschlossen' : `${done} von ${chapter.lessons.length} abgeschlossen`}
               </p>}
               <ol>
-                {chapter.lessons.map(lesson => (
-                  <li key={lesson.id}>
+                {chapter.lessons.map((lesson, index) => (
+                  <li key={lesson.id} value={index + 1}
+                    className={completedIds.has(lesson.id) && lesson.id !== current ? styles.courseFinishedLesson : undefined}>
                     <Link href={lessonHref(lesson.id)} aria-current={lesson.id === current ? 'page' : undefined}>{lesson.title}</Link>
                     {completedIds.has(lesson.id) && <span className={styles.courseComplete}>Erledigt</span>}
                   </li>
