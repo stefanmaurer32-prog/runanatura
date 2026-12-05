@@ -211,14 +211,27 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
   return data === true;
 }
 
-export async function findUnregisteredCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null) {
-  const lessons = (chapters ?? []).flatMap(chapter => chapter.lessons);
+type CourseMediaUsage = {
+  blockId: string;
+  lessonId: string;
+  lesson: string;
+  chapter: string;
+  label: string;
+};
+
+export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null,
+  { firstMissingOnly = false } = {}) {
+  const missing: { url: string; type: 'PDF' | 'Video'; usages: CourseMediaUsage[] }[] = [];
+  let checked = 0;
   for (const [kind, mime, type] of [['document', 'application/pdf', 'PDF'], ['video', 'video/mp4', 'Video']] as const) {
-    const references = new Map<string, { lesson: string; label: string }>();
-    for (const lesson of lessons) {
-      for (const block of lesson.blocks ?? []) {
-        if (block.kind === kind && block.url && !references.has(block.url)) {
-          references.set(block.url, { lesson: lesson.title, label: block.text });
+    const references = new Map<string, CourseMediaUsage[]>();
+    for (const chapter of chapters ?? []) {
+      for (const lesson of chapter.lessons) {
+        for (const block of lesson.blocks ?? []) {
+          if (block.kind !== kind || !block.url) continue;
+          const usages = references.get(block.url) ?? [];
+          usages.push({ blockId: block.id, lessonId: lesson.id, lesson: lesson.title, chapter: chapter.title, label: block.text });
+          references.set(block.url, usages);
         }
       }
     }
@@ -229,13 +242,17 @@ export async function findUnregisteredCourseMedia({ supabase }: Member, chapters
       const { data, error } = await supabase.from('cms_media').select('file_url')
         .eq('folder', 'cms-media').eq('file_type', mime).in('file_url', batch);
       if (error) throw error;
+      checked += batch.length;
       const registered = new Set((data ?? []).map(row => row.file_url));
-      const missing = batch.find(url => !registered.has(url));
-      const reference = missing && references.get(missing);
-      if (reference) return { ...reference, type };
+      for (const url of batch) {
+        const usages = references.get(url);
+        if (registered.has(url) || !usages) continue;
+        missing.push({ url, type, usages });
+        if (firstMissingOnly) return { checked, missing };
+      }
     }
   }
-  return undefined;
+  return { checked, missing };
 }
 
 export async function saveMaterialDraft({ supabase }: Member, slug: string, revision: number | null, content: MaterialContent, asTemplate = false) {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
 
-import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
+import { checkCourseMedia, getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
 import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
@@ -58,10 +58,10 @@ export default async function EditCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[] }>;
 }) {
   const member = await requireCourseAdmin();
-  const [{ slug }, { meldung, fassung, vor }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, fassung, vor, pruefen }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const [material, access, workbooks, schedule, audioChoices] = await Promise.all([
     getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
@@ -83,6 +83,10 @@ export default async function EditCourseMaterialPage({
     : null;
   const packageNames = (packages?.data ?? []).map(row => row.name);
   const { coverImage, audience, prerequisites } = material.draft.details;
+  const hasCourseMedia = chapters?.some(chapter => chapter.lessons.some(lesson => lesson.blocks?.some(
+    block => block.kind === 'document' || block.kind === 'video'
+  )));
+  const mediaCheck = pruefen === 'medien' ? await checkCourseMedia(member, chapters).catch(() => null) : undefined;
 
 
   return (
@@ -122,6 +126,29 @@ export default async function EditCourseMaterialPage({
           </a></p>
         )}
         <CourseDraftReview chapters={chapters} />
+        {(hasCourseMedia || mediaCheck !== undefined) && <section id="medienpruefung" aria-labelledby="medienpruefung-titel">
+          <h3 id="medienpruefung-titel">Medienprüfung</h3>
+          <p>Prüfe, ob die verknüpften PDFs und MP4-Videos in der Medienbibliothek registriert sind.</p>
+          <p><a href={`/admin/kursmaterial/${slug}?pruefen=medien#medienpruefung`}>
+            {mediaCheck === undefined ? 'Dateiverweise prüfen' : 'Dateiverweise erneut prüfen'}
+          </a></p>
+          {mediaCheck === null && <p role="alert">Die Medienprüfung konnte gerade nicht abgeschlossen werden.</p>}
+          {mediaCheck && (mediaCheck.checked === 0 ? <p>Diese Fassung enthält keine PDF- oder MP4-Lektionsblöcke.</p>
+            : mediaCheck.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({mediaCheck.checked}).</p>
+            : <>
+              <p role="status">{mediaCheck.missing.length} von {mediaCheck.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>
+              <ul>
+                {mediaCheck.missing.map(file => <li key={`${file.type}:${file.url}`}>
+                  <strong>{file.type} · {file.usages[0].label}</strong>
+                  <ul>{file.usages.map(usage => <li key={usage.blockId}>
+                    <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(usage.lessonId)}`}>
+                      {usage.chapter} · {usage.lesson}
+                    </a> · {usage.label}
+                  </li>)}</ul>
+                </li>)}
+              </ul>
+            </>)}
+        </section>}
         {!material.isTemplate && <details className={styles.savedPreview}>
           <summary>Angebot aus Mitgliedersicht prüfen</summary>
           <div className={styles.card}>
