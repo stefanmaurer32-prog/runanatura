@@ -7,10 +7,13 @@ import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/
 import {
   checkCourseMedia,
   getAdminMaterial,
+  getMaterialReleaseSchedule,
+  getMaterialVersion,
   getCourseLessonSource,
   isMaterialSlug,
   listCourseLessonSources,
   parseMaterialContent,
+  readMaterialVersionId,
   requireCourseAdmin,
   restoreMaterialVersion,
   saveMaterialDraft,
@@ -19,6 +22,21 @@ import {
 } from '../../../lib/runa-courses';
 
 export type SaveMaterialState = { error: string | null };
+
+export async function inspectCourseMedia(slug: string, scope: 'planung' | 'verlauf' | undefined, versionId: number | undefined) {
+  const member = await requireCourseAdmin();
+  if (!isMaterialSlug(slug)) return null;
+  const options = { includeImages: true };
+  if (scope === undefined && versionId === undefined) {
+    const course = await getAdminMaterial(member, slug);
+    return course ? checkCourseMedia(member, course.draft.chapters, { ...options, coursePage: course.draft.details }) : null;
+  }
+  if ((scope !== 'planung' && scope !== 'verlauf') || typeof versionId !== 'number'
+    || readMaterialVersionId(String(versionId)) === null) return null;
+  if (scope === 'planung' && (await getMaterialReleaseSchedule(member, slug))?.version_id !== versionId) return null;
+  const version = await getMaterialVersion(member, slug, versionId);
+  return version ? checkCourseMedia(member, version.content.chapters, { ...options, coursePage: version.content.details }) : null;
+}
 
 export async function readLessonImportSources() {
   const member = await requireCourseAdmin();

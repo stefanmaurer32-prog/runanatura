@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { readZurichLocalTimeInput } from '../../../../lib/zurich-local-time';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
-import { courseFileReferences, courseImageReferences, coursePageMediaLabels, coursePageMediaReferences } from '../../../../lib/course-media-references';
 
-import { checkCourseMedia, getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
+import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
 import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
@@ -22,8 +21,7 @@ import { getPublicLearningOffer } from '../../../../lib/public-learning-offers';
 import PublicLearningOfferReview from '../PublicLearningOfferReview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 import { readCourseComparisonLocation } from '../course-comparison-location';
-import { courseEditorAnchor, coursePageMediaAnchor } from '../course-editor-anchors';
-import { CourseMediaReplacementLink } from '../CourseMediaReplacement';
+import CourseMediaReview from '../CourseMediaReview';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,10 +82,10 @@ export default async function EditCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[]; vergleich?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; medienfassung?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[]; vergleich?: string | string[] }>;
 }) {
   const member = await requireCourseAdmin();
-  const [{ slug }, { meldung, fassung, vor, pruefen, termin, zeitwahl, vergleich }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, fassung, vor, pruefen, medienfassung, termin, zeitwahl, vergleich }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const comparisonLocation = readCourseComparisonLocation(vergleich);
   const [material, access, workbooks, schedule, audioChoices] = await Promise.all([
@@ -116,11 +114,6 @@ export default async function EditCourseMaterialPage({
     : null;
   const packageNames = (packages?.data ?? []).map(row => row.name);
   const { coverImage, audience, prerequisites } = material.draft.details;
-  const hasCourseMedia = coursePageMediaReferences(material.draft.details).length > 0 ||
-    Boolean(chapters && (courseFileReferences(chapters).length > 0 || courseImageReferences(chapters).length > 0));
-  const mediaCheck = pruefen === 'medien'
-    ? await checkCourseMedia(member, chapters, { includeImages: true, coursePage: material.draft.details }).catch(() => null)
-    : undefined;
 
 
   return (
@@ -168,36 +161,7 @@ export default async function EditCourseMaterialPage({
           <a href={`/admin/kursmaterial/${slug}/abschlussvorschau`} target="_blank" rel="noopener">Abschlussübersicht als Muster ansehen</a>
         </p>}
         <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
-        {(hasCourseMedia || mediaCheck !== undefined) && <section id="medienpruefung" aria-labelledby="medienpruefung-titel">
-          <h3 id="medienpruefung-titel">Medienprüfung</h3>
-          <p>Prüfe die Dateiverweise der Kursseite und Lektionen auf Einträge in der Medienbibliothek.</p>
-          <p><a href={`/admin/kursmaterial/${slug}?pruefen=medien#medienpruefung`}>
-            {mediaCheck === undefined ? 'Dateiverweise prüfen' : 'Dateiverweise erneut prüfen'}
-          </a></p>
-          {mediaCheck === null && <p role="alert">Die Medienprüfung konnte gerade nicht abgeschlossen werden.</p>}
-          {mediaCheck && (mediaCheck.checked === 0 ? <p>Diese Fassung enthält keine Dateiverweise auf die Medienbibliothek.</p>
-            : mediaCheck.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({mediaCheck.checked}).</p>
-            : <>
-              <p role="status">{mediaCheck.missing.length} von {mediaCheck.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>
-              <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>
-              <ul>
-                {mediaCheck.missing.map(file => {
-                  const label = file.usages[0]?.label ?? file.pageFields.map(field => coursePageMediaLabels[field]).join(', ');
-                  return <li key={`${file.type}:${file.url}`}>
-                    <strong>{file.type} · {label}</strong>{' '}
-                    <CourseMediaReplacementLink kind={file.kind} url={file.url} label={label} />
-                    <ul>{file.pageFields.map(field => <li key={field}>
-                      <a href={`#${coursePageMediaAnchor(field)}`}>{coursePageMediaLabels[field]} der Kursseite bearbeiten</a>
-                    </li>)}{file.usages.map(usage => <li key={usage.blockId}>
-                      <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(usage.lessonId)}`}>
-                        {usage.chapter} · {usage.lesson}
-                      </a> · {usage.label}{' · '}<a href={`#${courseEditorAnchor('block', usage.blockId)}`}>Im Editor öffnen</a>
-                    </li>)}</ul>
-                  </li>;
-                })}
-              </ul>
-            </>)}
-        </section>}
+        <CourseMediaReview member={member} slug={slug} content={material.draft} requested={pruefen === 'medien'} />
         {!material.isTemplate && <details className={styles.savedPreview}>
           <summary>Angebot aus Mitgliedersicht prüfen</summary>
           <div className={styles.card}>
@@ -282,10 +246,10 @@ export default async function EditCourseMaterialPage({
         visiblePublication={material.visible ? material.published : null}
         draftCurriculum={material.draftCurriculum} publishedCurriculum={material.publishedCurriculum}
         retryTime={retryTime} retryChoice={zeitwahl === 'first' || zeitwahl === 'second' ? zeitwahl : undefined}
-        comparisonLocation={comparisonLocation} />}
+        comparisonLocation={comparisonLocation} mediaVersionId={pruefen === 'planungsmedien' ? readMaterialVersionId(medienfassung) : null} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
-        workbooks={workbooks} audioChoices={audioChoices} comparisonLocation={comparisonLocation} />
+        workbooks={workbooks} audioChoices={audioChoices} comparisonLocation={comparisonLocation} checkMedia={pruefen === 'versionsmedien'} />
     </section>
   );
 }
