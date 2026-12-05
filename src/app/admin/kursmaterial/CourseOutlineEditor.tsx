@@ -29,10 +29,34 @@ export default function CourseOutlineEditor({
   audioChoices: CourseAudioChoice[] | null;
 }) {
   const dragged=useRef<DragItem|null>(null);
+  const [outlineSearch, setOutlineSearch] = useState('');
   const outlineId = useId();
   const chapterAnchor = (id: string) => `${outlineId}-chapter-${id}`;
   const lessonAnchor = (id: string) => `${outlineId}-lesson-${id}`;
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
+
+  const terms = outlineSearch.trim().normalize().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (text: string) => {
+    const normalized = text.normalize().toLowerCase();
+    return terms.every(term => normalized.includes(term));
+  };
+  const jumpChapters = chapters.map((chapter, index) => ({
+    id: chapter.id,
+    label: chapter.title || `Kapitel ${index + 1}`,
+    chapterMatches: matches(chapter.title),
+    lessons: chapter.lessons.map((lesson, index) => ({
+      id: lesson.id,
+      label: lesson.title || `Lektion ${index + 1}`,
+      searchable: [chapter.title, lesson.title, lesson.text, lesson.exercise,
+        ...(lesson.blocks ?? []).flatMap(block => [block.text, ...(block.quiz?.options ?? [])])].join(' ')
+    })).filter(lesson => matches(lesson.searchable))
+  })).filter(chapter => chapter.chapterMatches || chapter.lessons.length > 0);
+
+  function jumpToOutline(id: string) {
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'start' });
+  }
 
   function changeChapter(id: string, update: Partial<CourseChapter>) {
     onChange(chapters.map(chapter => chapter.id === id ? { ...chapter, ...update } : chapter));
@@ -100,26 +124,36 @@ export default function CourseOutlineEditor({
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
       {chapters.length > 0 && (
-        <label>
-          <span>Zu Kapitel oder Lektion springen</span>
-          <select value="" onChange={event => {
-            const target = document.getElementById(event.target.value);
-            target?.focus({ preventScroll: true });
-            target?.scrollIntoView({ block: 'start' });
-          }}>
-            <option value="">Kapitel oder Lektion auswählen</option>
-            {chapters.map((chapter, index) => (
-              <optgroup key={chapter.id} label={chapter.title || `Kapitel ${index + 1}`}>
-                <option value={chapterAnchor(chapter.id)}>Kapitel bearbeiten</option>
-                {chapter.lessons.map((lesson, lessonIndex) => (
-                  <option key={lesson.id} value={lessonAnchor(lesson.id)}>
-                    {lesson.title || `Lektion ${lessonIndex + 1}`}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <>
+          <label>
+            <span>Kapitel oder Lektion suchen</span>
+            <input type="search" value={outlineSearch} onChange={event => setOutlineSearch(event.target.value)}
+              onKeyDown={event => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                const targets = jumpChapters.flatMap(chapter => [
+                  ...(chapter.chapterMatches ? [chapterAnchor(chapter.id)] : []),
+                  ...chapter.lessons.map(lesson => lessonAnchor(lesson.id))
+                ]);
+                if (targets.length === 1) jumpToOutline(targets[0]);
+              }} />
+          </label>
+          <label>
+            <span>Zu Kapitel oder Lektion springen</span>
+            <select value="" disabled={!jumpChapters.length} onChange={event => jumpToOutline(event.target.value)}>
+              <option value="">Kapitel oder Lektion auswählen</option>
+              {jumpChapters.map(chapter => (
+                <optgroup key={chapter.id} label={chapter.label}>
+                  {chapter.chapterMatches && <option value={chapterAnchor(chapter.id)}>Kapitel bearbeiten</option>}
+                  {chapter.lessons.map(lesson => (
+                    <option key={lesson.id} value={lessonAnchor(lesson.id)}>{lesson.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <div role="status">{!jumpChapters.length && 'Keine Kapitel oder Lektionen gefunden.'}</div>
+        </>
       )}
       {chapters.map((chapter, index) => (
         <fieldset className={styles.courseOutlineEditor} key={chapter.id} id={chapterAnchor(chapter.id)} tabIndex={-1}
