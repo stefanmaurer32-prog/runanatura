@@ -16,3 +16,17 @@ export async function setPublicLearningOffer(slug: string, publishedAt: string, 
     : show ? 'angebot-oeffentlich-aktiv' : 'angebot-oeffentlich-aus';
   redirect(`/admin/kursmaterial/${slug}?meldung=${status}#oeffentliches-angebot`);
 }
+
+export async function setPublicLearningListing(slug: string, publishedAt: string, listed: boolean, form: FormData) {
+  const { supabase } = await requireCourseAdmin();
+  if (!isMaterialSlug(slug) || typeof listed !== 'boolean' || typeof publishedAt !== 'string'
+    || !Number.isFinite(Date.parse(publishedAt)) || (listed && form.get('approved') !== 'on')) {
+    redirect('/admin/kursmaterial');
+  }
+  const { data, error } = await supabase.rpc('runa_set_public_learning_listing', {
+    p_slug: slug, p_published_at: publishedAt, p_listed: listed
+  });
+  const status = error ? 'angebot-oeffentlich-fehler' : !data ? 'angebot-oeffentlich-konflikt'
+    : listed ? 'angebot-uebersicht-aktiv' : 'angebot-uebersicht-aus';
+  redirect(`/admin/kursmaterial/${slug}?meldung=${status}#oeffentliches-angebot`);
+}

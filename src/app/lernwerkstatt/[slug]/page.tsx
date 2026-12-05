@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isMaterialSlug } from '../../../lib/runa-courses';
-import { getPublicLearningOffer } from '../../../lib/public-learning-offers';
+import { getPublicLearningOffer, publicLearningCatalogPath } from '../../../lib/public-learning-offers';
 import PublicLearningOfferContent from '../../../components/PublicLearningOfferContent';
 import styles from '../../mitglieder/members.module.css';
 
@@ -19,6 +19,7 @@ export default async function PublicLearningOfferPage({ params }: { params: Prom
   if (!offer) notFound();
 
   return <section className={styles.members}>
+    {offer.listed && <Link href={publicLearningCatalogPath}>Zur Lernwerkstatt</Link>}
     <PublicLearningOfferContent offer={offer} />
     <div className={styles.materialActions}>
       <Link className={styles.primary} href={`/mitglieder/kursmaterial/${slug}`} prefetch={false}>Zum Angebot im Mitgliederbereich</Link>

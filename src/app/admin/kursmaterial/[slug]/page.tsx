@@ -29,6 +29,8 @@ export const metadata: Metadata = {
 };
 
 const notices = new Map([
+  ['angebot-uebersicht-aktiv', 'Das Lernangebot erscheint in der öffentlichen Übersicht.'],
+  ['angebot-uebersicht-aus', 'Das Lernangebot wurde aus der Übersicht entfernt. Der öffentliche Link bleibt gültig.'],
   ['angebot-oeffentlich-aktiv', 'Das Angebot ist über seinen öffentlichen Link erreichbar.'],
   ['angebot-oeffentlich-aus', 'Das öffentliche Angebot wurde zurückgezogen.'],
   ['angebot-oeffentlich-konflikt', 'Die veröffentlichte Fassung hat sich geändert. Prüfe die Vorschau erneut.'],
@@ -87,8 +89,10 @@ export default async function EditCourseMaterialPage({
   ]);
   if (!material) notFound();
 
-  const publicOfferActive = material.visible && !material.isTemplate
-    ? await getPublicLearningOffer(slug).then(offer => Boolean(offer)).catch(() => null) : false;
+  const publicOfferState = material.visible && !material.isTemplate
+    ? await getPublicLearningOffer(slug)
+      .then(offer => offer ? offer.listed ? 'listed' as const : 'link' as const : null)
+      .catch(() => 'unavailable' as const) : null;
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const retryTime = typeof meldung === 'string' && ['freigabe-datum', 'freigabe-zeitwahl', 'freigabe-zeitwechsel',
     'freigabe-konflikt', 'freigabe-fehler'].includes(meldung) ? readZurichLocalTimeInput(termin) : null;
@@ -199,7 +203,7 @@ export default async function EditCourseMaterialPage({
         </details>}
         {!material.isTemplate && material.visible && material.published && material.publishedAt && (
           <PublicLearningOfferReview slug={slug} published={material.published}
-            publishedAt={material.publishedAt} active={publicOfferActive} />
+            publishedAt={material.publishedAt} state={publicOfferState} />
         )}
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>

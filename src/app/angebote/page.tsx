@@ -2,6 +2,7 @@
 import Link from 'next/link';
 
 import type { Metadata } from 'next';
+import { hasPublicLearningOffers, publicLearningCatalogPath } from '../../lib/public-learning-offers';
 
 import {
 
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
 
 export default async function AngebotePage() {
 
+  const learningOffers = hasPublicLearningOffers().catch(() => false);
   let offers: PublicOffer[] = [];
 
   let loadError = false;
@@ -45,6 +47,7 @@ export default async function AngebotePage() {
 
   }
 
+  const hasLearningOffers = await learningOffers;
   const categories = Array.from(
 
     new Map(
@@ -72,6 +75,8 @@ export default async function AngebotePage() {
       <div className={styles.hero}>
 
         <h1>Unsere Angebote</h1>
+        {hasLearningOffers && <p><Link href={publicLearningCatalogPath}>Zur Runa Lernwerkstatt</Link></p>}
+
 
         <p>
 
