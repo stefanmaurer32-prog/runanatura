@@ -3,7 +3,7 @@ import 'server-only';
 import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseCurriculumByteLimit, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseCurriculumByteLimit, courseCurriculumBytes, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { courseDraftFileReferences, courseFileTypes, type CourseDraftFileReference } from './course-media-references';
 import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
@@ -124,7 +124,7 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
   if (input !== null && input !== '') {
-    if (typeof input !== 'string' || new TextEncoder().encode(input).length > courseCurriculumByteLimit) return null;
+    if (typeof input !== 'string' || courseCurriculumBytes(input) > courseCurriculumByteLimit) return null;
     try { chapters = readCourseCurriculum(JSON.parse(input)); } catch { return null; }
     if (!chapters) return null;
   }
