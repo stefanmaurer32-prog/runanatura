@@ -292,8 +292,13 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
           {block.kind === 'image' && <MediaPicker value={block.url ?? ''}
             onChange={url => onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />}
           {block.kind === 'document' && <>
-            <MediaPicker kind="pdf" value={block.url ?? ''} onChange={url =>
-              onChange(blocks.map(row => row.id === block.id ? { ...row, url } : row))} />
+            <MediaPicker kind="pdf" value={block.url ?? ''} onChange={(url, item) => {
+              const suggested = (item?.title?.trim() || item?.name || '').replace(/\.pdf$/i, '').trim();
+              const label = suggested.slice(0, courseBlockMaxLength('document')).trimEnd();
+              onChange(blocks.map(row => row.id === block.id
+                ? { ...row, url, text: row.text.trim() ? row.text : label }
+                : row));
+            }} />
             <label>Adresse des PDFs
               <input type="url" value={block.url ?? ''} maxLength={1400} required
                 ref={input => {

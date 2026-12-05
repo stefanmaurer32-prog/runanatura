@@ -18,7 +18,7 @@ type MediaItem = {
 
 type MediaPickerProps = {
   value: string;
-  onChange: (url: string) => void;
+  onChange: (url: string, item?: Pick<MediaItem, 'name' | 'title'>) => void;
   disabled?: boolean;
   kind?: 'image' | 'pdf';
 };
@@ -391,7 +391,7 @@ export default function MediaPicker({
       return;
     }
 
-    onChange(selectedItem.url);
+    onChange(selectedItem.url, { name: selectedItem.name, title: selectedItem.title });
 
     setOpen(false);
 

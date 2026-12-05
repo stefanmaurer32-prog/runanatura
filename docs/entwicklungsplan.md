@@ -99,6 +99,10 @@
 - Das private Entwicklungstagebuch ist aus der Lernwelt erreichbar. Einträge können eine freiwillige Stimmung enthalten. Mitglieder können ihre Einträge nach Text, Datum, Art und Stimmung filtern und als Textdatei exportieren.
 - «Zurück zu dir – Deine Reise zu mehr Selbstverbundenheit» liegt als Entwurf mit sechs Modulen, zwölf Lektionen, Übungen und zwei Sprechtexten zur Aufnahme vor. Der Kursentwurf verweist auf das begleitende Arbeitsbuch mit sechs digital und handschriftlich nutzbaren Arbeitsblättern. Fabienne prüft beide Entwürfe vor der Freigabe.
 
+- Mitglieder können ganze Arbeitsbücher und einzelne Arbeitsblätter drucken, als PDF speichern oder als Text herunterladen. Der Lösungsteil lässt sich ein- und ausblenden. Eigene gespeicherte Antworten können in die Druckansicht der aktuellen Übungsfassung übernommen werden. Fabienne prüft gespeicherte Entwürfe im Adminbereich in derselben Druckansicht.
+- Fabienne kann Inhaltsblöcke auch zwischen Lektionen eines Entwurfs kopieren, den Entwurf nach Lerninhalten durchsuchen und Selbstkontrollfragen vor dem Speichern ausprobieren. Reflexionsfragen können einen freiwilligen Beispielimpuls enthalten. Öffentliche PDFs aus der Medienbibliothek lassen sich als eigener Inhaltsblock verknüpfen. Beim Speichern wird der Medienbibliothekseintrag geprüft. Die bestehenden Löschregeln schützen Dateien in Entwürfen, Veröffentlichungen und älteren Fassungen.
+- Der Mitgliederbereich zeigt den Fortschritt pro Kapitel, blendet erledigte Lektionen auf Wunsch aus und bietet «Abschliessen und weiterlernen». Checklisten behalten ihre Häkchen beim Wechsel innerhalb desselben Browser-Tabs.
+
 ### Offene Lernwelt-Module
 
 1. Weitere Medien- und Übungsblöcke in den bestehenden Kurseditor integrieren.
