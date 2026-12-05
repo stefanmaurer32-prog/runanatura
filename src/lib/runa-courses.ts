@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import { courseAudioIds, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { courseFileReferences, courseFileTypes, type CourseFileReference } from './course-media-references';
+import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -66,13 +67,22 @@ export async function listLinkableWorkbooks({ supabase }: Member, slug: string) 
 }
 
 export async function getAdminCourseAccess({ supabase }: Member, slug: string) {
-  const [rule, grants, linked] = await Promise.all([
+  const [rule, grants, linked, windows] = await Promise.all([
     supabase.from('runa_course_access_settings').select('price_rappen,package_only,revision').eq('slug', slug).maybeSingle(),
     supabase.from('runa_course_entitlements').select('user_id,email').eq('slug', slug).order('email'),
-    supabase.from('runa_membership_courses').select('package_id').eq('slug', slug)
+    supabase.from('runa_membership_courses').select('package_id').eq('slug', slug),
+    supabase.from('runa_course_access_windows').select('user_id,email,starts_on,ends_on').eq('slug', slug).order('email')
   ]);
   if (rule.error || grants.error || linked.error) throw rule.error ?? grants.error ?? linked.error;
-  return { rule: rule.data, grants: grants.data, linked: linked.data };
+  return { rule: rule.data, grants: grants.data, linked: linked.data,
+    windows: windows.error ? null : windows.data as (CourseAccessWindow & { user_id: string; email: string })[] };
+}
+
+export async function getOwnCourseAccessWindow({ supabase, user }: Member, slug: string) {
+  const { data, error } = await supabase.from('runa_course_access_windows').select('starts_on,ends_on')
+    .eq('slug', slug).eq('user_id', user.id).maybeSingle();
+  if (error) throw error;
+  return data as CourseAccessWindow | null;
 }
 
 export function isMaterialSlug(value: unknown): value is string {

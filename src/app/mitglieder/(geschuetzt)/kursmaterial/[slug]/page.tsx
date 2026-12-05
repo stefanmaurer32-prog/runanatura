@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { getCourseCatalogue, getCourseFavorites, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
+import { getCourseCatalogue, getCourseFavorites, getOwnCourseAccessWindow, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
+import { courseAccessWindowStatus, courseAccessWindowText } from '../../../../../lib/course-access-window';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
@@ -53,14 +54,18 @@ export default async function MemberCourseMaterialPage({
   if (!isMaterialSlug(slug)) notFound();
 
   const member = await requireRunaMember();
-  const [material, favoriteIds, readingPositions] = await Promise.all([
+  const [material, favoriteIds, readingPositions, accessWindow] = await Promise.all([
     getVisibleMaterial(member, slug, { includeRevisedLessons: true }),
     !lektion ? getCourseFavorites(member, slug).catch(() => null) : null,
-    !lektion ? getCourseReadingPositions(member, slug).catch(() => null) : null
+    !lektion ? getCourseReadingPositions(member, slug).catch(() => null) : null,
+    !lektion ? getOwnCourseAccessWindow(member, slug).catch(() => null) : null
   ]);
   function renderFavorite(title: string) {
     return favoriteIds && <CourseFavorite slug={slug} title={title} active={favoriteIds.has(slug)} returnTo="detail" />;
   }
+  const windowNotice = accessWindow && <p className={styles.notice}>
+    Befristete Einzelfreischaltung · {courseAccessWindowStatus(accessWindow)} · {courseAccessWindowText(accessWindow)}
+  </p>;
   if (!material) {
     const [offer] = await getCourseCatalogue(member, slug);
     if (!offer) notFound();
@@ -76,6 +81,7 @@ export default async function MemberCourseMaterialPage({
         <CoursePresentation details={details} />
         <CourseOfferDetails details={details} />
         <CourseLessonSample details={details} />
+        {windowNotice}
         <section className={styles.profile}>
           <h2>Freischaltung erforderlich</h2>
           <CourseOffer slug={slug} price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />
@@ -116,6 +122,7 @@ export default async function MemberCourseMaterialPage({
       {!lektion && <>
         <CoursePresentation details={material.content.details} />
         <CourseOfferDetails details={material.content.details} />
+        {windowNotice}
       </>}
       {workbook?.is_workbook && <section className={styles.card} aria-labelledby="linked-workbook">
         <h2 id="linked-workbook">Begleitendes Arbeitsbuch</h2>
