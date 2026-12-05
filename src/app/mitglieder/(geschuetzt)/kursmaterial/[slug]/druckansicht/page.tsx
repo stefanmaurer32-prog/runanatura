@@ -42,6 +42,7 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   if (loesungen === 'aus') printQuery.set('loesungen', 'aus');
   const fullWorkbookHref = printQuery.size ? `${printPath}?${printQuery}` : printPath;
   if (worksheet) printQuery.set('lektion', worksheet.id);
+  const downloadHref = `${workbookPath}/download${printQuery.size ? `?${printQuery}` : ''}`;
   if (includeAnswers) printQuery.set('antworten', 'eigene');
   const answerQuery = new URLSearchParams(printQuery);
   if (includeAnswers) answerQuery.delete('antworten');
@@ -59,6 +60,9 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
           {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
         </Link>
         <WorkbookSolutionsLink path={printPath} query={printQuery} chapters={chapters} />
+        <a href={downloadHref} download>
+          {includeAnswers ? 'Text ohne eigene Antworten herunterladen' : 'Als Text herunterladen'}
+        </a>
         {answers !== null && <PrintWorkbook />}
       </div>
       {answers === null && <p role="alert">Deine Antworten konnten gerade nicht geladen werden.</p>}

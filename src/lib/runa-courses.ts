@@ -360,7 +360,11 @@ export async function setCourseFavorite({ supabase, user }: Member, slug: string
   if (error) throw error;
 }
 
-export async function downloadCourseMaterial(slug: string, filename = `runa-kursmaterial-${slug}.txt`, lessonId?: string) {
+export async function downloadCourseMaterial(
+  slug: string,
+  filename = `runa-kursmaterial-${slug}.txt`,
+  { lessonId, showSolutions = true }: { lessonId?: string; showSolutions?: boolean } = {}
+) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   const member = await getRunaMember();
   if (!member) return new Response('Anmeldung erforderlich', { status: 403, headers });
@@ -392,7 +396,7 @@ export async function downloadCourseMaterial(slug: string, filename = `runa-kurs
         if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
       }
     }
-    const solutions = courseQuizSolutions(lessons);
+    const solutions = showSolutions ? courseQuizSolutions(lessons) : [];
     if (solutions.length > 0) {
       parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
         [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
