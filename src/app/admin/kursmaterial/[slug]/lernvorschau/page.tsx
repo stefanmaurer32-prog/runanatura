@@ -5,6 +5,7 @@ import CourseBlocks from '../../../../../components/CourseBlocks';
 import { listCourseAudioChoices } from '../../../../../lib/runa-audio';
 import { getAdminMaterial, getMaterialVersion, isMaterialSlug, readMaterialVersionId, requireCourseAdmin } from '../../../../../lib/runa-courses';
 import styles from '../../../../mitglieder/members.module.css';
+import LessonPreviewWidth from './LessonPreviewWidth';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -52,31 +53,33 @@ export default async function LessonPreviewPage({ params, searchParams }: {
       {versionId === null ? 'Lektionsvorschau des gespeicherten Entwurfs.' : 'Lektionsvorschau der ausgewählten Fassung.'}
       {' '}Deine Testeingaben werden beim Verlassen der Lektion verworfen.
     </p>
-    <div className={styles.courseLayout}>
-      <nav className={styles.courseContents} aria-label="Lektionen in der Vorschau">
-        {content.chapters.filter(item => item.lessons.length > 0).map(item => <section key={item.id}>
-          <h2>{item.title}</h2>
-          <ol>{item.lessons.map(entry => <li key={entry.id}>
-            <Link href={lessonHref(entry.id)} prefetch={false} aria-current={entry.id === lesson.id ? 'page' : undefined}>
-              {entry.title}
-            </Link>
-          </li>)}</ol>
-        </section>)}
-      </nav>
-      <article className={styles.card}>
-        <p className={styles.meditationMeta}>{chapter.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</p>
-        <h2>{lesson.title}</h2>
-        {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-        <CourseBlocks key={lesson.id} blocks={lesson.blocks} audioTitles={audioTitles} mode="participant-preview" />
-        {lesson.exercise && <section className={styles.notice}>
-          <h3>Praxisübung</h3>
-          <p className={styles.materialText}>{lesson.exercise}</p>
-        </section>}
-        <nav className={styles.materialActions} aria-label="Lektion wechseln">
-          {previous && <Link href={lessonHref(previous.id)} prefetch={false}>Vorherige Lektion</Link>}
-          {next && <Link href={lessonHref(next.id)} prefetch={false}>Nächste Lektion</Link>}
+    <LessonPreviewWidth>
+      <div className={styles.courseLayout}>
+        <nav className={styles.courseContents} aria-label="Lektionen in der Vorschau">
+          {content.chapters.filter(item => item.lessons.length > 0).map(item => <section key={item.id}>
+            <h2>{item.title}</h2>
+            <ol>{item.lessons.map(entry => <li key={entry.id}>
+              <Link href={lessonHref(entry.id)} prefetch={false} aria-current={entry.id === lesson.id ? 'page' : undefined}>
+                {entry.title}
+              </Link>
+            </li>)}</ol>
+          </section>)}
         </nav>
-      </article>
-    </div>
+        <article className={styles.card}>
+          <p className={styles.meditationMeta}>{chapter.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</p>
+          <h2>{lesson.title}</h2>
+          {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
+          <CourseBlocks key={lesson.id} blocks={lesson.blocks} audioTitles={audioTitles} mode="participant-preview" />
+          {lesson.exercise && <section className={styles.notice}>
+            <h3>Praxisübung</h3>
+            <p className={styles.materialText}>{lesson.exercise}</p>
+          </section>}
+          <nav className={styles.materialActions} aria-label="Lektion wechseln">
+            {previous && <Link href={lessonHref(previous.id)} prefetch={false}>Vorherige Lektion</Link>}
+            {next && <Link href={lessonHref(next.id)} prefetch={false}>Nächste Lektion</Link>}
+          </nav>
+        </article>
+      </div>
+    </LessonPreviewWidth>
   </section>;
 }

@@ -527,6 +527,19 @@ audio.audioPlayer { display: block; }
 .courseContents [aria-current="page"] { font-weight: 700; }
 .courseComplete { display: block; font-size: .8rem; color: var(--olive); }
 
+.lessonPreviewFrame {
+  container: lesson-preview / inline-size;
+  margin-block-start: 1rem;
+  width: 100%;
+}
+
+.lessonPreviewFrame[data-narrow="true"] { width: min(100%, 360px); }
+.lessonPreviewFrame > .courseLayout > * { min-inline-size: 0; }
+
+@container lesson-preview (max-width: 680px) {
+  .lessonPreviewFrame > .courseLayout { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 680px) {
   .courseLayout { grid-template-columns: 1fr; }
 }
