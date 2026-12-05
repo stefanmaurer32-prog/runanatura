@@ -25,18 +25,24 @@ function TaskFields({ task }: { task?: DevelopmentTask }) {
   );
 }
 
-export default async function GoalTasks({ goalId, page, status }: { goalId: string; page: number; status?: string | string[] }) {
+export default async function GoalTasks({ goalId, page, status, focusTaskId }: {
+  goalId: string; page: number; status?: string | string[]; focusTaskId?: string;
+}) {
   const { supabase, user } = await requireRunaMember();
   const start = (page - 1) * developmentPageSize;
-  const [{ data, count, error }, exportable] = await Promise.all([
+  const [{ data, count, error }, exportable, focused] = await Promise.all([
     supabase.from(developmentTaskTable).select(taskFields, { count: 'exact' })
       .eq('goal_id', goalId).eq('user_id', user.id)
       .order('completed').order('due_on', { nullsFirst: false }).order('created_at').order('id')
       .range(start, start + developmentPageSize - 1),
     supabase.from(developmentTaskTable).select('id')
-      .eq('goal_id', goalId).eq('user_id', user.id).eq('completed', false).not('due_on', 'is', null).limit(1)
+      .eq('goal_id', goalId).eq('user_id', user.id).eq('completed', false).not('due_on', 'is', null).limit(1),
+    focusTaskId ? supabase.from(developmentTaskTable).select(taskFields)
+      .eq('id', focusTaskId).eq('goal_id', goalId).eq('user_id', user.id).maybeSingle() : null
   ]);
-  const tasks = (data ?? []) as DevelopmentTask[];
+  const listed = (data ?? []) as DevelopmentTask[];
+  const focusTask = focused?.data as DevelopmentTask | null | undefined;
+  const tasks = focusTask ? [focusTask, ...listed.filter(task => task.id !== focusTask.id)] : listed;
   const message = typeof status === 'string' ? messages.get(status) : null;
 
   return (
@@ -50,14 +56,19 @@ export default async function GoalTasks({ goalId, page, status }: { goalId: stri
         <TaskFields />
         <button type="submit" className={styles.primary}>Aufgabe hinzufügen</button>
       </form>
-      {error ? <p role="alert">Deine Aufgaben konnten nicht geladen werden.</p> : tasks.length ? (
+      {error && <p role="alert">Deine Aufgabenliste konnte nicht geladen werden.</p>}
+      {focusTaskId && !tasks.some(task => task.id === focusTaskId) && (
+        <p id={`aufgabe-${focusTaskId}`} role="status">Die verlinkte Aufgabe ist nicht verfügbar.</p>
+      )}
+      {tasks.length ? (
         <ul className={styles.materialCards}>
           {tasks.map(task => {
             const change = changeDevelopmentTask.bind(null, goalId, task.id, task.revision);
             const statusLabel = task.completed ? 'Aufgabe wieder öffnen' : 'Aufgabe abschliessen';
             return (
-              <li key={task.id} className={styles.card}>
+              <li key={task.id} id={`aufgabe-${task.id}`} className={styles.card}>
                 <h3 className={styles.developmentTitle}>{task.title}</h3>
+                {task.id === focusTaskId && <p className={styles.meditationMeta}>Ausgewählte Aufgabe</p>}
                 <p>{task.completed ? 'Erledigt' : 'Offen'}{task.due_on && ` · Termin ${formatDevelopmentDate(task.due_on)}`}</p>
                 {!task.completed && task.due_on && <p>
                   <a href={`${developmentPlanPath}/${goalId}/aufgaben/${task.id}/kalender`} download
@@ -84,7 +95,7 @@ export default async function GoalTasks({ goalId, page, status }: { goalId: stri
             );
           })}
         </ul>
-      ) : <p>{page === 1 ? 'Zu diesem Ziel sind noch keine Aufgaben erfasst.' : 'Auf dieser Seite gibt es keine Aufgaben.'}</p>}
+      ) : !error && <p>{page === 1 ? 'Zu diesem Ziel sind noch keine Aufgaben erfasst.' : 'Auf dieser Seite gibt es keine Aufgaben.'}</p>}
       {!error && <PlanPages page={page} total={count ?? 0} path={`${developmentPlanPath}/${goalId}`}
         parameter="aufgabenSeite" anchor="#aufgaben" label="Aufgabenseiten" />}
     </section>

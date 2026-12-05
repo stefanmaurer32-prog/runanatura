@@ -18,7 +18,9 @@ function TaskDates({ tasks, today }: { tasks: TaskDue[]; today: string }) {
       {tasks.map(task => {
         const path = `${developmentPlanPath}/${task.goal_id}`;
         return <li key={task.id} className={styles.card}>
-          <strong>{task.title}</strong>
+          <strong><Link href={`${path}?aufgabeId=${encodeURIComponent(task.id)}#aufgabe-${task.id}`} prefetch={false}>
+            {task.title}
+          </Link></strong>
           <p><time dateTime={task.due_on}>{task.due_on === today ? 'Heute' : formatDevelopmentDate(task.due_on)}</time></p>
           <p><Link href={`${path}#aufgaben`} prefetch={false}>{task.runa_development_goals.title}</Link></p>
           <a href={`${path}/aufgaben/${task.id}/kalender`} download

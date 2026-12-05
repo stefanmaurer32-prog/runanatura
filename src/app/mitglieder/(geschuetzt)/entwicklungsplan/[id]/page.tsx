@@ -31,11 +31,11 @@ const messages=new Map([
 ]);
 
 export default async function DevelopmentGoalPage({ params,searchParams }: {
-  params:Promise<{id:string}>;searchParams:Promise<{meldung?:string|string[];seite?:string|string[];aufgabe?:string|string[];aufgabenSeite?:string|string[]}>
+  params:Promise<{id:string}>;searchParams:Promise<{meldung?:string|string[];seite?:string|string[];aufgabe?:string|string[];aufgabeId?:string|string[];aufgabenSeite?:string|string[]}>
 }) {
   const member=await requireRunaMember();
   const { supabase,user }=member;
-  const [{id},{meldung,seite,aufgabe,aufgabenSeite}]=await Promise.all([params,searchParams]);
+  const [{id},{meldung,seite,aufgabe,aufgabeId,aufgabenSeite}]=await Promise.all([params,searchParams]);
   if(!developmentId(id)) notFound();
   const page=developmentPage(seite);
   const start=(page-1)*developmentPageSize;
@@ -71,7 +71,7 @@ export default async function DevelopmentGoalPage({ params,searchParams }: {
       </form>
     </section>
 
-    <GoalTasks goalId={id} page={developmentPage(aufgabenSeite)} status={aufgabe} />
+    <GoalTasks goalId={id} page={developmentPage(aufgabenSeite)} status={aufgabe} focusTaskId={developmentId(aufgabeId) ? aufgabeId : undefined} />
 
     <section className={styles.profile} aria-labelledby="record-development-progress">
       <h2 id="record-development-progress">Fortschritt festhalten</h2>
