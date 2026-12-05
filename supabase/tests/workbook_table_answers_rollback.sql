@@ -24,7 +24,7 @@ begin
     jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'title','Kapitel','lessons',
       jsonb_build_array(jsonb_build_object('id',lesson,'title','Übung','text','Text','blocks',
         jsonb_build_array(jsonb_build_object('id',block,'kind','table','text','Plan',
-          'table','{"columns":["Tag","Notiz"],"rows":[["Montag",""]],"fillable":true}'::jsonb)))))),true);
+          'table','{"columns":["Tag","Notiz","Status"],"rows":[["Montag","",""]],"fillable":true,"choices":[[],[],["Offen","Erledigt"]]}'::jsonb)))))),true);
 end;
 $fixtures$;
 
@@ -51,11 +51,12 @@ begin
   if public.runa_save_workbook_table_answer(book,lesson,block,2,null,'{"0-1":"QA"}') is not null
      or public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"0-0":"Vorgegebene Zelle"}') is not null
      or public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"1-1":"Fehlende Zelle"}') is not null
+     or public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"0-2":"Beliebig"}') is not null
      or public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"0-1":5}') is not null
      or public.runa_save_workbook_table_answer(book,lesson,block,1,null,jsonb_build_object('0-1',repeat('x',301))) is not null then
     raise exception 'Invalid version or cell was accepted';
   end if;
-  revision_before := public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"0-1":"Meine Notiz"}');
+  revision_before := public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"0-1":"Meine Notiz","0-2":"Offen"}');
   if revision_before is null then raise exception 'Saving a private table failed'; end if;
   select id into strict answer_id from public.runa_workbook_table_answers where slug=book and revision=revision_before;
   if public.runa_save_workbook_table_answer(book,lesson,block,1,null,'{"0-1":"Stale create"}') is not null then

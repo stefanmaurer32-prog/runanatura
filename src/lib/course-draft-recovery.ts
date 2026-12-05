@@ -17,7 +17,9 @@ function isEditableBlock(value: unknown) {
   if (images !== undefined && (!Array.isArray(images) ||
       !images.every(image => isRecord(image) && isString(image.url) && isString(image.alt)))) return false;
   if (table !== undefined && (!isRecord(table) || !Array.isArray(table.columns) || !table.columns.every(isString) ||
-      !Array.isArray(table.rows) || !table.rows.every(row => Array.isArray(row) && row.every(isString)))) return false;
+      !Array.isArray(table.rows) || !table.rows.every(row => Array.isArray(row) && row.every(isString)) ||
+      (table.choices !== undefined && (!Array.isArray(table.choices) ||
+        !table.choices.every(list => Array.isArray(list) && list.every(isString)))))) return false;
   return scale === undefined || (isRecord(scale) && (scale.steps === 5 || scale.steps === 10) &&
     isString(scale.lowLabel) && isString(scale.highLabel));
 }

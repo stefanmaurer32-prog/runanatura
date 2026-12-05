@@ -84,19 +84,27 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
   return <div>
     <table className={styles.courseTable}>
       <caption>{title}</caption>
-      <thead><tr>{table.columns.map((column, index) => <th key={index} scope="col">{column}</th>)}</tr></thead>
+      <thead><tr>{table.columns.map((column, index) => <th key={index} scope="col">
+        {column}
+        {!interactive && table.choices?.[index]?.length ? <small className={styles.courseTableChoices}>
+          {table.choices[index].join(' · ')}
+        </small> : null}
+      </th>)}</tr></thead>
       <tbody>{table.rows.map((row, rowIndex) => <tr key={rowIndex}>
         {row.map((cell, columnIndex) => {
           const key = `${rowIndex}-${columnIndex}`;
-          return <td key={columnIndex}>{fillable && !cell ? (
-            <textarea className={styles.courseTableInput} rows={2} maxLength={courseTableLimits.cell}
-              aria-label={`${table.columns[columnIndex]} · Zeile ${rowIndex + 1}`}
-              value={entries[key] ?? ''}
-              onChange={event => {
-                const value = event.target.value;
-                setEntries(current => ({ ...current, [key]: value }));
-              }} />
-          ) : cell}</td>;
+          const options = table.choices?.[columnIndex] ?? [];
+          const label = `${table.columns[columnIndex]} · Zeile ${rowIndex + 1}`;
+          const update = (value: string) => setEntries(current => ({ ...current, [key]: value }));
+          if (!fillable || cell) return <td key={columnIndex}>{cell}</td>;
+          return <td key={columnIndex}>{options.length ? (
+            <select className={styles.courseTableInput} aria-label={label} value={entries[key] ?? ''}
+              onChange={event => update(event.target.value)}>
+              <option value="">Wählen</option>
+              {options.map(option => <option key={option} value={option}>{option}</option>)}
+            </select>
+          ) : <textarea className={styles.courseTableInput} rows={2} maxLength={courseTableLimits.cell}
+            aria-label={label} value={entries[key] ?? ''} onChange={event => update(event.target.value)} />}</td>;
         })}
       </tr>)}</tbody>
     </table>

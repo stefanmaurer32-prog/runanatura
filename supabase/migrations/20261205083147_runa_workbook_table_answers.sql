@@ -35,6 +35,7 @@ declare
   selected_block jsonb;
   table_layout jsonb;
   cell record;
+  choices jsonb;
   row_index integer;
   column_index integer;
   saved_revision uuid;
@@ -72,6 +73,9 @@ begin
     row_index := split_part(cell.key, '-', 1)::integer;
     column_index := split_part(cell.key, '-', 2)::integer;
     if table_layout->'rows'->row_index->column_index is distinct from '""'::jsonb then return null; end if;
+    choices := table_layout->'choices'->column_index;
+    if jsonb_typeof(choices) = 'array' and jsonb_array_length(choices) > 0
+        and not (choices ? (cell.value #>> '{}')) then return null; end if;
   end loop;
 
   if p_revision is null then

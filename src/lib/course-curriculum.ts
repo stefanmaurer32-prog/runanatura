@@ -12,7 +12,7 @@ type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
 export type CourseGalleryImage = { url: string; alt: string };
 export type CourseScale = { steps: 5 | 10; lowLabel: string; highLabel: string };
-export type CourseTable = { columns: string[]; rows: string[][]; fillable?: true };
+export type CourseTable = { columns: string[]; rows: string[][]; fillable?: true; choices?: string[][] };
 export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[]; table?: CourseTable; scale?: CourseScale };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
@@ -21,7 +21,7 @@ export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, 
 export const courseBlockLimit = 12;
 export const courseGalleryLimit = 6;
 export const courseScaleLabelLimit = 80;
-export const courseTableLimits = { columns: 4, rows: 12, heading: 80, cell: 300 };
+export const courseTableLimits = { columns: 4, rows: 12, heading: 80, cell: 300, choices: 10, choice: 80 };
 export const courseReflectionExampleLimit = 1200;
 export const courseVideoTranscriptLimit = 8000;
 export const courseFlashcardBackLimit = 3000;
@@ -52,16 +52,26 @@ export function createCourseTable(): CourseTable {
 
 function readCourseTable(value: unknown): CourseTable | null {
   if (!value || typeof value !== 'object') return null;
-  const { columns, rows, fillable } = value as Partial<CourseTable>;
+  const { columns, rows, fillable, choices } = value as Partial<CourseTable>;
   if (!Array.isArray(columns) || columns.length < 2 || columns.length > courseTableLimits.columns ||
       columns.some(column => typeof column !== 'string' || !column.trim() || column.length > courseTableLimits.heading || /[\r\n]/.test(column)) ||
       !Array.isArray(rows) || !rows.length || rows.length > courseTableLimits.rows ||
       rows.some(row => !Array.isArray(row) || row.length !== columns.length ||
         row.some(cell => typeof cell !== 'string' || cell.length > courseTableLimits.cell))) return null;
+  let options: string[][] | undefined;
+  if (choices !== undefined) {
+    if (!Array.isArray(choices) || choices.length !== columns.length || choices.some(list => !Array.isArray(list) ||
+      list.some(option => typeof option !== 'string' || /[\r\n]/.test(option)))) return null;
+    options = choices.map(list => list.map(option => option.trim()).filter(Boolean));
+    if (options.some(list => list.length === 1 || list.length > courseTableLimits.choices ||
+      list.some(option => option.length > courseTableLimits.choice) ||
+      new Set(list.map(option => option.normalize().toLowerCase())).size !== list.length)) return null;
+  }
   return {
     columns: columns.map(column => column.trim()),
     rows: rows.map(row => row.map(cell => cell.trim())),
-    ...(fillable === true && { fillable: true })
+    ...(fillable === true && { fillable: true }),
+    ...(options?.some(list => list.length) && { choices: options })
   };
 }
 
@@ -283,7 +293,8 @@ export function copyCourseBlock(block: CourseBlock): CourseBlock {
   return {
     ...block, id: crypto.randomUUID(),
     ...(block.scale && { scale: { ...block.scale } }),
-    ...(block.table && { table: { ...block.table, columns: [...block.table.columns], rows: block.table.rows.map(row => [...row]) } }),
+    ...(block.table && { table: { ...block.table, columns: [...block.table.columns], rows: block.table.rows.map(row => [...row]),
+      ...(block.table.choices && { choices: block.table.choices.map(list => [...list]) }) } }),
     ...(block.images && { images: block.images.map(image => ({ ...image })) }),
     ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options], correctIndices: [...block.quiz.correctIndices] } })
   };

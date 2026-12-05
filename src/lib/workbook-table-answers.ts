@@ -24,5 +24,6 @@ export function workbookTableRows(table: CourseTable, entries: WorkbookTableEntr
 
 export function sameWorkbookTableLayout(previous: CourseTable, current: CourseTable) {
   return JSON.stringify(previous.columns) === JSON.stringify(current.columns) &&
-    JSON.stringify(previous.rows) === JSON.stringify(current.rows);
+    JSON.stringify(previous.rows) === JSON.stringify(current.rows) &&
+    JSON.stringify(previous.choices ?? []) === JSON.stringify(current.choices ?? []);
 }

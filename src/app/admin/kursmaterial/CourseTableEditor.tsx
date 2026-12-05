@@ -8,13 +8,15 @@ export default function CourseTableEditor({ table, onChange }: {
 }) {
   const { columns, rows } = table;
   const maxColumns = columns.length >= courseTableLimits.columns;
-  const empty = columns.every(column => !column.trim()) && rows.every(row => row.every(cell => !cell.trim()));
+  const empty = columns.every(column => !column.trim()) && rows.every(row => row.every(cell => !cell.trim())) &&
+    !table.choices?.some(list => list.some(option => option.trim()));
 
   function removeColumn(index: number) {
     onChange({
       ...table,
       columns: columns.filter((_, position) => position !== index),
-      rows: rows.map(row => row.filter((_, position) => position !== index))
+      rows: rows.map(row => row.filter((_, position) => position !== index)),
+      choices: table.choices?.filter((_, position) => position !== index)
     });
   }
 
@@ -39,13 +41,21 @@ export default function CourseTableEditor({ table, onChange }: {
               columns: columns.map((value, position) => position === index ? event.target.value : value)
             })} />
         </label>
+        {table.fillable && <label>Auswahloptionen für Spalte {index + 1} (freiwillig)
+          <textarea rows={3} maxLength={courseTableLimits.choices * (courseTableLimits.choice + 1)}
+            value={table.choices?.[index]?.join('\n') ?? ''}
+            onChange={event => onChange({ ...table, choices: columns.map((_, position) => position === index
+              ? event.target.value.split('\n') : table.choices?.[position] ?? []) })} />
+          <small>Erfasse zwei bis zehn Optionen, je eine pro Zeile. Ohne Optionen bleibt die Spalte ein Freitextfeld.</small>
+        </label>}
         <button type="button" className={styles.secondary} disabled={columns.length <= 2}
           aria-label={`Spalte ${index + 1} entfernen`} onClick={() => removeColumn(index)}>Entfernen</button>
       </div>)}
     </div>
     <div>
       <button type="button" className={styles.secondary} disabled={maxColumns}
-        onClick={() => onChange({ ...table, columns: [...columns, ''], rows: rows.map(row => [...row, '']) })}>Spalte hinzufügen</button>
+        onClick={() => onChange({ ...table, columns: [...columns, ''], rows: rows.map(row => [...row, '']),
+          choices: table.choices ? [...table.choices, []] : undefined })}>Spalte hinzufügen</button>
     </div>
     {rows.map((row, rowIndex) => <fieldset className={styles.courseOutlineEditor} key={rowIndex}>
       <legend>Zeile {rowIndex + 1}</legend>

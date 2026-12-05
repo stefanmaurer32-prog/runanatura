@@ -361,6 +361,7 @@ audio.audioPlayer { display: block; }
 }
 .courseTable th { background: #edf2e7; }
 .courseTable tr { break-inside: avoid; }
+.courseTableChoices { display: block; margin-top: .25rem; font-weight: 400; }
 .courseTableInput {
   box-sizing: border-box;
   width: 100%;
