@@ -16,6 +16,7 @@ import CourseProgressButtons from './CourseProgressButtons';
 import CourseOffer from '../CourseOffer';
 import CourseFavorite, { FavoriteNotice } from '../CourseFavorite';
 import CourseGoals from '../CourseGoals';
+import CourseLessonSample from '../../../../../components/CourseLessonSample';
 import CoursePresentation from '../../../../../components/CoursePresentation';
 import { readCourseDetails } from '../../../../../lib/course-details';
 
@@ -62,6 +63,7 @@ export default async function MemberCourseMaterialPage({
   if (!material) {
     const [offer] = await getCourseCatalogue(member, slug);
     if (!offer) notFound();
+    const details = readCourseDetails(offer.details) ?? {};
     return (
       <section className={styles.members}>
         <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
@@ -70,7 +72,8 @@ export default async function MemberCourseMaterialPage({
         {renderFavorite(offer.title)}
         {offer.is_workbook && <p>Digitales Arbeitsbuch</p>}
         {offer.summary && <p>{offer.summary}</p>}
-        <CoursePresentation details={readCourseDetails(offer.details) ?? {}} />
+        <CoursePresentation details={details} />
+        <CourseLessonSample details={details} />
         <section className={styles.profile}>
           <h2>Freischaltung erforderlich</h2>
           <CourseOffer slug={slug} price={offer.price_rappen} packageOnly={offer.package_only} packageNames={offer.package_names} />

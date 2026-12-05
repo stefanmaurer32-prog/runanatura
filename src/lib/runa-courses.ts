@@ -96,7 +96,9 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     audience: form.get('audience') ?? '',
     prerequisites: form.get('prerequisites') ?? '',
     introVideo: form.get('introVideo') ?? '',
-    linkedWorkbook: workbook || !form.get('curriculum') ? '' : form.get('linkedWorkbook') ?? ''
+    linkedWorkbook: workbook || !form.get('curriculum') ? '' : form.get('linkedWorkbook') ?? '',
+    previewTitle: form.get('previewTitle') ?? '',
+    previewText: form.get('previewText') ?? ''
   });
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
@@ -105,7 +107,7 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
     try { chapters = readCourseCurriculum(JSON.parse(input)); } catch { return null; }
     if (!chapters) return null;
   }
-  return title && summary !== null && text && details && (!workbook || chapters) ? { title, summary, text, chapters, workbook, details } : null;
+  return title && summary !== null && text && details && (!(workbook || details.previewText) || chapters) ? { title, summary, text, chapters, workbook, details } : null;
 }
 
 function materialContent(row: MaterialRow): MaterialContent {
@@ -115,7 +117,8 @@ function materialContent(row: MaterialRow): MaterialContent {
 
 function sameCourseDetails(a: CourseDetails, b: CourseDetails) {
   return a.coverImage === b.coverImage && a.audience === b.audience
-    && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo && a.linkedWorkbook === b.linkedWorkbook;
+    && a.prerequisites === b.prerequisites && a.introVideo === b.introVideo && a.linkedWorkbook === b.linkedWorkbook
+    && a.previewTitle === b.previewTitle && a.previewText === b.previewText;
 }
 
 export function sameCourseContent(a: MaterialContent, b: MaterialContent) {

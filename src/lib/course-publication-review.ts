@@ -87,7 +87,9 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
     previous.details.audience !== current.details.audience && 'Zielgruppe',
     previous.details.prerequisites !== current.details.prerequisites && 'Voraussetzungen',
     previous.details.introVideo !== current.details.introVideo && 'Einführungsvideo',
-    previous.details.linkedWorkbook !== current.details.linkedWorkbook && 'Begleitendes Arbeitsbuch'
+    previous.details.linkedWorkbook !== current.details.linkedWorkbook && 'Begleitendes Arbeitsbuch',
+    (previous.details.previewTitle !== current.details.previewTitle
+      || previous.details.previewText !== current.details.previewText) && 'Lektionsprobe'
   ].filter(Boolean);
   if (fields.length) add('details', `Geänderte Angaben · ${fields.join(', ')}`);
 

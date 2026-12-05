@@ -123,19 +123,21 @@
 
 - Mitglieder können zu Lektionen private Notizen speichern. «Meine Notizen» zeigt gespeicherte Einträge auch nach Ende des Kurszugangs an und bietet eine Löschmöglichkeit. Änderungen prüfen die aktuelle Fassung und den zuletzt geladenen Stand der Notiz. Die Notizensuche berücksichtigt Notiztext, Kurs- oder Lektionstitel und übermittelt Suchbegriffe im Formular. Der Textdownload umfasst alle Notizen der gewählten Suche.
 
+- Fabienne kann im Kurs- oder Arbeitsbuchentwurf eine separate Lektionsprobe erfassen, Titel und Text aus einer Lektion kopieren und die Angebotsvorschau prüfen. Angemeldete Mitglieder sehen die veröffentlichte Probe auf der Angebotsseite vor der Freischaltung. Die Probe lässt sich bei der nächsten Veröffentlichung entfernen.
+
 ### Prüfung vor der Live-Freigabe
 
 - Der Render-Dienst veröffentlicht Änderungen auf `main` automatisch. Eine Zusammenführung der Lernwelt-Änderungen setzt deshalb die Freigabe für die Live-Webseite voraus.
-- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus, Kursstatistik und Lektionsnotizen anwenden.
-- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus, Kursstatistik und Lektionsnotizen sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
-- Für den Freigabetest die vier Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen, private Notizen und die Admin-Fortschrittsübersicht zusammen prüfen.
+- Supabase führt zehn ältere Kursmigrationen unter anderen Versionsnummern. Der getrennte GitHub-Entwurf zur Angleichung enthält die geprüften Dateiumbenennungen. Vor der Freigabe die registrierte Historie vergleichen und nur die tatsächlich ausstehenden Migrationen für private Tabelleneingaben, Lektionsstatus, Kursstatistik, Lektionsnotizen und Lektionsproben anwenden.
+- Die SQL-Dateien für private Tabellenantworten, Lektionsstatus, Kursstatistik, Lektionsnotizen und Lektionsproben sind dauerhaft als Migrationen in GitHub gespeichert. Die zugehörigen Prüfdateien in `supabase/tests` sind Testabfragen mit Rollback. Sie verwenden Beispielkonten und prüfen Kontotrennung, Versionswechsel, Kursfreigabe und aggregierte Zahlen.
+- Für den Freigabetest die fünf Migrationen in einer getrennten Testdatenbank anwenden. Mit Testkonten Anmeldung, Arbeitsbuchantworten, Tabellensicherung, überarbeitete Lektionen, private Notizen die Admin-Fortschrittsübersicht und die Lektionsprobe vor der Freischaltung zusammen prüfen.
 
 ### Offene Lernwelt-Module
 
 1. Weitere Medien- und Übungsblöcke in den bestehenden Kurseditor integrieren.
 2. Interaktive Übungen und Datei-Verweise aus der Medienbibliothek ausbauen. Kategorien, Suche, Mehrfachverwendung und Löschschutz für verknüpfte Dateien berücksichtigen.
 3. Die freiwillige Freigabe einzelner Tagebucheinträge ergänzen. Persönliche Arbeitsbuchantworten bleiben nur nach ausdrücklicher Freigabe einsehbar.
-4. Die vorhandenen Freischaltungen um öffentliche kostenlose Inhalte, Vorschaulektionen, befristete Zugänge und Kursstartmodelle erweitern. Zeit-, Fortschritts- und Gruppenkriterien serverseitig prüfen. Workshops und Coaching mit bestehenden Buchungen und Angebotsberechtigungen verbinden.
+4. Die vorhandenen Freischaltungen um öffentliche kostenlose Inhalte, befristete Zugänge und Kursstartmodelle erweitern. Zeit-, Fortschritts- und Gruppenkriterien serverseitig prüfen. Workshops und Coaching mit bestehenden Buchungen und Angebotsberechtigungen verbinden.
 5. Begleithefte, Arbeitsblätter und Zertifikate im Runa-Design druckbar machen. Dokumentenvorschau, persönliche Freigabe und nachvollziehbare Zertifikatsnummern ergänzen. Teilnahmebestätigungen von anerkannten Abschlüssen unterscheiden.
 6. Je veröffentlichtem strukturiertem Kurs und Arbeitsbuch zeigt «Kursfortschritt» die Zahl der Mitglieder mit Lektionsabschlüssen, die vollständigen Abschlüsse und die Anzahl Abschlüsse je Lektion. Die Übersicht verwendet die aktuelle Veröffentlichung und bietet einen CSV-Export der Summen zur angezeigten Fassung. Teilnehmendenverwaltung, Bewertungen, Verkaufsstatistiken und Zertifikate weiter ergänzen. Private Reflexionen und Tagebucheinträge bleiben aus der Statistik ausgeschlossen.
 7. Den KI-Kursassistenten und den freiwilligen Lernbegleiter auf Basis der bestehenden KI-Schnittstellen vorbereiten. Fabienne prüft erstellte Entwürfe vor der Veröffentlichung. Persönliche Antworten und Tagebücher dürfen erst nach ausdrücklicher Zustimmung in einen KI-Aufruf einfliessen.

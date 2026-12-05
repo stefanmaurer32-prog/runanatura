@@ -39,6 +39,7 @@ export default function MaterialDraftForm({
   const [showPreview, setShowPreview] = useState(false);
   const [starterAdded, setStarterAdded] = useState(false);
   const previewId = useId();
+  const sampleLessons = draft.chapters?.flatMap(chapter => chapter.lessons).filter(lesson => lesson.text.trim()) ?? [];
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
   const { recovery, stored, clearRecovery } = useCourseDraftRecovery(
@@ -127,6 +128,37 @@ export default function MaterialDraftForm({
           </label>
         ))}
       </details>
+      {draft.chapters && <details className={styles.savedPreview} open={Boolean(content.details.previewTitle)}
+        onInvalidCapture={event => { event.currentTarget.open = true; }}>
+        <summary>Lektionsprobe vor der Freischaltung</summary>
+        <p>Die veröffentlichte Probe ist für angemeldete Mitglieder sichtbar, die den Kurs noch nicht freigeschaltet haben.</p>
+        {sampleLessons.length > 0 && !draft.details.previewTitle && !draft.details.previewText && <label>
+          Titel und Text aus Lektion übernehmen
+          <select value="" disabled={pending} onChange={event => {
+            const lesson = sampleLessons.find(item => item.id === event.target.value);
+            if (lesson) setDraft(current => ({ ...current, details: { ...current.details,
+              previewTitle: lesson.title, previewText: lesson.text } }));
+          }}>
+            <option value="">Lektion auswählen</option>
+            {sampleLessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
+          </select>
+        </label>}
+        <label>
+          Titel der Probe
+          <input name="previewTitle" value={draft.details.previewTitle ?? ''} maxLength={courseDetailLimits.previewTitle}
+            onChange={event => updateDetail('previewTitle', event.target.value)}
+            required={Boolean(draft.details.previewText?.trim())} />
+        </label>
+        <label>
+          Text der Probe
+          <textarea name="previewText" rows={5} value={draft.details.previewText ?? ''} maxLength={courseDetailLimits.previewText}
+            onChange={event => updateDetail('previewText', event.target.value)}
+            required={Boolean(draft.details.previewTitle?.trim())} />
+        </label>
+        {(draft.details.previewTitle || draft.details.previewText) && <button type="button" className={styles.secondary}
+          disabled={pending} onClick={() => setDraft(current => ({ ...current, details: { ...current.details,
+            previewTitle: '', previewText: '' } }))}>Lektionsprobe entfernen</button>}
+      </details>}
       <label>
         <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />
