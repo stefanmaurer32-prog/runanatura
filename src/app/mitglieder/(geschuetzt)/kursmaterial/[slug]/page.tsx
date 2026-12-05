@@ -4,10 +4,9 @@ import { notFound } from 'next/navigation';
 
 import { getCourseCatalogue, getCourseFavorites, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../lib/runa-member';
-import { workbookTableAnswerFields, type WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
-import { getWorkbookAnswerStatuses, getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
+import { getWorkbookAnswerStatuses, getWorkbookAnswer, getWorkbookTableAnswers, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
@@ -96,9 +95,7 @@ export default async function MemberCourseMaterialPage({
       ? getWorkbookAnswerStatuses(member, slug, material.content.chapters.flatMap(chapter => chapter.lessons)).catch(() => null)
       : undefined,
     material.content.workbook && lesson?.blocks?.some(block => block.table?.fillable)
-      ? member.supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
-        .eq('user_id', member.user.id).eq('slug', slug).eq('lesson_id', lesson.id)
-        .then(({ data, error }) => error ? null : data as unknown as WorkbookTableAnswer[])
+      ? getWorkbookTableAnswers(member, slug, [lesson]).catch(() => null)
       : undefined
   ]);
 

@@ -3,19 +3,27 @@ import type { CourseChapter } from '../lib/course-curriculum';
 import { courseSelfCheckSolutions, courseReflectionExamples } from '../lib/course-curriculum';
 import type { MaterialContent } from '../lib/runa-courses';
 import { workbookExerciseHash, type WorkbookAnswer } from '../lib/runa-workbook-answers';
+import type { WorkbookTableAnswer } from '../lib/workbook-table-answers';
 import styles from '../app/mitglieder/members.module.css';
 
 type PrintAnswer = Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>;
 
-export default function WorkbookPrintContent({ workbook, chapters, showIntroduction = true, showSolutions = true, answers = [], audioTitles }: {
+export default function WorkbookPrintContent({ workbook, chapters, showIntroduction = true, showSolutions = true, answers = [], tableAnswers = [], audioTitles }: {
   workbook: Pick<MaterialContent, 'title' | 'summary' | 'text'>;
   chapters: CourseChapter[];
   showIntroduction?: boolean;
   showSolutions?: boolean;
   answers?: PrintAnswer[];
+  tableAnswers?: WorkbookTableAnswer[];
   audioTitles?: Map<string, string>;
 }) {
   const byLesson = new Map(answers.map(answer => [answer.lesson_id, answer]));
+  const tablesByLesson = new Map<string, WorkbookTableAnswer[]>();
+  for (const table of tableAnswers) {
+    const tables = tablesByLesson.get(table.lesson_id) ?? [];
+    tables.push(table);
+    tablesByLesson.set(table.lesson_id, tables);
+  }
   const lessons = chapters.flatMap(chapter => chapter.lessons);
   const solutions = showSolutions ? courseSelfCheckSolutions(lessons) : [];
   const examples = showSolutions ? courseReflectionExamples(lessons) : [];
@@ -37,7 +45,7 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
             return <article className={styles.workbookLesson} key={lesson.id}>
               <h3>{lesson.title}</h3>
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-              <CourseBlocks blocks={lesson.blocks} heading="h4" audioTitles={audioTitles} mode="print" />
+              <CourseBlocks blocks={lesson.blocks} heading="h4" audioTitles={audioTitles} mode="print" printTableAnswers={tablesByLesson.get(lesson.id)} />
               {lesson.exercise && (
                 <section className={styles.workbookExercise}>
                   <h4>Praxisübung</h4>

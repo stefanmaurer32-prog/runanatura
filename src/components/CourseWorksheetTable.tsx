@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { courseTableLimits, courseTableText, type CourseTable } from '../lib/course-curriculum';
 import { saveWorkbookTableEntries } from '../app/mitglieder/(geschuetzt)/kursmaterial/workbook-table-actions';
-import { workbookTableRows, type WorkbookTableAnswer } from '../lib/workbook-table-answers';
+import { sameWorkbookTableLayout, workbookTableRows, type WorkbookTableAnswer } from '../lib/workbook-table-answers';
 import styles from '../app/mitglieder/members.module.css';
 
 export default function CourseWorksheetTable({ title, table, interactive, download, storage }: {
@@ -14,8 +14,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
   storage?: { slug: string; lessonId: string; blockId: string; version: number; saved?: WorkbookTableAnswer };
 }) {
   const existing = storage?.saved;
-  const sameLayout = existing && JSON.stringify(existing.layout.columns) === JSON.stringify(table.columns) &&
-    JSON.stringify(existing.layout.rows) === JSON.stringify(table.rows);
+  const sameLayout = existing && sameWorkbookTableLayout(existing.layout, table);
   const [entries, setEntries] = useState<Record<string, string>>(sameLayout ? existing.entries : {});
   const [revision, setRevision] = useState(existing?.revision ?? null);
   const [olderLayout, setOlderLayout] = useState(Boolean(existing && !sameLayout));
@@ -81,6 +80,11 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
         {pending ? 'Wird gespeichert …' : 'Tabelle im Konto speichern'}
       </button>}
       {notice && <p role="status">{notice}</p>}
+      {storage && revision && !olderLayout && (
+        <a href={`/mitglieder/kursmaterial/${storage.slug}/druckansicht?lektion=${storage.lessonId}&antworten=eigene`}>
+          Gespeicherte Tabelle drucken
+        </a>
+      )}
       {download && <button type="button" className={styles.secondary} disabled={!hasEntries} onClick={downloadEntries}>
         Ausgefüllte Tabelle als Text herunterladen
       </button>}

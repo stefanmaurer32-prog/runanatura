@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createHash } from 'node:crypto';
 import type { CourseLesson } from './course-curriculum';
+import { workbookTableAnswerFields, type WorkbookTableAnswer } from './workbook-table-answers';
 import type { requireRunaMember } from './runa-member';
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
@@ -55,6 +56,15 @@ export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: 
     .eq('user_id', user.id).eq('slug', slug).in('lesson_id', lessonIds);
   if (error) throw error;
   return data as Pick<WorkbookAnswer, 'lesson_id' | 'answer' | 'exercise_hash'>[];
+}
+
+export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
+  const eligible = lessons.filter(lesson => lesson.blocks?.some(block => block.table?.fillable));
+  if (!eligible.length) return [];
+  const { data, error } = await supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
+    .eq('user_id', user.id).eq('slug', slug).in('lesson_id', eligible.map(lesson => lesson.id));
+  if (error) throw error;
+  return (data ?? []) as unknown as WorkbookTableAnswer[];
 }
 
 export type WorkbookAnswerTitleSearch = { term: string; field: 'arbeitsbuch' | 'lektion' };

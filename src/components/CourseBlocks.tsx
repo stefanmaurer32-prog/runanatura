@@ -2,14 +2,15 @@ import { courseBlockKinds, courseChecklistItems, courseScaleValues, type CourseB
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
 import CourseFormattedText from './CourseFormattedText';
-import type { WorkbookTableAnswer } from '../lib/workbook-table-answers';
+import { sameWorkbookTableLayout, workbookTableRows, type WorkbookTableAnswer } from '../lib/workbook-table-answers';
 import CourseWorksheetTable from './CourseWorksheetTable';
 import CourseRatingScale from './CourseRatingScale';
 import CourseQuizQuestion from './CourseQuizQuestion';
 import CourseChecklist from './CourseChecklist';
 
-export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, mode = 'lesson' }: {
+export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, goalHref, tableStorage, printTableAnswers, mode = 'lesson' }: {
   blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; goalHref?: string;
+  printTableAnswers?: WorkbookTableAnswer[];
   tableStorage?: { slug: string; lessonId: string; version: number; saved: WorkbookTableAnswer[] };
   mode?: 'lesson' | 'preview' | 'participant-preview' | 'print';
 }) {
@@ -69,10 +70,19 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
             </ul>
           </> : <CourseRatingScale prompt={block.text} scale={block.scale} />}
         </div>;
-        case 'table': return block.table && <CourseWorksheetTable key={block.id} title={block.text} table={block.table}
-          interactive={mode === 'lesson' || mode === 'participant-preview'} download={mode === 'lesson'}
-          storage={tableStorage && { ...tableStorage, blockId: block.id,
-            saved: tableStorage.saved.find(answer => answer.block_id === block.id) }} />;
+        case 'table': {
+          if (!block.table) return null;
+          const printed = mode === 'print' && block.table.fillable
+            ? printTableAnswers?.find(answer => answer.block_id === block.id)
+            : undefined;
+          const table = printed && sameWorkbookTableLayout(printed.layout, block.table)
+            ? { ...block.table, rows: workbookTableRows(block.table, printed.entries) }
+            : block.table;
+          return <CourseWorksheetTable key={block.id} title={block.text} table={table}
+            interactive={mode === 'lesson' || mode === 'participant-preview'} download={mode === 'lesson'}
+            storage={tableStorage && { ...tableStorage, blockId: block.id,
+              saved: tableStorage.saved.find(answer => answer.block_id === block.id) }} />;
+        }
         case 'gallery': return <figure className={styles.courseGallery} key={block.id}>
           <figcaption className={styles.materialText}>{block.text}</figcaption>
           <ul>

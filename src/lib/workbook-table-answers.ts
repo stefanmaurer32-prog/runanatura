@@ -20,3 +20,9 @@ export function workbookTableRows(table: CourseTable, entries: WorkbookTableEntr
     cell || entries[`${rowIndex}-${columnIndex}`] || ''
   ));
 }
+
+
+export function sameWorkbookTableLayout(previous: CourseTable, current: CourseTable) {
+  return JSON.stringify(previous.columns) === JSON.stringify(current.columns) &&
+    JSON.stringify(previous.rows) === JSON.stringify(current.rows);
+}
