@@ -2,12 +2,13 @@ import Link from 'next/link';
 import type { CourseChapter } from '../lib/course-curriculum';
 import styles from '../app/mitglieder/members.module.css';
 
-export default function WorkbookPrintNavigation({ path, chapters, activeChapter, activeLesson, showSolutions }: {
+export default function WorkbookPrintNavigation({ path, chapters, activeChapter, activeLesson, showSolutions, separateLessons = false }: {
   path: string;
   chapters: CourseChapter[];
   activeChapter?: string;
   activeLesson?: string;
   showSolutions: boolean;
+  separateLessons?: boolean;
 }) {
   const available = chapters.filter(chapter => chapter.lessons.length > 0);
   if (!available.length) return null;
@@ -16,6 +17,7 @@ export default function WorkbookPrintNavigation({ path, chapters, activeChapter,
     const query = new URLSearchParams();
     if (key && value) query.set(key, value);
     if (!showSolutions) query.set('loesungen', 'aus');
+    if (separateLessons) query.set('layout', 'seiten');
     return query.size ? `${path}?${query}` : path;
   }
 

@@ -765,6 +765,17 @@ audio.audioPlayer { display: block; }
 .completionChapterHeading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
 .completionNote { margin-top: 1.5rem; font-size: .9em; }
 
+@page runa-workbook {
+  size: A4;
+  margin: 14mm 14mm 18mm;
+
+  @bottom-center {
+    content: "Seite " counter(page);
+    font: 9pt Georgia, serif;
+    color: #333;
+  }
+}
+
 @media print {
   body:has(.workbookPrint),
   main:has(> .workbookPrint) {
@@ -786,6 +797,9 @@ audio.audioPlayer { display: block; }
   }
 
   .workbookBrand { margin-top: 0; color: black; }
+  .workbookNumberedPrint { page: runa-workbook; }
+  .workbookSeparateLessons .workbookLesson + .workbookLesson,
+  .workbookSeparateLessons .workbookLessonChapter ~ .workbookLessonChapter { break-before: page; }
   .workbookPrint :is(h1, h2, h3, h4, h5) { break-after: avoid; }
   .workbookExercise { border-color: #737373; }
   .completionDocument { border: 0; margin: 0; padding: 0; }

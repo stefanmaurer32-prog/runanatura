@@ -29,12 +29,12 @@ export default function WorkbookPrintContent({ workbook, chapters, showIntroduct
         <p className={styles.materialText}>{workbook.text}</p>
       </>}
       {chapters.map(chapter => (
-        <section className={styles.workbookChapter} key={chapter.id}>
+        <section className={`${styles.workbookChapter} ${chapter.lessons.length ? styles.workbookLessonChapter : ''}`} key={chapter.id}>
           <h2>{chapter.title}</h2>
           {chapter.lessons.map(lesson => {
             const saved = byLesson.get(lesson.id);
             const current = saved?.exercise_hash === workbookExerciseHash(lesson.exercise) ? saved : undefined;
-            return <article key={lesson.id}>
+            return <article className={styles.workbookLesson} key={lesson.id}>
               <h3>{lesson.title}</h3>
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
               <CourseBlocks blocks={lesson.blocks} heading="h4" audioTitles={audioTitles} mode="print" />

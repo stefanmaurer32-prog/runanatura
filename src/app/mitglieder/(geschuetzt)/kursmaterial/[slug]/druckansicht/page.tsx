@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import WorkbookPrintNavigation from '../../../../../../components/WorkbookPrintNavigation';
+import WorkbookLayoutLink from '../../../../../../components/WorkbookLayoutLink';
 import WorkbookSolutionsLink from '../../../../../../components/WorkbookSolutionsLink';
 import WorkbookPrintContent from '../../../../../../components/WorkbookPrintContent';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
@@ -19,9 +20,9 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkbookPrintPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; kapitel?: string | string[]; lektion?: string | string[]; loesungen?: string | string[] }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; kapitel?: string | string[]; lektion?: string | string[]; loesungen?: string | string[]; layout?: string | string[] }>;
 }) {
-  const [{ slug }, { antworten, kapitel, lektion, loesungen }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { antworten, kapitel, lektion, loesungen, layout }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const member = await requireRunaMember();
   const workbook = await getVisibleWorkbook(member, slug);
@@ -39,20 +40,25 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   ]);
   const workbookPath = `/mitglieder/kursmaterial/${slug}`;
   const printPath = `${workbookPath}/druckansicht`;
+  const separateLessons = layout === 'seiten';
   const printQuery = new URLSearchParams();
   if (loesungen === 'aus') printQuery.set('loesungen', 'aus');
+  if (separateLessons) printQuery.set('layout', 'seiten');
   const fullWorkbookHref = printQuery.size ? `${printPath}?${printQuery}` : printPath;
   if (worksheet) printQuery.set('lektion', worksheet.id);
   if (chapter) printQuery.set('kapitel', chapter.id);
-  const downloadHref = `${workbookPath}/download${printQuery.size ? `?${printQuery}` : ''}`;
   if (includeAnswers) printQuery.set('antworten', 'eigene');
   const answerQuery = new URLSearchParams(printQuery);
   if (includeAnswers) answerQuery.delete('antworten');
   else answerQuery.set('antworten', 'eigene');
   const toggleHref = answerQuery.size ? `${printPath}?${answerQuery}` : printPath;
 
+  const downloadQuery = new URLSearchParams(printQuery);
+  downloadQuery.delete('layout');
+  downloadQuery.delete('antworten');
+
   return (
-    <section className={`${styles.members} ${styles.workbookPrint}`}>
+    <section className={`${styles.members} ${styles.workbookPrint} ${styles.workbookNumberedPrint} ${separateLessons ? styles.workbookSeparateLessons : ''}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
         <Link href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
           {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
@@ -61,14 +67,15 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
         <Link href={toggleHref} prefetch={false}>
           {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
         </Link>
+        <WorkbookLayoutLink path={printPath} query={printQuery} lessonCount={lessons.length} />
         <WorkbookSolutionsLink path={printPath} query={printQuery} chapters={chapters} />
-        <a href={downloadHref} download>
+        <a href={`${workbookPath}/download${downloadQuery.size ? `?${downloadQuery}` : ''}`} download>
           {includeAnswers ? 'Text ohne eigene Antworten herunterladen' : 'Als Text herunterladen'}
         </a>
         {answers !== null && <PrintWorkbook />}
       </div>
       <WorkbookPrintNavigation path={printPath} chapters={workbook.chapters}
-        activeChapter={chapter?.id} activeLesson={worksheet?.id} showSolutions={loesungen !== 'aus'} />
+        activeChapter={chapter?.id} activeLesson={worksheet?.id} showSolutions={loesungen !== 'aus'} separateLessons={separateLessons} />
       {answers === null && <p role="alert">Deine Antworten konnten gerade nicht geladen werden.</p>}
       <WorkbookPrintContent workbook={workbook} chapters={chapters} showIntroduction={!excerpt}
         showSolutions={loesungen !== 'aus'} answers={answers ?? []} audioTitles={audioTitles} />
