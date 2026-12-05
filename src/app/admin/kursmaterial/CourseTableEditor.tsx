@@ -1,10 +1,6 @@
 import { courseTableLimits, type CourseTable } from '../../../lib/course-curriculum';
+import { createCoursePlannerTable } from '../../../lib/course-worksheet-templates';
 import styles from '../../mitglieder/members.module.css';
-
-const plannerRows = {
-  week: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
-  month: ['Woche 1', 'Woche 2', 'Woche 3', 'Woche 4', 'Woche 5']
-};
 
 export default function CourseTableEditor({ table, onChange }: {
   table: CourseTable;
@@ -27,10 +23,7 @@ export default function CourseTableEditor({ table, onChange }: {
       <select value="" onChange={event => {
         const template = event.target.value;
         if (template !== 'week' && template !== 'month') return;
-        onChange({
-          columns: [template === 'week' ? 'Tag' : 'Woche', 'Ziel', 'Nächster Schritt', 'Notizen'],
-          rows: plannerRows[template].map(label => [label, '', '', ''])
-        });
+        onChange(createCoursePlannerTable(template));
       }}>
         <option value="">Vorlage auswählen</option>
         <option value="week">Wochenplan</option>

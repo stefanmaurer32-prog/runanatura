@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
+import { courseWorksheetBlockCount, courseWorksheetTemplates, createCourseWorksheet } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
 import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
@@ -257,6 +258,8 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
   blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void; audioChoices: CourseAudioChoice[] | null;
 }) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
+  const [worksheet, setWorksheet] = useState<'week' | 'month' | ''>('');
+  const hasWorksheetSpace = blocks.length + courseWorksheetBlockCount <= courseBlockLimit;
   const [copy, setCopy] = useState<{ blockId: string; lessonTitle: string } | null>(null);
   const targetExists = copy !== null && targetChapters.some(chapter =>
     chapter.lessons.some(lesson => lesson.blocks?.some(block => block.id === copy.blockId)));
@@ -417,6 +420,26 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, on
             ...(kind === 'table' && { table: createCourseTable() }),
             ...(kind === 'scale' && { scale: { steps: 5, lowLabel: '', highLabel: '' } }) }])}>Block hinzufügen</button>
       </div>
+      <div className={styles.materialActions}>
+        <label>Arbeitsblatt-Vorlage
+          <select value={worksheet} onChange={event => {
+            const selected = event.target.value;
+            setWorksheet(selected === 'week' || selected === 'month' ? selected : '');
+          }}>
+            <option value="">Vorlage auswählen</option>
+            {Object.entries(courseWorksheetTemplates).map(([value, template]) =>
+              <option value={value} key={value}>{template.title}</option>
+            )}
+          </select>
+        </label>
+        <button type="button" className={styles.secondary} disabled={!worksheet || !hasWorksheetSpace}
+          onClick={() => {
+            if (!worksheet || !hasWorksheetSpace) return;
+            onChange([...blocks, ...createCourseWorksheet(worksheet)]);
+            setWorksheet('');
+          }}>Arbeitsblatt-Vorlage einfügen</button>
+      </div>
+      {worksheet && !hasWorksheetSpace && <small>Für diese Vorlage brauchst du Platz für drei Inhaltsblöcke.</small>}
       {kind === 'audio' && !audioChoices?.length && <p>{audioChoices === null ?
         'Die Audiothek konnte gerade nicht geladen werden.' : 'In der Audiothek sind noch keine Meditationen zur Auswahl vorhanden.'}</p>}
     </fieldset>
