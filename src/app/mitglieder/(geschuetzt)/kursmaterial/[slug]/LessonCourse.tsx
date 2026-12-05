@@ -80,6 +80,7 @@ export default function LessonCourse({
                   {isComplete ? 'Lektion wieder öffnen' : 'Lektion abschliessen'}
                 </button>
               </form>
+              {workbook && <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>}
               {previous && <Link href={lessonHref(previous.id)}>Vorherige Lektion</Link>}
               {next && <Link href={lessonHref(next.id)}>Nächste Lektion</Link>}
               <Link href={base}>{overview}</Link>

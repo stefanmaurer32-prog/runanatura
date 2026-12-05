@@ -17,29 +17,42 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkbookPrintPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[] }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; lektion?: string | string[] }>;
 }) {
-  const [{ slug }, { antworten }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { antworten, lektion }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const member = await requireRunaMember();
   const workbook = await getVisibleWorkbook(member, slug);
   if (!workbook) notFound();
   const includeAnswers = antworten === 'eigene';
-  const lessons = workbook.chapters.flatMap(chapter => chapter.lessons);
+  const chapters = lektion === undefined ? workbook.chapters : workbook.chapters
+    .map(chapter => ({ ...chapter, lessons: chapter.lessons.filter(lesson => lesson.id === lektion) }))
+    .filter(chapter => chapter.lessons.length > 0);
+  const lessons = chapters.flatMap(chapter => chapter.lessons);
+  if (lektion !== undefined && lessons.length === 0) notFound();
+  const worksheet = lektion === undefined ? undefined : lessons[0];
   const solutions = courseQuizSolutions(lessons);
   const [answers, audioTitles] = await Promise.all([
     includeAnswers ? getWorkbookPrintAnswers(member, slug, lessons.filter(lesson => lesson.exercise).map(lesson => lesson.id)).catch(() => null) : [],
     getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined)
   ]);
   const byLesson = new Map((answers ?? []).map(answer => [answer.lesson_id, answer]));
-  const printPath = `/mitglieder/kursmaterial/${slug}/druckansicht`;
+  const workbookPath = `/mitglieder/kursmaterial/${slug}`;
+  const printPath = `${workbookPath}/druckansicht`;
+  const printQuery = new URLSearchParams();
+  if (worksheet) printQuery.set('lektion', worksheet.id);
+  if (!includeAnswers) printQuery.set('antworten', 'eigene');
+  const toggleHref = printQuery.size ? `${printPath}?${printQuery}` : printPath;
 
   return (
     <section className={`${styles.members} ${styles.workbookPrint}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-        <Link href={`/mitglieder/kursmaterial/${slug}`}>Zurück zum Arbeitsbuch</Link>
-        <Link href={includeAnswers ? printPath : `${printPath}?antworten=eigene`} prefetch={false}>
-          {includeAnswers ? 'Leere Druckansicht öffnen' : 'Meine Antworten einfügen'}
+        <Link href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
+          {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
+        </Link>
+        {worksheet && <Link href={printPath}>Ganzes Arbeitsbuch öffnen</Link>}
+        <Link href={toggleHref} prefetch={false}>
+          {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
         </Link>
         {answers !== null && <PrintWorkbook />}
       </div>
@@ -47,9 +60,11 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
       <img className={styles.workbookLogo} src="/images/logo.png" alt="Runa Natura" />
       <p className={styles.workbookBrand}>RUNA NATURA · Runa Lernwelt</p>
       <h1>{workbook.title}</h1>
-      {workbook.summary && <p>{workbook.summary}</p>}
-      <p className={styles.materialText}>{workbook.text}</p>
-      {workbook.chapters.map(chapter => (
+      {!worksheet && <>
+        {workbook.summary && <p>{workbook.summary}</p>}
+        <p className={styles.materialText}>{workbook.text}</p>
+      </>}
+      {chapters.map(chapter => (
         <section className={styles.workbookChapter} key={chapter.id}>
           <h2>{chapter.title}</h2>
           {chapter.lessons.map(lesson => {
