@@ -102,6 +102,23 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
   }
 }
 
+export function selectCoursePrintChapters(chapters: CourseChapter[], { chapterId, lessonId }: {
+  chapterId?: string | string[]; lessonId?: string | string[];
+}) {
+  if (chapterId !== undefined) {
+    if (lessonId !== undefined || !isLessonId(chapterId)) return null;
+    const chapter = chapters.find(item => item.id === chapterId && item.lessons.length > 0);
+    return chapter ? [chapter] : null;
+  }
+  if (lessonId === undefined) return chapters;
+  if (!isLessonId(lessonId)) return null;
+  for (const chapter of chapters) {
+    const lesson = chapter.lessons.find(item => item.id === lessonId);
+    if (lesson) return [{ ...chapter, lessons: [lesson] }];
+  }
+  return null;
+}
+
 export function courseMaterialText({ title, introduction = [], chapters, audioTitles, showSolutions = true }: {
   title: string; introduction?: string[]; chapters: CourseChapter[];
   audioTitles?: Map<string, string>; showSolutions?: boolean;

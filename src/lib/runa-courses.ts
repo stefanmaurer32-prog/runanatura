@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseDocuments, courseMaterialText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseDocuments, courseMaterialText, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -389,7 +389,7 @@ export async function setCourseFavorite({ supabase, user }: Member, slug: string
 export async function downloadCourseMaterial(
   slug: string,
   filename = `runa-kursmaterial-${slug}.txt`,
-  { lessonId, showSolutions = true }: { lessonId?: string; showSolutions?: boolean } = {}
+  { chapterId, lessonId, showSolutions = true }: { chapterId?: string; lessonId?: string; showSolutions?: boolean } = {}
 ) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
   const member = await getRunaMember();
@@ -402,19 +402,14 @@ export async function downloadCourseMaterial(
     if (error) throw error;
     if (!data) return new Response('Material nicht gefunden', { status: 404, headers });
     const curriculum = readCourseCurriculum(data.curriculum) ?? [];
-    const chapters = lessonId === undefined ? curriculum : curriculum.flatMap(chapter => {
-      const lessons = chapter.lessons.filter(lesson => lesson.id === lessonId);
-      return lessons.length ? [{ ...chapter, lessons }] : [];
-    });
-    if (lessonId !== undefined && chapters.length === 0) {
-      return new Response('Lektion nicht gefunden', { status: 404, headers });
-    }
+    const chapters = selectCoursePrintChapters(curriculum, { chapterId, lessonId });
+    if (!chapters) return new Response('Auswahl nicht gefunden', { status: 404, headers });
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
     const lessons = chapters.flatMap(chapter => chapter.lessons);
     const audioTitles = await getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined);
     return new Response(courseMaterialText({
-      title: data.title, introduction: lessonId === undefined ? [data.summary, data.body] : [],
+      title: data.title, introduction: chapterId === undefined && lessonId === undefined ? [data.summary, data.body] : [],
       chapters, audioTitles, showSolutions
     }), { headers });
   } catch (error) {

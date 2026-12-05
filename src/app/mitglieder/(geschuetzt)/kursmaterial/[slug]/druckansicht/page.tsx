@@ -5,7 +5,7 @@ import WorkbookSolutionsLink from '../../../../../../components/WorkbookSolution
 import WorkbookPrintContent from '../../../../../../components/WorkbookPrintContent';
 import { getVisibleWorkbook, isMaterialSlug } from '../../../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
-import { courseAudioIds } from '../../../../../../lib/course-curriculum';
+import { courseAudioIds, selectCoursePrintChapters } from '../../../../../../lib/course-curriculum';
 import { getCourseAudioTitles } from '../../../../../../lib/runa-audio';
 import { getWorkbookPrintAnswers } from '../../../../../../lib/runa-workbook-answers';
 import styles from '../../../../members.module.css';
@@ -18,20 +18,20 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkbookPrintPage({ params, searchParams }: {
-  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; lektion?: string | string[]; loesungen?: string | string[] }>;
+  params: Promise<{ slug: string }>; searchParams: Promise<{ antworten?: string | string[]; kapitel?: string | string[]; lektion?: string | string[]; loesungen?: string | string[] }>;
 }) {
-  const [{ slug }, { antworten, lektion, loesungen }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { antworten, kapitel, lektion, loesungen }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
   const member = await requireRunaMember();
   const workbook = await getVisibleWorkbook(member, slug);
   if (!workbook) notFound();
   const includeAnswers = antworten === 'eigene';
-  const chapters = lektion === undefined ? workbook.chapters : workbook.chapters
-    .map(chapter => ({ ...chapter, lessons: chapter.lessons.filter(lesson => lesson.id === lektion) }))
-    .filter(chapter => chapter.lessons.length > 0);
+  const chapters = selectCoursePrintChapters(workbook.chapters, { chapterId: kapitel, lessonId: lektion });
+  if (!chapters) notFound();
   const lessons = chapters.flatMap(chapter => chapter.lessons);
-  if (lektion !== undefined && lessons.length === 0) notFound();
   const worksheet = lektion === undefined ? undefined : lessons[0];
+  const chapter = kapitel === undefined ? undefined : chapters[0];
+  const excerpt = Boolean(worksheet || chapter);
   const [answers, audioTitles] = await Promise.all([
     includeAnswers ? getWorkbookPrintAnswers(member, slug, lessons.filter(lesson => lesson.exercise).map(lesson => lesson.id)).catch(() => null) : [],
     getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined)
@@ -42,6 +42,7 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   if (loesungen === 'aus') printQuery.set('loesungen', 'aus');
   const fullWorkbookHref = printQuery.size ? `${printPath}?${printQuery}` : printPath;
   if (worksheet) printQuery.set('lektion', worksheet.id);
+  if (chapter) printQuery.set('kapitel', chapter.id);
   const downloadHref = `${workbookPath}/download${printQuery.size ? `?${printQuery}` : ''}`;
   if (includeAnswers) printQuery.set('antworten', 'eigene');
   const answerQuery = new URLSearchParams(printQuery);
@@ -55,7 +56,7 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
         <Link href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
           {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
         </Link>
-        {worksheet && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch öffnen</Link>}
+        {excerpt && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch öffnen</Link>}
         <Link href={toggleHref} prefetch={false}>
           {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
         </Link>
@@ -66,7 +67,7 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
         {answers !== null && <PrintWorkbook />}
       </div>
       {answers === null && <p role="alert">Deine Antworten konnten gerade nicht geladen werden.</p>}
-      <WorkbookPrintContent workbook={workbook} chapters={chapters} showIntroduction={!worksheet}
+      <WorkbookPrintContent workbook={workbook} chapters={chapters} showIntroduction={!excerpt}
         showSolutions={loesungen !== 'aus'} answers={answers ?? []} audioTitles={audioTitles} />
     </section>
   );

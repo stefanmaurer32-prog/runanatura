@@ -70,6 +70,10 @@ export default function LessonCourse({
               {chapter.lessons.length > 0 && <p className={styles.meditationMeta}>
                 {done === chapter.lessons.length ? 'Kapitel abgeschlossen' : `${done} von ${chapter.lessons.length} abgeschlossen`}
               </p>}
+              {workbook && chapter.lessons.length > 0 && (
+                <Link href={`${base}/druckansicht?kapitel=${encodeURIComponent(chapter.id)}`}
+                  aria-label={`Kapitel drucken · ${chapter.title}`}>Kapitel drucken</Link>
+              )}
               <ol>
                 {chapter.lessons.map((lesson, index) => (
                   <li key={lesson.id} value={index + 1}
