@@ -1,5 +1,6 @@
 import { getRunaMember } from '../../../../../../../lib/runa-member';
 import { workbookTableAnswerText, type WorkbookTableAnswer } from '../../../../../../../lib/workbook-table-answers';
+import { listWorkbookTableAnswers } from '../../../../../../../lib/runa-workbook-answers';
 
 export async function GET() {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -8,14 +9,10 @@ export async function GET() {
 
   const sections: string[] = [];
   const pageSize = 100;
-  let after: string | undefined;
+  let after: string | null = null;
   for (;;) {
-    const query = member.supabase.from('runa_workbook_table_answers')
-      .select('id,workbook_title,table_title,layout,entries')
-      .eq('user_id', member.user.id).order('id').limit(pageSize);
-    const { data, error } = await (after ? query.gt('id', after) : query);
-    if (error) return new Response('Die Tabellen konnten gerade nicht exportiert werden.', { status: 503, headers });
-    const rows = (data ?? []) as unknown as Pick<WorkbookTableAnswer, 'id' | 'workbook_title' | 'table_title' | 'layout' | 'entries'>[];
+    const rows: WorkbookTableAnswer[] | null = await listWorkbookTableAnswers(member, after, pageSize).catch(() => null);
+    if (!rows) return new Response('Die Tabellen konnten gerade nicht exportiert werden.', { status: 503, headers });
     sections.push(...rows.map(row => `${row.workbook_title}\n${workbookTableAnswerText(row)}`));
     if (rows.length < pageSize) break;
     after = rows[rows.length - 1].id;

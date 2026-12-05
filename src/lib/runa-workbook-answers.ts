@@ -67,6 +67,15 @@ export async function getWorkbookTableAnswers({ supabase, user }: Member, slug: 
   return (data ?? []) as unknown as WorkbookTableAnswer[];
 }
 
+export async function listWorkbookTableAnswers({ supabase, user }: Member, after: string | null, limit: number) {
+  const query = supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
+    .eq('user_id', user.id).order('id').limit(limit);
+  if (after) query.gt('id', after);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as unknown as WorkbookTableAnswer[];
+}
+
 export type WorkbookAnswerTitleSearch = { term: string; field: 'arbeitsbuch' | 'lektion' };
 
 export function readWorkbookAnswerTitleSearch(term: unknown, field: unknown): WorkbookAnswerTitleSearch {

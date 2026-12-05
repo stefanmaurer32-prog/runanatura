@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { isLessonId } from '../../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../../lib/runa-member';
-import { workbookTableAnswerFields, type WorkbookTableAnswer } from '../../../../../../lib/workbook-table-answers';
+import { listWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
 import styles from '../../../../members.module.css';
 import { deleteWorkbookTableAnswer } from '../../workbook-table-actions';
 
@@ -23,20 +23,21 @@ const notices = new Map([
 export default async function WorkbookTableAnswersPage({ searchParams }: {
   searchParams: Promise<{ nach?: string | string[]; meldung?: string | string[] }>;
 }) {
-  const [{ supabase, user }, { nach, meldung }] = await Promise.all([requireRunaMember(), searchParams]);
-  const after = isLessonId(nach) ? nach : undefined;
-  const query = supabase.from('runa_workbook_table_answers').select(workbookTableAnswerFields)
-    .eq('user_id', user.id).order('id').limit(pageSize + 1);
-  const { data, error } = await (after ? query.gt('id', after) : query);
-  const answers = ((data ?? []) as unknown as WorkbookTableAnswer[]);
+  const [member, { nach, meldung }] = await Promise.all([requireRunaMember(), searchParams]);
+  const after = isLessonId(nach) ? nach : null;
+  const records = await listWorkbookTableAnswers(member, after, pageSize + 1).catch(() => null);
+  const answers = records ?? [];
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
 
   return <section className={styles.members}>
     <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
     <h1>Meine ausgefüllten Tabellen</h1>
     {message && <p role="status">{message}</p>}
-    {!error && answers.length > 0 && <p><a href={`${path}/download`} download>Alle gespeicherten Tabellen herunterladen</a></p>}
-    {error ? <p role="alert">Deine Tabellen konnten gerade nicht geladen werden.</p> : answers.length > 0 ? (
+    <div className={styles.materialActions}>
+      <a href="/mitglieder/kursmaterial/antworten/sicherung">Antworten und Tabellen gemeinsam herunterladen</a>
+      {answers.length > 0 && <a href={`${path}/download`} download>Alle gespeicherten Tabellen herunterladen</a>}
+    </div>
+    {records === null ? <p role="alert">Deine Tabellen konnten gerade nicht geladen werden.</p> : answers.length > 0 ? (
       <ul className={styles.materialCards}>{answers.slice(0, pageSize).map(answer => <li key={answer.id} className={styles.card}>
         <h2>{answer.table_title}</h2>
         <p>{answer.workbook_title}</p>
