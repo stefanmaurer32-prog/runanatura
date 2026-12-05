@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { coursePublicationReview } from '../../../../lib/course-publication-review';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
 
 import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
@@ -82,6 +83,9 @@ export default async function EditCourseMaterialPage({
     : null;
   const packageNames = (packages?.data ?? []).map(row => row.name);
   const { coverImage, audience, prerequisites } = material.draft.details;
+  const publicationChanges = material.published && material.hasUnpublishedChanges
+    ? coursePublicationReview(material.published, material.draft)
+    : [];
 
 
   return (
@@ -152,6 +156,13 @@ export default async function EditCourseMaterialPage({
         )}
         {material.hasUnpublishedChanges && material.visible && (
           <p>Mitglieder sehen die zuletzt veröffentlichte Fassung.</p>
+        )}
+
+        {publicationChanges.length > 0 && (
+          <details className={styles.savedPreview}>
+            <summary>Änderungen gegenüber der veröffentlichten Fassung · {publicationChanges.length}</summary>
+            <ul>{publicationChanges.map(change => <li key={change.key}>{change.text}</li>)}</ul>
+          </details>
         )}
 
         {!material.isTemplate && incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
