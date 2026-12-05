@@ -53,9 +53,9 @@ export default async function MemberCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; lektion?: string | string[]; favorit?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; lektion?: string | string[]; favorit?: string | string[]; aufgaben?: string | string[] }>;
 }) {
-  const [{ slug }, { meldung, lektion, favorit }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, lektion, favorit, aufgaben }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
 
   const member = await getRunaMember();
@@ -168,7 +168,7 @@ export default async function MemberCourseMaterialPage({
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} revised={material.revisedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
-            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} />
+            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} showOpenTasks={aufgaben === 'offen'} />
         </>
       ) : (
         <>

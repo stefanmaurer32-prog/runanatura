@@ -17,7 +17,7 @@ import CourseContentsNavigation from './CourseContentsNavigation';
 import LessonNoteForm from './LessonNoteForm';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved
+  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved, showOpenTasks
 }: {
   slug: string;
   version: number;
@@ -35,6 +35,7 @@ export default function LessonCourse({
   answerStatuses?: WorkbookAnswerStatuses | null;
   note?: LessonNote | null;
   noteSaved: boolean;
+  showOpenTasks: boolean;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -75,7 +76,9 @@ export default function LessonCourse({
       if (tasks.length) openTasksByLesson.set(lesson.id, tasks);
     }
   }
-  const nextTask = openTasksByLesson.values().next().value?.[0];
+  const nextTaskLesson = allLessons.find((lesson, index) => index > selectedIndex && openTasksByLesson.has(lesson.id))
+    ?? allLessons.find((lesson, index) => index < selectedIndex && openTasksByLesson.has(lesson.id));
+  const nextTask = nextTaskLesson ? openTasksByLesson.get(nextTaskLesson.id)?.[0] : undefined;
   const openTaskCount = Array.from(openTasksByLesson.values()).reduce((total, tasks) => total + tasks.length, 0);
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
@@ -175,6 +178,10 @@ export default function LessonCourse({
                   {allLessons.indexOf(nextOpen) < selectedIndex ? 'Frühere offene Lektion' : 'Nächste offene Lektion'}
                 </Link>
               )}
+              {nextTask && nextTaskLesson && <Link href={nextTask.href} prefetch={false}>
+                {allLessons.indexOf(nextTaskLesson) < selectedIndex ? 'Frühere offene Arbeitsbuchaufgabe' : 'Nächste offene Arbeitsbuchaufgabe'}
+              </Link>}
+              {openTaskCount > 0 && <Link href={`${base}?aufgaben=offen#offene-arbeitsbuchaufgaben`} prefetch={false}>Offene Arbeitsbuchaufgaben</Link>}
               <Link href={base}>{overview}</Link>
               <CopyLessonLink href={memberCourseLessonHref(slug, selected.id)} />
             </div>
@@ -200,7 +207,7 @@ export default function LessonCourse({
             ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
             {lastOpened && lastOpened.id !== upcoming?.id &&
               <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
-            {openTaskCount > 0 && <details className={styles.savedPreview}>
+            {openTaskCount > 0 && <details id="offene-arbeitsbuchaufgaben" className={styles.savedPreview} open={showOpenTasks || undefined}>
               <summary>Offene Arbeitsbuchaufgaben ({openTaskCount})</summary>
               <ul className={styles.materialCards}>
                 {chapters.flatMap(chapter => chapter.lessons.flatMap(lesson => {
