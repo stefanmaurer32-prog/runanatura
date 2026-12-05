@@ -156,7 +156,7 @@ export default function LessonCourse({
               slug={slug} lessonId={selected.id} version={version} note={note} saved={noteSaved && Boolean(note)} />
               : <p role="status">Deine Lektionsnotiz konnte gerade nicht geladen werden.</p>}
             <div className={styles.materialActions}>
-              <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
+              <form data-unsaved-guard="navigation" action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
                 <CourseProgressButtons completed={isComplete}
                   continueTo={isComplete ? undefined : isRevised ? 'ueberarbeitet' : nextOpen?.id ?? 'uebersicht'}
                   continueLabel={isRevised ? (nextRevised ? 'Abschliessen und nächste überarbeitete Lektion öffnen'

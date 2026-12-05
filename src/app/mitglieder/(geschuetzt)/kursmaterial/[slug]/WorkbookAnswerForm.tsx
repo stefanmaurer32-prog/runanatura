@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
+import { useUnsavedChanges } from '../../../../../hooks/useUnsavedChanges';
 import { useWorkbookDraft } from '../../../../../hooks/useWorkbookDraft';
 import type { WorkbookAnswer } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
@@ -26,6 +27,7 @@ export default function WorkbookAnswerForm({ memberId, slug, lessonId, exerciseH
   const previousExercise = Boolean(current && current.exercise_hash !== exerciseHash);
   const changed = answer.trim() !== savedAnswer;
   const busy = pending || autoPending;
+  useUnsavedChanges({ hasChanges: changed, saving: busy });
 
   useEffect(() => {
     if (!autosave || busy || recovery !== null || previousExercise || !changed || !answer.trim() || error) return;

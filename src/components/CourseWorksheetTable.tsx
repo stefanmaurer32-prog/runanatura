@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { courseTableLimits, courseTableText, type CourseTable } from '../lib/course-curriculum';
 import { saveWorkbookTableEntries } from '../app/mitglieder/(geschuetzt)/kursmaterial/workbook-table-actions';
 import { sameWorkbookTableLayout, workbookTableRows, type WorkbookTableAnswer, type WorkbookTableEntries } from '../lib/workbook-table-answers';
@@ -37,6 +38,7 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
   const snapshot = JSON.stringify(nonempty);
   const hasEntries = Object.keys(nonempty).length > 0;
   const dirty = snapshot !== lastSaved;
+  useUnsavedChanges({ hasChanges: Boolean(storage && dirty), saving: pending });
 
   function downloadEntries() {
     const rows = workbookTableRows(table, entries);
