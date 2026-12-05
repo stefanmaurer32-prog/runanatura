@@ -117,7 +117,7 @@ export default async function MemberCourseMaterialPage({
       {material.content.chapters ? (
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
-          <LessonCourse slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
+          <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
             audioTitles={audioTitles} />
         </>

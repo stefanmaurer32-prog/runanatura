@@ -9,7 +9,7 @@ import WorkbookAnswerForm from './WorkbookAnswerForm';
 import RememberOpenedLesson from './RememberOpenedLesson';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles
+  slug, version, chapters, completed, current, workbook, answer, readingPosition, audioTitles, memberId
 }: {
   slug: string;
   version: number;
@@ -20,6 +20,7 @@ export default function LessonCourse({
   answer: { exerciseHash: string; saved: WorkbookAnswer | null } | { error: true } | null;
   readingPosition?: CourseReadingPosition;
   audioTitles?: Map<string, string>;
+  memberId: string;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -61,7 +62,8 @@ export default function LessonCourse({
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2>{selected.title}</h2>
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
-            <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles} />
+            <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}
+              checklistScope={`${memberId}:${slug}:${version}:${selected.id}`} />
             {selected.exercise && (
               <section className={styles.notice}>
                 <h3>Praxisübung</h3>

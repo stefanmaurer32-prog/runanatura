@@ -2,9 +2,10 @@ import { courseBlockKinds, courseChecklistItems, type CourseBlock } from '../lib
 import { meditationInLibraryHref } from '../lib/meditation-format';
 import styles from '../app/mitglieder/members.module.css';
 import CourseQuizQuestion from './CourseQuizQuestion';
+import CourseChecklist from './CourseChecklist';
 
-export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, mode = 'lesson' }: {
-  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; mode?: 'lesson' | 'preview' | 'print';
+export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTitles, checklistScope, mode = 'lesson' }: {
+  blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; checklistScope?: string; mode?: 'lesson' | 'preview' | 'print';
 }) {
   if (!blocks?.length) return null;
   const checklistClass = mode === 'print' ? `${styles.courseChecklist} ${styles.workbookChecklist}` : styles.courseChecklist;
@@ -28,15 +29,8 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         </div>;
         case 'checklist': {
           const items = courseChecklistItems(block.text);
-          if (mode === 'lesson') return (
-            <fieldset className={styles.courseQuiz} key={block.id}>
-              <legend>Checkliste</legend>
-              {items.map((item, index) => <label key={index}>
-                <input type="checkbox" />
-                <span>{item}</span>
-              </label>)}
-            </fieldset>
-          );
+          if (mode === 'lesson') return <CourseChecklist key={block.id} items={items}
+            storageKey={checklistScope ? `runa-checklist:${checklistScope}:${block.id}` : undefined} />;
           return <ul className={checklistClass} key={block.id} aria-label="Checkliste">
             {items.map((item, index) => <li key={index}>{item}</li>)}
           </ul>;
