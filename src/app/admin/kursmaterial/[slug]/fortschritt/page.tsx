@@ -24,6 +24,7 @@ export default async function AdminCourseProgressPage({ params }: { params: Prom
     {summary ? <>
       <h2>{summary.title}</h2>
       <p>Veröffentlichte Fassung {summary.version}</p>
+      <p><a href={`/admin/kursmaterial/${slug}/fortschritt/download?fassung=${summary.version}`}>Auswertung als CSV herunterladen</a></p>
       <section className={styles.view} aria-label="Abschlüsse im Überblick">
         <dl className={styles.completionDetails}>
           <div><dt>Mitglieder mit Lektionsabschlüssen</dt><dd>{summary.members_with_completions}</dd></div>
