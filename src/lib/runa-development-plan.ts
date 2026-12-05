@@ -26,7 +26,7 @@ function formText(value: unknown, max: number): string | null {
   return typeof value === 'string' && value.trim().length <= max ? value.trim() : null;
 }
 
-function checkedDate(value: string) {
+export function isDevelopmentDate(value: string) {
   if (!/^(19|20|21)\d\d-\d\d-\d\d$/.test(value)) return false;
   const date = new Date(value + 'T12:00:00Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value;
@@ -36,7 +36,7 @@ export function readDevelopmentGoal(form: FormData) {
   const title = formText(form.get('title'), 160);
   const next_step = formText(form.get('nextStep'), 500);
   const date = formText(form.get('target'), 10);
-  if (!title || next_step === null || date === null || (date && !checkedDate(date))) return null;
+  if (!title || next_step === null || date === null || (date && !isDevelopmentDate(date))) return null;
   return { title, next_step, target_on: date || null };
 }
 
@@ -44,7 +44,7 @@ export function readDevelopmentCheckIn(form: FormData) {
   const note = formText(form.get('note'), 1200);
   const recorded_on = formText(form.get('recordedOn'), 10);
   const progress = formText(form.get('progress'), 3);
-  if (note === null || !recorded_on || !checkedDate(recorded_on) || recorded_on > calendarDateKey(new Date())
+  if (note === null || !recorded_on || !isDevelopmentDate(recorded_on) || recorded_on > calendarDateKey(new Date())
     || progress === null || !/^(100|[0-9]{1,2})$/.test(progress)) return null;
   return { note, recorded_on, progress: Number(progress) };
 }
@@ -52,7 +52,7 @@ export function readDevelopmentCheckIn(form: FormData) {
 export function readDevelopmentTask(form: FormData) {
   const title = formText(form.get('title'), 160);
   const date = formText(form.get('dueOn'), 10);
-  if (!title || date === null || (date && !checkedDate(date))) return null;
+  if (!title || date === null || (date && !isDevelopmentDate(date))) return null;
   return { title, due_on: date || null };
 }
 

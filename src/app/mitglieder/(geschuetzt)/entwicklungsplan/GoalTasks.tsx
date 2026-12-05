@@ -52,6 +52,10 @@ export default async function GoalTasks({ goalId, page, status }: { goalId: stri
               <li key={task.id} className={styles.card}>
                 <h3 className={styles.developmentTitle}>{task.title}</h3>
                 <p>{task.completed ? 'Erledigt' : 'Offen'}{task.due_on && ` · Termin ${formatDevelopmentDate(task.due_on)}`}</p>
+                {!task.completed && task.due_on && <p>
+                  <a href={`${developmentPlanPath}/${goalId}/aufgaben/${task.id}/kalender`} download
+                    aria-label={`Kalenderdatei herunterladen · ${task.title}`}>Kalenderdatei herunterladen</a>
+                </p>}
                 <form action={change}>
                   <button type="submit" name="operation" value={task.completed ? 'oeffnen' : 'erledigen'}
                     className={styles.secondary} aria-label={`${statusLabel} · ${task.title}`}>{statusLabel}</button>
