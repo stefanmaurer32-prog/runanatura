@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import CourseBlocks from '../../../../../components/CourseBlocks';
+import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
 import { isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
 import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
 import type { WorkbookAnswer, WorkbookAnswerStatuses } from '../../../../../lib/runa-workbook-answers';
@@ -29,6 +30,11 @@ export default function LessonCourse({
   const allLessons = chapters.flatMap(chapter => chapter.lessons);
   const selectedIndex = allLessons.findIndex(lesson => lesson.id === current);
   const selected = allLessons[selectedIndex];
+  const reviewCards = selected ? [] : allLessons.flatMap(lesson => (lesson.blocks ?? []).flatMap(block =>
+    block.kind === 'flashcard' && block.back
+      ? [{ front: block.text, back: block.back, lessonTitle: lesson.title, lessonHref: lessonHref(lesson.id) }]
+      : []
+  ));
   const completedIds = new Set(completed);
   const exercises = workbook ? allLessons.filter(lesson => lesson.exercise) : [];
   const answeredCount = exercises.filter(lesson => answerStatuses?.[lesson.id] === 'current').length;
@@ -146,6 +152,7 @@ export default function LessonCourse({
             ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
             {lastOpened && lastOpened.id !== upcoming?.id &&
               <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
+            {reviewCards.length > 0 && <CourseFlashcardReview key={`${slug}-${version}`} cards={reviewCards} />}
             <div className={styles.materialActions}>
               {nextExercise && <Link href={lessonHref(nextExercise.id)}>Nächste unbeantwortete Übung</Link>}
               {fullyCompleted && <Link href={`${base}/abschluss`}>Persönliche Abschlussübersicht öffnen</Link>}
