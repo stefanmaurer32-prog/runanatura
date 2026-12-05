@@ -35,6 +35,10 @@ export default function LessonCourse({
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
   const isComplete = selected ? completedIds.has(selected.id) : false;
+  const nextOpen = isComplete
+    ? allLessons.find((lesson, index) => index > selectedIndex && !completedIds.has(lesson.id))
+      ?? allLessons.find(lesson => !completedIds.has(lesson.id))
+    : undefined;
   const overview = workbook ? 'Arbeitsbuch-Übersicht' : 'Kursübersicht';
 
   return (
@@ -101,8 +105,17 @@ export default function LessonCourse({
                 <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>
                 <a href={`${base}/download?lektion=${encodeURIComponent(selected.id)}`} download>Arbeitsblatt als Text herunterladen</a>
               </>}
-              {previous && <Link href={lessonHref(previous.id)}>Vorherige Lektion</Link>}
-              {next && <Link href={lessonHref(next.id)}>Nächste Lektion</Link>}
+              {previous && <Link href={lessonHref(previous.id)}>
+                {previous.id === nextOpen?.id ? 'Vorherige offene Lektion' : 'Vorherige Lektion'}
+              </Link>}
+              {next && <Link href={lessonHref(next.id)}>
+                {next.id === nextOpen?.id ? 'Nächste offene Lektion' : 'Nächste Lektion'}
+              </Link>}
+              {nextOpen && nextOpen.id !== next?.id && nextOpen.id !== previous?.id && (
+                <Link href={lessonHref(nextOpen.id)}>
+                  {allLessons.indexOf(nextOpen) < selectedIndex ? 'Frühere offene Lektion' : 'Nächste offene Lektion'}
+                </Link>
+              )}
               <Link href={base}>{overview}</Link>
             </div>
           </>
