@@ -118,6 +118,22 @@
 8. Kurs und Arbeitsbuch fachlich prüfen. Eingesprochene Meditationen nach Aufnahme und Freigabe aus der Audiothek übernehmen.
 9. Kurseditor, Arbeitsbücher, Dokumente, Berechtigungen, Zeitsteuerung, Datenschutz und mobile Abläufe verifizieren. Produktive Buchungen, Online-Zahlungen und kostenpflichtige KI-Dienste setzen jeweils eine ausdrückliche Freigabe voraus.
 
+### Ausbau als eigenständige Lern-, Coaching- und Verkaufsplattform
+
+Die [vollständige Arbeitsanweisung für die Runa Lernwerkstatt](lernwerkstatt-arbeitsanweisung.md) hält den Zielumfang und die sechs Umsetzungsphasen fest. Operative Bestell- und Zahlungsprozesse verwenden die vorhandene Shop- und Mitgliedschaftsinfrastruktur.
+
+Ziel ist, dass Fabienne Angebote in Runa Natura erstellen, gestalten, vermarkten und verkaufen kann. Als fachliche Inspiration dienen [Kursgestaltung und Produkterstellung](https://support.ablefy.io/seller/s/article/OnlineKurserstellen64a7d2535c965?language=de), [der Seitenbaukasten](https://support.ablefy.io/seller/s/article/Pagebuilder2064a7d69346f58?language=de), [Kursstart und zeitversetzte Freischaltung](https://support.ablefy.io/seller/s/article/ZugangzumOnlineKursabZahlungoderDatum64a7f10256bd2?language=de) sowie [Zahlungspläne](https://support.ablefy.io/seller/s/article/ProduktpreisZahlungsplanhinterlegen64a7dbcac7bd2?language=de) von ablefy. Runa verwendet das eigene Corporate Design und Comfortaa. Die Abläufe sollen für Smartphone, Tablet und Computer geprüft werden.
+
+| Bereich | Runa-Basis | Geplanter Ausbau |
+| --- | --- | --- |
+| Kurseditor | Kapitel, Lektionen, Medien, Übungen, Vorlagen, Entwürfe und Versionen | Editor und mobile Vorschau weiterentwickeln. Vorhandene Module für Kursübersicht, Lernkarten, Audiothek und Arbeitsbücher weiterverwenden. |
+| Angebotsseite | Titel, Titelbild, Kurzbeschreibung, Zielgruppe, Voraussetzungen, Preis und Paketzuordnung im Mitgliederbereich | Zuerst eine interne Angebotsvorschau auf Basis des gespeicherten Entwurfs. Danach bearbeitbare Angebotsabschnitte und bewusst freigegebene öffentliche Angebotsseiten mit klarer Handlungsaufforderung und ausgewählten Vorschaulektionen. |
+| Kursstart und Zugang | Einzelfreischaltungen, Pakete und zeitgesteuerte Veröffentlichung einer Kursfassung | Gemeinsamen Starttermin und Zugang ab persönlicher Freischaltung modellieren. Zeitversetzte Lektionen und Ablauf mit serverseitiger Prüfung ergänzen. |
+| Bestellungen und Zahlung | Bestellanfrage, gespeicherter Angebotspreis, manuelle Zahlungsbestätigung und Freischaltung | Durchgängigen Ablauf von Angebot über Bestellung bis Zugang mit Testdaten prüfen. Erst danach Online-Zahlung und automatisierte Bestätigung vorbereiten. Abo- und Ratenmodelle sind separate fachliche Entscheidungen. |
+| Begleitung | Entwicklungsplan, Aufgaben, Arbeitshilfen, private Reflexionen und Audio | Coaching und Lernaufgaben enger verzahnen und Lernende nach ihrem Fortschritt unterstützen. Bestehende private Inhalte bleiben geschützt. |
+
+Die erste Angebotsvorschau zeigt den gespeicherten Titel, die Kurzbeschreibung, Angaben für die Zielgruppe, den Einzelpreis und gelistete Pakete. Bestellaktionen werden in der Vorschau nur als Text gezeigt. Produktive Buchungen, Online-Zahlungen, zusätzliche Kosten und kritische Änderungen brauchen die vereinbarte Freigabe.
+
 ## Registrierung, Mitgliedschaften und Verkauf
 
 - Angemeldete Mitglieder können unter «Mein Konto» ihre Profil- und Kontaktangaben ändern und die Einlösung eines Einladungscodes aufrufen.

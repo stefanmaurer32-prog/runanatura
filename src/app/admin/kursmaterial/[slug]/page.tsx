@@ -8,6 +8,8 @@ import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
 import CourseAccessForm from '../CourseAccessForm';
 import MaterialHistory from '../MaterialHistory';
+import CoursePresentation from '../../../../components/CoursePresentation';
+import CourseOffer from '../../../mitglieder/(geschuetzt)/kursmaterial/CourseOffer';
 import CourseDraftReview from '../CourseDraftReview';
 import MaterialPreview from '../MaterialPreview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
@@ -73,6 +75,14 @@ export default async function EditCourseMaterialPage({
   const incomplete = chapters !== null && (!chapters.length || chapters.some(chapter => !chapter.lessons.length));
   const needsExercise = material.draft.workbook && !chapters?.some(chapter => chapter.lessons.some(lesson => lesson.exercise.trim()));
   const canPublish = !material.isTemplate && !incomplete && !needsExercise;
+  const packageIds = access?.linked.map(link => link.package_id) ?? [];
+  const packages = !material.isTemplate && packageIds.length
+    ? await member.supabase.from('runa_membership_packages').select('name')
+      .eq('listed', true).in('id', packageIds).order('name')
+    : null;
+  const packageNames = (packages?.data ?? []).map(row => row.name);
+  const { coverImage, audience, prerequisites } = material.draft.details;
+
 
   return (
     <section className={styles.members}>
@@ -105,6 +115,27 @@ export default async function EditCourseMaterialPage({
           </a></p>
         )}
         <CourseDraftReview chapters={chapters} />
+        {!material.isTemplate && <details className={styles.savedPreview}>
+          <summary>Angebot aus Mitgliedersicht prüfen</summary>
+          <div className={styles.card}>
+            <h3>{material.draft.title}</h3>
+            {material.draft.workbook && <p>Digitales Arbeitsbuch</p>}
+            {material.draft.summary && <p>{material.draft.summary}</p>}
+            <CoursePresentation details={{ coverImage, audience, prerequisites }} />
+            {!access || packages?.error
+              ? <p role="status">Die Zugangsregeln konnten nicht vollständig geladen werden.</p>
+              : <>
+                <h4>Zugang</h4>
+                {access.rule?.package_only && !packageNames.length && (
+                  <p>Das Angebot ist paketgebunden. Derzeit ist kein verknüpftes Paket im Mitgliederbereich gelistet.</p>
+                )}
+                {!access.rule?.package_only && !access.rule?.price_rappen
+                  ? <p>Kostenlos für Mitglieder</p>
+                  : <CourseOffer slug={slug} price={access.rule?.price_rappen ?? 0}
+                    packageOnly={access.rule?.package_only ?? false} packageNames={packageNames} preview />}
+              </>}
+          </div>
+        </details>}
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
           <MaterialPreview slug={slug} content={material.draft} workbooks={workbooks} audioChoices={audioChoices} />
