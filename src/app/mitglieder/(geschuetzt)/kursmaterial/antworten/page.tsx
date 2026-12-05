@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { isLessonId } from '../../../../../lib/course-curriculum';
 import { requireRunaMember } from '../../../../../lib/runa-member';
 import { listWorkbookAnswers, readWorkbookAnswerTitleSearch } from '../../../../../lib/runa-workbook-answers';
+import { isWorkbookArchiveSlug, workbookArchiveHref } from '../../../../../lib/workbook-archive-paths';
 import styles from '../../../members.module.css';
 import { deleteWorkbookAnswer } from '../workbook-actions';
 
@@ -20,16 +22,18 @@ const notices = new Map([
 ]);
 
 export default async function WorkbookAnswersPage({ searchParams }: {
-  searchParams: Promise<{ ab?: string; meldung?: string; suche?: string; feld?: string }>;
+  searchParams: Promise<{ ab?: string; meldung?: string; suche?: string; feld?: string; arbeitsbuch?: string | string[] }>;
 }) {
-  const [{ ab, meldung, suche, feld }, member] = await Promise.all([searchParams, requireRunaMember()]);
+  const [{ ab, meldung, suche, feld, arbeitsbuch }, member] = await Promise.all([searchParams, requireRunaMember()]);
+  if (arbeitsbuch !== undefined && !isWorkbookArchiveSlug(arbeitsbuch)) notFound();
+  const workbookSlug = arbeitsbuch;
   const after = isLessonId(ab) ? ab : null;
   const search = readWorkbookAnswerTitleSearch(suche, feld);
-  const records = await listWorkbookAnswers(member, after, 21, { search }).catch(() => null);
+  const records = await listWorkbookAnswers(member, after, 21, { search, workbookSlug }).catch(() => null);
   const rows = records?.slice(0, 20) ?? [];
   const next = records && records.length > 20 ? rows.at(-1)?.id : null;
   const notice = meldung ? notices.get(meldung) : undefined;
-  const path = '/mitglieder/kursmaterial/antworten';
+  const path = workbookArchiveHref('answers');
   function pageHref(cursor?: string) {
     const query = new URLSearchParams();
     if (search.term) {
@@ -37,7 +41,7 @@ export default async function WorkbookAnswersPage({ searchParams }: {
       query.set('feld', search.field);
     }
     if (cursor) query.set('ab', cursor);
-    return `${path}${query.size ? `?${query}` : ''}`;
+    return workbookArchiveHref('answers', workbookSlug, query);
   }
 
   return (
@@ -45,11 +49,14 @@ export default async function WorkbookAnswersPage({ searchParams }: {
       <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
       <h1>Meine Arbeitsbuchantworten</h1>
       <div className={styles.materialActions}>
-        <Link href={`${path}/tabellen`}>Meine ausgefüllten Tabellen</Link>
-        <a href={`${path}/sicherung`}>Antworten und Tabellen gemeinsam herunterladen</a>
+        <Link href={workbookArchiveHref('tables', workbookSlug)}>Meine ausgefüllten Tabellen</Link>
+        <a href={workbookArchiveHref('backup', workbookSlug)}>Antworten und Tabellen gemeinsam herunterladen</a>
+        {workbookSlug && <Link href={path}>Antworten aus allen Arbeitsbüchern</Link>}
       </div>
-      <p>Hier findest du deine privaten Antworten, auch wenn ein Arbeitsbuch später aus dem Angebot genommen wird.</p>
+      {workbookSlug ? <p>{rows[0]?.workbook_title ?? 'Ausgewähltes Arbeitsbuch'}</p>
+        : <p>Hier findest du deine privaten Antworten, auch wenn ein Arbeitsbuch später aus dem Angebot genommen wird.</p>}
       <form action={path} method="get" className={styles.materialActions}>
+        {workbookSlug && <input type="hidden" name="arbeitsbuch" value={workbookSlug} />}
         <label>Nach Titel suchen
           <input type="search" name="suche" defaultValue={search.term} maxLength={120} />
         </label>
@@ -60,17 +67,17 @@ export default async function WorkbookAnswersPage({ searchParams }: {
           </select>
         </label>
         <button type="submit" className={styles.secondary}>Suchen</button>
-        {search.term && <Link href={path}>Suche zurücksetzen</Link>}
+        {search.term && <Link href={workbookArchiveHref('answers', workbookSlug)}>Suche zurücksetzen</Link>}
       </form>
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {records === null ? <p role="alert">Deine Arbeitsbuchantworten konnten gerade nicht geladen werden.</p> : (
         <>
-          {(rows.length > 0 || after) && <a className={styles.primary} href="/mitglieder/kursmaterial/antworten/download">Alle Antworten als Text herunterladen</a>}
-          {rows.length === 0 ? <p>{search.term ? 'Keine Antworten mit diesem Titel gefunden.' : 'Hier sind keine Antworten gespeichert.'}</p> : (
+          {!workbookSlug && (rows.length > 0 || after) && <a className={styles.primary} href="/mitglieder/kursmaterial/antworten/download">Alle Antworten als Text herunterladen</a>}
+          {rows.length === 0 ? <p>{search.term ? 'Keine Antworten mit diesem Titel gefunden.' : workbookSlug ? 'In diesem Arbeitsbuch sind keine Antworten gespeichert.' : 'Hier sind keine Antworten gespeichert.'}</p> : (
             <ul className={styles.materialCards}>
               {rows.map(row => (
                 <li className={styles.card} key={row.id}>
-                  <p>{row.workbook_title}</p>
+                  {!workbookSlug && <p><Link href={workbookArchiveHref('answers', row.slug)}>{row.workbook_title}</Link></p>}
                   <h2>{row.lesson_title}</h2>
                   <p>Gespeichert am {date.format(new Date(row.updated_at))}</p>
                   <details>
@@ -78,13 +85,13 @@ export default async function WorkbookAnswersPage({ searchParams }: {
                     <p className={styles.materialText}>{row.answer}</p>
                     <div className={styles.materialActions}>
                       <Link href={`/mitglieder/kursmaterial/${row.slug}?lektion=${row.lesson_id}`}>Zur Übung</Link>
-                      <a href={`${path}/sicherung?arbeitsbuch=${encodeURIComponent(row.slug)}`}
-                        aria-label={`Antworten und Tabellen aus ${row.workbook_title} herunterladen`}>Sicherung dieses Arbeitsbuchs herunterladen</a>
+                      {!workbookSlug && <a href={workbookArchiveHref('backup', row.slug)}
+                        aria-label={`Antworten und Tabellen aus ${row.workbook_title} herunterladen`}>Sicherung dieses Arbeitsbuchs herunterladen</a>}
                     </div>
                   </details>
                   <details className={styles.materialActions}>
                     <summary>Antwort löschen</summary>
-                    <form action={deleteWorkbookAnswer.bind(null, row.id, row.revision, null, null, search)}>
+                    <form action={deleteWorkbookAnswer.bind(null, row.id, row.revision, null, null, { search, workbookSlug })}>
                       <button className={styles.secondary}>Antwort endgültig löschen</button>
                     </form>
                   </details>

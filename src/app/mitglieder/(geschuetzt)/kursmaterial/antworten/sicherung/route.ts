@@ -1,5 +1,6 @@
 import { getRunaMember } from '../../../../../../lib/runa-member';
 import { listWorkbookAnswers, listWorkbookTableAnswers } from '../../../../../../lib/runa-workbook-answers';
+import { isWorkbookArchiveSlug } from '../../../../../../lib/workbook-archive-paths';
 import { workbookTableAnswerText } from '../../../../../../lib/workbook-table-answers';
 
 export const dynamic = 'force-dynamic';
@@ -28,8 +29,7 @@ export async function GET(request: Request) {
 
   const workbookSlugs = new URL(request.url).searchParams.getAll('arbeitsbuch');
   const [workbookSlug] = workbookSlugs;
-  if (workbookSlugs.length > 1 ||
-      (workbookSlug !== undefined && (workbookSlug.length > 80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(workbookSlug)))) {
+  if (workbookSlugs.length > 1 || (workbookSlug !== undefined && !isWorkbookArchiveSlug(workbookSlug))) {
     return new Response('Das Arbeitsbuch konnte nicht zugeordnet werden.', { status: 400, headers });
   }
 

@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation';
 import { isLessonId } from '../../../../lib/course-curriculum';
 import { isMaterialSlug } from '../../../../lib/runa-courses';
 import { requireRunaMember } from '../../../../lib/runa-member';
+import { isWorkbookArchiveSlug, workbookArchiveHref } from '../../../../lib/workbook-archive-paths';
 import type { WorkbookTableEntries } from '../../../../lib/workbook-table-answers';
 
-const archive = '/mitglieder/kursmaterial/antworten/tabellen';
+const archive = workbookArchiveHref('tables');
 
 export async function saveWorkbookTableEntries({ slug, lessonId, blockId, version, revision, entries }: {
   slug: string; lessonId: string; blockId: string; version: number; revision: string | null;
@@ -31,10 +32,11 @@ export async function saveWorkbookTableEntries({ slug, lessonId, blockId, versio
   return { revision: data };
 }
 
-export async function deleteWorkbookTableAnswer(id: string, revision: string) {
+export async function deleteWorkbookTableAnswer(id: string, revision: string, workbookSlug?: string) {
   const { supabase, user } = await requireRunaMember();
   if (!isLessonId(id) || !isLessonId(revision)) redirect(archive);
   const { data, error } = await supabase.from('runa_workbook_table_answers').delete()
     .eq('id', id).eq('user_id', user.id).eq('revision', revision).select('id').maybeSingle();
-  redirect(`${archive}?meldung=${error ? 'fehler' : data ? 'geloescht' : 'konflikt'}`);
+  const query = new URLSearchParams({ meldung: error ? 'fehler' : data ? 'geloescht' : 'konflikt' });
+  redirect(workbookArchiveHref('tables', isWorkbookArchiveSlug(workbookSlug) ? workbookSlug : undefined, query));
 }

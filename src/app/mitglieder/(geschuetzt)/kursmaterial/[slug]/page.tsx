@@ -7,6 +7,7 @@ import { requireRunaMember } from '../../../../../lib/runa-member';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
 import { getWorkbookAnswerStatuses, getWorkbookAnswer, getWorkbookTableAnswers, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
+import { workbookArchiveHref } from '../../../../../lib/workbook-archive-paths';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
@@ -118,8 +119,8 @@ export default async function MemberCourseMaterialPage({
       {material.content.workbook && <div className={styles.materialActions}>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht?antworten=eigene`} prefetch={false}>Mit eigenen Antworten drucken</Link>
-        <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
-        {!lektion && <a href={`/mitglieder/kursmaterial/antworten/sicherung?arbeitsbuch=${encodeURIComponent(slug)}`}>
+        <Link href={workbookArchiveHref('answers', slug)}>Meine Antworten zu diesem Arbeitsbuch</Link>
+        {!lektion && <a href={workbookArchiveHref('backup', slug)}>
           Antworten und Tabellen dieses Arbeitsbuchs herunterladen
         </a>}
       </div>}
