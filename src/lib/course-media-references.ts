@@ -1,4 +1,5 @@
 import { courseMediaUrl, type CourseBlock, type CourseChapter } from './course-curriculum';
+import type { CourseDetails } from './course-details';
 import { isAudioId } from './meditation-format';
 
 export const courseFileTypes = {
@@ -24,6 +25,19 @@ export type CourseFileReference = {
 };
 
 type CourseImageReference = { kind: 'image'; url: string; usages: CourseMediaUsage[] };
+
+export const coursePageMediaLabels = { coverImage: 'Titelbild', introVideo: 'Einführungsvideo' } as const;
+export type CoursePageMediaField = keyof typeof coursePageMediaLabels;
+
+export function coursePageMediaReferences(details: CourseDetails) {
+  const references: { kind: 'image' | 'video'; url: string; field: CoursePageMediaField }[] = [];
+  const cover = courseLibraryImageUrl(details.coverImage);
+  if (cover) references.push({ kind: 'image', url: cover, field: 'coverImage' });
+  if (courseMediaUrl(details.introVideo, 'video')) {
+    references.push({ kind: 'video', url: details.introVideo, field: 'introVideo' });
+  }
+  return references;
+}
 
 export function courseFileReferences(chapters: CourseChapter[]): CourseFileReference[] {
   const references: Record<CourseFileKind, Map<string, CourseFileReference>> = {

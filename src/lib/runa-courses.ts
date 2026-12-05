@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
 import { courseAudioIds, courseCurriculumByteLimit, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
-import { courseFileReferences, courseFileTypes, courseImageReferences, type CourseFileReference } from './course-media-references';
+import { courseFileReferences, courseFileTypes, courseImageReferences, coursePageMediaReferences, type CourseFileReference, type CoursePageMediaField } from './course-media-references';
 import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
@@ -296,14 +296,30 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
   return data === true;
 }
 
-export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null,
-  { firstMissingOnly = false, includeImages = false } = {}) {
+export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null, {
+  firstMissingOnly = false, includeImages = false, coursePage
+}: { firstMissingOnly?: boolean; includeImages?: boolean; coursePage?: CourseDetails } = {}) {
   const files = [...courseFileReferences(chapters ?? []), ...(includeImages ? courseImageReferences(chapters ?? []) : [])];
-  const missing: { kind: keyof typeof courseFileTypes; url: string; type: 'PDF' | 'Video' | 'Bild'; usages: CourseFileReference['usages'] }[] = [];
+  const referencesByFile = new Map(files.map(file =>
+    [`${file.kind}:${file.url}`, { ...file, pageFields: [] as CoursePageMediaField[] }]));
+  for (const { kind, url, field } of coursePage ? coursePageMediaReferences(coursePage) : []) {
+    const key = `${kind}:${url}`;
+    const existing = referencesByFile.get(key);
+    if (existing) existing.pageFields.push(field);
+    else referencesByFile.set(key, { kind, url, usages: [], pageFields: [field] });
+  }
+  const referencesToCheck = [...referencesByFile.values()];
+  const missing: {
+    kind: keyof typeof courseFileTypes;
+    url: string;
+    type: 'PDF' | 'Video' | 'Bild';
+    usages: CourseFileReference['usages'];
+    pageFields: CoursePageMediaField[];
+  }[] = [];
   let checked = 0;
   const batchSize = 5;
   for (const kind of ['document', 'video', 'image'] as const) {
-    const references = files.filter(file => file.kind === kind);
+    const references = referencesToCheck.filter(file => file.kind === kind);
     const { label } = courseFileTypes[kind];
     for (let start = 0; start < references.length; start += batchSize) {
       const batch = references.slice(start, start + batchSize);
@@ -314,9 +330,9 @@ export async function checkCourseMedia({ supabase }: Member, chapters: CourseCha
       if (error) throw error;
       checked += batch.length;
       const registered = new Set((data ?? []).map(row => row.file_url));
-      for (const { url, usages } of batch) {
+      for (const { url, usages, pageFields } of batch) {
         if (registered.has(url)) continue;
-        missing.push({ kind, url, type: label, usages });
+        missing.push({ kind, url, type: label, usages, pageFields });
         if (firstMissingOnly) return { checked, missing };
       }
     }
