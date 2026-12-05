@@ -3,10 +3,11 @@
 import { useFormStatus } from 'react-dom';
 import styles from '../../../members.module.css';
 
-export default function CourseProgressButtons({ label, completed, continueTo }: {
+export default function CourseProgressButtons({ label, completed, continueTo, continueLabel }: {
   label: string;
   completed: boolean;
   continueTo?: string;
+  continueLabel?: string;
 }) {
   const { pending } = useFormStatus();
 
@@ -16,7 +17,7 @@ export default function CourseProgressButtons({ label, completed, continueTo }: 
         <button type="submit" className={completed ? styles.secondary : styles.primary} disabled={pending}>{label}</button>
         {continueTo && (
           <button type="submit" className={styles.secondary} name="weiter" value={continueTo} disabled={pending}>
-            {continueTo === 'uebersicht' ? 'Abschliessen und zur Übersicht' : 'Abschliessen und weiterlernen'}
+            {continueLabel ?? (continueTo === 'uebersicht' ? 'Abschliessen und zur Übersicht' : 'Abschliessen und weiterlernen')}
           </button>
         )}
       </div>

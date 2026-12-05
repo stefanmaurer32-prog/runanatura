@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
-import { courseStudyTime, isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
+import { courseStudyTime, isCourseFullyCompleted, nextRevisedCourseLesson, type CourseChapter } from '../../../../../lib/course-curriculum';
 import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
 import type { WorkbookAnswer, WorkbookAnswerStatuses } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
@@ -58,6 +58,7 @@ export default function LessonCourse({
     ? allLessons.find((lesson, index) => index > selectedIndex && !completedIds.has(lesson.id))
       ?? allLessons.find(lesson => lesson.id !== selected.id && !completedIds.has(lesson.id))
     : undefined;
+  const nextRevised = isRevised && selected ? nextRevisedCourseLesson(revisedLessons, revisedIds, selected.id) : undefined;
   const overview = workbook ? 'Arbeitsbuch-Übersicht' : 'Kursübersicht';
   const fullyCompleted = isCourseFullyCompleted(chapters, completed);
 
@@ -136,7 +137,10 @@ export default function LessonCourse({
             ))}
             <div className={styles.materialActions}>
               <form action={changeLessonProgress.bind(null, slug, selected.id, version, !isComplete)}>
-                <CourseProgressButtons completed={isComplete} continueTo={isComplete ? undefined : nextOpen?.id ?? 'uebersicht'}
+                <CourseProgressButtons completed={isComplete}
+                  continueTo={isComplete ? undefined : isRevised ? 'ueberarbeitet' : nextOpen?.id ?? 'uebersicht'}
+                  continueLabel={isRevised ? (nextRevised ? 'Abschliessen und nächste überarbeitete Lektion öffnen'
+                    : 'Abschliessen und zur Übersicht') : undefined}
                   label={isComplete ? 'Lektion wieder öffnen' : isRevised ? 'Lektion erneut abschliessen' : 'Lektion abschliessen'} />
               </form>
               {workbook && <>
@@ -165,7 +169,11 @@ export default function LessonCourse({
             {revisedLessons.length > 0 && <div className={styles.notice}>
               <p>{revisedLessons.length === 1 ? 'Eine bereits abgeschlossene Lektion wurde überarbeitet.'
                 : `${revisedLessons.length} bereits abgeschlossene Lektionen wurden überarbeitet.`}</p>
-              <Link href={lessonHref(revisedLessons[0].id)}>Überarbeitete Lektion öffnen</Link>
+              <ul aria-label="Überarbeitete Lektionen">
+                {revisedLessons.map(lesson => <li key={lesson.id}>
+                  <Link href={lessonHref(lesson.id)}>{lesson.title}</Link>
+                </li>)}
+              </ul>
             </div>}
             {upcoming ? (
               <p><Link href={lessonHref(upcoming.id)}>{workbook

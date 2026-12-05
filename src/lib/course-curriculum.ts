@@ -266,6 +266,12 @@ export function isCourseFullyCompleted(chapters: CourseChapter[] | null, complet
   return lessons.length > 0 && lessons.every(lesson => completedIds.has(lesson.id));
 }
 
+export function nextRevisedCourseLesson(lessons: CourseLesson[], revised: Set<string>, current: string) {
+  const index = lessons.findIndex(lesson => lesson.id === current);
+  const isRevised = (lesson: CourseLesson) => revised.has(lesson.id);
+  return lessons.slice(index + 1).find(isRevised) ?? lessons.slice(0, Math.max(index, 0)).find(isRevised);
+}
+
 export function courseDocuments(lessons: CourseLesson[]) {
   const documents = new Map<string, {
     url: string;
