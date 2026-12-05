@@ -61,13 +61,34 @@ function CourseCard({ item, favorite, view }: { item: LearningItem; favorite: bo
   );
 }
 
-function CourseDownloads({ items }: { items: LearningItem[] }) {
+function CourseDownloads({ items, search }: { items: LearningItem[]; search: string }) {
   const available = items.filter(item => item.canOpen);
+  const terms = search.normalize().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (value: string) => {
+    const normalized = value.normalize().toLowerCase();
+    return terms.every(term => normalized.includes(term));
+  };
+  const results = available.flatMap(item => {
+    const title = item.content.title;
+    if (matches(title)) return [item];
+    const documents = item.documents.filter(document => matches(`${title} ${document.title} ${document.lessonTitle}`));
+    return documents.length ? [{ ...item, documents }] : [];
+  });
   return (
     <section aria-labelledby="learning-downloads">
       <h2 id="learning-downloads">Meine Downloads</h2>
-      {available.length ? (
-        <ul className={styles.materialCards}>{available.map(item => {
+      {available.length > 0 && (
+        <form action="/mitglieder/kursmaterial" method="get" className={styles.materialActions}>
+          <input type="hidden" name="ansicht" value="downloads" />
+          <label>Downloads suchen
+            <input type="search" name="suche" defaultValue={search} maxLength={120} />
+          </label>
+          <button type="submit" className={styles.secondary}>Suchen</button>
+          {search && <Link href="/mitglieder/kursmaterial?ansicht=downloads">Suche zurücksetzen</Link>}
+        </form>
+      )}
+      {results.length ? (
+        <ul className={styles.materialCards}>{results.map(item => {
           const path = `/mitglieder/kursmaterial/${item.slug}`;
           const title = item.content.title;
           return (
@@ -100,15 +121,16 @@ function CourseDownloads({ items }: { items: LearningItem[] }) {
             </li>
           );
         })}</ul>
-      ) : <p>Für deine freigeschalteten Lerninhalte sind noch keine Downloads verfügbar.</p>}
+      ) : <p>{available.length ? 'Keine passenden Downloads gefunden.'
+        : 'Für deine freigeschalteten Lerninhalte sind noch keine Downloads verfügbar.'}</p>}
     </section>
   );
 }
 
 export default async function MemberCourseMaterialsPage({ searchParams }: {
-  searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[] }>;
+  searchParams: Promise<{ ansicht?: string | string[]; favorit?: string | string[]; suche?: string | string[] }>;
 }) {
-  const [member, { ansicht, favorit }] = await Promise.all([requireRunaMember(), searchParams]);
+  const [member, { ansicht, favorit, suche }] = await Promise.all([requireRunaMember(), searchParams]);
   const view: View = ansicht === 'favoriten' ? 'favorites' : ansicht === 'zuletzt' ? 'recent' : ansicht === 'downloads' ? 'downloads' : 'list';
   const [learning, favoriteIds] = await Promise.all([
     listVisibleMaterials(member, view === 'downloads').catch(() => null), getCourseFavorites(member).catch(() => null)
@@ -157,7 +179,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
           {!learning.readingAvailable ? <p role="alert">Zuletzt geöffnete Lektionen konnten gerade nicht geladen werden.</p>
             : recent.length ? renderCards(recent, 'recent') : <p>Hier erscheinen Kurse und Arbeitsbücher, in denen du eine Lektion geöffnet hast.</p>}
         </section>
-      ) : view === 'downloads' ? <CourseDownloads items={items} /> : (
+      ) : view === 'downloads' ? <CourseDownloads items={items} search={typeof suche === 'string' ? suche.slice(0, 120).trim() : ''} /> : (
         <>
           <section aria-labelledby="learning-courses">
             <h2 id="learning-courses">Kurse</h2>
