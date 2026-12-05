@@ -96,6 +96,10 @@ function CourseDownloads({ items, search }: { items: LearningItem[]; search: str
               <h3><Link href={path}>{title}</Link></h3>
               <div className={styles.materialActions}>
                 <a href={`${path}/download`} aria-label={`Text herunterladen · ${title}`}>Text herunterladen</a>
+                {item.course && item.course.total > 0 && item.course.completed === item.course.total && (
+                  <Link href={`${path}/abschluss`} prefetch={false}
+                    aria-label={`Abschlussübersicht öffnen · ${title}`}>Abschlussübersicht öffnen</Link>
+                )}
                 {item.isWorkbook && item.course && (
                   <>
                     <Link href={`${path}/druckansicht`} prefetch={false} aria-label={`Druckansicht öffnen · ${title}`}>Druckansicht öffnen</Link>

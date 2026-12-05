@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import CourseBlocks from '../../../../../components/CourseBlocks';
-import type { CourseChapter } from '../../../../../lib/course-curriculum';
+import { isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
 import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
 import type { WorkbookAnswer } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
@@ -41,6 +41,7 @@ export default function LessonCourse({
       ?? allLessons.find(lesson => lesson.id !== selected.id && !completedIds.has(lesson.id))
     : undefined;
   const overview = workbook ? 'Arbeitsbuch-Übersicht' : 'Kursübersicht';
+  const fullyCompleted = isCourseFullyCompleted(chapters, completed);
 
   return (
     <div className={styles.courseLayout}>
@@ -121,7 +122,7 @@ export default function LessonCourse({
           </>
         ) : (
           <>
-            <h2>{allLessons.length > 0 && completedCount === allLessons.length
+            <h2>{fullyCompleted
               ? (workbook ? 'Arbeitsbuch abgeschlossen' : 'Kurs abgeschlossen')
               : overview}</h2>
             {upcoming ? (
@@ -131,7 +132,10 @@ export default function LessonCourse({
             ) : allLessons.length > 0 ? <p>Du hast alle Lektionen abgeschlossen.</p> : <p>Für diesen Kurs sind noch keine Lektionen verfügbar.</p>}
             {lastOpened && lastOpened.id !== upcoming?.id &&
               <p>Zuletzt geöffnet · <Link href={lessonHref(lastOpened.id)}>{lastOpened.title}</Link></p>}
-            <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
+            <div className={styles.materialActions}>
+              {fullyCompleted && <Link href={`${base}/abschluss`}>Persönliche Abschlussübersicht öffnen</Link>}
+              <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
+            </div>
           </>
         )}
       </article>

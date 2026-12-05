@@ -123,6 +123,12 @@ export function courseMaterialText({ title, introduction = [], chapters, audioTi
   return parts.filter(Boolean).join('\n\n');
 }
 
+export function isCourseFullyCompleted(chapters: CourseChapter[] | null, completedLessons: string[]) {
+  const lessons = chapters?.flatMap(chapter => chapter.lessons) ?? [];
+  const completedIds = new Set(completedLessons);
+  return lessons.length > 0 && lessons.every(lesson => completedIds.has(lesson.id));
+}
+
 export function courseDocuments(lessons: CourseLesson[]) {
   const documents = new Map<string, { url: string; title: string; lessonId: string; lessonTitle: string }>();
   for (const lesson of lessons) {
