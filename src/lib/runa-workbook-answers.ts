@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
+import type { CourseLesson } from './course-curriculum';
 import type { requireRunaMember } from './runa-member';
 
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
@@ -28,6 +29,16 @@ export async function getWorkbookAnswer({ supabase, user }: Member, slug: string
     .eq('user_id', user.id).eq('slug', slug).eq('lesson_id', lessonId).maybeSingle();
   if (error) throw error;
   return data as WorkbookAnswer | null;
+}
+
+export async function getAnsweredWorkbookLessons({ supabase, user }: Member, slug: string, lessons: CourseLesson[]) {
+  const hashes = new Map(lessons.filter(lesson => lesson.exercise)
+    .map(lesson => [lesson.id, workbookExerciseHash(lesson.exercise)]));
+  if (hashes.size === 0) return [];
+  const { data, error } = await supabase.from('runa_workbook_answers').select('lesson_id,exercise_hash')
+    .eq('user_id', user.id).eq('slug', slug).in('lesson_id', [...hashes.keys()]);
+  if (error) throw error;
+  return (data ?? []).filter(answer => answer.exercise_hash === hashes.get(answer.lesson_id)).map(answer => answer.lesson_id as string);
 }
 
 export async function getWorkbookPrintAnswers({ supabase, user }: Member, slug: string, lessonIds: string[]) {

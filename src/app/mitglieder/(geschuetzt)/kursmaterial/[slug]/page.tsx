@@ -6,7 +6,7 @@ import { getCourseCatalogue, getCourseFavorites, getCourseReadingPositions, getV
 import { requireRunaMember } from '../../../../../lib/runa-member';
 import { courseAudioIds } from '../../../../../lib/course-curriculum';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
-import { getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
+import { getAnsweredWorkbookLessons, getWorkbookAnswer, workbookExerciseHash } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
 import { changeMaterialProgress } from './actions';
 import LessonCourse from './LessonCourse';
@@ -82,13 +82,16 @@ export default async function MemberCourseMaterialPage({
   const lesson = material.content.chapters
     ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
   const workbookSlug = material.content.details.linkedWorkbook;
-  const [answer, [workbook], audioTitles] = await Promise.all([
+  const [answer, [workbook], audioTitles, answeredExercises] = await Promise.all([
     material.content.workbook && lesson?.exercise ? getWorkbookAnswer(member, slug, lesson.id)
       .then(saved => ({ exerciseHash: workbookExerciseHash(lesson.exercise), saved }))
       .catch(() => ({ error: true as const })) : null,
     !lektion && material.content.chapters && !material.content.workbook && workbookSlug && workbookSlug !== slug
       ? getCourseCatalogue(member, workbookSlug).catch(() => []) : [],
-    lesson ? getCourseAudioTitles(member, courseAudioIds([lesson])).catch(() => undefined) : undefined
+    lesson ? getCourseAudioTitles(member, courseAudioIds([lesson])).catch(() => undefined) : undefined,
+    !lektion && material.content.workbook && material.content.chapters
+      ? getAnsweredWorkbookLessons(member, slug, material.content.chapters.flatMap(chapter => chapter.lessons)).catch(() => null)
+      : undefined
   ]);
 
   return (
@@ -120,7 +123,7 @@ export default async function MemberCourseMaterialPage({
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
-            audioTitles={audioTitles} />
+            audioTitles={audioTitles} answeredExercises={answeredExercises} />
         </>
       ) : (
         <>
