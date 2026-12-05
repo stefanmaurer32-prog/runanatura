@@ -33,6 +33,7 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
     previous.summary !== current.summary && 'Kurzbeschreibung',
     previous.text !== current.text && 'Einführung oder Inhalt',
     previous.workbook !== current.workbook && 'Lernformat',
+    (previous.chapters === null) !== (current.chapters === null) && 'Kursstruktur',
     previous.details.coverImage !== current.details.coverImage && 'Titelbild',
     previous.details.audience !== current.details.audience && 'Zielgruppe',
     previous.details.prerequisites !== current.details.prerequisites && 'Voraussetzungen',
@@ -50,7 +51,7 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
   }
 
   for (const chapter of oldChapters) {
-    if (!newChapterById.has(chapter.id)) add(`chapter-removed-${chapter.id}`, `Kapitel im Entwurf entfernt · ${chapter.title}`);
+    if (!newChapterById.has(chapter.id)) add(`chapter-removed-${chapter.id}`, `Kapitel entfernt · ${chapter.title}`);
   }
   for (const chapter of newChapters) {
     const old = oldChapterById.get(chapter.id);
@@ -67,7 +68,7 @@ export function coursePublicationReview(previous: MaterialContent, current: Mate
   const oldLessons = lessonIndex(oldChapters);
   const newLessons = lessonIndex(newChapters);
   for (const [id, entry] of oldLessons) {
-    if (!newLessons.has(id)) add(`lesson-removed-${id}`, `Lektion im Entwurf entfernt · ${entry.chapter.title} / ${entry.lesson.title}`);
+    if (!newLessons.has(id)) add(`lesson-removed-${id}`, `Lektion entfernt · ${entry.chapter.title} / ${entry.lesson.title}`);
   }
   for (const [id, { chapter, lesson }] of newLessons) {
     const old = oldLessons.get(id);

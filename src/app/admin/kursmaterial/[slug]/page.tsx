@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { coursePublicationReview } from '../../../../lib/course-publication-review';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
 
 import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
@@ -12,6 +11,7 @@ import MaterialHistory from '../MaterialHistory';
 import CoursePresentation from '../../../../components/CoursePresentation';
 import CourseOffer from '../../../mitglieder/(geschuetzt)/kursmaterial/CourseOffer';
 import CourseDraftReview from '../CourseDraftReview';
+import CourseVersionChanges from '../CourseVersionChanges';
 import MaterialPreview from '../MaterialPreview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
 
@@ -83,9 +83,6 @@ export default async function EditCourseMaterialPage({
     : null;
   const packageNames = (packages?.data ?? []).map(row => row.name);
   const { coverImage, audience, prerequisites } = material.draft.details;
-  const publicationChanges = material.published && material.hasUnpublishedChanges
-    ? coursePublicationReview(material.published, material.draft)
-    : [];
 
 
   return (
@@ -158,11 +155,9 @@ export default async function EditCourseMaterialPage({
           <p>Mitglieder sehen die zuletzt veröffentlichte Fassung.</p>
         )}
 
-        {publicationChanges.length > 0 && (
-          <details className={styles.savedPreview}>
-            <summary>Änderungen gegenüber der veröffentlichten Fassung · {publicationChanges.length}</summary>
-            <ul>{publicationChanges.map(change => <li key={change.key}>{change.text}</li>)}</ul>
-          </details>
+        {material.published && material.hasUnpublishedChanges && (
+          <CourseVersionChanges heading="Änderungen gegenüber der veröffentlichten Fassung"
+            previous={material.published} current={material.draft} />
         )}
 
         {!material.isTemplate && incomplete && <p>Für die Freigabe brauchst du mindestens ein Kapitel und in jedem Kapitel eine Lektion.</p>}
@@ -195,7 +190,8 @@ export default async function EditCourseMaterialPage({
       </section>
       {!material.isTemplate && <MaterialReleaseSchedule slug={slug} revision={material.revision} canSchedule={canPublish} schedule={schedule} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
-        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} workbooks={workbooks} audioChoices={audioChoices} />
+        before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
+        workbooks={workbooks} audioChoices={audioChoices} />
     </section>
   );
 }
