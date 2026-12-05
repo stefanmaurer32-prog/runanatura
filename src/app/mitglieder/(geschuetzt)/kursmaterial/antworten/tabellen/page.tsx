@@ -35,6 +35,7 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
     <Link href="/mitglieder/kursmaterial/antworten">Meine Arbeitsbuchantworten</Link>
     <h1>Meine ausgefüllten Tabellen</h1>
     {message && <p role="status">{message}</p>}
+    {!error && answers.length > 0 && <p><a href={`${path}/download`} download>Alle gespeicherten Tabellen herunterladen</a></p>}
     {error ? <p role="alert">Deine Tabellen konnten gerade nicht geladen werden.</p> : answers.length > 0 ? (
       <ul className={styles.materialCards}>{answers.slice(0, pageSize).map(answer => <li key={answer.id} className={styles.card}>
         <h2>{answer.table_title}</h2>

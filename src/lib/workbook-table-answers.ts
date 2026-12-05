@@ -1,4 +1,4 @@
-import type { CourseTable } from './course-curriculum';
+import { courseTableText, type CourseTable } from './course-curriculum';
 
 export type WorkbookTableEntries = Record<string, string>;
 export type WorkbookTableAnswer = {
@@ -21,6 +21,12 @@ export function workbookTableRows(table: CourseTable, entries: WorkbookTableEntr
   ));
 }
 
+
+export function workbookTableAnswerText(answer: Pick<WorkbookTableAnswer, 'table_title' | 'layout' | 'entries'>) {
+  return courseTableText(answer.table_title, {
+    ...answer.layout, rows: workbookTableRows(answer.layout, answer.entries)
+  });
+}
 
 export function sameWorkbookTableLayout(previous: CourseTable, current: CourseTable) {
   return JSON.stringify(previous.columns) === JSON.stringify(current.columns) &&

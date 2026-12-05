@@ -1,6 +1,6 @@
-import { courseTableText, isLessonId } from '../../../../../../../../lib/course-curriculum';
+import { isLessonId } from '../../../../../../../../lib/course-curriculum';
 import { getRunaMember } from '../../../../../../../../lib/runa-member';
-import { workbookTableRows, type WorkbookTableAnswer } from '../../../../../../../../lib/workbook-table-answers';
+import { workbookTableAnswerText, type WorkbookTableAnswer } from '../../../../../../../../lib/workbook-table-answers';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -15,7 +15,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const answer = data as unknown as Pick<WorkbookTableAnswer, 'table_title' | 'layout' | 'entries'>;
   headers.set('Content-Type', 'text/plain; charset=utf-8');
   headers.set('Content-Disposition', 'attachment; filename="runa-ausgefuellte-tabelle.txt"');
-  return new Response(courseTableText(answer.table_title, {
-    ...answer.layout, rows: workbookTableRows(answer.layout, answer.entries)
-  }), { headers });
+  return new Response(workbookTableAnswerText(answer), { headers });
 }
