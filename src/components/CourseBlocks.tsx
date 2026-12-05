@@ -7,6 +7,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
   blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>; mode?: 'lesson' | 'preview' | 'print';
 }) {
   if (!blocks?.length) return null;
+  const checklistClass = mode === 'print' ? `${styles.courseChecklist} ${styles.workbookChecklist}` : styles.courseChecklist;
   return <div className={styles.courseBlockList}>
     {blocks.map(block => {
       switch (block.kind) {
@@ -18,8 +19,14 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
         case 'reflection': return <div className={styles.courseCallout} key={block.id}>
           <p><strong>{courseBlockKinds[block.kind]}</strong></p>
           <p className={styles.materialText}>{block.text}</p>
+          {mode === 'print' && block.kind === 'reflection' && (
+            <>
+              <p>Platz für deine Gedanken</p>
+              <div className={styles.workbookLines} aria-hidden="true"><i /><i /><i /><i /></div>
+            </>
+          )}
         </div>;
-        case 'checklist': return <ul className={styles.courseChecklist} key={block.id} aria-label="Checkliste">
+        case 'checklist': return <ul className={checklistClass} key={block.id} aria-label="Checkliste">
           {courseChecklistItems(block.text).map((item, index) => <li key={index}>{item}</li>)}
         </ul>;
         case 'divider': return <hr className={styles.courseDivider} key={block.id} />;
@@ -33,7 +40,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
           return <div className={styles.courseCallout} key={block.id}>
             <p><strong>Selbstkontrollfrage</strong></p>
             <p className={styles.materialText}>{block.text}</p>
-            <ul className={styles.courseChecklist}>
+            <ul className={checklistClass}>
               {options.map((option, index) => <li key={index}>{option}</li>)}
             </ul>
             {mode === 'preview' && <>

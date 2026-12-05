@@ -692,6 +692,7 @@ audio.audioPlayer { display: block; }
 .workbookChapter article { margin: 1.2rem 0; }
 .workbookExercise { padding: 0.8rem; border: 1px solid var(--sage); border-radius: 0.6rem; }
 .workbookExercise h4 { margin: 0; }
+.workbookChecklist li::marker { content: "☐  "; }
 .workbookLines i { display: block; height: 1.7rem; border-bottom: 1px solid #738267; }
 
 @media print {
