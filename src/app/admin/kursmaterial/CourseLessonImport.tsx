@@ -7,16 +7,18 @@ import { createTextSearch } from '../../../lib/search-text';
 import styles from '../../mitglieder/members.module.css';
 import { readLessonImportChapters, readLessonImportSources } from './actions';
 
-type Copy = { kind: 'chapter' | 'lesson'; id: string; count?: number };
-type ImportResult = { id: string } | { error: string };
+export type CourseImportSummary = { kind: 'chapter' | 'lesson'; id: string; count: number; canUndo: boolean };
+type ImportResult = { ok: true } | { error: string };
 
-export default function CourseLessonImport({ slug, targets, saving, onImportLessons, onImportChapter, onJump }: {
+export default function CourseLessonImport({ slug, targets, saving, onImportLessons, onImportChapter, imported, onUndo, onJump }: {
   slug: string;
   targets: CourseChapter[];
   saving: boolean;
   onImportLessons: (lessons: CourseLesson[], target: CourseChapter, beforeId: string) => ImportResult;
   onImportChapter: (chapter: CourseChapter, beforeId: string) => ImportResult;
-  onJump: (kind: Copy['kind'], id: string) => void;
+  imported: CourseImportSummary | null;
+  onUndo: () => boolean;
+  onJump: (kind: CourseImportSummary['kind'], id: string) => void;
 }) {
   const [sources, setSources] = useState<CourseLessonSource[] | null>(null);
   const [sourceSearch, setSourceSearch] = useState('');
@@ -26,7 +28,7 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
   const [targetId, setTargetId] = useState('');
   const [beforeId, setBeforeId] = useState('');
-  const [copy, setCopy] = useState<Copy | null>(null);
+  const [undone, setUndone] = useState(false);
   const [error, setError] = useState('');
   const [importError, setImportError] = useState('');
   const [loading, startLoading] = useTransition();
@@ -41,8 +43,6 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
   const target = targets.find(item => item.id === targetId && item.lessons.length < courseLimits.lessonsPerChapter);
   const positions = chapter ? targets : selectedLessons.length && target ? target.lessons : [];
   const insertionPoint = positions.some(item => item.id === beforeId) ? beforeId : '';
-  const visibleCopy = copy && targets.some(item => copy.kind === 'chapter' ? item.id === copy.id
-    : item.lessons.some(entry => entry.id === copy.id)) ? copy : null;
   const availableSources = sources?.filter(source => source.slug !== slug);
   const matchesSource = createTextSearch(sourceSearch);
   const matchingSources = availableSources?.filter(source => matchesSource(source.title));
@@ -97,7 +97,7 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
       setImportError(result.error);
       return;
     }
-    setCopy(chapter ? { kind: 'chapter', id: result.id } : { kind: 'lesson', id: result.id, count: selectedLessons.length });
+    setUndone(false);
     setSelection('');
     setSelectedLessonIds([]);
     setBeforeId('');
@@ -219,14 +219,20 @@ export default function CourseLessonImport({ slug, targets, saving, onImportLess
     </p>}
     {importError && <p role="alert">{importError}</p>}
     <div role="status">
-      {loading ? 'Wird geladen …' : visibleCopy?.kind === 'chapter' ? 'Das Kapitel wurde in den Entwurf übernommen.'
-        : visibleCopy?.count && visibleCopy.count > 1 ? `${visibleCopy.count} Lektionen wurden in den Entwurf übernommen.`
-          : visibleCopy ? 'Die Lektion wurde in den Entwurf übernommen.' : ''}
+      {loading ? 'Wird geladen …' : imported?.kind === 'chapter' ? 'Das Kapitel wurde in den Entwurf übernommen.'
+        : imported && imported.count > 1 ? `${imported.count} Lektionen wurden in den Entwurf übernommen.`
+          : imported ? 'Die Lektion wurde in den Entwurf übernommen.'
+            : undone ? 'Die letzte Übernahme wurde rückgängig gemacht.' : ''}
     </div>
-    {visibleCopy && <button type="button" className={styles.secondary} onClick={() => onJump(visibleCopy.kind, visibleCopy.id)}>
-      {visibleCopy.kind === 'chapter' ? 'Zum übernommenen Kapitel'
-        : visibleCopy.count && visibleCopy.count > 1 ? 'Zur ersten übernommenen Lektion' : 'Zur übernommenen Lektion'}
-    </button>}
+    {imported && <div className={styles.materialActions}>
+      <button type="button" className={styles.secondary} onClick={() => onJump(imported.kind, imported.id)}>
+        {imported.kind === 'chapter' ? 'Zum übernommenen Kapitel'
+          : imported.count > 1 ? 'Zur ersten übernommenen Lektion' : 'Zur übernommenen Lektion'}
+      </button>
+      {imported.canUndo && <button type="button" className={styles.secondary} disabled={saving} onClick={() => {
+        if (onUndo()) setUndone(true);
+      }}>Letzte Übernahme rückgängig machen</button>}
+    </div>}
   </details>;
 }
 

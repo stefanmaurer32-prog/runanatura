@@ -14,7 +14,7 @@ import CourseGalleryEditor from './CourseGalleryEditor';
 import CourseGapTextEditor from './CourseGapTextEditor';
 import CourseMatchingEditor from './CourseMatchingEditor';
 import CourseTableEditor from './CourseTableEditor';
-import CourseLessonImport from './CourseLessonImport';
+import CourseLessonImport, { type CourseImportSummary } from './CourseLessonImport';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -25,6 +25,8 @@ function move<T>(items: T[], index: number, direction: -1 | 1) {
 }
 
 type DragItem = { chapter: string; lesson?: string };
+type CourseImport = { kind: 'chapter'; chapter: CourseChapter }
+  | { kind: 'lesson'; targetId: string; lessons: CourseLesson[] };
 
 function insertAt<T>(items: T[], value: T, index: number) {
   return [...items.slice(0,index),value,...items.slice(index)];
@@ -41,6 +43,29 @@ function copyLessonForDraft(lesson: CourseLesson) {
   return copyCourseLesson(lesson, title + suffix);
 }
 
+function summarizeImport(chapters: CourseChapter[], imported: CourseImport | null): CourseImportSummary | null {
+  if (!imported) return null;
+  if (imported.kind === 'chapter') {
+    const chapter = chapters.find(item => item.id === imported.chapter.id);
+    return chapter ? {
+      kind: 'chapter', id: chapter.id, count: 1,
+      canUndo: chapter === imported.chapter || JSON.stringify(chapter) === JSON.stringify(imported.chapter)
+    } : null;
+  }
+
+  const target = chapters.find(item => item.id === imported.targetId);
+  if (!target || !imported.lessons.every(lesson => target.lessons.some(item => item.id === lesson.id))) return null;
+  return {
+    kind: 'lesson',
+    id: imported.lessons[0].id,
+    count: imported.lessons.length,
+    canUndo: imported.lessons.every(lesson => {
+      const current = target.lessons.find(item => item.id === lesson.id);
+      return current === lesson || JSON.stringify(current) === JSON.stringify(lesson);
+    })
+  };
+}
+
 export default function CourseOutlineEditor({
   slug, chapters, onChange, audioChoices, workbook, saving
 }: {
@@ -53,11 +78,13 @@ export default function CourseOutlineEditor({
 }) {
   const dragged=useRef<DragItem|null>(null);
   const [outlineSearch, setOutlineSearch] = useState('');
+  const [lastImport, setLastImport] = useState<CourseImport | null>(null);
   const outlineId = useId();
   const chapterAnchor = (id: string) => `${outlineId}-chapter-${id}`;
   const lessonAnchor = (id: string) => `${outlineId}-lesson-${id}`;
   const blockAnchor = (id: string) => `${outlineId}-block-${id}`;
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
+  const importSummary = summarizeImport(chapters, lastImport);
 
   const matches = createTextSearch(outlineSearch);
   const jumpChapters = chapters.map((chapter, index) => ({
@@ -107,7 +134,8 @@ export default function CourseOutlineEditor({
       return { error: 'Die Auswahl würde den Zielentwurf zu gross zum Speichern machen. Wähle weniger Lektionen oder kürze zuerst den Entwurf.' };
     }
     onChange(next);
-    return { id: copies[0].id };
+    setLastImport({ kind: 'lesson', targetId: target.id, lessons: copies });
+    return { ok: true } as const;
   }
 
   function importChapter(chapter: CourseChapter, beforeId: string) {
@@ -122,7 +150,21 @@ export default function CourseOutlineEditor({
       return { error: 'Das Kapitel würde den Zielentwurf zu gross zum Speichern machen. Übernimm einzelne Lektionen oder kürze zuerst den Entwurf.' };
     }
     onChange(next);
-    return { id: copy.id };
+    setLastImport({ kind: 'chapter', chapter: copy });
+    return { ok: true } as const;
+  }
+
+  function undoImport() {
+    if (saving || !lastImport || !importSummary?.canUndo) return false;
+    if (lastImport.kind === 'chapter') {
+      onChange(chapters.filter(chapter => chapter.id !== lastImport.chapter.id));
+    } else {
+      const ids = new Set(lastImport.lessons.map(lesson => lesson.id));
+      onChange(chapters.map(chapter => chapter.id === lastImport.targetId
+        ? { ...chapter, lessons: chapter.lessons.filter(lesson => !ids.has(lesson.id)) } : chapter));
+    }
+    setLastImport(null);
+    return true;
   }
 
   function transferBlock(source: string, blockId: string, target: string, operation: 'copy' | 'move') {
@@ -180,6 +222,7 @@ export default function CourseOutlineEditor({
       <CourseLessonImport slug={slug} targets={chapters} saving={saving}
         onImportLessons={importLessons}
         onImportChapter={importChapter}
+        imported={importSummary} onUndo={undoImport}
         onJump={(kind, id) => jumpToOutline(kind === 'chapter' ? chapterAnchor(id) : lessonAnchor(id))} />
       {chapters.length > 0 && (
         <>
