@@ -138,7 +138,7 @@ export default function LessonCourse({
               audioLesson={{ slug, id: selected.id }}
               checklistScope={`${memberId}:${slug}:${version}:${selected.id}`}
               goalHref="#course-learning-goals"
-              tableStorage={tableAnswers ? { slug, lessonId: selected.id, version, saved: tableAnswers } : undefined} />
+              tableStorage={tableAnswers ? { memberId, slug, lessonId: selected.id, version, saved: tableAnswers } : undefined} />
             {tableAnswers === null && <p role="status">Gespeicherte Tabellen konnten gerade nicht geladen werden.</p>}
             {selected.exercise && (
               <section className={styles.notice} id="praxisuebung">

@@ -16,7 +16,7 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
   blocks?: CourseBlock[]; heading?: 'h3' | 'h4' | 'h5'; audioTitles?: Map<string, string>;
   audioLesson?: { slug: string; id: string }; checklistScope?: string; goalHref?: string;
   printTableAnswers?: WorkbookTableAnswer[];
-  tableStorage?: { slug: string; lessonId: string; version: number; saved: WorkbookTableAnswer[] };
+  tableStorage?: { memberId: string; slug: string; lessonId: string; version: number; saved: WorkbookTableAnswer[] };
   mode?: 'lesson' | 'preview' | 'participant-preview' | 'print';
 }) {
   if (!blocks?.length) return null;
