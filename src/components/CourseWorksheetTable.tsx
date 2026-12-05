@@ -1,10 +1,16 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { courseTableLimits, courseTableText, type CourseTable } from '../lib/course-curriculum';
 import { saveWorkbookTableEntries } from '../app/mitglieder/(geschuetzt)/kursmaterial/workbook-table-actions';
-import { sameWorkbookTableLayout, workbookTableRows, type WorkbookTableAnswer } from '../lib/workbook-table-answers';
+import { sameWorkbookTableLayout, workbookTableRows, type WorkbookTableAnswer, type WorkbookTableEntries } from '../lib/workbook-table-answers';
 import styles from '../app/mitglieder/members.module.css';
+
+const autosaveDelay = 900;
+
+function savedEntries(entries: WorkbookTableEntries) {
+  return Object.fromEntries(Object.entries(entries).filter(([, value]) => value.trim()).sort(([a], [b]) => a.localeCompare(b)));
+}
 
 export default function CourseWorksheetTable({ title, table, interactive, download, storage }: {
   title: string;
@@ -19,9 +25,15 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
   const [revision, setRevision] = useState(existing?.revision ?? null);
   const [olderLayout, setOlderLayout] = useState(Boolean(existing && !sameLayout));
   const [notice, setNotice] = useState('');
+  const [autosave, setAutosave] = useState(false);
+  const [lastSaved, setLastSaved] = useState(() => JSON.stringify(savedEntries(sameLayout ? existing.entries : {})));
+  const saving = useRef(false);
   const [pending, startSaving] = useTransition();
   const fillable = interactive && table.fillable && table.rows.some(row => row.some(cell => !cell));
-  const hasEntries = Object.values(entries).some(value => Boolean(value.trim()));
+  const nonempty = useMemo(() => savedEntries(entries), [entries]);
+  const snapshot = JSON.stringify(nonempty);
+  const hasEntries = Object.keys(nonempty).length > 0;
+  const dirty = snapshot !== lastSaved;
 
   function downloadEntries() {
     const rows = workbookTableRows(table, entries);
@@ -34,10 +46,10 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
     setTimeout(() => URL.revokeObjectURL(href), 10_000);
   }
 
-  function saveEntries() {
-    if (!storage || pending || !hasEntries) return;
-    if (olderLayout && !window.confirm('Diese Tabellenfassung speichern und deine frühere Eingabe ersetzen? Lade die frühere Fassung bei Bedarf zuerst unter «Meine ausgefüllten Tabellen» herunter.')) return;
-    const nonempty = Object.fromEntries(Object.entries(entries).filter(([, value]) => value.trim()));
+  const saveEntries = useCallback((automatic = false) => {
+    if (!storage || pending || saving.current || !hasEntries || !dirty) return;
+    if (olderLayout && (automatic || !window.confirm('Diese Tabellenfassung speichern und deine frühere Eingabe ersetzen? Lade die frühere Fassung bei Bedarf zuerst unter «Meine ausgefüllten Tabellen» herunter.'))) return;
+    saving.current = true;
     setNotice('');
     startSaving(async () => {
       try {
@@ -45,17 +57,29 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
           slug: storage.slug, lessonId: storage.lessonId, blockId: storage.blockId,
           version: storage.version, revision, entries: nonempty
         });
-        if (result.error) setNotice(result.error);
-        else {
-          setRevision(result.revision ?? null);
+        if (result.error || !result.revision) {
+          setAutosave(false);
+          setNotice(result.error ?? 'Die Tabelle konnte gerade nicht gespeichert werden.');
+        } else {
+          setRevision(result.revision);
           setOlderLayout(false);
+          setLastSaved(snapshot);
           setNotice('Tabelle im Konto gespeichert.');
         }
       } catch {
+        setAutosave(false);
         setNotice('Die Tabelle konnte gerade nicht gespeichert werden.');
+      } finally {
+        saving.current = false;
       }
     });
-  }
+  }, [storage, pending, hasEntries, dirty, olderLayout, revision, nonempty, snapshot]);
+
+  useEffect(() => {
+    if (!fillable || !autosave || !dirty || !hasEntries || olderLayout || pending) return;
+    const timer = setTimeout(() => saveEntries(true), autosaveDelay);
+    return () => clearTimeout(timer);
+  }, [fillable, autosave, dirty, hasEntries, olderLayout, pending, saveEntries]);
 
   return <div>
     <table className={styles.courseTable}>
@@ -67,8 +91,11 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
           return <td key={columnIndex}>{fillable && !cell ? (
             <textarea className={styles.courseTableInput} rows={2} maxLength={courseTableLimits.cell}
               aria-label={`${table.columns[columnIndex]} · Zeile ${rowIndex + 1}`}
-              disabled={pending} value={entries[key] ?? ''}
-              onChange={event => setEntries(current => ({ ...current, [key]: event.target.value }))} />
+              value={entries[key] ?? ''}
+              onChange={event => {
+                const value = event.target.value;
+                setEntries(current => ({ ...current, [key]: value }));
+              }} />
           ) : cell}</td>;
         })}
       </tr>)}</tbody>
@@ -76,10 +103,17 @@ export default function CourseWorksheetTable({ title, table, interactive, downlo
     {fillable && <div className={styles.materialActions}>
       <small>{storage ? 'Du kannst deine Eingaben in deinem Konto speichern.' : 'Deine Eingaben gelten für die geöffnete Lektion.'}</small>
       {olderLayout && <small>Eine Eingabe zu einer früheren Fassung findest du unter «Meine ausgefüllten Tabellen».</small>}
-      {storage && <button type="button" className={styles.primary} disabled={!hasEntries || pending} onClick={saveEntries}>
+      {storage && !olderLayout && <label className={styles.courseOpenFilter}>
+        <input type="checkbox" checked={autosave} onChange={event => setAutosave(event.target.checked)} />
+        Änderungen in dieser Lektion automatisch speichern
+      </label>}
+      {storage && <button type="button" className={styles.primary} disabled={!hasEntries || !dirty || pending}
+        onClick={() => saveEntries()}>
         {pending ? 'Wird gespeichert …' : 'Tabelle im Konto speichern'}
       </button>}
       {notice && <p role="status">{notice}</p>}
+      {storage && dirty && <small>{hasEntries ? 'Es gibt ungespeicherte Änderungen.'
+        : 'Zum Entfernen einer gespeicherten Tabelle öffne «Meine ausgefüllten Tabellen».'}</small>}
       {storage && revision && !olderLayout && (
         <a href={`/mitglieder/kursmaterial/${storage.slug}/druckansicht?lektion=${storage.lessonId}&antworten=eigene`}>
           Gespeicherte Tabelle drucken
