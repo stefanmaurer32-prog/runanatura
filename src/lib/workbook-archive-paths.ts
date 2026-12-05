@@ -11,6 +11,10 @@ export function workbookArchiveHref(section: keyof typeof sections, workbookSlug
   return `${root}${sections[section]}${params.size ? `?${params}` : ''}`;
 }
 
+export function workbookAnswerArchivePrintHref(id: string, query?: URLSearchParams) {
+  return `${root}/${encodeURIComponent(id)}/druckansicht${query?.size ? `?${query}` : ''}`;
+}
+
 export function workbookTableArchivePrintHref(id: string, query?: URLSearchParams) {
   return `${root}/tabellen/${encodeURIComponent(id)}/druckansicht${query?.size ? `?${query}` : ''}`;
 }

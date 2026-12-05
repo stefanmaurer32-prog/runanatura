@@ -142,6 +142,23 @@ export function readWorkbookAnswerTitleSearch(term: unknown, field: unknown): Wo
   };
 }
 
+export function workbookAnswerSearchQuery(search: WorkbookAnswerTitleSearch, after?: string | null) {
+  const query = new URLSearchParams();
+  if (search.term) {
+    query.set('suche', search.term);
+    query.set('feld', search.field);
+  }
+  if (after) query.set('ab', after);
+  return query;
+}
+
+export async function getArchivedWorkbookAnswer({ supabase, user }: Member, id: string) {
+  const { data, error } = await supabase.from('runa_workbook_answers').select('workbook_title,lesson_title,answer,updated_at')
+    .eq('user_id', user.id).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as Pick<WorkbookAnswer, 'workbook_title' | 'lesson_title' | 'answer' | 'updated_at'> | null;
+}
+
 export async function listWorkbookAnswers(
   { supabase, user }: Member, after: string | null, limit: number,
   { search, workbookSlug }: { search?: WorkbookAnswerTitleSearch; workbookSlug?: string } = {}
