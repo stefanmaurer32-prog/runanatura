@@ -103,7 +103,7 @@ export default async function EditCourseMaterialPage({
         )}
         <details className={styles.savedPreview}>
           <summary>Entwurf ansehen</summary>
-          <MaterialPreview content={material.draft} workbooks={workbooks} audioChoices={audioChoices} />
+          <MaterialPreview slug={slug} content={material.draft} workbooks={workbooks} audioChoices={audioChoices} />
         </details>
 
         {material.visible && material.publishedAt && (

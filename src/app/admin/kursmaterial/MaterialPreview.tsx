@@ -4,7 +4,8 @@ import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-course
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 
-export default function MaterialPreview({ content, workbooks, audioChoices }: {
+export default function MaterialPreview({ content, workbooks, audioChoices, slug }: {
+  slug?: string;
   content: MaterialContent; workbooks: LinkableWorkbook[] | null; audioChoices: CourseAudioChoice[] | null;
 }) {
   const linkedWorkbook = workbooks?.find(workbook => workbook.slug === content.details.linkedWorkbook);
@@ -27,6 +28,11 @@ export default function MaterialPreview({ content, workbooks, audioChoices }: {
               {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
               <CourseBlocks blocks={lesson.blocks} heading="h5" audioTitles={audioTitles} mode="preview" />
               {lesson.exercise && <p className={styles.materialText}>Praxisübung<br />{lesson.exercise}</p>}
+              {content.workbook && slug && (
+                <p><a href={`/admin/kursmaterial/${slug}/druckvorschau?lektion=${encodeURIComponent(lesson.id)}`}>
+                  Druckvorschau für dieses Arbeitsblatt öffnen
+                </a></p>
+              )}
             </details>
           ))}
         </section>

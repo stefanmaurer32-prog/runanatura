@@ -36,7 +36,7 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
   return (
     <section className={`${styles.members} ${styles.workbookPrint}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-        <Link href={`/admin/kursmaterial/${slug}`}>Zurück zur Bearbeitung</Link>
+        <Link href={`/admin/kursmaterial/${slug}#material-preview`}>Zurück zum gespeicherten Entwurf</Link>
         {lektion !== undefined && <Link href={previewPath}>Ganzes Arbeitsbuch anzeigen</Link>}
         <PrintWorkbook />
       </div>
