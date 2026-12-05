@@ -39,6 +39,18 @@ export default function CourseOutlineEditor({
     changeChapter(chapter.id, { lessons: chapter.lessons.map(lesson => lesson.id === id ? { ...lesson, ...update } : lesson) });
   }
 
+  function copyBlockToLesson(block: CourseBlock, lessonId: string) {
+    for (const chapter of chapters) {
+      const lesson = chapter.lessons.find(row => row.id === lessonId);
+      if (!lesson) continue;
+      const blocks = lesson.blocks ?? [];
+      if (blocks.length < courseBlockLimit) {
+        changeLesson(chapter, lesson.id, { blocks: [...blocks, copyCourseBlock(block)] });
+      }
+      return;
+    }
+  }
+
   function startDrag(event: DragEvent, item: DragItem) {
     event.stopPropagation();
     event.dataTransfer.effectAllowed='move';
@@ -132,6 +144,10 @@ export default function CourseOutlineEditor({
                   required={!lesson.blocks?.some(block => block.kind !== 'divider')} rows={5} maxLength={courseLimits.text} />
               </label>
               <LessonBlocksEditor blocks={lesson.blocks ?? []} audioChoices={audioChoices}
+                targetChapters={chapters.map(row => ({
+                  ...row, lessons: row.lessons.filter(target => target.id !== lesson.id)
+                })).filter(row => row.lessons.length > 0)}
+                onCopyToLesson={copyBlockToLesson}
                 onChange={blocks => changeLesson(chapter, lesson.id, { blocks })} />
               <label>
                 <span>Praxisübung (optional)</span>
@@ -170,14 +186,25 @@ export default function CourseOutlineEditor({
   );
 }
 
-function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
+function LessonBlocksEditor({ blocks, onChange, audioChoices, targetChapters, onCopyToLesson }: {
+  targetChapters: CourseChapter[];
+  onCopyToLesson: (block: CourseBlock, lessonId: string) => void;
   blocks: CourseBlock[]; onChange: (blocks: CourseBlock[]) => void; audioChoices: CourseAudioChoice[] | null;
 }) {
   const [kind, setKind] = useState<CourseBlock['kind']>('paragraph');
+  const [copiedTo, setCopiedTo] = useState('');
+
+  function copyToSelectedLesson(block: CourseBlock, lessonId: string) {
+    const lesson = targetChapters.flatMap(chapter => chapter.lessons).find(row => row.id === lessonId);
+    if (!lesson || (lesson.blocks?.length ?? 0) >= courseBlockLimit) return;
+    onCopyToLesson(block, lessonId);
+    setCopiedTo(lesson.title || 'Unbenannte Lektion');
+  }
 
   return (
     <fieldset className={styles.courseOutlineEditor}>
       <legend>Inhaltsblöcke</legend>
+      <div role="status">{copiedTo && `Block nach «${copiedTo}» kopiert. Speichere den Entwurf, um die Änderung zu übernehmen.`}</div>
       {blocks.map((block, index) => (
         <div className={styles.courseBlockEditor} key={block.id}>
           {block.kind === 'divider' ? <p>Trennlinie</p> : <label>
@@ -210,6 +237,23 @@ function LessonBlocksEditor({ blocks, onChange, audioChoices }: {
           {block.kind === 'quiz' && block.quiz && <QuizBlockEditor quiz={block.quiz}
             onChange={quiz => onChange(blocks.map(row => row.id === block.id ? { ...row, quiz } : row))} />}
           {block.kind === 'checklist' && <small>Ein Punkt pro Zeile, maximal 20 Punkte.</small>}
+          {targetChapters.length > 0 && (
+            <label>
+              <span>{courseBlockKinds[block.kind]} in andere Lektion kopieren</span>
+              <select value="" onChange={event => copyToSelectedLesson(block, event.target.value)}>
+                <option value="">Ziellektion wählen</option>
+                {targetChapters.map(chapter => (
+                  <optgroup key={chapter.id} label={chapter.title || 'Unbenanntes Kapitel'}>
+                    {chapter.lessons.map(lesson => (
+                      <option key={lesson.id} value={lesson.id} disabled={(lesson.blocks?.length ?? 0) >= courseBlockLimit}>
+                        {lesson.title || 'Unbenannte Lektion'}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
           <div className={styles.materialActions}>
             <button type="button" className={styles.secondary} disabled={index === 0}
               onClick={() => onChange(move(blocks, index, -1))} aria-label={`${courseBlockKinds[block.kind]} nach oben`}>Nach oben</button>
