@@ -56,6 +56,11 @@ export default async function LessonPreviewPage({ params, searchParams }: {
     : versionId === null ? 'Zurück zum gespeicherten Entwurf' : 'Zur Fassung im Versionsverlauf';
   const description = published ? 'Lektionsvorschau der aktuell veröffentlichten Fassung.'
     : versionId === null ? 'Lektionsvorschau des gespeicherten Entwurfs.' : 'Lektionsvorschau der ausgewählten Fassung.';
+  const sourceKey = published ? 'published' : versionId ?? 'draft';
+  const alternateContent = published ? material?.draft : material?.visible ? material.published : null;
+  const alternateQuery = new URLSearchParams({ lektion: lesson.id });
+  if (!published) alternateQuery.set('quelle', 'veroeffentlicht');
+  const hasAlternateLesson = alternateContent?.chapters?.some(item => item.lessons.some(entry => entry.id === lesson.id));
 
   return <section className={styles.members}>
     <Link href={backHref}>{backLabel}</Link>
@@ -64,6 +69,11 @@ export default async function LessonPreviewPage({ params, searchParams }: {
       {description}
       {' '}Deine Testeingaben werden beim Verlassen der Lektion verworfen.
     </p>
+    {hasAlternateLesson && <p>
+      <Link href={`${editPath}/lernvorschau?${alternateQuery}`} prefetch={false}>
+        {published ? 'Diese Lektion im Entwurf ansehen' : 'Diese Lektion in der veröffentlichten Fassung ansehen'}
+      </Link>
+    </p>}
     <LessonPreviewWidth>
       <div className={styles.courseLayout}>
         <nav className={styles.courseContents} aria-label="Lektionen in der Vorschau">
@@ -80,7 +90,7 @@ export default async function LessonPreviewPage({ params, searchParams }: {
           <p className={styles.meditationMeta}>{chapter.title}{lesson.minutes ? ` · ${lesson.minutes} Min.` : ''}</p>
           <h2>{lesson.title}</h2>
           {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-          <CourseBlocks key={lesson.id} blocks={lesson.blocks} audioTitles={audioTitles} mode="participant-preview" />
+          <CourseBlocks key={`${sourceKey}-${lesson.id}`} blocks={lesson.blocks} audioTitles={audioTitles} mode="participant-preview" />
           {lesson.exercise && <section className={styles.notice}>
             <h3>Praxisübung</h3>
             <p className={styles.materialText}>{lesson.exercise}</p>
