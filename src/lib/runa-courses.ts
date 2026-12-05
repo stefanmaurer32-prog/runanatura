@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseDocuments, courseMaterialText, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -334,6 +334,8 @@ export async function listVisibleMaterials(member: Member, includeDownloadDetail
       completed: canOpen && versions.get(item.slug) === row?.version,
       course: lessons && reading ? {
         total: lessons.length,
+        studyTime: courseStudyTime(lessons),
+        remainingStudyTime: courseStudyTime(lessons, completedIds),
         completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,
         lastOpened: reading.lastOpened,
         upcoming: reading.next ? { id: reading.next.id, title: reading.next.title, minutes: reading.next.minutes } : null

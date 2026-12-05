@@ -54,6 +54,10 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
               <span>{course.completed} von {course.total} Lektionen abgeschlossen</span>
             </div>
           )}
+          {course.studyTime && <p>
+            {course.studyTime} Lernzeit
+            {course.completed > 0 && course.remainingStudyTime && ` · noch ${course.remainingStudyTime}`}
+          </p>}
           {course.upcoming && (
             <p><Link href={`${href}?lektion=${course.upcoming.id}`}>
               {item.isWorkbook ? (hasStarted ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')

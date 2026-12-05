@@ -152,6 +152,21 @@ export function courseMaterialText({ title, introduction = [], chapters, audioTi
   return parts.filter(Boolean).join('\n\n');
 }
 
+export function courseStudyTime(lessons: CourseLesson[], completedIds?: ReadonlySet<string>) {
+  let minutes = 0;
+  let missingEstimate = false;
+  for (const lesson of lessons) {
+    if (completedIds?.has(lesson.id)) continue;
+    if (lesson.minutes === null) missingEstimate = true;
+    else minutes += lesson.minutes;
+  }
+  if (!minutes) return null;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  const duration = [hours ? `${hours} Std.` : '', remainder ? `${remainder} Min.` : ''].filter(Boolean).join(' ');
+  return `${missingEstimate ? 'mind.' : 'ca.'} ${duration}`;
+}
+
 export function isCourseFullyCompleted(chapters: CourseChapter[] | null, completedLessons: string[]) {
   const lessons = chapters?.flatMap(chapter => chapter.lessons) ?? [];
   const completedIds = new Set(completedLessons);

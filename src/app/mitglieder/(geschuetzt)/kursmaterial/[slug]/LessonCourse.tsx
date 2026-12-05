@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import CourseBlocks from '../../../../../components/CourseBlocks';
 import CourseFlashcardReview from '../../../../../components/CourseFlashcardReview';
-import { isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
+import { courseStudyTime, isCourseFullyCompleted, type CourseChapter } from '../../../../../lib/course-curriculum';
 import { selectCourseReadingLesson, type CourseReadingPosition } from '../../../../../lib/runa-courses';
 import type { WorkbookAnswer, WorkbookAnswerStatuses } from '../../../../../lib/runa-workbook-answers';
 import styles from '../../../members.module.css';
@@ -36,6 +36,8 @@ export default function LessonCourse({
       : []
   ));
   const completedIds = new Set(completed);
+  const studyTime = courseStudyTime(allLessons);
+  const remainingStudyTime = courseStudyTime(allLessons, completedIds);
   const exercises = workbook ? allLessons.filter(lesson => lesson.exercise) : [];
   const answeredCount = exercises.filter(lesson => answerStatuses?.[lesson.id] === 'current').length;
   const nextExercise = answerStatuses ? exercises.find(lesson => answerStatuses[lesson.id] !== 'current') : undefined;
@@ -58,6 +60,10 @@ export default function LessonCourse({
       <section className={styles.courseContents} aria-label={workbook ? 'Inhalt des Arbeitsbuchs' : 'Kursinhalt'}>
         <p><strong>{completedCount} von {allLessons.length} Lektionen abgeschlossen</strong></p>
         {allLessons.length > 0 && <progress max={allLessons.length} value={completedCount} aria-label="Lernfortschritt" />}
+        {studyTime && <p>
+          {studyTime} Lernzeit
+          {completedCount > 0 && remainingStudyTime && ` · noch ${remainingStudyTime}`}
+        </p>}
         {exercises.length > 0 && answerStatuses && (
           <p>{answeredCount} von {exercises.length} Übungen mit gespeicherter Antwort</p>
         )}
