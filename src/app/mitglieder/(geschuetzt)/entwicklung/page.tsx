@@ -10,6 +10,7 @@ import { calendarDateKey } from '../../../../lib/zurich-calendar';
 import styles from '../../members.module.css';
 import GrowthSharing from '../../../../components/growth/GrowthSharing';
 import { deleteJournal,saveJournal } from './actions';
+import JournalEntrySharing from './JournalEntrySharing';
 import JournalFiltersForm from './JournalFiltersForm';
 
 export const dynamic = 'force-dynamic';
@@ -133,6 +134,7 @@ export default async function GrowthPage({searchParams}: {
             {entry.mood && ` · ${journalMoods[entry.mood]}`}</p>
           {entry.note&&<p className={styles.materialText}>{entry.note}</p>}
           <details className={styles.savedPreview}><summary>Eintrag bearbeiten</summary><JournalForm entry={entry} today={today}/></details>
+          <JournalEntrySharing key={JSON.stringify([entry.title,entry.note])} title={entry.title} note={entry.note}/>
           <details className={styles.savedPreview}><summary>Eintrag entfernen</summary>
             <form action={deleteJournal.bind(null,entry.id)}><button className={styles.secondary}>Eintrag endgültig entfernen</button></form>
           </details>
