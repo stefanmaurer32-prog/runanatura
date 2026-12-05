@@ -44,6 +44,9 @@ export default async function AdminWorkbookPrintPage({ params, searchParams }: {
         <Link href={`/admin/kursmaterial/${slug}#material-preview`}>Zurück zum gespeicherten Entwurf</Link>
         {lektion !== undefined && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch anzeigen</Link>}
         <WorkbookSolutionsLink path={previewPath} query={printQuery} chapters={selectedChapters} />
+        <a href={`${previewPath}/download${printQuery.size ? `?${printQuery}` : ''}`} download>
+          Entwurf als Text herunterladen
+        </a>
         <PrintWorkbook />
       </div>
       <p className={styles.notice}>Druckvorschau · Gespeicherter Entwurf</p>

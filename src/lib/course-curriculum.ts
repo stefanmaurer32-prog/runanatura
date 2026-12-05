@@ -71,6 +71,27 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
   }
 }
 
+export function courseMaterialText({ title, introduction = [], chapters, audioTitles, showSolutions = true }: {
+  title: string; introduction?: string[]; chapters: CourseChapter[];
+  audioTitles?: Map<string, string>; showSolutions?: boolean;
+}) {
+  const parts = [title, ...introduction];
+  for (const chapter of chapters) {
+    parts.push(chapter.title);
+    for (const lesson of chapter.lessons) {
+      parts.push(lesson.title, lesson.text);
+      parts.push(...(lesson.blocks ?? []).map(block => courseBlockText(block, audioTitles)));
+      if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
+    }
+  }
+  const solutions = showSolutions ? courseQuizSolutions(chapters.flatMap(chapter => chapter.lessons)) : [];
+  if (solutions.length > 0) {
+    parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
+      [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
+  }
+  return parts.filter(Boolean).join('\n\n');
+}
+
 export function courseAudioIds(lessons: CourseLesson[]) {
   return [...new Set(lessons.flatMap(lesson => (lesson.blocks ?? [])
     .flatMap(block => block.kind === 'audio' && block.audioId ? [block.audioId] : [])))];

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseBlockText, courseQuizSolutions, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseAudioIds, courseMaterialText, readCourseCurriculum, type CourseChapter, type CourseLesson } from './course-curriculum';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
 
@@ -385,23 +385,12 @@ export async function downloadCourseMaterial(
     }
     headers.set('Content-Type', 'text/plain; charset=utf-8');
     headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-    const parts = lessonId === undefined ? [data.title, data.summary, data.body] : [data.title];
     const lessons = chapters.flatMap(chapter => chapter.lessons);
     const audioTitles = await getCourseAudioTitles(member, courseAudioIds(lessons)).catch(() => undefined);
-    for (const chapter of chapters) {
-      parts.push(chapter.title);
-      for (const lesson of chapter.lessons) {
-        parts.push(lesson.title, lesson.text);
-        if (lesson.blocks) parts.push(...lesson.blocks.map(block => courseBlockText(block, audioTitles)));
-        if (lesson.exercise) parts.push('Praxisübung', lesson.exercise);
-      }
-    }
-    const solutions = showSolutions ? courseQuizSolutions(lessons) : [];
-    if (solutions.length > 0) {
-      parts.push('Lösungen zur Selbstkontrolle', ...solutions.map(({ lesson, question, answer, explanation }) =>
-        [lesson, question, `Richtige Antwort · ${answer}`, explanation].filter(Boolean).join('\n')));
-    }
-    return new Response(parts.filter(Boolean).join('\n\n'), { headers });
+    return new Response(courseMaterialText({
+      title: data.title, introduction: lessonId === undefined ? [data.summary, data.body] : [],
+      chapters, audioTitles, showSolutions
+    }), { headers });
   } catch (error) {
     console.error('[RUNA NATURA] Kursmaterial-Download fehlgeschlagen', error);
     return new Response('Der Download ist vorübergehend nicht verfügbar.', { status: 503, headers });
