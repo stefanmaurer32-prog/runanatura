@@ -216,6 +216,8 @@ export default async function EditCourseMaterialPage({
             <button type="submit" className={styles.secondary}>{material.isTemplate ? 'Vorlage duplizieren' : 'Als Vorlage kopieren'}</button>
           </form>
           {material.visible && <a href={`/mitglieder/kursmaterial/${slug}`}>Aktive Fassung ansehen</a>}
+          {material.visible && material.published?.chapters?.some(chapter => chapter.lessons.length > 0) &&
+            <a href={`/admin/kursmaterial/${slug}/fortschritt`}>Kursfortschritt ansehen</a>}
           {material.visible && material.published?.workbook && <a href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht der aktiven Fassung</a>}
         </div>
       </section>

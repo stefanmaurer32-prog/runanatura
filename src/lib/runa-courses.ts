@@ -162,6 +162,20 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
   return draftResult.data ? readAdminMaterial(draftResult.data, publishedResult.data) : null;
 }
 
+type CourseProgressSummary = {
+  title: string;
+  version: number;
+  members_with_completions: number;
+  members_finished: number;
+  lessons: { id: string; title: string; completed: number }[];
+};
+
+export async function getAdminCourseProgressSummary({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.rpc('runa_admin_course_progress_summary', { p_slug: slug });
+  if (error) throw error;
+  return data as CourseProgressSummary | null;
+}
+
 const historyPageSize = 15;
 
 export function readMaterialVersionId(value: unknown) {
