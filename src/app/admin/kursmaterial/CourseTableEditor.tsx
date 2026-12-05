@@ -12,6 +12,7 @@ export default function CourseTableEditor({ table, onChange }: {
 
   function removeColumn(index: number) {
     onChange({
+      ...table,
       columns: columns.filter((_, position) => position !== index),
       rows: rows.map(row => row.filter((_, position) => position !== index))
     });
@@ -23,7 +24,7 @@ export default function CourseTableEditor({ table, onChange }: {
       <select value="" onChange={event => {
         const template = event.target.value;
         if (template !== 'week' && template !== 'month') return;
-        onChange(createCoursePlannerTable(template));
+        onChange({ ...table, ...createCoursePlannerTable(template) });
       }}>
         <option value="">Vorlage auswählen</option>
         <option value="week">Wochenplan</option>
@@ -44,7 +45,7 @@ export default function CourseTableEditor({ table, onChange }: {
     </div>
     <div>
       <button type="button" className={styles.secondary} disabled={maxColumns}
-        onClick={() => onChange({ columns: [...columns, ''], rows: rows.map(row => [...row, '']) })}>Spalte hinzufügen</button>
+        onClick={() => onChange({ ...table, columns: [...columns, ''], rows: rows.map(row => [...row, '']) })}>Spalte hinzufügen</button>
     </div>
     {rows.map((row, rowIndex) => <fieldset className={styles.courseOutlineEditor} key={rowIndex}>
       <legend>Zeile {rowIndex + 1}</legend>
@@ -61,6 +62,11 @@ export default function CourseTableEditor({ table, onChange }: {
           ...table, rows: rows.filter((_, position) => position !== rowIndex)
         })}>Zeile entfernen</button></div>
     </fieldset>)}
+    <label className={styles.courseOpenFilter}>
+      <input type="checkbox" checked={Boolean(table.fillable)}
+        onChange={event => onChange({ ...table, fillable: event.target.checked ? true : undefined })} />
+      Leere Zellen in der Lektion ausfüllbar machen
+    </label>
     <small>Leere Zellen bieten Platz für handschriftliche Einträge im Ausdruck.</small>
     <div>
       <button type="button" className={styles.secondary} disabled={rows.length >= courseTableLimits.rows}

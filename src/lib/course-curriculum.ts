@@ -12,7 +12,7 @@ type BlockKind = keyof typeof courseBlockKinds;
 export type CourseQuiz = { options: string[]; correctIndices: number[]; explanation: string };
 export type CourseGalleryImage = { url: string; alt: string };
 export type CourseScale = { steps: 5 | 10; lowLabel: string; highLabel: string };
-export type CourseTable = { columns: string[]; rows: string[][] };
+export type CourseTable = { columns: string[]; rows: string[][]; fillable?: true };
 export type CourseBlock = { id: string; kind: BlockKind; text: string; url?: string; audioId?: string; quiz?: CourseQuiz; example?: string; transcript?: string; back?: string; format?: 'formatted'; images?: CourseGalleryImage[]; table?: CourseTable; scale?: CourseScale };
 export type CourseLesson = { id: string; title: string; text: string; exercise: string; minutes: number | null; blocks?: CourseBlock[] };
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
@@ -52,13 +52,17 @@ export function createCourseTable(): CourseTable {
 
 function readCourseTable(value: unknown): CourseTable | null {
   if (!value || typeof value !== 'object') return null;
-  const { columns, rows } = value as Partial<CourseTable>;
+  const { columns, rows, fillable } = value as Partial<CourseTable>;
   if (!Array.isArray(columns) || columns.length < 2 || columns.length > courseTableLimits.columns ||
       columns.some(column => typeof column !== 'string' || !column.trim() || column.length > courseTableLimits.heading || /[\r\n]/.test(column)) ||
       !Array.isArray(rows) || !rows.length || rows.length > courseTableLimits.rows ||
       rows.some(row => !Array.isArray(row) || row.length !== columns.length ||
         row.some(cell => typeof cell !== 'string' || cell.length > courseTableLimits.cell))) return null;
-  return { columns: columns.map(column => column.trim()), rows: rows.map(row => row.map(cell => cell.trim())) };
+  return {
+    columns: columns.map(column => column.trim()),
+    rows: rows.map(row => row.map(cell => cell.trim())),
+    ...(fillable === true && { fillable: true })
+  };
 }
 
 export function createCourseQuiz(): CourseQuiz {
@@ -120,6 +124,11 @@ export function courseChecklistItems(text: string) {
   return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
 
+export function courseTableText(title: string, table: CourseTable) {
+  return [title, table.columns.join(' | '),
+    ...table.rows.map(row => row.map(cell => cell.replace(/\r?\n/g, ' / ')).join(' | '))].join('\n');
+}
+
 export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, string>) {
   switch (block.kind) {
     case 'paragraph': return block.format === 'formatted' ? plainCourseFormattedText(block.text) : block.text;
@@ -134,8 +143,7 @@ export function courseBlockText(block: CourseBlock, audioTitles?: Map<string, st
       block.text, `1 · ${block.scale.lowLabel} / ${block.scale.steps} · ${block.scale.highLabel}`,
       courseScaleValues(block.scale).map(value => `[ ] ${value}`).join('  ')
     ].join('\n') : block.text;
-    case 'table': return block.table ? [block.text, block.table.columns.join(' | '),
-      ...block.table.rows.map(row => row.map(cell => cell.replace(/\r?\n/g, ' / ')).join(' | '))].join('\n') : block.text;
+    case 'table': return block.table ? courseTableText(block.text, block.table) : block.text;
     case 'gallery': return [block.text, ...(block.images ?? []).map(image => `${image.alt}\n${image.url}`)].join('\n');
     case 'image':
     case 'document':
@@ -275,7 +283,7 @@ export function copyCourseBlock(block: CourseBlock): CourseBlock {
   return {
     ...block, id: crypto.randomUUID(),
     ...(block.scale && { scale: { ...block.scale } }),
-    ...(block.table && { table: { columns: [...block.table.columns], rows: block.table.rows.map(row => [...row]) } }),
+    ...(block.table && { table: { ...block.table, columns: [...block.table.columns], rows: block.table.rows.map(row => [...row]) } }),
     ...(block.images && { images: block.images.map(image => ({ ...image })) }),
     ...(block.quiz && { quiz: { ...block.quiz, options: [...block.quiz.options], correctIndices: [...block.quiz.correctIndices] } })
   };
