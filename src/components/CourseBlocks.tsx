@@ -50,8 +50,16 @@ export default function CourseBlocks({ blocks, heading: Heading = 'h3', audioTit
               {options.map((option, index) => <li key={index}>{option}</li>)}
             </ul>
             {mode === 'preview' && <>
-              <p><strong>Richtige Antwort</strong> {options[correctIndex]}</p>
-              {explanation && <p className={styles.materialText}>{explanation}</p>}
+              <details className={styles.savedPreview}>
+                <summary>Frage wie in der Lektion ausprobieren</summary>
+                <CourseQuizQuestion question={block.text} options={options}
+                  correctIndex={correctIndex} explanation={explanation} />
+              </details>
+              <details className={styles.savedPreview}>
+                <summary>Lösung für die Redaktion anzeigen</summary>
+                <p><strong>Richtige Antwort</strong> {options[correctIndex]}</p>
+                {explanation && <p className={styles.materialText}>{explanation}</p>}
+              </details>
             </>}
           </div>;
         }
