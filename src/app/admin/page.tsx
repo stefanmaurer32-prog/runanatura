@@ -19,6 +19,12 @@ const modules: AdminModule[] = [
   websiteAdmin,
   offerAdmin,
   {
+    icon: '🔒',
+    title: 'Kontosicherheit',
+    description: 'Zwei-Faktor-Anmeldung einrichten und prüfen',
+    href: '/admin/kontosicherheit'
+  },
+  {
     icon: '👥',
     title: 'Kundenverwaltung',
     description: 'Datenschutz & Auskunftsbegehren verwalten',

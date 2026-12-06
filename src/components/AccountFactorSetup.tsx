@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { createClient } from '../../../../lib/supabase/client';
-import styles from '../../admin-sections.module.css';
-import layout from './privacy.module.css';
+import { createClient } from '../lib/supabase/client';
+import styles from './AccountSecurity.module.css';
 
 type Setup = { factorId: string; qrCode: string; secret: string };
 
-export default function PrivacyFactorSetup() {
+export default function AccountFactorSetup() {
   const [supabase] = useState(createClient);
   const [setup, setSetup] = useState<Setup | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +25,7 @@ export default function PrivacyFactorSetup() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) {
-        setMessage('Melde dich erneut im Adminbereich an.');
+        setMessage('Melde dich erneut an.');
         return;
       }
       const login = await supabase.auth.signInWithPassword({ email: user.email, password });
@@ -112,7 +111,7 @@ export default function PrivacyFactorSetup() {
         <code style={{ overflowWrap: 'anywhere' }}>{setup.secret}</code>
       </details>
       <form method="post" onSubmit={verify}>
-        <div className={layout.fields}>
+        <div className={styles.fields}>
           <label>Code aus der Authenticator-App
             <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
               maxLength={6} required disabled={busy} />
@@ -122,9 +121,9 @@ export default function PrivacyFactorSetup() {
         {' '}<button type="button" disabled={busy} onClick={cancel}>Abbrechen</button>
       </form>
     </> : <form method="post" onSubmit={start}>
-      <p>Bestätige dein Admin-Passwort, um den QR-Code für dein Konto zu erstellen.</p>
-      <div className={layout.fields}>
-        <label>Admin-Passwort
+      <p>Bestätige dein Passwort, um den QR-Code für dein Konto zu erstellen.</p>
+      <div className={styles.fields}>
+        <label>Passwort
           <input name="password" type="password" autoComplete="current-password" required disabled={busy} />
         </label>
       </div>

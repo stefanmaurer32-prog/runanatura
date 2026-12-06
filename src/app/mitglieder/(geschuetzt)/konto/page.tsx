@@ -39,6 +39,7 @@ export default async function MemberAccountPage({ searchParams }: {
       <MemberNavigation aria-label="Konto und Mitgliedschaften">
         <Link href="/mitglieder/mitgliedschaften" className={memberNavigationItem}>Mitgliedschaftspakete</Link>
         <Link href="/mitglieder/bestellungen">Meine Bestellanfragen</Link>
+        <Link href="/mitglieder/kontosicherheit">Kontosicherheit</Link>
         <Link href="/mitglieder/natur-kompass">Kompass</Link>
         <Link href="/mitglieder/kursmaterial">Lernwelt</Link>
         {role === 'member' && <Link href="/mitglieder/konto/datenschutz">Datenschutzbegehren</Link>}
