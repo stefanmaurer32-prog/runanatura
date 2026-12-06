@@ -20,7 +20,7 @@ import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
 import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, statuses, validDate, validId } from './fields';
+import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, readPrivacyReference, statuses, validDate, validId } from './fields';
 
 function finish(message: string, id?: string): never {
   const query = new URLSearchParams({ meldung: message });
@@ -222,4 +222,19 @@ export async function savePrivacyCaseNote(_: string, form: FormData) {
   const { error } = await supabase.rpc('runa_add_privacy_case_note', { p_case: id, p_body: body });
   if (error) return 'Die interne Notiz konnte nicht gespeichert werden. Prüfe, ob der Fall noch offen ist.';
   finish('interne-notiz-erfasst', id);
+}
+
+
+export async function findPrivacyCase(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const reference = readPrivacyReference(field(form, 'reference'));
+  if (!reference) finish('vorgang-nummer');
+  const { data, error } = await supabase.from('runa_privacy_cases')
+    .select('id,status').eq('reference', reference).maybeSingle();
+  if (error) finish('vorgang-suchfehler');
+  if (!data) finish('vorgang-nicht-gefunden');
+
+  const params = new URLSearchParams({ fall: data.id });
+  if (data.status === 'closed') params.set('ansicht', 'archiv');
+  redirect(`${path}?${params}`);
 }

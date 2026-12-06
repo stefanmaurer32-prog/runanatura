@@ -39,3 +39,11 @@ export function privacyIntakeChannel(channel: string) {
   if (channel === 'public_form') return 'Öffentliches Formular';
   return Object.hasOwn(channels, channel) ? channels[channel] : '';
 }
+
+export function readPrivacyReference(value: string) {
+  const digits = /^(?:vorgang\s+)?#?\s*([0-9]{1,19})$/i.exec(value.trim())?.[1];
+  if (!digits) return null;
+  const reference = digits.replace(/^0+/, '');
+  if (!reference || (reference.length === 19 && reference > '9223372036854775807')) return null;
+  return reference;
+}

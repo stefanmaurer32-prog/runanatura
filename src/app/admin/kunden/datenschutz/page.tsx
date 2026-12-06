@@ -14,13 +14,16 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
+import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
 import { channels, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
 const messages: Record<string, string> = {
+  'vorgang-nummer': 'Gib eine gültige Vorgangsnummer ein.',
+  'vorgang-nicht-gefunden': 'Zu dieser Vorgangsnummer wurde kein Fall gefunden.',
+  'vorgang-suchfehler': 'Die Vorgangssuche konnte nicht ausgeführt werden. Versuche es erneut.',
   code: 'Der Anmeldecode konnte nicht bestätigt werden.',
   mfa: 'Bestätige zuerst den zweiten Anmeldefaktor.',
   eingaben: 'Prüfe die Pflichtfelder. Die Frist darf frühestens am Eingangstag beginnen.',
@@ -204,6 +207,14 @@ export default async function PrivacyAdminPage({ searchParams }: {
     <Link href="/admin">Zur Kundenverwaltung</Link>
     <h1>Datenschutz & Auskunftsbegehren</h1>
     {message && <p role="status">{message}</p>}
+    <form action={findPrivacyCase} className={styles.card} aria-label="Datenschutzvorgang suchen">
+      <div className={layout.fields}>
+        <label>Vorgangsnummer
+          <input name="reference" type="text" inputMode="numeric" autoComplete="off" maxLength={32} required />
+        </label>
+      </div>
+      <button className="btn">Vorgang öffnen</button>
+    </form>
     {cases.error ? <p role="alert">Die Datenschutzfälle konnten nicht geladen werden.</p> : <>
       <form action={createPrivacyCase} className={styles.card}>
         <h2>Fall erfassen</h2>
