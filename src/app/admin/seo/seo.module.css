@@ -28,3 +28,9 @@
   color: var(--olive);
   font-weight: 700;
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}

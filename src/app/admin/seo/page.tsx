@@ -11,6 +11,7 @@ export const metadata: Metadata = { title: 'SEO | RUNA NATURA', robots: { index:
 const filters = [
   { key: 'alle', label: 'Alle Seiten' },
   { key: 'offen', label: 'SEO-Felder offen' },
+  { key: 'live-offen', label: 'Veröffentlichte SEO-Felder offen' },
   { key: 'abweichend', label: 'SEO-Entwurf weicht ab' },
   { key: 'doppelt', label: 'Doppelte veröffentlichte SEO-Felder' }
 ] as const;
@@ -37,13 +38,14 @@ export default async function SeoAdminPage({ searchParams }: {
     const publicFields = cmsSeoFields(published);
     const duplicateTitle = duplicates.title.get(page.slug);
     const duplicateDescription = duplicates.description.get(page.slug);
-    return { page, draft, published, duplicateTitle, duplicateDescription,
+    return { page, draft, published, publicFields, duplicateTitle, duplicateDescription,
       missing: !draft.title || !draft.description,
       differs: Boolean(published && (draft.title !== publicFields.title || draft.description !== publicFields.description)) };
   });
   const matches = {
     alle: () => true,
     offen: (row: typeof pages[number]) => row.missing,
+    'live-offen': (row: typeof pages[number]) => Boolean(row.published) && (!row.publicFields.title || !row.publicFields.description),
     abweichend: (row: typeof pages[number]) => row.differs,
     doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription)
   };
@@ -61,7 +63,7 @@ export default async function SeoAdminPage({ searchParams }: {
           ))}
         </nav>
         {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages}>
-          {visible.map(({ page, draft, published, missing, differs, duplicateTitle, duplicateDescription }) => {
+          {visible.map(({ page, draft, published, publicFields, missing, differs, duplicateTitle, duplicateDescription }) => {
             const path = page.slug === '/' ? '/' : `/${page.slug}`;
             const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
             const preview = cmsPageMetadata(page, fallbackTitle);
@@ -75,6 +77,9 @@ export default async function SeoAdminPage({ searchParams }: {
                 {missing && <span className={styles.status}>
                   {draft.title ? 'SEO-Beschreibung fehlt' : draft.description ? 'SEO-Titel fehlt' : 'SEO-Titel und Beschreibung fehlen'}
                 </span>}
+                {published && (!publicFields.title || !publicFields.description) && <span className={styles.status}>
+                  Veröffentlicht fehlt: {publicFields.title ? 'SEO-Beschreibung' : publicFields.description ? 'SEO-Titel' : 'SEO-Titel und Beschreibung'}
+                </span>}
                 {differs && <span className={styles.status}>SEO-Entwurf weicht ab</span>}
                 {!published && !publishedResult.error && <span className={styles.status}>Keine veröffentlichte CMS-Fassung</span>}
               </div>
@@ -84,7 +89,12 @@ export default async function SeoAdminPage({ searchParams }: {
                 <SearchPreview label="Suchvorschau des Entwurfs" {...preview} />
                 {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" {...publicPreview} />}
               </div>
-              <Link href={`/admin/webseiten#seo-${page.id}`} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
+              <div className={seoStyles.actions}>
+                <Link href={`/admin/webseiten#seo-${page.id}`} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
+                {differs && !missing && <Link href={`/admin/webseiten/${page.id}`} aria-label={`Veröffentlichung von ${page.title} prüfen`}>
+                  Veröffentlichung prüfen
+                </Link>}
+              </div>
             </article>;
           })}
         </div>}
