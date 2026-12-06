@@ -6,6 +6,8 @@ import MaterialPreview from './MaterialPreview';
 import CourseVersionChanges from './CourseVersionChanges';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import RestoreVersionForm from './RestoreVersionForm';
+import type { CourseComparisonLocation } from './course-comparison-location';
+import CourseMediaReview from './CourseMediaReview';
 
 const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   dateStyle: 'medium',
@@ -13,7 +15,7 @@ const dateFormatter = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'Europe/Zurich'
 });
 
-export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, scheduledVersionId, workbooks, audioChoices }: {
+export default async function MaterialHistory({ member, slug, revision, draft, before, selectedId, scheduledVersionId, workbooks, audioChoices, comparisonLocation, checkMedia }: {
   member: Parameters<typeof listMaterialVersions>[0];
   slug: string;
   revision: number;
@@ -23,6 +25,8 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
   scheduledVersionId?: number;
   workbooks: LinkableWorkbook[] | null;
   audioChoices: CourseAudioChoice[] | null;
+  comparisonLocation: CourseComparisonLocation | null;
+  checkMedia: boolean;
 }) {
   const path = `/admin/kursmaterial/${slug}`;
   const listSearch = before === null ? '' : `?vor=${before}`;
@@ -67,6 +71,8 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
             <>
               <p>Fassung vom <time dateTime={selected.savedAt}>{dateFormatter.format(new Date(selected.savedAt))}</time></p>
               <MaterialPreview content={selected.content} workbooks={workbooks} audioChoices={audioChoices} />
+              <CourseMediaReview member={member} slug={slug} content={selected.content} requested={checkMedia}
+                version={{ kind: 'verlauf', id: selected.id }} />
               {selected.content.chapters?.some(chapter => chapter.lessons.length > 0) && <p>
                 <Link href={`${path}/lernvorschau?fassung=${selected.id}`} prefetch={false}>Lektionsvorschau dieser Fassung öffnen</Link>
               </p>}
@@ -76,7 +82,8 @@ export default async function MaterialHistory({ member, slug, revision, draft, b
               {selected.id === scheduledVersionId && <p>Diese Fassung ist zur Freigabe eingeplant.</p>}
               {matchesDraft ? <p>Diese Fassung entspricht dem gespeicherten Entwurf.</p> : <>
                 <CourseVersionChanges heading="Änderungen bei der Übernahme dieser Fassung"
-                  previous={draft} current={selected.content} slug={slug} versionId={selected.id} />
+                  previous={draft} current={selected.content} slug={slug} previousSource="entwurf" versionId={selected.id}
+                  comparison="verlauf" location={comparisonLocation} before={before} />
                 <RestoreVersionForm action={restoreVersion.bind(null, slug, revision, selected.id)} />
               </>}
             </>
