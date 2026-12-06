@@ -7,7 +7,7 @@ import ReportDraftSource from './ReportDraftSource';
 import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount, lessons, lessonCount, lessonNotes, lessonNoteCount, audio, audioCount, playlists, playlistCount, compass, compassCount, journalCount, canLoadJournal }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount, lessons, lessonCount, lessonNotes, lessonNoteCount, audio, audioCount, playlists, playlistCount, compass, compassCount, journalCount, developmentCount, canLoadPersonalSources }: {
   caseId: string;
   reference: number | string;
   initial: string;
@@ -32,7 +32,8 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
   compass: { title: string; text: string }[];
   compassCount?: number;
   journalCount?: number;
-  canLoadJournal: boolean;
+  developmentCount?: number;
+  canLoadPersonalSources: boolean;
 }) {
   const [text, setText] = useState(initial);
   const [message, action, pending] = useActionState(savePrivacyReportDraft, '');
@@ -72,8 +73,11 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
       text={text} onChange={setText} saving={pending} />
     <ReportDraftSource caseId={caseId} source="compass" items={compass} count={compassCount}
       text={text} onChange={setText} saving={pending} />
-    {canLoadJournal && journalCount !== 0 &&
+    {canLoadPersonalSources && journalCount !== 0 &&
       <ReportDraftSource caseId={caseId} source="journal" items={[]} count={journalCount}
+        text={text} onChange={setText} saving={pending} loadOnRequest />}
+    {canLoadPersonalSources && developmentCount !== 0 &&
+      <ReportDraftSource caseId={caseId} source="development" items={[]} count={developmentCount}
         text={text} onChange={setText} saving={pending} loadOnRequest />}
     <div className={styles.fields}>
       <label>Berichtstext

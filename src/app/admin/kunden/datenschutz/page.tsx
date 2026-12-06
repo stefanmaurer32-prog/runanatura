@@ -179,6 +179,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
     lastReportApproval.recipient_email === selected?.contact_email);
   const approvedCounts = lastReview?.inventory_snapshot;
   const currentCounts = inventory?.data;
+  const developmentCount = currentCounts
+    ? currentCounts.development_goals + currentCounts.development_tasks + currentCounts.development_check_ins
+    : undefined;
   const countsMatch = approvedCounts && currentCounts &&
     Object.keys(approvedCounts).length === Object.keys(currentCounts).length &&
     Object.entries(approvedCounts).every(([key, value]) => currentCounts[key] === value);
@@ -383,7 +386,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
             playlists={privacyReportPlaylists(accessPlaylists?.data)} playlistCount={inventory?.data?.audio_playlists}
             compass={privacyReportCompass(accessCompass?.data)} compassCount={inventory?.data?.compass_results}
             journalCount={inventory?.data?.journal_entries}
-            canLoadJournal={Boolean(canCheckAccessInventory && selected.requester_user_id)} />}
+            developmentCount={developmentCount}
+            canLoadPersonalSources={Boolean(canCheckAccessInventory && selected.requester_user_id)} />}
       </section>
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
         <h3>Berichtsfreigabe</h3>
