@@ -63,17 +63,19 @@ export async function createPrivacyCase(form: FormData) {
   const last_name = field(form, 'last_name');
   const contact_address = field(form, 'contact_address');
   const contact_email = field(form, 'contact_email');
+  const request_message = field(form, 'request_message');
   const received_on = field(form, 'received_on');
   const due_on = field(form, 'due_on');
 
   if (!Object.hasOwn(kinds, request_kind) || !Object.hasOwn(channels, intake_channel)
     || !first_name || first_name.length > 120 || !last_name || last_name.length > 120
     || contact_email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(contact_email)
-    || contact_address.length > 500
+    || contact_address.length > 500 || request_message.length > 1500
     || !validDate(received_on) || !validDate(due_on) || due_on < received_on) finish('eingaben');
 
   const { data, error } = await supabase.from('runa_privacy_cases')
-    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, contact_address: contact_address || null, received_on, due_on })
+    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, contact_address: contact_address || null,
+      request_message: request_message || null, received_on, due_on })
     .select('id').single();
   if (error || !data) finish('speicherfehler');
   finish('erfasst', data.id);
