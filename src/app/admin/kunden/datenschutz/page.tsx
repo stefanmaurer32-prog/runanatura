@@ -248,6 +248,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
           <label>Kontakt-E-Mail<input type="email" name="contact_email" required maxLength={254} /></label>
           <label>Eingangsdatum<input type="date" name="received_on" required defaultValue={today} /></label>
           <label>Bearbeitungsfrist<input type="date" name="due_on" required /></label>
+          <label>Bemerkungen zum Begehren (freiwillig)
+            <textarea name="request_message" rows={4} maxLength={1500} />
+          </label>
         </div>
         <button className="btn">Fall erfassen</button>
       </form>
