@@ -1,5 +1,6 @@
 import { allDeviceNavigation, areas, menuUrl, type MenuArea, type MenuNode, type SiteMenu } from '../../../lib/site-navigation';
 import { createWebsiteLinkReview, type WebsiteRedirectDestination } from '../../../lib/website-link-review';
+import { publishedCmsPath } from '../../../lib/site-sitemap';
 import type { MenuPageLink } from './menu-editing';
 
 export type MenuLinkIssue = {
@@ -35,4 +36,12 @@ export function reviewMenuLinks(menu: SiteMenu, published: MenuPageLink[], pages
     const area = areas.find(area => item.placements[area] && (area !== 'mobile' || menu.mobileMode === 'custom'));
     return area ? [{ id: item.id, label: item.label, area, ...issue }] : [];
   });
+}
+
+export function menuRedirectReplacement(issue: MenuLinkIssue) {
+  const target = issue.redirectTo;
+  if (!target || publishedCmsPath(target.slice(1)) !== target || !issue.url.startsWith('/') || !menuUrl(issue.url)) return null;
+  const suffixStart = issue.url.search(/[?#]/);
+  const replacement = target + (suffixStart === -1 ? '' : issue.url.slice(suffixStart));
+  return menuUrl(replacement) ? replacement : null;
 }
