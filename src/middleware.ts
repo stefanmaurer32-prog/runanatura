@@ -15,10 +15,9 @@ export async function middleware(request: NextRequest) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return NextResponse.next();
     const destination = await readPublicCmsRedirect(slug);
     if (!destination) return NextResponse.next();
-    return new NextResponse(null, {
-      status: destination.permanent ? 308 : 307,
-      headers: { Location: `/${destination.target}${request.nextUrl.search}` }
-    });
+    const target = request.nextUrl.clone();
+    target.pathname = `/${destination.target}`;
+    return NextResponse.redirect(target, destination.permanent ? 308 : 307);
   }
 
   let response = NextResponse.next({ request });
