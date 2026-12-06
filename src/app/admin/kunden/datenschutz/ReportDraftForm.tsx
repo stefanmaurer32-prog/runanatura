@@ -6,7 +6,7 @@ import { privacyReportOutline } from '../../../../lib/privacy-report-outline';
 import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount }: {
   caseId: string;
   reference: number | string;
   initial: string;
@@ -14,6 +14,8 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
   date: string;
   requestType: string;
   profileText: string;
+  bookings: { title: string; text: string }[];
+  bookingCount?: number;
 }) {
   const [text, setText] = useState(initial);
   const [message, action, pending] = useActionState(savePrivacyReportDraft, '');
@@ -36,6 +38,22 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
       <button type="button" className="btn"
         disabled={pending || text.includes(profileText) || withProfile.length > 24000}
         onClick={() => setText(withProfile)}>Profil- und Kontodaten an Entwurf anhängen</button>
+    </details>}
+    {bookings.length > 0 && <details>
+      <summary>Buchungsdaten prüfen und übernehmen</summary>
+      {typeof bookingCount === 'number' && bookingCount > bookings.length &&
+        <p>Hier sind {bookings.length} von {bookingCount} Buchungen aufgeführt. Prüfe die restlichen Buchungen in der Buchungsverwaltung.</p>}
+      <ul>{bookings.map((booking, index) => {
+        const withBooking = [text.trimEnd(), booking.text].filter(Boolean).join('\n\n');
+        return <li key={index}>
+          <details><summary>{booking.title}</summary>
+            <p style={{ whiteSpace: 'pre-wrap' }}>{booking.text}</p>
+            <button type="button" className="btn"
+              disabled={pending || text.includes(booking.text) || withBooking.length > 24000}
+              onClick={() => setText(withBooking)}>Buchung an Entwurf anhängen</button>
+          </details>
+        </li>;
+      })}</ul>
     </details>}
     <div className={styles.fields}>
       <label>Berichtstext

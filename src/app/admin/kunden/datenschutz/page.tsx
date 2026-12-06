@@ -1,3 +1,4 @@
+import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { privacyReportProfile } from '../../../../lib/privacy-report-profile';
 import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
 import { emailPlaceholderRenderer } from '../../../../lib/email-placeholders';
@@ -116,7 +117,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const isAccess = selected?.request_kind === 'access';
   const canCheckAccessInventory = isAccess && selected.identity_method && selected.status !== 'closed'
     && (selected.requester_user_id || selected.identity_method === 'known_email');
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, accessProfile] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, accessProfile, accessBookings] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -138,6 +139,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
         .eq('event_key', 'privacy_delay_customer').eq('segment', 'eigene').is('trashed_at', null).maybeSingle() : null,
     canCheckAccessInventory && selected.requester_user_id
       ? supabase.rpc('runa_privacy_access_profile', { p_case: selected.id }) : null,
+    canCheckAccessInventory && selected.requester_user_id
+      ? supabase.rpc('runa_privacy_access_bookings', { p_case: selected.id }) : null,
   ]);
   const delaySnapshot = delayTemplate?.data?.released ?? delayTemplate?.data?.draft;
   const delayPlaceholders = delaySnapshot ? await loadEmailPlaceholders(supabase).catch(() => null) : null;
@@ -334,6 +337,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
       <section aria-label="Berichtsentwurf">
         <h3>Berichtsentwurf</h3>
         {accessProfile?.error && <p role="status">Die Profil- und Kontodaten konnten nicht geladen werden.</p>}
+        {accessBookings?.error && <p role="status">Die Buchungsdaten konnten nicht geladen werden.</p>}
         {!selected.identity_method ? <p>Bestätige zuerst die Identitätsprüfung.</p>
           : report?.error ? <p role="alert">Der Berichtsentwurf konnte nicht geladen werden.</p>
           : selected.status === 'closed' ? (
@@ -341,7 +345,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
           ) : <ReportDraftForm key={`${selected.id}-${report?.data?.revision ?? 0}`}
             caseId={selected.id} reference={selected.reference} date={dateLabel(today)}
             requestType={kinds[selected.request_kind] ?? selected.request_kind} initial={report?.data?.body ?? ''}
-            revision={report?.data?.revision ?? 0} profileText={privacyReportProfile(accessProfile?.data)} />}
+            revision={report?.data?.revision ?? 0} profileText={privacyReportProfile(accessProfile?.data)}
+            bookings={privacyReportBookings(accessBookings?.data)} bookingCount={inventory?.data?.bookings} />}
       </section>
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
         <h3>Berichtsfreigabe</h3>
