@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { createWebsiteLinkReview, directWebsiteRedirectUrl, type WebsiteRedirectDestination } from '../../../../lib/website-link-review';
+import { loadCmsRedirectOptions } from './redirect-actions';
 import { createClient } from '../../../../lib/supabase/client';
 
 type Section = {
@@ -83,6 +85,7 @@ export default function ContentEditor() {
   const [page, setPage] = useState<Page | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
+  const [redirects, setRedirects] = useState<WebsiteRedirectDestination[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
@@ -182,6 +185,25 @@ export default function ContentEditor() {
 
     void init();
   }, [supabase, pageId]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    let current = true;
+    loadCmsRedirectOptions().then(result => {
+      if (current && result) setRedirects(result);
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [allowed]);
+
+  useEffect(() => {
+    if (!ready || !window.location.hash.startsWith('#abschnitt-')) return;
+    const hash = window.location.hash.slice(1);
+    try {
+      document.getElementById(decodeURIComponent(hash))?.scrollIntoView();
+    } catch {
+      // Ignore a malformed fragment.
+    }
+  }, [pageId, ready]);
 
   useEffect(() => {
     function warnUnsaved(event: BeforeUnloadEvent) {
@@ -484,6 +506,21 @@ export default function ContentEditor() {
     );
   }
 
+  const reviewRedirect = createWebsiteLinkReview([], [], redirects);
+
+  function renderDirectLink(section: Section) {
+    const link = section.button_url || '';
+    const target = reviewRedirect(link)?.redirectTo;
+    const replacement = directWebsiteRedirectUrl(link, target);
+    if (!replacement) return null;
+    return <div>
+      <p>Weiterleitung auf {target}. Das direkte Ziel ist {replacement}.</p>
+      <button type="button" style={smallButton} onClick={() => updateSection(section.id, { button_url: replacement })}>
+        Direktes Ziel übernehmen
+      </button>
+    </div>;
+  }
+
   return (
     <section
       style={{
@@ -711,6 +748,7 @@ export default function ContentEditor() {
           {sections.map((section, index) => (
             <fieldset
               key={section.id}
+              id={`abschnitt-${section.id}`}
               disabled={busy}
               style={{
                 ...cardStyle,
@@ -891,9 +929,10 @@ export default function ContentEditor() {
                   style={inputStyle}
                 />
 
-                <label>Button-Link</label>
+                <label htmlFor={`button-link-${section.id}`}>Button-Link</label>
 
                 <input
+                  id={`button-link-${section.id}`}
                   value={section.button_url || ''}
                   onChange={(e) =>
                     updateSection(section.id, {
@@ -903,6 +942,7 @@ export default function ContentEditor() {
                   placeholder="/kontakt"
                   style={inputStyle}
                 />
+                {renderDirectLink(section)}
               </div>
 
               <label

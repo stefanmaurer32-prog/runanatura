@@ -1,3 +1,4 @@
+import { publishedCmsPath } from './site-sitemap';
 import { menuUrl } from './site-navigation';
 import { websiteWorkshopIndex } from './website-page-slug';
 
@@ -49,6 +50,13 @@ export function reviewPublishedCmsLinks(snapshot: unknown, review: ReturnType<ty
     if (!issue) return [];
     const label = [section.button_text, section.title, section.section_key]
       .find(value => typeof value === 'string' && value.trim())?.trim() ?? 'CMS-Abschnitt';
-    return [{ ...issue, label }];
+    return [{ ...issue, label, sectionId: typeof section.id === 'string' ? section.id : undefined }];
   });
+}
+
+export function directWebsiteRedirectUrl(source: string, target: string | undefined) {
+  if (!target || publishedCmsPath(target.slice(1)) !== target || !source.startsWith('/') || !menuUrl(source)) return null;
+  const suffixStart = source.search(/[?#]/);
+  const replacement = target + (suffixStart === -1 ? '' : source.slice(suffixStart));
+  return menuUrl(replacement) ? replacement : null;
 }

@@ -180,11 +180,12 @@ export default async function SeoAdminPage({ searchParams }: {
               {linkIssues.length > 0 && <details className={seoStyles.sitemapDetails}>
                 <summary>Interne CMS-Links prüfen · {linkIssues.length}</summary>
                 <ul>
-                  {linkIssues.map(({ label, url, pageId, redirectTo }, index) => <li key={`${url}-${index}`}>
+                  {linkIssues.map(({ label, url, pageId, redirectTo, sectionId }, index) => <li key={`${url}-${index}`}>
                     <strong>{label}</strong> · {url} · {redirectTo
                       ? <>Weiterleitung auf {redirectTo}. Verlinke das Ziel direkt.</> : pageId
                       ? <Link href={`/admin/webseiten/${pageId}`}>CMS-Entwurf des Ziels ansehen</Link>
                       : 'Ziel unter den bekannten Seiten nicht gefunden'}
+                    {sectionId && <> · <Link href={`/admin/webseiten/${page.id}#abschnitt-${encodeURIComponent(sectionId)}`}>Abschnitt bearbeiten</Link></>}
                   </li>)}
                 </ul>
                 <Link href={`/admin/webseiten/${page.id}`}>Verlinkung auf dieser Seite bearbeiten</Link>
