@@ -18,6 +18,13 @@ const messages: Record<string, string> = {
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
 };
+const caseViews = [
+  { key: 'offen', label: 'Offen' },
+  { key: 'heute', label: 'Heute fällig' },
+  { key: 'ueberfaellig', label: 'Überfällig' },
+  { key: 'archiv', label: 'Abgeschlossen' },
+] as const;
+
 const dateTime = new Intl.DateTimeFormat('de-CH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Zurich' });
 const dateLabel = (value: string) => value.split('-').reverse().join('.');
 
@@ -26,7 +33,7 @@ function options(values: Record<string, string>) {
 }
 
 export default async function PrivacyAdminPage({ searchParams }: {
-  searchParams: Promise<{ fall?: string; meldung?: string; seite?: string }>;
+  searchParams: Promise<{ fall?: string; meldung?: string; seite?: string; ansicht?: string }>;
 }) {
   const { supabase } = await requireAdminSectionUser();
   const query = await searchParams;
@@ -49,12 +56,26 @@ export default async function PrivacyAdminPage({ searchParams }: {
     </section>;
   }
 
-  const current = query.fall && validId(query.fall) ? query.fall : null;
+  const current = typeof query.fall === 'string' && validId(query.fall) ? query.fall : null;
   const page = /^[1-9][0-9]{0,3}$/.test(query.seite ?? '') ? Number(query.seite) : 1;
   const offset = (page - 1) * 25;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date());
+  const view = caseViews.find(item => item.key === query.ansicht)?.key ?? 'offen';
+  const hrefFor = (key: typeof view, pageNumber = 1, caseId?: string) => {
+    const params = new URLSearchParams();
+    if (key !== 'offen') params.set('ansicht', key);
+    if (pageNumber > 1) params.set('seite', String(pageNumber));
+    if (caseId) params.set('fall', caseId);
+    return params.size ? `${path}?${params}` : path;
+  };
+
+  let list = supabase.from('runa_privacy_cases').select('id,reference,request_kind,received_on,due_on,status');
+  list = view === 'archiv' ? list.eq('status', 'closed') : list.neq('status', 'closed');
+  if (view === 'heute') list = list.eq('due_on', today);
+  if (view === 'ueberfaellig') list = list.lt('due_on', today);
+
   const [cases, detail, events] = await Promise.all([
-    supabase.from('runa_privacy_cases').select('id,reference,request_kind,received_on,due_on,status')
-      .order('due_on').order('reference').range(offset, offset + 25),
+    list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
       .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method')
       .eq('id', current).maybeSingle(),
@@ -62,7 +83,6 @@ export default async function PrivacyAdminPage({ searchParams }: {
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
   ]);
   const selected = detail && detail.data;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date());
 
   return <section className={styles.page}>
     <Link href="/admin">Zur Kundenverwaltung</Link>
@@ -83,16 +103,20 @@ export default async function PrivacyAdminPage({ searchParams }: {
         <button className="btn">Fall erfassen</button>
       </form>
       <h2>Fälle nach Frist</h2>
+      <nav className={`${styles.weekLinks} ${layout.views}`} aria-label="Fallansichten">
+        {caseViews.map(item => <Link key={item.key} href={hrefFor(item.key)}
+          aria-current={item.key === view ? 'page' : undefined}>{item.label}</Link>)}
+      </nav>
       {cases.data?.length ? <ul>
         {cases.data.slice(0, 25).map(item => <li key={item.id}>
-          <Link href={`${path}?fall=${item.id}`}>Vorgang {item.reference}</Link>
+          <Link href={hrefFor(view, page, item.id)}>Vorgang {item.reference}</Link>
           {' · '}{kinds[item.request_kind]}{' · '}{statuses[item.status]}{' · '}{dateLabel(item.due_on)}
-          {item.status !== 'closed' && item.due_on < today && <strong> · Überfällig</strong>}
+          {item.status !== 'closed' && item.due_on <= today && <strong> · {item.due_on === today ? 'Heute fällig' : 'Überfällig'}</strong>}
         </li>)}
       </ul> : <p>Keine Fälle in dieser Ansicht.</p>}
       <nav className={styles.weekLinks} aria-label="Fallseiten">
-        {page > 1 && <Link href={`${path}?seite=${page - 1}`}>Zurück</Link>}
-        {(cases.data?.length ?? 0) > 25 && <Link href={`${path}?seite=${page + 1}`}>Weitere Fälle</Link>}
+        {page > 1 && <Link href={hrefFor(view, page - 1)}>Zurück</Link>}
+        {(cases.data?.length ?? 0) > 25 && <Link href={hrefFor(view, page + 1)}>Weitere Fälle</Link>}
       </nav>
     </>}
     {current && (selected ? <section className={styles.card}>

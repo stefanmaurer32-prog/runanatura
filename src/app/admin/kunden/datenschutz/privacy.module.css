@@ -17,3 +17,8 @@
   color: inherit;
   font: inherit;
 }
+
+.views a[aria-current='page'] {
+  background: #465d34;
+  color: white;
+}
