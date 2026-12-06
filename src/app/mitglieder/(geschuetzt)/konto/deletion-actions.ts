@@ -10,5 +10,5 @@ export async function requestAccountDeletion(form: FormData) {
   }
   const { data: reference, error } = await supabase.rpc('runa_request_own_account_closure');
   if (error || reference == null) redirect('/mitglieder/konto?loeschung=fehler');
-  redirect(`/mitglieder/konto?loeschung=erfasst&vorgang=${encodeURIComponent(String(reference))}`);
+  redirect('/mitglieder/konto?loeschung=erfasst');
 }

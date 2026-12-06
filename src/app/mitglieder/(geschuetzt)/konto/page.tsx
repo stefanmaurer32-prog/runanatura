@@ -21,13 +21,14 @@ const messages = new Map([
 ]);
 
 export default async function MemberAccountPage({ searchParams }: {
-  searchParams: Promise<{ meldung?: string | string[]; loeschung?: string; vorgang?: string }>;
+  searchParams: Promise<{ meldung?: string | string[]; loeschung?: string }>;
 }) {
   const { supabase, user, role } = await requireRunaMember();
-  const [{ meldung, loeschung, vorgang }, { data: profile, error }] = await Promise.all([
+  const [{ meldung, loeschung }, { data: profile, error }, closure] = await Promise.all([
     searchParams,
     supabase.from('profiles').select('first_name,last_name,phone,street,postal_code,city,country')
-      .eq('id', user.id).maybeSingle()
+      .eq('id', user.id).maybeSingle(),
+    role === 'member' ? supabase.rpc('runa_own_account_closure_status') : null
   ]);
   const message = typeof meldung === 'string' ? messages.get(meldung) : undefined;
 
@@ -63,18 +64,21 @@ export default async function MemberAccountPage({ searchParams }: {
       {role === 'member' && <section className={styles.profile} aria-labelledby="member-deletion-heading">
         <h2 id="member-deletion-heading">Konto löschen</h2>
         <p>Hier kannst du die Löschung deines Kontos beantragen. Runa Natura prüft den Antrag und klärt, welche Daten weiterhin aufbewahrt werden müssen.</p>
-        {loeschung === 'erfasst' && <p role="status" className={styles.notice}>
-          Dein Löschungsantrag wurde erfasst{typeof vorgang === 'string' && /^[0-9]{1,19}$/.test(vorgang) ? ` (Vorgang ${vorgang})` : ''}.
-        </p>}
-        {loeschung === 'fehler' && <p role="alert">Der Antrag konnte nicht erfasst werden. Versuche es erneut.</p>}
-        {loeschung === 'bestaetigen' && <p role="alert">Bestätige zuerst, dass du die Löschung beantragen möchtest.</p>}
-        <form action={requestAccountDeletion}>
-          <label>
-            <span>Ich möchte die Löschung meines Kontos beantragen.</span>
-            <input type="checkbox" name="confirm" value="yes" required />
-          </label>
-          <button type="submit" className={styles.primary}>Kontolöschung beantragen</button>
-        </form>
+        {closure?.error ? <p role="alert">Der Status deines Löschungsantrags konnte nicht geladen werden.</p>
+          : closure?.data ? <p role="status" className={styles.notice}>
+            {loeschung === 'erfasst' ? 'Dein Löschungsantrag wurde erfasst.' : 'Für dein Konto ist ein Löschungsantrag offen.'}
+            {' '}Vorgang <strong>{closure.data.reference}</strong> · {closure.data.status === 'in_review' ? 'In Bearbeitung' : 'Eingegangen'}
+          </p> : <>
+            {loeschung === 'fehler' && <p role="alert">Der Antrag konnte nicht erfasst werden. Versuche es erneut.</p>}
+            {loeschung === 'bestaetigen' && <p role="alert">Bestätige zuerst, dass du die Löschung beantragen möchtest.</p>}
+            <form action={requestAccountDeletion}>
+              <label>
+                <span>Ich möchte die Löschung meines Kontos beantragen.</span>
+                <input type="checkbox" name="confirm" value="yes" required />
+              </label>
+              <button type="submit" className={styles.primary}>Kontolöschung beantragen</button>
+            </form>
+          </>}
       </section>}
     </section>
   );
