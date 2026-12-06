@@ -12,11 +12,12 @@ import editorStyles from './email.module.css';
 import { saveEmailDraft } from './actions';
 import EmailPreviewCard from './EmailPreviewCard';
 
-export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders, faqLinks, compassLinks, siteOrigin }: {
+export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders, faqLinks, compassLinks, preferredCompassUrl, siteOrigin }: {
   id: string | null; revision: number | null; initial: EmailDraft; initialSegment: EmailSegment;
   placeholders: EmailPlaceholder[] | null;
   faqLinks: { title: string; url: string; search: string }[];
   compassLinks: { title: string; url: string }[] | null;
+  preferredCompassUrl?: string;
   siteOrigin?: string;
 }) {
   const [draft, setDraft] = useState(initial);
@@ -25,6 +26,8 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
   const [mobile, setMobile] = useState(false);
   const [faqQuery, setFaqQuery] = useState('');
   const [linkMessage, setLinkMessage] = useState('');
+  const [compassUrl, setCompassUrl] = useState<string>();
+  const selectedCompass = compassLinks?.find(link => link.url === (compassUrl ?? preferredCompassUrl));
   const terms = faqSearchText(faqQuery).trim().split(/\s+/).filter(Boolean);
   const matchingFaqLinks = faqLinks.filter(item => terms.every(term => item.search.includes(term)));
   const faqSelectionLabel = matchingFaqLinks.length ? 'Frage auswählen'
@@ -140,20 +143,24 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
               </select>
             </label>
             {compassLinks?.length ? <>
-              <label>Kompass-Link in den E-Mail-Text einfügen
-                <select value="" onChange={event =>
-                  insertBodyLink(compassLinks.find(item => item.url === event.target.value), 'Kompass-Link')}>
+              <label>Öffentlichen Kompass auswählen
+                <select value={selectedCompass?.url ?? ''} onChange={event => {
+                  setCompassUrl(event.target.value);
+                  setLinkMessage('');
+                }}>
                   <option value="">Kompass auswählen</option>
                   {compassLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
                 </select>
               </label>
-              <label>Öffentlichen Kompass als Button verlinken
-                <select value="" disabled={Boolean(draft.buttonUrl)} onChange={event =>
-                  insertButtonLink(compassLinks.find(item => item.url === event.target.value), 'Kompass-Link', 'Kompass starten')}>
-                  <option value="">{draft.buttonUrl ? 'Buttonlink bereits belegt' : 'Kompass auswählen'}</option>
-                  {compassLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
-                </select>
-              </label>
+              <div className={styles.materialActions}>
+                <button type="button" className={styles.secondary} disabled={!selectedCompass}
+                  onClick={() => insertBodyLink(selectedCompass, 'Kompass-Link')}>Kompass-Link in den Text einfügen</button>
+                <button type="button" className={styles.secondary} disabled={!selectedCompass || Boolean(draft.buttonUrl)}
+                  onClick={() => insertButtonLink(selectedCompass, 'Kompass-Link', 'Kompass starten')}>Kompass als Button einfügen</button>
+              </div>
+              {draft.buttonUrl && <p>Der Buttonlink ist bereits belegt.</p>}
+              {preferredCompassUrl && compassUrl === undefined && !selectedCompass &&
+                <p>Der gewünschte Kompass ist derzeit nicht öffentlich verfügbar.</p>}
             </> : <p>{!siteOrigin
               ? 'Für Kompass-Links in E-Mails muss die öffentliche Website-Adresse eingerichtet sein.'
               : compassLinks === null ? 'Die Kompass-Auswahl konnte nicht geladen werden. Lade die Seite erneut.'
