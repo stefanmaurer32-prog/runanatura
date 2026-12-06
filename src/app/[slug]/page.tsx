@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { faqQuestionsForReference, publishedFaqQuestions } from '../../lib/cms-faq-catalog';
+import CmsFaqReference from '../../components/CmsFaqReference';
+import { safeCmsUrl as safeUrl } from '../../lib/safe-cms-url';
 import CmsFaq from '../../components/CmsFaq';
 import CmsFaqSearch from '../../components/CmsFaqSearch';
 import { notFound } from 'next/navigation';
@@ -187,50 +188,6 @@ const defaults: Record<string, Section[]> = {
 // ============================================
 // SICHERE URLS
 // ============================================
-
-function safeUrl(
-  value?: string | null
-): string | null {
-
-  if (!value) return null;
-
-  const url = value.trim();
-
-  if (!url) return null;
-
-  if (/[\u0000-\u001F\u007F\\]/.test(url)) {
-    return null;
-  }
-
-  if (
-    url.startsWith('/') &&
-    !url.startsWith('//')
-  ) {
-    return url;
-  }
-
-  try {
-
-    const parsed = new URL(url);
-
-    if (
-      (
-        parsed.protocol === 'https:' ||
-        parsed.protocol === 'http:'
-      ) &&
-      !parsed.username &&
-      !parsed.password
-    ) {
-      return url;
-    }
-
-  } catch {
-    return null;
-  }
-
-  return null;
-
-}
 
 // ============================================
 // CMS INHALTE AUS SUPABASE LADEN
@@ -434,22 +391,13 @@ function Action({
 // ALLGEMEINE CMS ABSCHNITTE
 // ============================================
 
-async function FaqReference({ reference }: { reference?: string | null }) {
-  if (!reference) return null;
-  const faq = await getPublishedCmsSnapshot('faq');
-  const questions = faqQuestionsForReference(publishedFaqQuestions(faq?.sections), reference);
-  return questions.map(question => <CmsFaq key={question.id} question={question.title} answer={question.content}>
-    <Action section={{ ...question, section_key: question.id }} />
-  </CmsFaq>);
-}
-
 function GenericSection({
   section
 }: {
   section: Section;
 }) {
 
-  if (section.section_type === 'faq-reference') return <FaqReference reference={section.content} />;
+  if (section.section_type === 'faq-reference') return <CmsFaqReference reference={section.content} />;
 
   if (section.section_type === 'faq') {
     return <CmsFaq id={section.id ? `frage-${section.id}` : undefined} question={section.title} answer={section.content}>

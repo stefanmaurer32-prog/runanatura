@@ -94,3 +94,10 @@
   font: inherit;
 }
 .pickerActions button:disabled { opacity: 0.5; }
+
+.group {
+  width: min(48rem, calc(100% - 2rem));
+  margin: 2rem auto;
+}
+
+.group h2 { margin-bottom: 1rem; }
