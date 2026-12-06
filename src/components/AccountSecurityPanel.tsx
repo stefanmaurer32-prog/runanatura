@@ -19,6 +19,7 @@ export default async function AccountSecurityPanel({ admin, next }: { admin: boo
     id: factor.id, label: factor.friendly_name || `Authenticator-App ${index + 1}`,
   }));
   const { data, error } = await member.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const privacyReady = !error && data?.currentLevel === 'aal2';
 
   return <>
     <h1>Kontosicherheit</h1>
@@ -36,9 +37,11 @@ export default async function AccountSecurityPanel({ admin, next }: { admin: boo
             {factor.label}<AccountFactorRemoval factorId={factor.id} />
           </li>)}</ul>}
         </> : <AccountFactorSetup />}
-        {admin && data.currentLevel === 'aal2' &&
-          <p><Link href={privacyPath}>Datenschutz &amp; Auskunftsbegehren öffnen</Link></p>}
         <p><Link href={destination}>{admin ? 'Zurück zur Administration' : 'Zurück zu Mein Konto'}</Link></p>
       </>}
+    {admin && !error && data?.currentLevel && <p>
+      <Link href={privacyPath}>Datenschutz &amp; Auskunftsbegehren öffnen</Link>
+      {!privacyReady && ' · Zwei-Faktor-Anmeldung erforderlich'}
+    </p>}
   </>;
 }

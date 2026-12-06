@@ -16,6 +16,7 @@ export default function PrivacyRequestForm() {
         )}
       </select>
     </label>
+    <label>Anschrift (freiwillig, falls erforderlich)<textarea name="contact_address" autoComplete="street-address" rows={3} maxLength={500} /></label>
     <label>Freiwillige Bemerkungen
       <textarea name="message" maxLength={1500} rows={4} />
     </label>

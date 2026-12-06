@@ -15,6 +15,7 @@ export default function GuestPrivacyForm() {
       <select name="kind">{Object.entries(memberPrivacyKinds).map(([kind, label]) =>
         <option key={kind} value={kind}>{label}</option>)}</select>
     </label>
+    <label>Anschrift (freiwillig, falls erforderlich)<textarea name="contact_address" autoComplete="street-address" rows={3} maxLength={500} /></label>
     <label>Freiwillige Bemerkungen<textarea name="message" rows={4} maxLength={1500} /></label>
     <div hidden aria-hidden="true"><label>Zusätzlicher Kontakt<input name="extraContact" tabIndex={-1} autoComplete="off" /></label></div>
     <button type="submit" className={styles.primary} disabled={pending}>Begehren einreichen</button>

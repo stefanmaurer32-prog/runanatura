@@ -20,7 +20,7 @@ import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
 import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, statuses, validDate, validId } from './fields';
+import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, privacyReturnContext, readPrivacyReference, statuses, validDate, validId } from './fields';
 
 function finish(message: string, id?: string): never {
   const query = new URLSearchParams({ meldung: message });
@@ -30,14 +30,22 @@ function finish(message: string, id?: string): never {
 
 export async function confirmPrivacyFactor(form: FormData) {
   const { supabase } = await requireAdminSectionUser();
+  const params = privacyReturnContext({
+    fall: field(form, 'fall'), ansicht: field(form, 'ansicht'),
+    seite: field(form, 'seite'), notizen: field(form, 'notizen'),
+  });
+  const invalidCode = () => {
+    params.set('meldung', 'code');
+    redirect(`${path}?${params}`);
+  };
   const code = field(form, 'code');
-  if (!/^[0-9]{6}$/.test(code)) finish('code');
+  if (!/^[0-9]{6}$/.test(code)) invalidCode();
   const { data } = await supabase.auth.mfa.listFactors();
   const factor = data?.totp.find(item => item.status === 'verified');
-  if (!factor) finish('code');
+  if (!factor) return invalidCode();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-  if (error) finish('code');
-  redirect(path);
+  if (error) invalidCode();
+  redirect(params.size ? `${path}?${params}` : path);
 }
 
 async function requirePrivacyClient() {
@@ -53,6 +61,7 @@ export async function createPrivacyCase(form: FormData) {
   const intake_channel = field(form, 'intake_channel');
   const first_name = field(form, 'first_name');
   const last_name = field(form, 'last_name');
+  const contact_address = field(form, 'contact_address');
   const contact_email = field(form, 'contact_email');
   const received_on = field(form, 'received_on');
   const due_on = field(form, 'due_on');
@@ -60,13 +69,31 @@ export async function createPrivacyCase(form: FormData) {
   if (!Object.hasOwn(kinds, request_kind) || !Object.hasOwn(channels, intake_channel)
     || !first_name || first_name.length > 120 || !last_name || last_name.length > 120
     || contact_email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(contact_email)
+    || contact_address.length > 500
     || !validDate(received_on) || !validDate(due_on) || due_on < received_on) finish('eingaben');
 
   const { data, error } = await supabase.from('runa_privacy_cases')
-    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, received_on, due_on })
+    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, contact_address: contact_address || null, received_on, due_on })
     .select('id').single();
   if (error || !data) finish('speicherfehler');
   finish('erfasst', data.id);
+}
+
+export async function updatePrivacyPostalAddress(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const revision = field(form, 'contact_address_revision');
+  const rawAddress = form.get('contact_address');
+  if (!validId(id)) finish('anschrift-fehler');
+  if (!/^\d{1,10}$/.test(revision) || Number(revision) > 2147483647
+    || typeof rawAddress !== 'string' || rawAddress.trim().length > 500) finish('anschrift-fehler', id);
+
+  const { data, error } = await supabase.from('runa_privacy_cases')
+    .update({ contact_address: rawAddress.trim() || null })
+    .eq('id', id).eq('contact_address_revision', Number(revision)).neq('status', 'closed')
+    .select('id').maybeSingle();
+  if (error || !data) finish('anschrift-fehler', id);
+  finish('anschrift-gespeichert', id);
 }
 
 export async function updatePrivacyCase(form: FormData) {
@@ -202,7 +229,7 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'reque
   if (source === 'request') {
     if (offset !== 0) return [];
     const { data, error } = await supabase.from('runa_privacy_cases')
-      .select('first_name,last_name,contact_email,received_on,intake_channel,request_message')
+      .select('first_name,last_name,contact_email,contact_address,received_on,intake_channel,request_message')
       .eq('id', caseId).eq('request_kind', 'access').in('status', ['received', 'in_review'])
       .not('identity_method', 'is', null).maybeSingle();
     return error || !data ? null : privacyReportRequest(data, privacyIntakeChannel(data.intake_channel));
@@ -222,4 +249,19 @@ export async function savePrivacyCaseNote(_: string, form: FormData) {
   const { error } = await supabase.rpc('runa_add_privacy_case_note', { p_case: id, p_body: body });
   if (error) return 'Die interne Notiz konnte nicht gespeichert werden. Prüfe, ob der Fall noch offen ist.';
   finish('interne-notiz-erfasst', id);
+}
+
+
+export async function findPrivacyCase(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const reference = readPrivacyReference(field(form, 'reference'));
+  if (!reference) finish('vorgang-nummer');
+  const { data, error } = await supabase.from('runa_privacy_cases')
+    .select('id,status').eq('reference', reference).maybeSingle();
+  if (error) finish('vorgang-suchfehler');
+  if (!data) finish('vorgang-nicht-gefunden');
+
+  const params = new URLSearchParams({ fall: data.id });
+  if (data.status === 'closed') params.set('ansicht', 'archiv');
+  redirect(`${path}?${params}`);
 }
