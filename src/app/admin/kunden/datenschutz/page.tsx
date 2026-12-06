@@ -287,9 +287,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
         <h3>Berichtsfreigabe</h3>
         {approvals?.error ? <p role="alert">Freigaben konnten nicht geladen werden.</p> : <>
-          {reportApprovalCurrent && lastReportApproval && <p role="status">
-            Revision {lastReportApproval.report_revision} freigegeben am {dateTime.format(new Date(lastReportApproval.approved_at))}.
-          </p>}
+          {reportApprovalCurrent && lastReportApproval && <>
+            <p role="status">Revision {lastReportApproval.report_revision} freigegeben am {dateTime.format(new Date(lastReportApproval.approved_at))}.</p>
+            <Link href={`${path}/${encodeURIComponent(selected.id)}/druck`} prefetch={false}>Druckansicht öffnen</Link>
+          </>}
           {lastReportApproval && !reportApprovalCurrent && <p role="status">Die vorherige Freigabe ist nicht mehr aktuell.</p>}
           {selected.status !== 'closed' && lastIdentityEvent && !reportApprovalCurrent && (
             <form action={approvePrivacyReport}>
