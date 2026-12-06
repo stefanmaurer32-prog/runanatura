@@ -14,6 +14,7 @@ const labels = {
   journal: { heading: 'Entwicklungstagebuch', plural: 'Tagebucheinträge', singular: 'Tagebucheintrag' },
   compass: { heading: 'Kompass-Auswertungen', plural: 'Kompass-Auswertungen', singular: 'Kompass-Auswertung' },
   playlists: { heading: 'Audiothek-Wiedergabelisten', plural: 'Wiedergabelisten', singular: 'Wiedergabeliste' },
+  meditationCompletions: { heading: 'Abgeschlossene Meditationen', plural: 'Meditationsabschlüsse', singular: 'Meditationsabschluss' },
   audio: { heading: 'Hörfortschritte und Favoriten', plural: 'Audiothek-Einträge', singular: 'Audiothek-Eintrag' },
   lessonNotes: { heading: 'Private Lektionsnotizen', plural: 'Lektionsnotizen', singular: 'Lektionsnotiz' },
   lessons: { heading: 'Abgeschlossene Lektionen', plural: 'Lektionen', singular: 'Lektion' },

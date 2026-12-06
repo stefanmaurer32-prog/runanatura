@@ -9,6 +9,7 @@ import { privacyReportDevelopment } from '../../../../lib/privacy-report-develop
 import { privacyReportJournal } from '../../../../lib/privacy-report-journal';
 import { privacyReportCompass } from '../../../../lib/privacy-report-compass';
 import { privacyReportPlaylists } from '../../../../lib/privacy-report-playlists';
+import { privacyReportMeditationCompletions } from '../../../../lib/privacy-report-meditation-completions';
 import { privacyReportAudio } from '../../../../lib/privacy-report-audio';
 import { privacyReportLessonNotes } from '../../../../lib/privacy-report-lesson-notes';
 import { privacyReportLessons } from '../../../../lib/privacy-report-lessons';
@@ -167,7 +168,7 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'meditationCompletions' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration', offset: number) {
   const sources = {
     profile: { rpc: 'runa_privacy_access_profile', format: (data: unknown) => {
       const text = privacyReportProfile(data);
@@ -183,6 +184,7 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'profi
     journal: { rpc: 'runa_privacy_access_journal', format: privacyReportJournal },
     compass: { rpc: 'runa_privacy_access_compass', format: privacyReportCompass },
     playlists: { rpc: 'runa_privacy_access_playlists', format: privacyReportPlaylists },
+    meditationCompletions: { rpc: 'runa_privacy_access_meditation_completions', format: privacyReportMeditationCompletions },
     audio: { rpc: 'runa_privacy_access_audio', format: privacyReportAudio },
     lessonNotes: { rpc: 'runa_privacy_access_lesson_notes', format: privacyReportLessonNotes },
     lessons: { rpc: 'runa_privacy_access_lessons', format: privacyReportLessons },

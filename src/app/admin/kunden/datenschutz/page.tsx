@@ -162,6 +162,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
       { source: 'lessons', count: currentCounts?.lesson_progress },
       { source: 'lessonNotes', count: currentCounts?.lesson_notes },
       { source: 'audio', count: currentCounts?.audio_listening },
+      { source: 'meditationCompletions' },
       { source: 'playlists', count: currentCounts?.audio_playlists },
       { source: 'compass', count: currentCounts?.compass_results },
       { source: 'journal', count: currentCounts?.journal_entries },
