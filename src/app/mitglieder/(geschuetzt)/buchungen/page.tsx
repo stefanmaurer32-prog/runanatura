@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -55,9 +56,9 @@ export default async function MemberBookings({
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder">Zum Mitgliederbereich</Link>
+      <Link href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</Link>
       <h1>Meine Buchungen</h1>
-      <p><Link href={sessionChangeAccountPath}>Terminänderungen beantworten</Link></p>
+      <p><Link href={sessionChangeAccountPath} className={memberNavigationItem}>Terminänderungen beantworten</Link></p>
 
       {bookings === null ? (
         <p className={styles.notice} role="alert">Deine Buchungen konnten gerade nicht geladen werden. Bitte versuche es später erneut.</p>
@@ -89,11 +90,11 @@ export default async function MemberBookings({
       )}
 
       {(page > 1 || hasNextPage) && (
-        <nav className={styles.materialActions} aria-label="Seiten der Buchungsübersicht">
+        <MemberNavigation aria-label="Seiten der Buchungsübersicht">
           {page > 1 && <Link href={page === 2 ? bookingPath : `${bookingPath}?seite=${page - 1}`}>Zurück</Link>}
           <span>Seite {page}</span>
           {hasNextPage && <Link href={`${bookingPath}?seite=${page + 1}`}>Weiter</Link>}
-        </nav>
+        </MemberNavigation>
       )}
     </section>
   );

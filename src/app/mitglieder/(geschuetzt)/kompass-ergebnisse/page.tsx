@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRunaMember } from '../../../../lib/runa-member';
@@ -46,13 +47,13 @@ export default async function SavedCompassResults({searchParams}: {
     :meldung==='ziel-fehler'?'Das Ziel konnte nicht übernommen werden.':null;
 
   return <section className={styles.members}>
-    <Link href="/mitglieder">Zum Mitgliederbereich</Link>
+    <Link href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</Link>
     <h1>Meine Kompass-Auswertungen</h1>
-    <div className={styles.materialActions}>
+    <MemberNavigation aria-label="Kompass und Entwicklung">
       <Link href="/mitglieder/natur-kompass">Kompass erneut durchführen</Link>
       <Link href={developmentPlanPath}>Mein Entwicklungsplan</Link>
       <Link href="/mitglieder/entwicklung">Meine Entwicklung</Link>
-    </div>
+    </MemberNavigation>
     {message&&<p className={styles.notice} role="status">{message}</p>}
     {error ? <p role="alert">Die Auswertungen konnten nicht geladen werden.</p>
       : <>

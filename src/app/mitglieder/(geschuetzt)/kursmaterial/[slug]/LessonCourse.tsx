@@ -1,3 +1,4 @@
+import { MemberNavigation } from '../../../../../components/navigation/MemberNavigation';
 import Link from 'next/link';
 import type { LessonNote } from '../../../../../lib/runa-lesson-notes';
 import type { WorkbookTableAnswer } from '../../../../../lib/workbook-table-answers';
@@ -163,26 +164,28 @@ export default function LessonCourse({
                     : 'Abschliessen und zur Übersicht') : undefined}
                   label={isComplete ? 'Lektion wieder öffnen' : isRevised ? 'Lektion erneut abschliessen' : 'Lektion abschliessen'} />
               </form>
-              {workbook && <>
-                <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>
-                <a href={`${base}/download?lektion=${encodeURIComponent(selected.id)}`} download>Arbeitsblatt als Text herunterladen</a>
-              </>}
-              {previous && <Link href={lessonHref(previous.id)}>
-                {isComplete && previous.id === nextOpen?.id ? 'Vorherige offene Lektion' : 'Vorherige Lektion'}
-              </Link>}
-              {next && <Link href={lessonHref(next.id)}>
-                {isComplete && next.id === nextOpen?.id ? 'Nächste offene Lektion' : 'Nächste Lektion'}
-              </Link>}
-              {isComplete && nextOpen && nextOpen.id !== next?.id && nextOpen.id !== previous?.id && (
-                <Link href={lessonHref(nextOpen.id)}>
-                  {allLessons.indexOf(nextOpen) < selectedIndex ? 'Frühere offene Lektion' : 'Nächste offene Lektion'}
-                </Link>
-              )}
-              {nextTask && nextTaskLesson && <Link href={nextTask.href} prefetch={false}>
-                {allLessons.indexOf(nextTaskLesson) < selectedIndex ? 'Frühere offene Arbeitsbuchaufgabe' : 'Nächste offene Arbeitsbuchaufgabe'}
-              </Link>}
-              {openTaskCount > 0 && <Link href={`${base}?aufgaben=offen#offene-arbeitsbuchaufgaben`} prefetch={false}>Offene Arbeitsbuchaufgaben</Link>}
-              <Link href={base}>{overview}</Link>
+              <MemberNavigation aria-label="Lektion und Arbeitsblatt">
+                {workbook && <>
+                  <Link href={`${base}/druckansicht?lektion=${encodeURIComponent(selected.id)}`}>Arbeitsblatt drucken</Link>
+                  <a href={`${base}/download?lektion=${encodeURIComponent(selected.id)}`} download>Arbeitsblatt als Text herunterladen</a>
+                </>}
+                {previous && <Link href={lessonHref(previous.id)}>
+                  {isComplete && previous.id === nextOpen?.id ? 'Vorherige offene Lektion' : 'Vorherige Lektion'}
+                </Link>}
+                {next && <Link href={lessonHref(next.id)}>
+                  {isComplete && next.id === nextOpen?.id ? 'Nächste offene Lektion' : 'Nächste Lektion'}
+                </Link>}
+                {isComplete && nextOpen && nextOpen.id !== next?.id && nextOpen.id !== previous?.id && (
+                  <Link href={lessonHref(nextOpen.id)}>
+                    {allLessons.indexOf(nextOpen) < selectedIndex ? 'Frühere offene Lektion' : 'Nächste offene Lektion'}
+                  </Link>
+                )}
+                {nextTask && nextTaskLesson && <Link href={nextTask.href} prefetch={false}>
+                  {allLessons.indexOf(nextTaskLesson) < selectedIndex ? 'Frühere offene Arbeitsbuchaufgabe' : 'Nächste offene Arbeitsbuchaufgabe'}
+                </Link>}
+                {openTaskCount > 0 && <Link href={`${base}?aufgaben=offen#offene-arbeitsbuchaufgaben`} prefetch={false}>Offene Arbeitsbuchaufgaben</Link>}
+                <Link href={base}>{overview}</Link>
+              </MemberNavigation>
               <CopyLessonLink href={memberCourseLessonHref(slug, selected.id)} />
             </div>
           </>
@@ -223,11 +226,11 @@ export default function LessonCourse({
               </ul>
             </details>}
             {reviewCards.length > 0 && <CourseFlashcardReview key={`${slug}-${version}`} cards={reviewCards} />}
-            <div className={styles.materialActions}>
+            <MemberNavigation aria-label="Weitere Lerninhalte">
               {nextTask && <Link href={nextTask.href}>Nächste offene Arbeitsbuchaufgabe</Link>}
               {fullyCompleted && <Link href={`${base}/abschluss`}>Persönliche Abschlussübersicht öffnen</Link>}
               <Link href={`${base}/download`}>{workbook ? 'Arbeitsbuch als Text herunterladen' : 'Kurstexte und Übungen herunterladen'}</Link>
-            </div>
+            </MemberNavigation>
           </>
         )}
       </article>

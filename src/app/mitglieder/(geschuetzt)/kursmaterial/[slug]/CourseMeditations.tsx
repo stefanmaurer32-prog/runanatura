@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import Link from 'next/link';
 import { memberCourseLessonHref } from '../../../../../lib/course-links';
 import type { CourseAudioReference } from '../../../../../lib/course-media-references';
@@ -22,7 +23,7 @@ export default function CourseMeditations({ slug, references, titles }: {
         const lessons = new Map(usages.map(usage => [usage.lessonId, usage]));
         return <li key={audioId} className={styles.card}>
           <h3 className={styles.materialText}>{title}</h3>
-          <a href={meditationInLibraryHref(audioId, { slug })}>In der Audiothek öffnen</a>
+          <a href={meditationInLibraryHref(audioId, { slug })} className={memberNavigationItem}>In der Audiothek öffnen</a>
           <ul>
             {[...lessons.values()].map(({ chapter, lesson, lessonId }) => <li key={lessonId}>
               <Link href={memberCourseLessonHref(slug, lessonId)} prefetch={false}>{chapter} · {lesson}</Link>

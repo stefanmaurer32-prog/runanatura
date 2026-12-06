@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 
 import { requireRunaMember } from '../../../lib/runa-member';
@@ -19,38 +20,38 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
       <h1>Mitgliederbereich</h1>
       {status === 'willkommen' && <p role="status" className={styles.notice}>Dein Zugang ist bereit. Willkommen bei Runa Natura.</p>}
       {profile?.first_name && <p>Willkommen, {profile.first_name}.</p>}
-      <p><a href="/mitglieder/konto">Mein Konto</a></p>
+      <p><a href="/mitglieder/konto" className={memberNavigationItem}>Mein Konto</a></p>
       <div className={styles.cards}>
         <section className={styles.card}>
           <h2>Runa Natur Kompass</h2>
           <p>Fragen und Impulse zu dem, was dir gerade guttun könnte.</p>
-          <div className={styles.materialActions}>
+          <MemberNavigation aria-label="Kompass und Entwicklung">
             <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
             <a href="/mitglieder/kompass-ergebnisse">Meine Auswertungen</a>
             <a href={developmentPlanPath}>Mein Entwicklungsplan</a>
             <a href="/mitglieder/entwicklung">Meine Entwicklung</a>
             {pendingCompass&&<a href={compassTransferPath}>Vorgemerkte Auswertung übernehmen</a>}
-          </div>
+          </MemberNavigation>
         </section>
         <section className={styles.card}>
           <h2>Audiothek</h2>
           <p>Geführte Meditationen und Hörimpulse.</p>
-          <a href="/mitglieder/audiothek">Audiothek öffnen</a>
+          <a href="/mitglieder/audiothek" className={memberNavigationItem}>Audiothek öffnen</a>
         </section>
         <section className={styles.card}>
           <h2>Runa Lernwelt</h2>
           <p>Bearbeite Lektionen und Praxisübungen in deinem Tempo.</p>
-          <a href="/mitglieder/kursmaterial">Runa Lernwelt öffnen</a>
+          <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Runa Lernwelt öffnen</a>
         </section>
         <section className={styles.card}>
           <h2>Community</h2>
           <p>Tausche dich in Themengruppen aus und teile deine Beobachtungen.</p>
-          <a href="/mitglieder/community">Community öffnen</a>
+          <a href="/mitglieder/community" className={memberNavigationItem}>Community öffnen</a>
         </section>
         <section className={styles.card}>
           <h2>Meine Buchungen</h2>
           <p>Termine und den Status deiner Buchungen ansehen.</p>
-          <a href="/mitglieder/buchungen">Meine Buchungen ansehen</a>
+          <a href="/mitglieder/buchungen" className={memberNavigationItem}>Meine Buchungen ansehen</a>
         </section>
       </div>
       <form action={memberLogout} className={styles.materialActions}>

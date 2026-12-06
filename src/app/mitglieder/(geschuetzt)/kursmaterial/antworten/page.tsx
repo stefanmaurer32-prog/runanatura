@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -44,13 +45,13 @@ export default async function WorkbookAnswersPage({ searchParams }: {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+      <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
       <h1>Meine Arbeitsbuchantworten</h1>
-      <div className={styles.materialActions}>
-        <Link href={workbookArchiveHref('tables', workbookSlug)}>Meine ausgefüllten Tabellen</Link>
+      <MemberNavigation aria-label="Arbeitsbucharchiv">
+        <Link href={workbookArchiveHref('tables', workbookSlug)} className={memberNavigationItem}>Meine ausgefüllten Tabellen</Link>
         <a href={workbookArchiveHref('backup', workbookSlug)}>Antworten und Tabellen gemeinsam herunterladen</a>
         {workbookSlug && <Link href={path}>Antworten aus allen Arbeitsbüchern</Link>}
-      </div>
+      </MemberNavigation>
       {workbookSlug ? <p>{rows[0]?.workbook_title ?? 'Ausgewähltes Arbeitsbuch'}</p>
         : <p>Hier findest du deine privaten Antworten, auch wenn ein Arbeitsbuch später aus dem Angebot genommen wird.</p>}
       <form key={JSON.stringify([search.term, search.field, workbookSlug])} action={path} method="get" className={styles.materialActions}>
@@ -100,10 +101,10 @@ export default async function WorkbookAnswersPage({ searchParams }: {
               ))}
             </ul>
           )}
-          <nav className={styles.materialActions} aria-label="Antwortseiten">
-            {after && <Link href={pageHref()}>Erste Seite</Link>}
+          <MemberNavigation aria-label="Antwortseiten">
+            {after && <Link href={pageHref()} className={memberNavigationItem}>Erste Seite</Link>}
             {next && <Link href={pageHref(next)}>Weitere Antworten</Link>}
-          </nav>
+          </MemberNavigation>
         </>
       )}
     </section>

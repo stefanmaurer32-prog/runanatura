@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,16 +28,16 @@ export default async function RequestOfferPage({ searchParams }: {
     : offers[0];
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/bestellungen">Zu meinen Bestellanfragen</Link>
+      <Link href="/mitglieder/bestellungen" className={memberNavigationItem}>Zu meinen Bestellanfragen</Link>
       <h1>Angebot anfragen</h1>
       {meldung === 'preis' && <p className={styles.notice} role="status">Das Angebot hat sich geändert. Prüfe den aktuellen Preis oder wähle eine andere Abrechnungsperiode.</p>}
-      {kind === 'package' && offers.length > 0 && (!offer || offers.length > 1) && <nav aria-label="Abrechnungsperiode" className={styles.materialActions}>
+      {kind === 'package' && offers.length > 0 && (!offer || offers.length > 1) && <MemberNavigation aria-label="Abrechnungsperiode">
         {offers.map(option => option.billing_period && <Link key={option.billing_period}
           aria-current={option === offer ? 'page' : undefined}
           href={`?art=package&angebot=${angebot}&periode=${option.billing_period}`}>
           {periodLabels[option.billing_period]} · {money(option.price_rappen)}
         </Link>)}
-      </nav>}
+      </MemberNavigation>}
       {!offer ? <p>{offers.length ? 'Wähle eine verfügbare Abrechnungsperiode.' : 'Dieses Angebot ist derzeit nicht verfügbar.'}</p> : (
         <section className={styles.profile}>
           <h2>{offer.item_title}</h2>

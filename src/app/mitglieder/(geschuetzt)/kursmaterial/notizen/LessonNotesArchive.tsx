@@ -1,5 +1,6 @@
 'use client';
 
+import { MemberNavigation } from '../../../../../components/navigation/MemberNavigation';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import type { LessonNotePage } from '../../../../../lib/runa-lesson-notes';
@@ -94,13 +95,13 @@ export default function LessonNotesArchive({ initial }: { initial: LessonNotePag
       </li>)}</ul>
     ) : <p>{after ? 'Keine weiteren Notizen.' : search.term ? 'Keine Notizen für diese Suche gefunden.'
       : 'Du hast noch keine Lektionsnotizen gespeichert.'}</p>}
-    {(after || next) && <nav aria-label="Notizseiten">
+    {(after || next) && <MemberNavigation aria-label="Notizseiten">
       <form action={searchAction} className={styles.materialActions}>
         <input type="hidden" name="suche" value={search.term} />
         <input type="hidden" name="feld" value={search.field} />
         {after && <button type="submit" className={styles.secondary} disabled={pending}>Erste Seite</button>}
         {next && <button type="submit" name="nach" value={next} className={styles.secondary} disabled={pending}>Weitere Notizen</button>}
       </form>
-    </nav>}
+    </MemberNavigation>}
   </>;
 }

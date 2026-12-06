@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 
 import CommunityThreads from '../../../../components/community/CommunityThreads';
@@ -45,9 +46,9 @@ export default async function CommunityPage({
 
   return (
     <section className={styles.community}>
-      <nav className={styles.navigation} aria-label="Mitgliederbereich">
-        <a href="/mitglieder">Zum Mitgliederbereich</a>
-      </nav>
+      <MemberNavigation aria-label="Mitgliederbereich">
+        <a href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</a>
+      </MemberNavigation>
       <div className={styles.intro}>
         <h1>Runa Natura Community</h1>
         <p>Ein Raum für Fragen, Erfahrungen und kleine Impulse aus der Natur.</p>
@@ -69,14 +70,14 @@ export default async function CommunityPage({
         </details>
       )}
 
-      <nav className={styles.groupNav} aria-label="Themengruppen">
+      <MemberNavigation aria-label="Themengruppen">
         <a href="/mitglieder/community" aria-current={gruppe === undefined ? 'page' : undefined}>Allgemeiner Austausch</a>
         {groups?.map(group => (
           <a key={group.slug} href={`/mitglieder/community?gruppe=${group.slug}`} aria-current={selected?.slug === group.slug ? 'page' : undefined}>
             {group.title}
           </a>
         ))}
-      </nav>
+      </MemberNavigation>
 
       {groups === null && <p role="alert">Die Themengruppen konnten nicht geladen werden.</p>}
       {missingGroup && groups !== null && <p>Diese Gruppe wurde nicht gefunden.</p>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import { useUnsavedChanges } from '../../../../../hooks/useUnsavedChanges';
@@ -29,7 +30,7 @@ export default function LessonNoteForm({ slug, lessonId, version, note, saved }:
         <button type="submit" className={styles.secondary} disabled={pending || !changed || !text.trim()}>
           {pending ? 'Wird gespeichert …' : 'Notiz speichern'}
         </button>
-        <Link href="/mitglieder/kursmaterial/notizen">Meine Notizen</Link>
+        <Link href="/mitglieder/kursmaterial/notizen" className={memberNavigationItem}>Meine Notizen</Link>
       </div>
       {error && <p role="alert">{error}</p>}
       {saved && !changed && !pending && !error && <p role="status">Deine Notiz ist gespeichert.</p>}

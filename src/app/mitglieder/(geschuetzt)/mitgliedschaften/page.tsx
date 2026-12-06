@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { assignmentIsCurrent, getMembershipPackages } from '../../../../lib/runa-memberships';
@@ -24,7 +25,7 @@ export default async function MemberPackagesPage() {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/konto">Zu meinem Konto</Link>
+      <Link href="/mitglieder/konto" className={memberNavigationItem}>Zu meinem Konto</Link>
       <h1>Mitgliedschaftspakete</h1>
       {!data ? <p role="alert">Die Pakete konnten nicht geladen werden.</p>
         : offers.length === 0 ? <p>Es sind derzeit keine Pakete verfügbar.</p> : (
@@ -37,10 +38,10 @@ export default async function MemberPackagesPage() {
                 </div>
                 {item.description && <p>{item.description}</p>}
                 {assignment?.expires_at && <p>Gültig bis {expiryDate.format(new Date(assignment.expires_at))} Uhr</p>}
-                {assignment && <div className={styles.materialActions}>
+                {assignment && <MemberNavigation aria-label="Inhalte der Mitgliedschaft">
                   <Link href="/mitglieder/audiothek">Zur Audiothek</Link>
                   <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
-                </div>}
+                </MemberNavigation>}
                 {item.listed && (!assignment || assignment.expires_at) && <>
                   {pricing.length > 0 && <ul className={styles.membershipPrices} aria-label={`Abonnements für ${item.name}`}>
                     {pricing.map(offer => <li key={offer.period} className={styles.membershipPrice} data-recommended={offer.recommended}>
@@ -49,18 +50,18 @@ export default async function MemberPackagesPage() {
                       <strong>{money(offer.price)}</strong>
                       <p>{money(offer.effectiveMonthly)} pro Monat</p>
                       {offer.savings > 0 && <p className={styles.membershipSavings}>{money(offer.savings)} sparen ({percentage(offer.savingsPercent)})</p>}
-                      <Link className={styles.secondary}
+                      <Link className={memberNavigationItem}
                         href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}&periode=${offer.period}`}>
                         {offer.label} {assignment ? 'verlängern' : 'anfragen'}
                       </Link>
                     </li>)}
                   </ul>}
                   {hasOneTimeOffer(item) && <p>
-                    <Link href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}&periode=einmalig`}>
+                    <Link className={memberNavigationItem} href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}&periode=einmalig`}>
                       Einmalig {money(item.price_rappen)} anfragen
                     </Link>
                   </p>}
-                  {isFreePackage(item) && !assignment && <p><Link href="/kontakt">Kostenloses Paket anfragen</Link></p>}
+                  {isFreePackage(item) && !assignment && <p><Link className={memberNavigationItem} href="/kontakt">Kostenloses Paket anfragen</Link></p>}
                 </>}
               </li>
             ))}
