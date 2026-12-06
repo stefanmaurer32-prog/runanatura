@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import ReportDownloadAccess from './ReportDownloadAccess';
 import ReportDraftForm from './ReportDraftForm';
 import IntakeNoticePreview from './IntakeNoticePreview';
 import Link from 'next/link';
@@ -290,6 +291,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           {reportApprovalCurrent && lastReportApproval && <>
             <p role="status">Revision {lastReportApproval.report_revision} freigegeben am {dateTime.format(new Date(lastReportApproval.approved_at))}.</p>
             <Link href={`${path}/${encodeURIComponent(selected.id)}/druck`} prefetch={false}>Druckansicht öffnen</Link>
+            <ReportDownloadAccess caseId={selected.id} />
           </>}
           {lastReportApproval && !reportApprovalCurrent && <p role="status">Die vorherige Freigabe ist nicht mehr aktuell.</p>}
           {selected.status !== 'closed' && lastIdentityEvent && !reportApprovalCurrent && (
