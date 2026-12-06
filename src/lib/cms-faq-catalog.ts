@@ -24,3 +24,7 @@ export function faqQuestionsForReference(questions: ReturnType<typeof publishedF
     return question ? [question] : [];
   });
 }
+
+export function faqSearchText(value: string) {
+  return value.toLocaleLowerCase('de-CH').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
+}

@@ -1,8 +1,9 @@
 
 'use client';
 
-import { faqQuestionsForReference, faqReferenceIds, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
+import { faqQuestionsForReference, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import faqStarters from '../../../../lib/cms-faq-starters.json';
+import CmsFaqPicker from '../../../../components/CmsFaqPicker';
 import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -931,28 +932,8 @@ export default function ContentEditor() {
               />
 
               {section.section_type === 'faq-reference' ? (
-                <fieldset>
-                  <legend>Veröffentlichte FAQ-Fragen auswählen</legend>
-                  <p>Die Antworten erscheinen in der Reihenfolge der Auswahl.</p>
-                  {faqCatalog.map(item => (
-                    <label key={item.id} style={{ display: 'block' }}>
-                      <input type="checkbox" checked={faqReferenceIds(section.content).includes(item.id)}
-                        onChange={event => {
-                          const ids = faqReferenceIds(section.content).filter(id => id !== item.id);
-                          if (event.target.checked) ids.push(item.id);
-                          updateSection(section.id, { content: ids.join('\n') });
-                        }} />{' '}{item.title}
-                    </label>
-                  ))}
-                  {faqReferenceIds(section.content).filter(id => !publishedFaqIds.includes(id)).map(id => (
-                    <label key={id} style={{ display: 'block' }}>
-                      <input type="checkbox" checked onChange={() => updateSection(section.id, {
-                        content: faqReferenceIds(section.content).filter(value => value !== id).join('\n'),
-                      })} />{' '}Frage derzeit unveröffentlicht oder entfernt
-                    </label>
-                  ))}
-                  {!faqCatalog.length && <p>Keine veröffentlichten FAQ-Fragen verfügbar.</p>}
-                </fieldset>
+                <CmsFaqPicker catalog={faqCatalog} value={section.content}
+                  onChange={content => updateSection(section.id, { content })} />
               ) : <>
               <label>{section.section_type === 'faq' ? 'Antwort' : 'Seiteninhalt / Text'}</label>
 
