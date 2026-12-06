@@ -10,6 +10,7 @@ import PrivacyCaseNoteForm from './PrivacyCaseNoteForm';
 import ReportDraftForm from './ReportDraftForm';
 import DeadlineNoticePreview from './DeadlineNoticePreview';
 import IntakeNoticePreview from './IntakeNoticePreview';
+import PrivacyIntakeDates from './PrivacyIntakeDates';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
@@ -246,8 +247,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           <label>Nachname<input name="last_name" required maxLength={120} /></label>
           <label>Anschrift (freiwillig, falls erforderlich)<textarea name="contact_address" autoComplete="street-address" rows={3} maxLength={500} /></label>
           <label>Kontakt-E-Mail<input type="email" name="contact_email" required maxLength={254} /></label>
-          <label>Eingangsdatum<input type="date" name="received_on" required defaultValue={today} /></label>
-          <label>Bearbeitungsfrist<input type="date" name="due_on" required /></label>
+          <PrivacyIntakeDates today={today} />
           <label>Bemerkungen zum Begehren (freiwillig)
             <textarea name="request_message" rows={4} maxLength={1500} />
           </label>
