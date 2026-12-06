@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportLessons } from '../../../../lib/privacy-report-lessons';
 import { privacyReportMemberships } from '../../../../lib/privacy-report-memberships';
 import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
 import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
@@ -155,10 +156,11 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons', offset: number) {
   const sources = {
     bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
     orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
+    lessons: { rpc: 'runa_privacy_access_lessons', format: privacyReportLessons },
     memberships: { rpc: 'runa_privacy_access_memberships', format: privacyReportMemberships },
   };
   if (!Object.hasOwn(sources, source) || !validId(caseId) || !Number.isSafeInteger(offset) || offset < 25 || offset > 2147483647 || offset % 25 !== 0) {

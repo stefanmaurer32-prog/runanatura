@@ -7,7 +7,7 @@ import ReportDraftSource from './ReportDraftSource';
 import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount, lessons, lessonCount }: {
   caseId: string;
   reference: number | string;
   initial: string;
@@ -21,6 +21,8 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
   orderCount?: number;
   memberships: { title: string; text: string }[];
   membershipCount?: number;
+  lessons: { title: string; text: string }[];
+  lessonCount?: number;
 }) {
   const [text, setText] = useState(initial);
   const [message, action, pending] = useActionState(savePrivacyReportDraft, '');
@@ -49,6 +51,8 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
     <ReportDraftSource caseId={caseId} source="orders" items={orders} count={orderCount}
       text={text} onChange={setText} saving={pending} />
     <ReportDraftSource caseId={caseId} source="memberships" items={memberships} count={membershipCount}
+      text={text} onChange={setText} saving={pending} />
+    <ReportDraftSource caseId={caseId} source="lessons" items={lessons} count={lessonCount}
       text={text} onChange={setText} saving={pending} />
     <div className={styles.fields}>
       <label>Berichtstext
