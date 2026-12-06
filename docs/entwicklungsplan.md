@@ -243,7 +243,7 @@ Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstie
 | Bereich | Geplanter Funktionsumfang |
 | --- | --- |
 | Übersicht und Seitenbearbeitung | SEO-Dashboard mit Gesamtübersicht, individuelle SEO-Einstellungen pro Seite, Google-Suchergebnisvorschau und konkrete Verbesserungsvorschläge. |
-| Suchbegriffe und Inhalte | Suchbegriffsverwaltung, Keyword-Analyse, Konkurrenzanalyse und KI-gestützter SEO-Assistent. Fabienne prüft und übernimmt redaktionelle Vorschläge selbst. |
+| Suchbegriffe und Inhalte | Eingegebene Suchbegriffe lassen sich in veröffentlichten SEO-Titeln, Beschreibungen und sichtbaren CMS-Abschnitten prüfen. Suchbegriffsverwaltung, weiterführende Keyword-Analyse, Konkurrenzanalyse und KI-gestützter SEO-Assistent ausbauen. Fabienne prüft und übernimmt redaktionelle Vorschläge selbst. |
 | Technische Sichtbarkeit | Technische SEO-Prüfung, Ladegeschwindigkeitsanalyse sowie Verwaltung von Weiterleitungen und Sitemap. |
 | Leistung und Reichweite | Google Search Console anbinden und Besucherstatistik anzeigen. Datenquellen, Messzeitraum und Stand der letzten Aktualisierung sichtbar machen. |
 | Lokale und KI-Suche | Lokale SEO-Optimierung sowie Empfehlungen für generative und antwortorientierte Suchsysteme (GEO und AEO). |

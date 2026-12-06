@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
-import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups } from '../../../lib/cms-page-seo';
+import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups, readSeoKeyword, seoKeywordMatch } from '../../../lib/cms-page-seo';
 import { readPublicSitemapPaths } from '../../../lib/public-sitemap';
 import { sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
@@ -24,11 +24,11 @@ const filters = [
 ] as const;
 
 export default async function SeoAdminPage({ searchParams }: {
-  searchParams: Promise<{ ansicht?: string | string[]; breite?: string | string[] }>;
+  searchParams: Promise<{ ansicht?: string | string[]; breite?: string | string[]; suchbegriff?: string | string[] }>;
 }) {
   const { supabase } = await requireAdminSectionUser();
   const sitemap = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
-  const [{ ansicht, breite }, draftResult, publishedResult, design, sitemapPaths] = await Promise.all([
+  const [{ ansicht, breite, suchbegriff }, draftResult, publishedResult, design, sitemapPaths] = await Promise.all([
     searchParams,
     supabase.from('cms_pages').select('id,title,slug,seo_title,seo_description')
       .neq('status', 'archived').order('sort_order').order('title'),
@@ -40,10 +40,12 @@ export default async function SeoAdminPage({ searchParams }: {
   const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
   const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
   const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
-  function dashboardHref(filter: typeof selected, width: typeof previewWidth) {
+  const keyword = readSeoKeyword(suchbegriff);
+  function dashboardHref(filter: typeof selected, width: typeof previewWidth, search = keyword) {
     const query = new URLSearchParams();
     if (filter !== 'alle') query.set('ansicht', filter);
     if (width !== 'schmal') query.set('breite', width);
+    if (search) query.set('suchbegriff', search);
     return query.size ? `/admin/seo?${query}` : '/admin/seo';
   }
   const duplicates = duplicateSeoGroups(publishedResult.data ?? []);
@@ -55,6 +57,7 @@ export default async function SeoAdminPage({ searchParams }: {
     const duplicateTitle = duplicates.title.get(page.slug);
     const duplicateDescription = duplicates.description.get(page.slug);
     return { page, draft, published, publicFields, duplicateTitle, duplicateDescription,
+      keywordMatch: seoKeywordMatch(published, keyword),
       missing: !draft.title || !draft.description,
       differs: Boolean(published && (draft.title !== publicFields.title || draft.description !== publicFields.description)) };
   });
@@ -88,6 +91,16 @@ export default async function SeoAdminPage({ searchParams }: {
       </section> : <p>Sitemap und robots.txt warten auf die Einstellung der öffentlichen Hauptdomain.</p>}
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
+        <form className={seoStyles.keywordSearch} action="/admin/seo" method="get">
+          {selected !== 'alle' && <input type="hidden" name="ansicht" value={selected} />}
+          {previewWidth !== 'schmal' && <input type="hidden" name="breite" value={previewWidth} />}
+          <label>Suchbegriff prüfen
+            <input key={keyword} name="suchbegriff" type="search" defaultValue={keyword} maxLength={120} />
+          </label>
+          <button type="submit">Prüfen</button>
+          {keyword && <Link href={dashboardHref(selected, previewWidth, '')}>Suchbegriff zurücksetzen</Link>}
+        </form>
+        {keyword && <p>Die Prüfung sucht alle Wörter des Suchbegriffs in den veröffentlichten SEO-Feldern und sichtbaren CMS-Abschnitten.</p>}
         <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="SEO-Seiten filtern">
           {availableFilters.map(filter => (
             <Link key={filter.key} href={dashboardHref(filter.key, previewWidth)}
@@ -102,7 +115,7 @@ export default async function SeoAdminPage({ searchParams }: {
           <p>Die Suchvorschau zeigt eine mögliche Darstellung. Suchmaschinen können andere Texte auswählen.</p>
         </>}
         {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages} data-preview-width={previewWidth}>
-          {visible.map(({ page, draft, published, publicFields, missing, differs, duplicateTitle, duplicateDescription }) => {
+          {visible.map(({ page, draft, published, publicFields, missing, differs, duplicateTitle, duplicateDescription, keywordMatch }) => {
             const path = page.slug === '/' ? '/' : `/${page.slug}`;
             const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
             const preview = cmsPageMetadata(page, fallbackTitle);
@@ -123,6 +136,13 @@ export default async function SeoAdminPage({ searchParams }: {
               </div>
               {duplicateTitle && <DuplicateField label="SEO-Titel" peers={duplicateTitle} slug={page.slug} />}
               {duplicateDescription && <DuplicateField label="SEO-Beschreibung" peers={duplicateDescription} slug={page.slug} />}
+              {keyword && !publishedResult.error && (keywordMatch
+                ? <dl className={seoStyles.keywordResult} aria-label="Suchbegriffsprüfung der veröffentlichten Fassung">
+                  <div><dt>SEO-Titel</dt><dd>{keywordMatch.title ? 'Gefunden' : 'Fehlt'}</dd></div>
+                  <div><dt>SEO-Beschreibung</dt><dd>{keywordMatch.description ? 'Gefunden' : 'Fehlt'}</dd></div>
+                  <div><dt>CMS-Abschnitte</dt><dd>{keywordMatch.content === null ? 'Nicht prüfbar' : keywordMatch.content ? 'Gefunden' : 'Fehlt'}</dd></div>
+                </dl>
+                : <p>Für die Suchbegriffsprüfung ist eine veröffentlichte CMS-Fassung nötig.</p>)}
               <div className={seoStyles.previews}>
                 <SearchPreview label="Suchvorschau des Entwurfs" path={path} {...preview} />
                 {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" path={path} {...publicPreview} />}

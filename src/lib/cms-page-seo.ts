@@ -1,3 +1,5 @@
+import { createTextSearch } from './search-text';
+
 export const defaultSiteDescription = 'Naturatelier, Wegbegleitung und Seelenschwestern-Kreis.';
 
 function text(value: unknown) {
@@ -40,4 +42,26 @@ export function duplicateSeoGroups(pages: { slug: string; snapshot: unknown }[])
   }
 
   return { title: bySlug(groups.title), description: bySlug(groups.description) };
+}
+
+export function readSeoKeyword(value: unknown) {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.trim().replace(/\s+/g, ' ').slice(0, 120).trim();
+  return /[\p{L}\p{N}]/u.test(cleaned) ? cleaned : '';
+}
+
+export function seoKeywordMatch(snapshot: unknown, keyword: string) {
+  if (!keyword || !snapshot || typeof snapshot !== 'object') return null;
+  const { sections } = snapshot as { sections?: unknown };
+  const fields = cmsSeoFields(snapshot);
+  const matches = createTextSearch(keyword);
+  const visibleCopy = Array.isArray(sections) ? sections.flatMap(section => {
+    if (!section || typeof section !== 'object' || section.visible === false) return [];
+    return [section.title, section.subtitle, section.content, section.button_text].map(text).filter(Boolean);
+  }) : null;
+  return {
+    title: matches(fields.title),
+    description: matches(fields.description),
+    content: visibleCopy === null ? null : matches(visibleCopy.join(' '))
+  };
 }
