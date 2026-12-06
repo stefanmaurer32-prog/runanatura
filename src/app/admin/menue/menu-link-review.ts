@@ -1,5 +1,5 @@
 import { allDeviceNavigation, areas, menuUrl, type MenuArea, type MenuNode, type SiteMenu } from '../../../lib/site-navigation';
-import { createWebsiteLinkReview } from '../../../lib/website-link-review';
+import { createWebsiteLinkReview, type WebsiteRedirectDestination } from '../../../lib/website-link-review';
 import type { MenuPageLink } from './menu-editing';
 
 export type MenuLinkIssue = {
@@ -8,10 +8,13 @@ export type MenuLinkIssue = {
   url: string;
   area: MenuArea;
   pageId?: string;
+  redirectTo?: string;
 };
 
-export function reviewMenuLinks(menu: SiteMenu, published: MenuPageLink[], pages: { id: string; slug: string }[]): MenuLinkIssue[] {
-  const review = createWebsiteLinkReview(published.map(page => page.url), pages);
+export function reviewMenuLinks(menu: SiteMenu, published: MenuPageLink[], pages: { id: string; slug: string }[],
+  redirects: WebsiteRedirectDestination[] = []
+): MenuLinkIssue[] {
+  const review = createWebsiteLinkReview(published.map(page => page.url), pages, redirects);
   const visible = new Set<string>();
   const navigation = allDeviceNavigation({ ...menu, items: menu.items.filter(item => menuUrl(item.url)) });
 
@@ -30,6 +33,6 @@ export function reviewMenuLinks(menu: SiteMenu, published: MenuPageLink[], pages
     const issue = review(item.url);
     if (!issue) return [];
     const area = areas.find(area => item.placements[area] && (area !== 'mobile' || menu.mobileMode === 'custom'));
-    return area ? [{ id: item.id, label: item.label, url: item.url, area, pageId: issue.pageId }] : [];
+    return area ? [{ id: item.id, label: item.label, area, ...issue }] : [];
   });
 }

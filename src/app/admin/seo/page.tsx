@@ -6,6 +6,7 @@ import { readPublicSitemapPaths } from '../../../lib/public-sitemap';
 import { sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
+import { readPublicCmsRedirects } from '../../../lib/cms-redirects';
 import { createWebsiteLinkReview, reviewPublishedCmsLinks } from '../../../lib/website-link-review';
 import seoStyles from './seo.module.css';
 import SeoTasksDownload from './SeoTasksDownload';
@@ -31,16 +32,20 @@ export default async function SeoAdminPage({ searchParams }: {
 }) {
   const { supabase } = await requireAdminSectionUser();
   const sitemap = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
-  const [{ ansicht, breite, suchbegriff }, draftResult, publishedResult, design, sitemapPaths] = await Promise.all([
+  const [{ ansicht, breite, suchbegriff }, draftResult, publishedResult, design, sitemapPaths, redirects] = await Promise.all([
     searchParams,
     supabase.from('cms_pages').select('id,title,slug,seo_title,seo_description')
       .neq('status', 'archived').order('sort_order').order('title'),
     supabase.from('cms_published_pages').select('slug,snapshot'),
     getPublishedDesign(),
-    sitemap ? readPublicSitemapPaths() : null
+    sitemap ? readPublicSitemapPaths() : null,
+    readPublicCmsRedirects()
   ]);
 
-  const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
+  const linksAvailable = !publishedResult.error && redirects !== null;
+  const availableFilters = filters.filter(filter => publishedResult.error
+    ? filter.key === 'alle' || filter.key === 'offen'
+    : filter.key !== 'links' || linksAvailable);
   const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
   const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
   const keyword = readSeoKeyword(suchbegriff);
@@ -54,7 +59,7 @@ export default async function SeoAdminPage({ searchParams }: {
   const duplicates = duplicateSeoGroups(publishedResult.data ?? []);
   const publishedBySlug = new Map((publishedResult.data ?? []).map(page => [page.slug, page.snapshot]));
   const reviewLink = createWebsiteLinkReview(
-    [...publishedBySlug.keys()].map(slug => slug === '/' ? '/' : `/${slug}`), draftResult.data ?? []
+    [...publishedBySlug.keys()].map(slug => slug === '/' ? '/' : `/${slug}`), draftResult.data ?? [], redirects ?? []
   );
   const pages = (draftResult.data ?? []).map(page => {
     const draft = cmsSeoFields(page);
@@ -66,7 +71,7 @@ export default async function SeoAdminPage({ searchParams }: {
     const publicMissing = Boolean(published) && (!publicFields.title || !publicFields.description);
     const differs = Boolean(published && (draft.title !== publicFields.title || draft.description !== publicFields.description));
     const keywordMatch = seoKeywordMatch(published, keyword);
-    const linkIssues = reviewPublishedCmsLinks(published, reviewLink);
+    const linkIssues = linksAvailable ? reviewPublishedCmsLinks(published, reviewLink) : [];
     const task = seoRecommendation({ draftMissing: missing, publicMissing,
       duplicates: Boolean(duplicateTitle || duplicateDescription), differs, keywordMatch, linkIssues: linkIssues.length > 0 });
     return { page, draft, published, publicFields, duplicateTitle, duplicateDescription, keywordMatch, linkIssues,
@@ -109,6 +114,7 @@ export default async function SeoAdminPage({ searchParams }: {
       </section> : <p>Sitemap und robots.txt warten auf die Einstellung der öffentlichen Hauptdomain.</p>}
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
+        {redirects === null && <p role="alert">Die aktiven Weiterleitungen konnten nicht geprüft werden. Die Linkprüfung ist vorübergehend ausgesetzt.</p>}
         <form className={seoStyles.keywordSearch} action="/admin/seo" method="get">
           {selected !== 'alle' && <input type="hidden" name="ansicht" value={selected} />}
           {previewWidth !== 'schmal' && <input type="hidden" name="breite" value={previewWidth} />}
@@ -174,8 +180,9 @@ export default async function SeoAdminPage({ searchParams }: {
               {linkIssues.length > 0 && <details className={seoStyles.sitemapDetails}>
                 <summary>Interne CMS-Links prüfen · {linkIssues.length}</summary>
                 <ul>
-                  {linkIssues.map(({ label, url, pageId }, index) => <li key={`${url}-${index}`}>
-                    <strong>{label}</strong> · {url} · {pageId
+                  {linkIssues.map(({ label, url, pageId, redirectTo }, index) => <li key={`${url}-${index}`}>
+                    <strong>{label}</strong> · {url} · {redirectTo
+                      ? <>Weiterleitung auf {redirectTo}. Verlinke das Ziel direkt.</> : pageId
                       ? <Link href={`/admin/webseiten/${pageId}`}>CMS-Entwurf des Ziels ansehen</Link>
                       : 'Ziel unter den bekannten Seiten nicht gefunden'}
                   </li>)}
