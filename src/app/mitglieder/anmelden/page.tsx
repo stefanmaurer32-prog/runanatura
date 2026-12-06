@@ -1,3 +1,5 @@
+import { getGoogleMemberAuthOrigin } from '../../../lib/runa-google-signin';
+import { startGoogleMemberSignIn } from './google-actions';
 import { MemberNavigation } from '../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -34,6 +36,8 @@ export default async function MemberLogin({
       : pending || weiter === 'kompass' ? compassTransferPath : '/mitglieder');
   const message = status === 'link' ? 'Der Link konnte in diesem Browser nicht verwendet werden. Falls du die E-Mail-Adresse bereits bestätigt hast, versuche dich anzumelden.'
     : status === 'passwort' ? 'Dein Passwort wurde geändert. Melde dich mit dem neuen Passwort an.'
+    : status === 'google' ? 'Die Anmeldung mit Google konnte nicht abgeschlossen werden.'
+    : status === 'google-zugang' ? 'Für diese Google-Adresse ist kein Kundenkonto freigeschaltet. Verwende die E-Mail-Adresse deines Kundenkontos.'
     : status === 'zugang' ? 'Die E-Mail-Adresse ist bestätigt. Falls der Zugang noch fehlt, wende dich an Runa Natura.' : null;
 
   return (
@@ -46,6 +50,9 @@ export default async function MemberLogin({
       <PasswordLogin title="Mitgliederbereich" destination={destination}
         introduction={courseDestination ? (isLessonId(lektion) ? 'Melde dich an, um die verlinkte Lektion zu öffnen.'
           : 'Melde dich an, um das Lernangebot zu öffnen.') : undefined} />
+      {getGoogleMemberAuthOrigin() && <form action={startGoogleMemberSignIn} className={styles.members}>
+        <button type="submit" className={styles.secondary}>Mit Google anmelden</button>
+      </form>}
       <MemberNavigation className={`${styles.members} ${styles.materialActions}`} aria-label="Weitere Möglichkeiten zur Anmeldung">
         {registrationReady && <Link href="/mitglieder/registrieren">Kostenlos registrieren</Link>}
         {authReady && <Link href="/mitglieder/passwort-vergessen">Passwort vergessen</Link>}

@@ -28,3 +28,8 @@ export function accountSecurityDestination(input: unknown, securityPath: string,
     return fallback;
   }
 }
+
+export function hasOAuthAuthentication(methods: readonly unknown[] | undefined) {
+  return (methods ?? []).some(method => method === 'oauth'
+    || (method !== null && typeof method === 'object' && 'method' in method && method.method === 'oauth'));
+}
