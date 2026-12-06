@@ -1,5 +1,6 @@
 'use client';
 
+import { compassAlignments, readCompassAlignment } from '../../../lib/compass-alignment';
 import { useState, type ReactNode } from 'react';
 import { questionKinds, questionOptions, recommendationKinds, type CompassChoice, type CompassCondition, type CompassDefinition, type CompassQuestion, type CompassRecommendation } from '../../../lib/compass-definition';
 import type { CompassDraft, compassEditorTargets } from '../../../lib/runa-compass';
@@ -111,6 +112,11 @@ export default function CompassEditor({draft,packages,targets}: {
         <input type="hidden" name="navigation" value={draft.in_navigation?'on':''}/>
         <p><a href="/admin/menue">Kompass in der Menüverwaltung zuordnen</a></p>
         <label className={styles.memberConsent}><input name="home" type="checkbox" defaultChecked={draft.on_home} /><span>Öffentlichen Kompass auf der Startseite vorstellen</span></label>
+        {audience === 'public' && <label>Ausrichtung auf der Startseite
+          <select value={d.homeAlignment ?? 'left'} onChange={event => patch({ homeAlignment: readCompassAlignment(event.target.value) })}>
+            {Object.entries(compassAlignments).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>}
       </EditorSection>
       <EditorSection title="Themen und Auswertung">
         {d.themes.map(t=>{
