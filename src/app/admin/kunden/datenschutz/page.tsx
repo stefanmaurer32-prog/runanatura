@@ -112,11 +112,15 @@ export default async function PrivacyAdminPage({ searchParams }: {
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
+  const isAccess = selected?.request_kind === 'access';
+  const canCheckAccessInventory = isAccess && selected.identity_method && selected.status !== 'closed'
+    && (selected.requester_user_id || selected.identity_method === 'known_email');
   const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
-      ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id }) : null,
+      ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id })
+      : canCheckAccessInventory ? supabase.rpc('runa_privacy_access_inventory', { p_case: selected.id }) : null,
     selected ? supabase.from('runa_privacy_intake_notifications').select('event_key,queued_at')
       .eq('case_id', selected.id).order('event_key') : null,
     selected?.identity_method ? supabase.from('runa_privacy_report_drafts').select('body,revision,updated_at')
@@ -237,10 +241,11 @@ export default async function PrivacyAdminPage({ searchParams }: {
         </div>
         <button className="btn">Prüfergebnis speichern</button>
       </form>
-      {inventory && <section aria-label="Zugeordnete Kontodaten">
-        <h3>Zugeordnete Kontodaten</h3>
+      {inventory && <section aria-label={isAccess ? 'Datenquellen für den Auskunftsbericht' : 'Zugeordnete Kontodaten'}>
+        <h3>{isAccess ? 'Datenquellen für den Auskunftsbericht' : 'Zugeordnete Kontodaten'}</h3>
         {inventory.error || !inventory.data ? <p role="alert">Die Datenübersicht konnte nicht geladen werden.</p> : <>
-          <p>Gezählt werden Datensätze, die direkt mit diesem Konto verknüpft sind.</p>
+          {isAccess && <p>Die Übersicht hilft bei der Quellensuche. Der Bericht braucht die geprüften Inhalte der gefundenen Datensätze.</p>}
+          {selected.requester_user_id && <><p>Gezählt werden Datensätze, die direkt mit diesem Konto verknüpft sind.</p>
           <dl>
             <dt>Profil</dt><dd>{inventory.data.profiles}</dd>
             <dt>Mitgliedschaftszuordnungen</dt><dd>{inventory.data.memberships}</dd>
@@ -258,8 +263,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <dt>Fortschrittseinträge zu Zielen</dt><dd>{inventory.data.development_check_ins}</dd>
             <dt>Tagebucheinträge</dt><dd>{inventory.data.journal_entries}</dd>
             <dt>Dateien im Besitz des Kontos</dt><dd>{inventory.data.owned_files}</dd>
-          </dl>
-          {(inventory.data.possible_email_bookings > 0 || inventory.data.possible_email_orders > 0) && <div>
+          </dl></>}
+          {(isAccess || inventory.data.possible_email_bookings > 0 || inventory.data.possible_email_orders > 0) && <div>
             <h4>Mögliche Treffer über die bestätigte E-Mail-Adresse</h4>
             <p>Diese Datensätze haben keine Konto-ID. Die Zuordnung muss separat geprüft werden.</p>
             <dl>
@@ -267,7 +272,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
               <dt>Digitale Bestellungen ohne Kontoverknüpfung</dt><dd>{inventory.data.possible_email_orders}</dd>
             </dl>
           </div>}
-          {(inventory.data.bookings > 0 || inventory.data.orders > 0 ||
+          {isClosure && (inventory.data.bookings > 0 || inventory.data.orders > 0 ||
             inventory.data.forum_posts > 0 || inventory.data.forum_replies > 0) && <div>
             <h4>Bei der Löschvorbereitung separat prüfen</h4>
             <ul>
