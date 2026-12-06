@@ -381,7 +381,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
             lessonNotes={privacyReportLessonNotes(accessLessonNotes?.data)} lessonNoteCount={inventory?.data?.lesson_notes}
             audio={privacyReportAudio(accessAudio?.data)} audioCount={inventory?.data?.audio_listening}
             playlists={privacyReportPlaylists(accessPlaylists?.data)} playlistCount={inventory?.data?.audio_playlists}
-            compass={privacyReportCompass(accessCompass?.data)} compassCount={inventory?.data?.compass_results} />}
+            compass={privacyReportCompass(accessCompass?.data)} compassCount={inventory?.data?.compass_results}
+            journalCount={inventory?.data?.journal_entries}
+            canLoadJournal={Boolean(canCheckAccessInventory && selected.requester_user_id)} />}
       </section>
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
         <h3>Berichtsfreigabe</h3>

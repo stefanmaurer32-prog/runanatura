@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportJournal } from '../../../../lib/privacy-report-journal';
 import { privacyReportCompass } from '../../../../lib/privacy-report-compass';
 import { privacyReportPlaylists } from '../../../../lib/privacy-report-playlists';
 import { privacyReportAudio } from '../../../../lib/privacy-report-audio';
@@ -160,10 +161,11 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass' | 'journal', offset: number) {
   const sources = {
     bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
     orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
+    journal: { rpc: 'runa_privacy_access_journal', format: privacyReportJournal },
     compass: { rpc: 'runa_privacy_access_compass', format: privacyReportCompass },
     playlists: { rpc: 'runa_privacy_access_playlists', format: privacyReportPlaylists },
     audio: { rpc: 'runa_privacy_access_audio', format: privacyReportAudio },
@@ -171,7 +173,7 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'booki
     lessons: { rpc: 'runa_privacy_access_lessons', format: privacyReportLessons },
     memberships: { rpc: 'runa_privacy_access_memberships', format: privacyReportMemberships },
   };
-  if (!Object.hasOwn(sources, source) || !validId(caseId) || !Number.isSafeInteger(offset) || offset < 25 || offset > 2147483647 || offset % 25 !== 0) {
+  if (!Object.hasOwn(sources, source) || !validId(caseId) || !Number.isSafeInteger(offset) || offset < 0 || offset > 2147483647 || offset % 25 !== 0) {
     return null;
   }
 

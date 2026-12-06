@@ -5,6 +5,7 @@ import { loadPrivacyReportSourcePage } from './actions';
 
 const labels = {
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
+  journal: { heading: 'Entwicklungstagebuch', plural: 'Tagebucheinträge', singular: 'Tagebucheintrag' },
   compass: { heading: 'Kompass-Auswertungen', plural: 'Kompass-Auswertungen', singular: 'Kompass-Auswertung' },
   playlists: { heading: 'Audiothek-Wiedergabelisten', plural: 'Wiedergabelisten', singular: 'Wiedergabeliste' },
   audio: { heading: 'Hörfortschritte und Favoriten', plural: 'Audiothek-Einträge', singular: 'Audiothek-Eintrag' },
@@ -14,7 +15,7 @@ const labels = {
   orders: { heading: 'Digitale Bestellungen', plural: 'Bestellungen', singular: 'Bestellung' },
 };
 
-export default function ReportDraftSource({ caseId, source, items, count, text, onChange, saving }: {
+export default function ReportDraftSource({ caseId, source, items, count, text, onChange, saving, loadOnRequest = false }: {
   caseId: string;
   source: keyof typeof labels;
   items: { title: string; text: string }[];
@@ -22,9 +23,11 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
   text: string;
   onChange: (text: string) => void;
   saving: boolean;
+  loadOnRequest?: boolean;
 }) {
   const label = labels[source];
   const [visible, setVisible] = useState(items);
+  const [requested, setRequested] = useState(!loadOnRequest);
   const [hasMore, setHasMore] = useState(items.length === 25 && (count == null || count > 25));
   const [loading, startLoading] = useTransition();
   const [error, setError] = useState(false);
@@ -38,6 +41,7 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
           setError(true);
           return;
         }
+        setRequested(true);
         setVisible(current => [...current, ...page]);
         setHasMore(page.length === 25 && (count == null || count > visible.length + page.length));
       } catch {
@@ -46,10 +50,11 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
     });
   }
 
-  if (!visible.length) return null;
+  if (!visible.length && !loadOnRequest) return null;
   return <details>
     <summary>{label.heading} prüfen und übernehmen</summary>
-    {typeof count === 'number' && <p>{visible.length} von {count} {label.plural} geladen.</p>}
+    {requested && !visible.length && <p>Keine Einträge gefunden.</p>}
+    {requested && typeof count === 'number' && visible.length > 0 && <p>{visible.length} von {count} {label.plural} geladen.</p>}
     <ul>{visible.map((item, index) => {
       const nextText = [text.trimEnd(), item.text].filter(Boolean).join('\n\n');
       return <li key={index}>
@@ -61,8 +66,8 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
         </details>
       </li>;
     })}</ul>
-    {hasMore && <button type="button" className="btn" disabled={loading}
-      onClick={loadMore}>{loading ? `${label.plural} werden geladen …` : `Weitere ${label.plural} laden`}</button>}
-    {error && <p role="alert">Weitere {label.plural} konnten nicht geladen werden.</p>}
+    {(!requested || hasMore) && <button type="button" className="btn" disabled={loading}
+      onClick={loadMore}>{loading ? `${label.plural} werden geladen …` : requested ? `Weitere ${label.plural} laden` : `${label.plural} laden`}</button>}
+    {error && <p role="alert">{label.plural} konnten nicht geladen werden.</p>}
   </details>;
 }
