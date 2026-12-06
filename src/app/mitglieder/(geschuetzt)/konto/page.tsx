@@ -42,7 +42,6 @@ export default async function MemberAccountPage({ searchParams }: {
         <Link href="/mitglieder/kontosicherheit">Kontosicherheit</Link>
         <Link href="/mitglieder/natur-kompass">Kompass</Link>
         <Link href="/mitglieder/kursmaterial">Lernwelt</Link>
-        {role === 'member' && <Link href="/mitglieder/konto/datenschutz">Datenschutzbegehren</Link>}
       </MemberNavigation>
       <section className={styles.profile} aria-labelledby="member-profile-heading">
         <h2 id="member-profile-heading">Persönliche Angaben</h2>
@@ -65,6 +64,14 @@ export default async function MemberAccountPage({ searchParams }: {
             <button type="submit" className={styles.primary}>Angaben speichern</button>
           </form>
         )}
+      </section>
+      <section className={styles.profile} aria-labelledby="member-privacy-heading">
+        <h2 id="member-privacy-heading">Datenschutzbegehren</h2>
+        <p>Hier kannst du Auskunft zu deinen Daten beantragen oder eine Berichtigung oder Löschung verlangen.</p>
+        <Link className={memberNavigationItem}
+          href={role === 'member' ? '/mitglieder/konto/datenschutz' : '/datenschutzbegehren'}>
+          Datenschutzbegehren einreichen
+        </Link>
       </section>
       <section className={styles.profile} aria-labelledby="member-invitations-heading">
         <h2 id="member-invitations-heading">Einladungen</h2>
