@@ -65,3 +65,22 @@ export function seoKeywordMatch(snapshot: unknown, keyword: string) {
     content: visibleCopy === null ? null : matches(visibleCopy.join(' '))
   };
 }
+
+export function seoRecommendation({ draftMissing, publicMissing, duplicates, differs, keywordMatch }: {
+  draftMissing: boolean;
+  publicMissing: boolean;
+  duplicates: boolean;
+  differs: boolean;
+  keywordMatch: ReturnType<typeof seoKeywordMatch>;
+}) {
+  if (publicMissing) return draftMissing
+    ? { priority: 1, label: 'Fehlende SEO-Angaben ergänzen', action: 'edit' as const }
+    : { priority: 1, label: 'Vollständigen SEO-Entwurf zur Veröffentlichung prüfen', action: 'review' as const };
+  if (duplicates) return { priority: 2, label: 'Doppelte SEO-Angaben prüfen', action: 'edit' as const };
+  if (draftMissing) return { priority: 3, label: 'SEO-Entwurf vervollständigen', action: 'edit' as const };
+  if (differs) return { priority: 4, label: 'Abweichenden SEO-Entwurf zur Veröffentlichung prüfen', action: 'review' as const };
+  if (keywordMatch?.content && !keywordMatch.title && !keywordMatch.description) {
+    return { priority: 5, label: 'Prüfen, ob der Suchbegriff in Titel oder Beschreibung passt', action: 'edit' as const };
+  }
+  return null;
+}

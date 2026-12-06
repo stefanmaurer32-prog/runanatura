@@ -121,3 +121,18 @@
   flex-wrap: wrap;
   gap: .45rem 1.4rem;
 }
+
+.taskList {
+  display: grid;
+  gap: .7rem;
+  margin-block: .6rem 0;
+  padding-inline-start: 1.35rem;
+}
+
+.taskList li {
+  overflow-wrap: anywhere;
+}
+
+.taskList strong {
+  display: block;
+}
