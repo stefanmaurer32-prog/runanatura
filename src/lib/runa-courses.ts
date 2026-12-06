@@ -402,6 +402,7 @@ export async function listVisibleMaterials(member: Member, includeDownloadDetail
         remainingStudyTime: courseStudyTime(lessons, completedIds),
         completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,
         lastOpened: reading.lastOpened,
+        lastActivityAt: positions?.get(item.slug)?.opened_at ?? null,
         upcoming: reading.next ? { id: reading.next.id, title: reading.next.title, minutes: reading.next.minutes } : null
       } : null
     };

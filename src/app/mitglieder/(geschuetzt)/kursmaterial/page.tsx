@@ -47,7 +47,7 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
 }) {
   const { content, course, slug } = item;
   const href = `/mitglieder/kursmaterial/${slug}`;
-  const hasStarted = Boolean(course?.completed || course?.lastOpened);
+  const hasStarted = Boolean(course?.completed || course?.lastActivityAt);
   return (
     <li className={styles.card}>
       <CoursePresentation details={content.details} coverOnly />
@@ -215,21 +215,18 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   ]);
   const items = learning?.items ?? [];
   const savedItems = items.filter(item => favoriteIds?.has(item.slug));
-  const recent = items.flatMap(item => {
-    const lastOpened = item.course?.lastOpened;
-    return lastOpened ? [{ item, openedAt: Date.parse(lastOpened.openedAt) }] : [];
-  }).sort((a, b) => b.openedAt - a.openedAt).map(({ item }) => item);
-  const inProgress = view === 'in-progress' ? items.filter(item =>
-    item.canOpen && item.course?.upcoming && (item.course.completed > 0 || item.course.lastOpened)
-  ).sort((a, b) =>
-    (Date.parse(b.course?.lastOpened?.openedAt ?? '') || 0) - (Date.parse(a.course?.lastOpened?.openedAt ?? '') || 0)
-  ) : [];
+  const byActivity = (a: LearningItem, b: LearningItem) =>
+    (Date.parse(b.course?.lastActivityAt ?? '') || 0) - (Date.parse(a.course?.lastActivityAt ?? '') || 0);
+  const recent = items.filter(item => item.course?.lastOpened).sort(byActivity);
+  const unfinished = (view === 'in-progress' || view === 'list') ? items.filter(item =>
+    item.canOpen && item.course?.upcoming && (item.course.completed > 0 || item.course.lastActivityAt)
+  ).sort(byActivity) : [];
   const completed = view === 'completed' ? items.filter(hasCompletedCourse) : [];
   const search = typeof suche === 'string' ? suche.slice(0, 120).trim() : '';
   const openOnly = view === 'list' && zugang === 'offen';
   const filteringCatalogue = view === 'list' && (Boolean(search) || openOnly);
   const resume = view === 'list' && !filteringCatalogue
-    ? recent.find(item => item.canOpen && item.course?.upcoming)
+    ? unfinished[0]
     : undefined;
   const matchesCatalogue = createTextSearch(search);
   const catalogue = filteringCatalogue
@@ -282,7 +279,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
       ) : view === 'in-progress' ? (
         <section aria-labelledby="learning-in-progress">
           <h2 id="learning-in-progress">Begonnene Kurse und Arbeitsbücher</h2>
-          {inProgress.length ? renderCards(inProgress, 'in-progress') : <p>Hier erscheinen begonnene Kurse und Arbeitsbücher mit offenen Lektionen.</p>}
+          {unfinished.length ? renderCards(unfinished, 'in-progress') : <p>Hier erscheinen begonnene Kurse und Arbeitsbücher mit offenen Lektionen.</p>}
         </section>
       ) : view === 'completed' ? (
         <section aria-labelledby="learning-completed">
