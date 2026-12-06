@@ -16,6 +16,6 @@ export function privacyDeadlinePlan(receivedOn: string, dueOn: string, today: st
     date.setUTCDate(date.getUTCDate() + offset);
     const on = date.toISOString().slice(0, 10);
     const status: 'before_receipt' | 'past' | 'today' | 'upcoming' = on < receivedOn ? 'before_receipt' : on < today ? 'past' : on === today ? 'today' : 'upcoming';
-    return { on, label, status };
+    return { on, offset, label, status };
   });
 }

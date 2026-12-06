@@ -107,7 +107,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -120,6 +120,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
       .select('id,report_revision,identity_review_event_id,recipient_email,approved_at')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(1) : null,
     selected ? supabase.rpc('runa_list_privacy_report_access', { p_case: selected.id }) : null,
+    selected && selected.status !== 'closed'
+      ? supabase.from('runa_current_privacy_deadline_reminders').select('days_relative,queued_at')
+        .eq('case_id', selected.id) : null,
   ]);
   const lastReview = closureReviews?.data?.[0];
   const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
@@ -180,9 +183,11 @@ export default async function PrivacyAdminPage({ searchParams }: {
       {selected.status !== 'closed' && <details>
         <summary>Fristenplanung</summary>
         <p>Bearbeitungsfrist: <time dateTime={selected.due_on}>{dateLabel(selected.due_on)}</time></p>
-        <p>Die Übersicht zeigt die rechnerischen Termine. Der E-Mail-Versand ist dafür noch nicht eingerichtet.</p>
+        <p>Vorgemerkte Erinnerungen sind in der Liste markiert. Der E-Mail-Versand ist noch nicht eingerichtet.</p>
+        {deadlineReminders?.error && <p role="status">Die Vormerkungen konnten nicht geladen werden.</p>}
         <ul>{privacyDeadlinePlan(selected.received_on, selected.due_on, today).map(item => <li key={item.on}>
           <time dateTime={item.on}>{dateLabel(item.on)}</time> · {item.label} · <strong>{deadlineLabels[item.status]}</strong>
+          {deadlineReminders?.data?.some(reminder => reminder.days_relative === item.offset) && ' · Vorgemerkt'}
         </li>)}</ul>
       </details>}
       {selected.request_message && <div>
