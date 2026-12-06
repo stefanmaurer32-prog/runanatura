@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportAchievements } from '../../../../lib/privacy-report-achievements';
 import { privacyReportForum } from '../../../../lib/privacy-report-forum';
 import { privacyReportDevelopment } from '../../../../lib/privacy-report-development';
 import { privacyReportJournal } from '../../../../lib/privacy-report-journal';
@@ -163,10 +164,11 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements', offset: number) {
   const sources = {
     bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
     orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
+    achievements: { rpc: 'runa_privacy_access_achievements', format: privacyReportAchievements },
     forum: { rpc: 'runa_privacy_access_forum', format: privacyReportForum },
     development: { rpc: 'runa_privacy_access_development', format: privacyReportDevelopment },
     journal: { rpc: 'runa_privacy_access_journal', format: privacyReportJournal },

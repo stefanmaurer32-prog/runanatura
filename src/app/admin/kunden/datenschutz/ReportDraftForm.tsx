@@ -92,6 +92,9 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
     {canLoadPersonalSources && forumCount !== 0 &&
       <ReportDraftSource caseId={caseId} source="forum" items={[]} count={forumCount}
         text={text} onChange={setText} saving={pending} loadOnRequest />}
+    {canLoadPersonalSources &&
+      <ReportDraftSource caseId={caseId} source="achievements" items={[]}
+        text={text} onChange={setText} saving={pending} loadOnRequest />}
     <div className={styles.fields}>
       <label>Berichtstext
         <textarea name="body" rows={10} maxLength={24000} required value={text}
