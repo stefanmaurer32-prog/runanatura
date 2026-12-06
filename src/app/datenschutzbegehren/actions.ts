@@ -24,7 +24,7 @@ export async function submitGuestPrivacyRequest(_state: string, form: FormData) 
       p_kind: kind, p_first_name: firstName, p_last_name: lastName, p_email: email, p_message: message,
     });
     if (!error && typeof data === 'string' && /^\d+$/.test(data)) {
-      return `Dein Begehren wurde erfasst. Vorgang ${data}.`;
+      return `Dein Begehren wurde erfasst. Deine Vorgangsnummer lautet ${data}. Bewahre sie für Rückfragen auf.`;
     }
   } catch {
     // Keep server and request details out of the public response.

@@ -1,5 +1,6 @@
 
 import Link from 'next/link';
+import PrivacyRequestEntry from '../../../../components/PrivacyRequestEntry';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
@@ -273,7 +274,7 @@ export default async function LegalDocumentPage({
 
 
       {documentType === 'datenschutz' && !document.is_test && (
-        <p><Link href="/datenschutzbegehren">Datenschutzbegehren einreichen</Link></p>
+        <PrivacyRequestEntry />
       )}
 
       {/* Testdokument */}
