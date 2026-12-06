@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { isMaterialSlug } from '../../../lib/runa-courses';
 import { isAudioId, isAudioUuid, requireAudioAdmin } from '../../../lib/runa-audio';
-import { periodLabels } from '../../../lib/runa-memberships';
+import { isSubscriptionPeriod, readMembershipPrice, subscriptionPeriodKeys, subscriptionPeriods } from '../../../lib/membership-pricing';
 import { parseZurichLocalTime } from '../../../lib/zurich-local-time';
 
 const page = '/admin/mitgliedschaften';
@@ -16,18 +16,34 @@ export async function savePackage(id: string, revision: number | null, form: For
   const { supabase } = await requireAudioAdmin();
   const name = form.get('name');
   const description = form.get('description');
-  const period = form.get('period');
-  const input = form.get('price');
-  const price = typeof input === 'string' ? input.trim().replace(',', '.') : '';
+  const recommendation = form.get('recommended_period');
+  const legacyInput = form.get('one_time_price');
+  const legacyPrice = legacyInput === null ? 0 : readMembershipPrice(legacyInput);
+  const activePeriods = subscriptionPeriodKeys.filter(period => form.get(`active_${period}`) === 'on');
+  const prices = subscriptionPeriodKeys.map(period => {
+    const raw = form.get(subscriptionPeriods[period].column);
+    return { period, raw, price: readMembershipPrice(raw) };
+  });
   if (!isAudioUuid(id) || typeof name !== 'string' || !name.trim() || name.trim().length > 90
-      || typeof description !== 'string' || description.trim().length > 900
-      || typeof period !== 'string' || !Object.hasOwn(periodLabels, period)
-      || !/^\d{1,4}(\.\d{1,2})?$/.test(price)
+      || typeof description !== 'string' || description.trim().length > 900 || legacyPrice === null
+      || prices.some(({ raw, price, period }) => (raw !== '' && (!price || price < 1)) || (activePeriods.includes(period) && !price))
+      || (recommendation !== '' && (!isSubscriptionPeriod(recommendation) || !activePeriods.includes(recommendation)))
       || (revision !== null && (!Number.isSafeInteger(revision) || revision < 1 || revision >= 2147483647))) {
     result('ungueltig', isAudioUuid(id) ? id : undefined);
   }
-  const changes = { name: name.trim(), description: description.trim(), billing_period: period, price_rappen: Math.round(Number(price) * 100) };
+  const changes = {
+    name: name.trim(), description: description.trim(), billing_period: 'einmalig', price_rappen: legacyPrice,
+    ...Object.fromEntries(prices.map(({ period, price }) => [subscriptionPeriods[period].column, price])),
+    active_periods: activePeriods, recommended_period: recommendation || null
+  };
   const table = supabase.from('runa_membership_packages');
+  if (legacyInput !== null) {
+    if (revision === null) result('ungueltig', id);
+    const { data: previous, error: previousError } = await table.select('billing_period,price_rappen')
+      .eq('id', id).eq('revision', revision).maybeSingle();
+    if (previousError) result('fehler', id);
+    if (previous?.billing_period !== 'einmalig' || !previous.price_rappen) result('konflikt', id);
+  }
   const { data, error } = revision === null
     ? await table.insert({ id, ...changes }).select('id').maybeSingle()
     : await table.update({ ...changes, listed: form.get('listed') === 'on', revision: revision + 1 })
