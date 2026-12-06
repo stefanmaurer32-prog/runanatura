@@ -66,6 +66,14 @@ export function composeTransactionalEmail(
 }
 
 export function createBrevoSandboxTransport(request: Request, apiKey: string): EmailTransport {
+  return createBrevoTransport(request, apiKey, true);
+}
+
+export function createBrevoTransactionalTransport(request: Request, apiKey: string): EmailTransport {
+  return createBrevoTransport(request, apiKey, false);
+}
+
+function createBrevoTransport(request: Request, apiKey: string, sandbox: boolean): EmailTransport {
   return async mail => {
     try {
       const response = await request(brevoTransactionalUrl, {
@@ -74,7 +82,7 @@ export function createBrevoSandboxTransport(request: Request, apiKey: string): E
         body: JSON.stringify({
           sender: mail.sender, to: [mail.recipient], subject: mail.subject,
           textContent: mail.text, htmlContent: mail.html, replyTo: mail.replyTo,
-          headers: { 'X-Sib-Sandbox': 'drop' }
+          ...(sandbox ? { headers: { 'X-Sib-Sandbox': 'drop' } } : {})
         }),
         redirect: 'error',
         cache: 'no-store',

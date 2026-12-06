@@ -46,6 +46,15 @@ const messages: Record<string, string> = {
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
 };
+const intakeDeliveryLabels: Record<string, string> = {
+  queued: 'Vorbereitet',
+  sending: 'Wird übertragen',
+  accepted: 'Vom E-Mail-Dienst angenommen',
+  rejected: 'Übertragung abgewiesen',
+  uncertain: 'Versandstatus unklar',
+  blocked: 'Vorlage oder Adresse prüfen',
+};
+
 const deadlineLabels = {
   before_receipt: 'Vor Eingang des Begehrens',
   past: 'Termin verstrichen',
@@ -139,7 +148,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
       ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id })
       : canCheckAccessInventory ? supabase.rpc('runa_privacy_access_inventory', { p_case: selected.id }) : null,
-    selected ? supabase.from('runa_privacy_intake_notifications').select('event_key,queued_at')
+    selected ? supabase.from('runa_privacy_intake_notifications').select('event_key,queued_at,delivery_state,last_attempt_at,finished_at')
       .eq('case_id', selected.id).order('event_key') : null,
     selected?.identity_method ? supabase.from('runa_privacy_report_drafts').select('body,revision,updated_at')
       .eq('case_id', selected.id).maybeSingle() : null,
@@ -410,7 +419,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
           : notices.data?.length ? <>
             <ul>{notices.data.map(item => <li key={item.event_key}>
               {item.event_key === 'privacy_intake_customer' ? 'Eingangsbestätigung' : 'Interne Eingangsmeldung'}
-              {' · Vorbereitet · '}<time dateTime={item.queued_at}>{dateTime.format(new Date(item.queued_at))}</time>
+              {' · '}{intakeDeliveryLabels[item.delivery_state] ?? intakeDeliveryLabels.queued}
+              {' · '}<time dateTime={item.finished_at ?? item.last_attempt_at ?? item.queued_at}>
+                {dateTime.format(new Date(item.finished_at ?? item.last_attempt_at ?? item.queued_at))}
+              </time>
               <IntakeNoticePreview eventKey={item.event_key} reference={selected.reference} />
             </li>)}</ul>
             <Link href="/admin/e-mail">E-Mail-Vorlagen verwalten</Link>
