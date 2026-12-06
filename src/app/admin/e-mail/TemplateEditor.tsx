@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from 'react';
 import Link from 'next/link';
+import { faqSearchText } from '../../../lib/cms-faq-catalog';
 import MediaPicker from '../../../components/MediaPicker';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { emailPlaceholderRenderer, placeholderFields, placeholdersForSegment, type EmailPlaceholder, type PlaceholderField } from '../../../lib/email-placeholders';
@@ -14,12 +15,18 @@ import EmailPreviewCard from './EmailPreviewCard';
 export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders, faqLinks }: {
   id: string | null; revision: number | null; initial: EmailDraft; initialSegment: EmailSegment;
   placeholders: EmailPlaceholder[] | null;
-  faqLinks: { title: string; url: string }[];
+  faqLinks: { title: string; url: string; search: string }[];
 }) {
   const [draft, setDraft] = useState(initial);
   const [segment, setSegment] = useState(initialSegment);
   const [target, setTarget] = useState<PlaceholderField>('body');
   const [mobile, setMobile] = useState(false);
+  const [faqQuery, setFaqQuery] = useState('');
+  const [faqMessage, setFaqMessage] = useState('');
+  const terms = faqSearchText(faqQuery).trim().split(/\s+/).filter(Boolean);
+  const matchingFaqLinks = faqLinks.filter(item => terms.every(term => item.search.includes(term)));
+  const faqSelectionLabel = matchingFaqLinks.length ? 'Frage auswählen'
+    : faqLinks.length ? 'Keine passenden Fragen gefunden' : 'Keine veröffentlichten FAQ-Links verfügbar';
   const fields = useRef<Partial<Record<PlaceholderField, HTMLInputElement | HTMLTextAreaElement | null>>>({});
   const [error, action, pending] = useActionState(saveEmailDraft.bind(null, id, revision), '');
   useUnsavedChanges({ hasChanges: JSON.stringify(draft) !== JSON.stringify(initial) || segment !== initialSegment, saving: pending });
@@ -87,26 +94,43 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
             <label><span id="email-body-label">E-Mail-Text</span>
               <textarea aria-labelledby="email-body-label" ref={fieldRef('body')} name="body" rows={13} maxLength={16000} value={draft.body} onChange={event => update('body', event.target.value)} />
             </label>
+            {faqLinks.length > 0 && <label>FAQ-Fragen durchsuchen
+              <input type="search" value={faqQuery} onChange={event => {
+                setFaqQuery(event.target.value);
+                setFaqMessage('');
+              }} />
+            </label>}
+            {faqMessage && <p role="status">{faqMessage}</p>}
             <label>FAQ-Link in den E-Mail-Text einfügen
-              <select value="" disabled={!faqLinks.length} onChange={event => {
-                const selected = faqLinks.find(item => item.url === event.target.value);
-                if (!selected || draft.body.split(/\s+/).includes(selected.url)) return;
+              <select value="" disabled={!matchingFaqLinks.length} onChange={event => {
+                const selected = matchingFaqLinks.find(item => item.url === event.target.value);
+                if (!selected) return;
+                if (draft.body.split(/\s+/).includes(selected.url)) {
+                  setFaqMessage('Dieser FAQ-Link steht bereits im E-Mail-Text.');
+                  return;
+                }
                 const next = [draft.body.trimEnd(), `${selected.title}\n${selected.url}`].filter(Boolean).join('\n\n');
-                if (next.length <= placeholderFields.body.limit) update('body', next);
+                if (next.length > placeholderFields.body.limit) {
+                  setFaqMessage('Der E-Mail-Text hat die maximale Länge erreicht.');
+                  return;
+                }
+                update('body', next);
+                setFaqMessage('FAQ-Link in den E-Mail-Text eingefügt.');
               }}>
-                <option value="">{faqLinks.length ? 'Frage auswählen' : 'Keine veröffentlichten FAQ-Links verfügbar'}</option>
-                {faqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
+                <option value="">{faqSelectionLabel}</option>
+                {matchingFaqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
               </select>
             </label>
             <label>Veröffentlichte FAQ-Frage als Button verlinken
-              <select value="" disabled={!faqLinks.length || Boolean(draft.buttonUrl)} onChange={event => {
-                const selected = faqLinks.find(item => item.url === event.target.value);
+              <select value="" disabled={!matchingFaqLinks.length || Boolean(draft.buttonUrl)} onChange={event => {
+                const selected = matchingFaqLinks.find(item => item.url === event.target.value);
                 if (!selected) return;
                 setDraft(current => ({ ...current, buttonLabel: current.buttonLabel || 'Antwort ansehen', buttonUrl: selected.url }));
+                setFaqMessage('FAQ-Link als Button übernommen.');
                 document.getElementById('email-button-options')?.setAttribute('open', '');
               }}>
-                <option value="">{draft.buttonUrl ? 'Buttonlink bereits belegt' : faqLinks.length ? 'Frage auswählen' : 'Keine veröffentlichten FAQ-Links verfügbar'}</option>
-                {faqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
+                <option value="">{draft.buttonUrl ? 'Buttonlink bereits belegt' : faqSelectionLabel}</option>
+                {matchingFaqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
               </select>
             </label>
             <details id="email-button-options">

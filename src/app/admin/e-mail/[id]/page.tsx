@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
+import { faqSearchText, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import { getPublishedCmsSnapshot } from '../../../../lib/published-cms-snapshot';
 import { sitemapOrigin } from '../../../../lib/site-sitemap';
 import Link from 'next/link';
@@ -32,7 +32,7 @@ export default async function EmailTemplatePage({ params, searchParams }: {
   const origin = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
   const faq = origin ? await getPublishedCmsSnapshot('faq') : null;
   const faqLinks = origin ? publishedFaqQuestions(faq?.sections).map(item => ({
-    title: item.title, url: new URL(`/faq#frage-${encodeURIComponent(item.id)}`, origin).href,
+    title: item.title, search: faqSearchText(`${item.title} ${item.content}`), url: new URL(`/faq#frage-${encodeURIComponent(item.id)}`, origin).href,
   })) : [];
   const placeholders = loadEmailPlaceholders(supabase).catch(() => null);
   if (id === 'neu') {
