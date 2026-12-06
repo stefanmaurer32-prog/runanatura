@@ -5,6 +5,7 @@ import { loadPrivacyReportSourcePage } from './actions';
 
 const labels = {
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
+  registration: { heading: 'Bestätigungen bei der Registrierung', plural: 'Registrierungsbestätigungen', singular: 'Registrierungsbestätigung' },
   workbook: { heading: 'Arbeitsbuchantworten', plural: 'Arbeitsbuchantworten', singular: 'Arbeitsbuchantwort' },
   achievements: { heading: 'Teilnahmebestätigungen und Auszeichnungen', plural: 'Bestätigungen und Auszeichnungen', singular: 'Eintrag' },
   forum: { heading: 'Forumbeiträge und Antworten', plural: 'Forumeinträge', singular: 'Forumeintrag' },
