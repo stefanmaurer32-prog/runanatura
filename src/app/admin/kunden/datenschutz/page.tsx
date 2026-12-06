@@ -1,0 +1,121 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
+import styles from '../../admin-sections.module.css';
+import layout from './privacy.module.css';
+import { confirmPrivacyFactor, createPrivacyCase, updatePrivacyCase } from './actions';
+import { channels, kinds, path, statuses, validId } from './fields';
+
+export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
+export const dynamic = 'force-dynamic';
+
+const messages: Record<string, string> = {
+  code: 'Der Anmeldecode konnte nicht bestätigt werden.',
+  mfa: 'Bestätige zuerst den zweiten Anmeldefaktor.',
+  eingaben: 'Prüfe die Pflichtfelder. Die Frist darf frühestens am Eingangstag beginnen.',
+  speicherfehler: 'Der Fall konnte nicht gespeichert werden. Lade die aktuelle Fassung und prüfe die Eingaben.',
+  erfasst: 'Der Fall wurde erfasst.',
+  gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
+};
+const dateTime = new Intl.DateTimeFormat('de-CH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Zurich' });
+const dateLabel = (value: string) => value.split('-').reverse().join('.');
+
+function options(values: Record<string, string>) {
+  return Object.entries(values).map(([value, label]) => <option key={value} value={value}>{label}</option>);
+}
+
+export default async function PrivacyAdminPage({ searchParams }: {
+  searchParams: Promise<{ fall?: string; meldung?: string; seite?: string }>;
+}) {
+  const { supabase } = await requireAdminSectionUser();
+  const query = await searchParams;
+  const message = query.meldung && Object.hasOwn(messages, query.meldung) ? messages[query.meldung] : null;
+  const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+
+  if (assurance?.currentLevel !== 'aal2') {
+    return <section className={styles.page}>
+      <Link href="/admin">Zur Kundenverwaltung</Link>
+      <h1>Datenschutz & Auskunftsbegehren</h1>
+      {message && <p role="status">{message}</p>}
+      {assurance?.nextLevel === 'aal2' ? <form action={confirmPrivacyFactor} className={styles.card}>
+        <div className={layout.fields}>
+          <label>Code aus der Authenticator-App
+            <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />
+          </label>
+        </div>
+        <button className="btn">Code bestätigen</button>
+      </form> : <p>Für die Datenschutzverwaltung ist ein eingerichteter zweiter Anmeldefaktor erforderlich.</p>}
+    </section>;
+  }
+
+  const current = query.fall && validId(query.fall) ? query.fall : null;
+  const page = /^[1-9][0-9]{0,3}$/.test(query.seite ?? '') ? Number(query.seite) : 1;
+  const offset = (page - 1) * 25;
+  const [cases, detail, events] = await Promise.all([
+    supabase.from('runa_privacy_cases').select('id,reference,request_kind,received_on,due_on,status')
+      .order('due_on').order('reference').range(offset, offset + 25),
+    current && supabase.from('runa_privacy_cases')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status')
+      .eq('id', current).maybeSingle(),
+    current && supabase.from('runa_privacy_case_events').select('id,actor_id,event_type,status,due_on,recorded_at')
+      .eq('case_id', current).order('id', { ascending: false }).limit(100),
+  ]);
+  const selected = detail && detail.data;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date());
+
+  return <section className={styles.page}>
+    <Link href="/admin">Zur Kundenverwaltung</Link>
+    <h1>Datenschutz & Auskunftsbegehren</h1>
+    {message && <p role="status">{message}</p>}
+    {cases.error ? <p role="alert">Die Datenschutzfälle konnten nicht geladen werden.</p> : <>
+      <form action={createPrivacyCase} className={styles.card}>
+        <h2>Fall erfassen</h2>
+        <div className={layout.fields}>
+          <label>Art des Begehrens<select name="request_kind">{options(kinds)}</select></label>
+          <label>Eingangskanal<select name="intake_channel">{options(channels)}</select></label>
+          <label>Vorname<input name="first_name" required maxLength={120} /></label>
+          <label>Nachname<input name="last_name" required maxLength={120} /></label>
+          <label>Kontakt-E-Mail<input type="email" name="contact_email" required maxLength={254} /></label>
+          <label>Eingangsdatum<input type="date" name="received_on" required defaultValue={today} /></label>
+          <label>Bearbeitungsfrist<input type="date" name="due_on" required /></label>
+        </div>
+        <button className="btn">Fall erfassen</button>
+      </form>
+      <h2>Fälle nach Frist</h2>
+      {cases.data?.length ? <ul>
+        {cases.data.slice(0, 25).map(item => <li key={item.id}>
+          <Link href={`${path}?fall=${item.id}`}>Vorgang {item.reference}</Link>
+          {' · '}{kinds[item.request_kind]}{' · '}{statuses[item.status]}{' · '}{dateLabel(item.due_on)}
+          {item.status !== 'closed' && item.due_on < today && <strong> · Überfällig</strong>}
+        </li>)}
+      </ul> : <p>Keine Fälle in dieser Ansicht.</p>}
+      <nav className={styles.weekLinks} aria-label="Fallseiten">
+        {page > 1 && <Link href={`${path}?seite=${page - 1}`}>Zurück</Link>}
+        {(cases.data?.length ?? 0) > 25 && <Link href={`${path}?seite=${page + 1}`}>Weitere Fälle</Link>}
+      </nav>
+    </>}
+    {current && (selected ? <section className={styles.card}>
+      <h2>Vorgang {selected.reference}</h2>
+      <p>{selected.first_name} {selected.last_name} · {selected.contact_email}</p>
+      <p>{kinds[selected.request_kind]} · {channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
+      <form action={updatePrivacyCase}>
+        <input type="hidden" name="id" value={selected.id} />
+        <input type="hidden" name="previous_status" value={selected.status} />
+        <input type="hidden" name="previous_due_on" value={selected.due_on} />
+        <div className={layout.fields}>
+          <label>Bearbeitungsstatus<select name="status" defaultValue={selected.status}>{options(statuses)}</select></label>
+          <label>Frist dieses Vorgangs<input type="date" name="due_on" required min={selected.received_on} defaultValue={selected.due_on} /></label>
+        </div>
+        <button className="btn">Bearbeitungsstand speichern</button>
+      </form>
+      <h3>Bearbeitungsverlauf</h3>
+      {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
+        {events.data?.map(item => <li key={item.id}>
+          <time dateTime={item.recorded_at}>{dateTime.format(new Date(item.recorded_at))}</time>
+          {' · '}{item.event_type === 'intake' ? 'Erfasst' : 'Bearbeitungsstand geändert'}
+          {' · '}{statuses[item.status]}{' · Frist '}{dateLabel(item.due_on)}
+        </li>)}
+      </ul>)}
+    </section> : <p role="alert">Der Vorgang ist nicht verfügbar.</p>)}
+  </section>;
+}

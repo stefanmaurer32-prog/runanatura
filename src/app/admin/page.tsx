@@ -21,7 +21,8 @@ const modules: AdminModule[] = [
   {
     icon: '👥',
     title: 'Kundenverwaltung',
-    description: 'Kunden und Kontakte verwalten'
+    description: 'Datenschutz & Auskunftsbegehren verwalten',
+    href: '/admin/kunden/datenschutz'
   },
   {
     icon: '🛍️',

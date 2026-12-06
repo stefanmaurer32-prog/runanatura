@@ -1,0 +1,70 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
+import { channels, field, kinds, path, statuses, validDate, validId } from './fields';
+
+function finish(message: string, id?: string): never {
+  const query = new URLSearchParams({ meldung: message });
+  if (id) query.set('fall', id);
+  redirect(`${path}?${query}`);
+}
+
+export async function confirmPrivacyFactor(form: FormData) {
+  const { supabase } = await requireAdminSectionUser();
+  const code = field(form, 'code');
+  if (!/^[0-9]{6}$/.test(code)) finish('code');
+  const { data } = await supabase.auth.mfa.listFactors();
+  const factor = data?.totp.find(item => item.status === 'verified');
+  if (!factor) finish('code');
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) finish('code');
+  redirect(path);
+}
+
+async function requirePrivacyClient() {
+  const { supabase } = await requireAdminSectionUser();
+  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (data?.currentLevel !== 'aal2') finish('mfa');
+  return supabase;
+}
+
+export async function createPrivacyCase(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const request_kind = field(form, 'request_kind');
+  const intake_channel = field(form, 'intake_channel');
+  const first_name = field(form, 'first_name');
+  const last_name = field(form, 'last_name');
+  const contact_email = field(form, 'contact_email');
+  const received_on = field(form, 'received_on');
+  const due_on = field(form, 'due_on');
+
+  if (!Object.hasOwn(kinds, request_kind) || !Object.hasOwn(channels, intake_channel)
+    || !first_name || first_name.length > 120 || !last_name || last_name.length > 120
+    || contact_email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(contact_email)
+    || !validDate(received_on) || !validDate(due_on) || due_on < received_on) finish('eingaben');
+
+  const { data, error } = await supabase.from('runa_privacy_cases')
+    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, received_on, due_on })
+    .select('id').single();
+  if (error || !data) finish('speicherfehler');
+  finish('erfasst', data.id);
+}
+
+export async function updatePrivacyCase(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const status = field(form, 'status');
+  const due_on = field(form, 'due_on');
+  const previousStatus = field(form, 'previous_status');
+  const previousDueOn = field(form, 'previous_due_on');
+  if (!validId(id)) finish('eingaben');
+  if (!Object.hasOwn(statuses, status) || !validDate(due_on)
+    || !Object.hasOwn(statuses, previousStatus) || !validDate(previousDueOn)) finish('eingaben', id);
+
+  const { data, error } = await supabase.from('runa_privacy_cases')
+    .update({ status, due_on }).eq('id', id).eq('status', previousStatus).eq('due_on', previousDueOn)
+    .lte('received_on', due_on).select('id').maybeSingle();
+  if (error || !data) finish('speicherfehler', id);
+  finish('gespeichert', id);
+}

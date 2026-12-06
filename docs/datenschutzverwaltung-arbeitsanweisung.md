@@ -72,7 +72,7 @@ Strukturelle Supabase-Änderungen dauerhaft als GitHub-Migrationen hinterlegen. 
 | Zentrale E-Mail-Verwaltung unter `/admin/e-mail` | Vorlagen, Vorschau und Protokoll wiederverwenden. Die bestehende Testwarteschlange dient der Vorschauprüfung. |
 | Bestellungen, Buchungen und Mitgliedschaften | Vorhandene Zuordnungen für das künftige Quellenregister erfassen. Jeder Datenabruf setzt eine dokumentierte Identitätsprüfung voraus. |
 
-Der erste prüfbare Stand umfasst interne Fallaufnahme mit Vorgangsnummer, Eingangsdatum, Frist, Status und protokollierten Änderungen. Die Abnahme erfolgt mit synthetischen Fällen. Die GitHub-Migration für Fälle und Änderungsverlauf liegt vor. Der lokale SQL-Test mit Rollback prüft die Rollen und den zweiten Faktor anhand synthetischer Konten. Als Nächstes folgen die Adminmaske, die öffentlichen Einstiege und die geschützte Identitätsprüfung.
+Der erste prüfbare Stand umfasst interne Fallaufnahme mit Vorgangsnummer, Eingangsdatum, Frist, Status und protokollierten Änderungen. Die Abnahme erfolgt mit synthetischen Fällen. Die GitHub-Migration für Fälle und Änderungsverlauf liegt vor. Der lokale SQL-Test mit Rollback prüft die Rollen und den zweiten Faktor anhand synthetischer Konten. Die interne Adminmaske unter `/admin/kunden/datenschutz` erfasst Fälle, zeigt offene Fristen und protokolliert Änderungen an Status und Frist. Admins mit bereits eingerichtetem TOTP bestätigen ihren zweiten Faktor vor dem Zugriff. Als Nächstes folgen die öffentlichen Einstiege und die geschützte Identitätsprüfung der antragstellenden Person.
 
 ## Schweizer Grundlagen
 
