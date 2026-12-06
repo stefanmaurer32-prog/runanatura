@@ -396,6 +396,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <p role="status">Revision {lastReportApproval.report_revision} freigegeben am {dateTime.format(new Date(lastReportApproval.approved_at))}.</p>
             <Link href={`${path}/${encodeURIComponent(selected.id)}/druck`} prefetch={false}>Druckansicht öffnen</Link>
             <ReportDownloadAccess caseId={selected.id} />
+            {selected.status !== 'closed' &&
+              <IntakeNoticePreview eventKey="privacy_report_customer" reference={selected.reference}
+                report={{ recipient: lastReportApproval.recipient_email, firstName: selected.first_name,
+                  revision: lastReportApproval.report_revision }} />}
           </>}
           {lastReportApproval && !reportApprovalCurrent && <p role="status">Die vorherige Freigabe ist nicht mehr aktuell.</p>}
           {selected.status !== 'closed' && lastIdentityEvent && !reportApprovalCurrent && (
