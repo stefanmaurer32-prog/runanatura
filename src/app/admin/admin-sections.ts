@@ -8,6 +8,7 @@ export const websiteAdmin: AdminSectionGroup = {
   description: 'Seiten, Medien, Design, Menüs, SEO und Rechtliches verwalten',
   sections: [
     { title: 'Seiten & Inhalte', href: '/admin/webseiten', description: 'Seiten anlegen, Inhalte bearbeiten und freigeben' },
+    { title: 'FAQ', href: '/admin/webseitenverwaltung/faq', description: 'Häufige Fragen, Antworten und ihre Verwendung verwalten' },
     { title: 'Medienbibliothek', href: '/admin/medien', description: 'Bilder und Dateien für die Website verwalten' },
     { title: 'Designverwaltung', href: '/admin/design', description: 'Logo, Hintergrund, Farben und Schriften bearbeiten' },
     { title: 'Menüverwaltung', href: '/admin/menue', description: 'Menüpunkte bearbeiten und sortieren' },
