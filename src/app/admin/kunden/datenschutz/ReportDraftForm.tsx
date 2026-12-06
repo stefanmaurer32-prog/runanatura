@@ -1,9 +1,9 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { useUnsavedChanges } from '../../../../hooks/useUnsavedChanges';
 import { privacyReportOutline } from '../../../../lib/privacy-report-outline';
-import { savePrivacyReportDraft } from './actions';
+import { loadPrivacyBookingPage, savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
 export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount }: {
@@ -19,6 +19,28 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
 }) {
   const [text, setText] = useState(initial);
   const [message, action, pending] = useActionState(savePrivacyReportDraft, '');
+  const [visibleBookings, setVisibleBookings] = useState(bookings);
+  const [hasMoreBookings, setHasMoreBookings] = useState(bookings.length === 25 && (bookingCount == null || bookingCount > 25));
+  const [loadingBookings, startLoadingBookings] = useTransition();
+  const [bookingsError, setBookingsError] = useState(false);
+
+  function loadMoreBookings() {
+    setBookingsError(false);
+    startLoadingBookings(async () => {
+      try {
+        const page = await loadPrivacyBookingPage(caseId, visibleBookings.length);
+        if (!page) {
+          setBookingsError(true);
+          return;
+        }
+        setVisibleBookings(current => [...current, ...page]);
+        setHasMoreBookings(page.length === 25 && (bookingCount == null || bookingCount > visibleBookings.length + page.length));
+      } catch {
+        setBookingsError(true);
+      }
+    });
+  }
+
   useUnsavedChanges({ hasChanges: text !== initial, saving: pending });
   const mayInsert = !text.trim() && !pending;
   const withProfile = [text.trimEnd(), profileText].filter(Boolean).join('\n\n');
@@ -39,11 +61,11 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
         disabled={pending || text.includes(profileText) || withProfile.length > 24000}
         onClick={() => setText(withProfile)}>Profil- und Kontodaten an Entwurf anhängen</button>
     </details>}
-    {bookings.length > 0 && <details>
+    {visibleBookings.length > 0 && <details>
       <summary>Buchungsdaten prüfen und übernehmen</summary>
-      {typeof bookingCount === 'number' && bookingCount > bookings.length &&
-        <p>Hier sind {bookings.length} von {bookingCount} Buchungen aufgeführt. Prüfe die restlichen Buchungen in der Buchungsverwaltung.</p>}
-      <ul>{bookings.map((booking, index) => {
+      {typeof bookingCount === 'number' &&
+        <p>{visibleBookings.length} von {bookingCount} Buchungen geladen.</p>}
+      <ul>{visibleBookings.map((booking, index) => {
         const withBooking = [text.trimEnd(), booking.text].filter(Boolean).join('\n\n');
         return <li key={index}>
           <details><summary>{booking.title}</summary>
@@ -54,6 +76,9 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
           </details>
         </li>;
       })}</ul>
+      {hasMoreBookings && <button type="button" className="btn" disabled={loadingBookings}
+        onClick={loadMoreBookings}>{loadingBookings ? 'Buchungen werden geladen …' : 'Weitere Buchungen laden'}</button>}
+      {bookingsError && <p role="alert">Weitere Buchungen konnten nicht geladen werden.</p>}
     </details>}
     <div className={styles.fields}>
       <label>Berichtstext

@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import { channels, field, identityMethods, kinds, path, statuses, validDate, validId } from './fields';
@@ -149,4 +150,15 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
     p_case: id, p_previous_due: previous, p_new_due: next, p_sent_on: sentOn,
   });
   finish(error ? 'fristmitteilung-fehler' : 'fristmitteilung-erfasst', id);
+}
+
+
+export async function loadPrivacyBookingPage(caseId: string, offset: number) {
+  if (!validId(caseId) || !Number.isSafeInteger(offset) || offset < 25 || offset > 2147483647 || offset % 25 !== 0) {
+    return null;
+  }
+
+  const supabase = await requirePrivacyClient();
+  const { data, error } = await supabase.rpc('runa_privacy_access_bookings', { p_case: caseId, p_offset: offset });
+  return error ? null : privacyReportBookings(data);
 }
