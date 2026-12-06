@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createAdminClient } from '../../../lib/supabase/admin';
+import { saveRegistrationConsent } from '../../../lib/registration-consent';
 import { createClient } from '../../../lib/supabase/server';
 import { getMemberAuthOrigin, getRegistrationDocuments, readMemberEmail, readMemberPassword } from '../../../lib/runa-registration';
 
@@ -58,19 +58,10 @@ export async function registerMember(_previous: RegistrationState, form: FormDat
   // Supabase can return an obfuscated response for already registered addresses.
   if (user?.identities?.length && !user.email_confirmed_at && user.email?.toLowerCase() === email
       && user.user_metadata.runa_registration_nonce === registrationNonce) {
-    if (!await saveConsent(user.id, email, docs)) {
+    if (!await saveRegistrationConsent(user.id, email, docs)) {
       return { error: 'Deine Zustimmung konnte gerade nicht gespeichert werden. Wende dich an Runa Natura, falls du nach der Bestätigung keinen Zugang erhältst.' };
     }
   }
 
   redirect('/mitglieder/registrieren?status=bestaetigen');
-}
-
-async function saveConsent(userId: string, email: string, docs: NonNullable<Awaited<ReturnType<typeof getRegistrationDocuments>>>) {
-  const { error } = await createAdminClient().from('runa_registration_consents').insert({
-    user_id: userId, email, terms_document_id: docs.terms.document_id, privacy_document_id: docs.privacy.document_id
-  });
-  if (!error || error.code === '23505') return true;
-  console.error('[RUNA NATURA] Registrierungszustimmung konnte nicht gespeichert werden', error.code);
-  return false;
 }

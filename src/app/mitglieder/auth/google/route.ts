@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { getMemberAuthOrigin, getRegistrationDocuments } from '../../../../lib/runa-registration';
 import { getGoogleMemberAuthOrigin } from '../../../../lib/runa-google-signin';
 
 export async function GET(request: NextRequest) {
@@ -32,11 +33,14 @@ export async function GET(request: NextRequest) {
 
   const role = await supabase.from('user_roles').select('role').eq('user_id', data.user.id).maybeSingle();
   if (!data.user.identities?.some(identity => identity.provider === 'google')
-    || role.error || role.data?.role !== 'member') {
+    || !data.user.email_confirmed_at || role.error || (role.data && role.data.role !== 'member')) {
     return next('/mitglieder/anmelden?status=google-zugang');
   }
 
-  const response = next('/mitglieder');
+  if (!role.data && (!getMemberAuthOrigin() || !await getRegistrationDocuments())) {
+    return next('/mitglieder/anmelden?status=google-zugang');
+  }
+  const response = next(role.data ? '/mitglieder' : '/mitglieder/registrieren/google');
   for (const [name, { value, options }] of pending) response.cookies.set(name, value, options);
   return response;
 }
