@@ -100,3 +100,21 @@ export async function saveClosureReview(form: FormData) {
   if (error) finish('loeschpruefung-fehler', id);
   finish('loeschpruefung-gespeichert', id);
 }
+
+export async function savePrivacyReportDraft(_state: string, form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const body = field(form, 'body');
+  const expected = field(form, 'revision');
+  if (!validId(id) || !body || body.length > 24000 || !/^\d{1,9}$/.test(expected)) {
+    return 'Prüfe den Berichtstext und die Eingaben.';
+  }
+  const { error } = await supabase.rpc('runa_save_privacy_report_draft', {
+    p_case: id, p_body: body, p_revision: Number(expected),
+  });
+  if (error) {
+    return error.code === '40001' ? 'Der Bericht wurde zwischenzeitlich geändert. Lade den aktuellen Entwurf, bevor du speicherst.'
+      : 'Der Berichtsentwurf konnte nicht gespeichert werden.';
+  }
+  finish('bericht-entwurf', id);
+}

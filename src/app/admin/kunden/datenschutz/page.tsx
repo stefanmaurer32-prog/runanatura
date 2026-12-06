@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import ReportDraftForm from './ReportDraftForm';
 import IntakeNoticePreview from './IntakeNoticePreview';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
@@ -17,6 +18,7 @@ const messages: Record<string, string> = {
   speicherfehler: 'Der Fall konnte nicht gespeichert werden. Lade die aktuelle Fassung und prüfe die Eingaben.',
   'loeschpruefung-gespeichert': 'Die Löschprüfung wurde dokumentiert.',
   'loeschpruefung-fehler': 'Die Löschprüfung konnte nicht gespeichert werden. Prüfe die Begründung, den Fallstatus und die Identitätsprüfung.',
+  'bericht-entwurf': 'Der Berichtsentwurf wurde gespeichert.',
   identitaet: 'Die Identitätsprüfung wurde gespeichert.',
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
@@ -85,15 +87,17 @@ export default async function PrivacyAdminPage({ searchParams }: {
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
   ]);
-  const selected = detail && detail.data;
+  const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
-  const [closureReviews, inventory, notices] = await Promise.all([
+  const [closureReviews, inventory, notices, report] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
       ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id }) : null,
     selected ? supabase.from('runa_privacy_intake_notifications').select('event_key,queued_at')
       .eq('case_id', selected.id).order('event_key') : null,
+    selected?.identity_method ? supabase.from('runa_privacy_report_drafts').select('body,revision,updated_at')
+      .eq('case_id', selected.id).maybeSingle() : null,
   ]);
   const lastReview = closureReviews?.data?.[0];
   const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
@@ -259,13 +263,23 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <Link href="/admin/e-mail">E-Mail-Vorlagen verwalten</Link>
           </> : <p>Für diesen Vorgang sind keine Eingangsnachrichten vorbereitet.</p>}
       </section>}
+      <section aria-label="Berichtsentwurf">
+        <h3>Berichtsentwurf</h3>
+        {!selected.identity_method ? <p>Bestätige zuerst die Identitätsprüfung.</p>
+          : report?.error ? <p role="alert">Der Berichtsentwurf konnte nicht geladen werden.</p>
+          : selected.status === 'closed' ? (
+            report?.data ? <p style={{ whiteSpace: 'pre-wrap' }}>{report.data.body}</p> : <p>Kein Entwurf vorhanden.</p>
+          ) : <ReportDraftForm key={`${selected.id}-${report?.data?.revision ?? 0}`}
+            caseId={selected.id} reference={selected.reference} initial={report?.data?.body ?? ''}
+            revision={report?.data?.revision ?? 0} />}
+      </section>
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
         {events.data?.map(item => <li key={item.id}>
           <time dateTime={item.recorded_at}>{dateTime.format(new Date(item.recorded_at))}</time>
           {item.event_type === 'identity_reviewed'
             ? ` · ${item.identity_method ? identityMethods[item.identity_method] : 'Identitätsprüfung zurückgesetzt'}`
-            : ` · ${item.event_type === 'intake' ? 'Erfasst' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
+            : ` · ${item.event_type === 'intake' ? 'Erfasst' : item.event_type === 'report_draft_saved' ? 'Berichtsentwurf gespeichert' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
         </li>)}
       </ul>)}
     </section> : <p role="alert">Der Vorgang ist nicht verfügbar.</p>)}

@@ -36,6 +36,8 @@ Quellen über ein zentrales Register mit Modul, Zweck, Zuordnungsmerkmalen, Expo
 
 ## 5. Datenschutzbericht und Export
 
+Nach dokumentierter Identitätsprüfung kann Fabienne einen internen Berichtsentwurf erfassen, bearbeiten und als Textvorschau prüfen. Änderungen werden mit Revision und Zeitpunkt protokolliert. Automatische Datenübernahme und Exporte folgen.
+
 Einen verständlichen Bericht im Corporate Design mit Erstellungsdatum und Vorgangsnummer erstellen. Identität und Kontaktdaten des Verantwortlichen, die tatsächlich bearbeiteten Personendaten, Zwecke und Aufbewahrungsdauer oder Kriterien aufführen. Verfügbare Herkunftsangaben zu anderweitig erhobenen Daten ergänzen. Soweit zutreffend Empfänger oder Kategorien, Angaben zur Bekanntgabe ins Ausland sowie automatisierte Einzelentscheidungen und deren Logik angeben. Hinweise auf weitere Datenschutzrechte ergänzen. Eine Antwort ermöglichen, wenn nach abgeschlossener Prüfung keine Personendaten festgestellt wurden.
 
 PDF, Druckversion, CSV, JSON und ein geschütztes Downloadpaket mit relevanten Dokumenten anbieten. Exporte aus derselben freigegebenen Fassung erzeugen. Freigegebene Schwärzungen müssen in sämtlichen Formaten wirksam sein.
