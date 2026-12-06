@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportRatings } from '../../../../lib/privacy-report-ratings';
 import { privacyReportProfile } from '../../../../lib/privacy-report-profile';
 import { privacyReportRegistration } from '../../../../lib/privacy-report-registration';
 import { privacyReportWorkbook } from '../../../../lib/privacy-report-workbook';
@@ -168,7 +169,7 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'meditationCompletions' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'meditationCompletions' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration' | 'ratings', offset: number) {
   const sources = {
     profile: { rpc: 'runa_privacy_access_profile', format: (data: unknown) => {
       const text = privacyReportProfile(data);
@@ -176,6 +177,7 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'profi
     } },
     bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
     orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
+    ratings: { rpc: 'runa_privacy_access_ratings', format: privacyReportRatings },
     registration: { rpc: 'runa_privacy_access_registration', format: privacyReportRegistration },
     workbook: { rpc: 'runa_privacy_access_workbook', format: privacyReportWorkbook },
     achievements: { rpc: 'runa_privacy_access_achievements', format: privacyReportAchievements },

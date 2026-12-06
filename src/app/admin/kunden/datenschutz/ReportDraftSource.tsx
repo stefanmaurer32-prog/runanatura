@@ -6,6 +6,7 @@ import { loadPrivacyReportSourcePage } from './actions';
 const labels = {
   profile: { heading: 'Profil- und Kontodaten', plural: 'Profil- und Kontodaten', singular: 'Profil- und Kontodaten' },
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
+  ratings: { heading: 'Bewertungen der Lernwelt', plural: 'Lernwelt-Bewertungen', singular: 'Bewertung' },
   registration: { heading: 'Bestätigungen bei der Registrierung', plural: 'Registrierungsbestätigungen', singular: 'Registrierungsbestätigung' },
   workbook: { heading: 'Arbeitsbuchantworten', plural: 'Arbeitsbuchantworten', singular: 'Arbeitsbuchantwort' },
   achievements: { heading: 'Teilnahmebestätigungen und Auszeichnungen', plural: 'Bestätigungen und Auszeichnungen', singular: 'Eintrag' },
