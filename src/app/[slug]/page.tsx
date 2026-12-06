@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import CmsFaq from '../../components/CmsFaq';
+import CmsFaqSearch from '../../components/CmsFaqSearch';
 import { notFound } from 'next/navigation';
 import { canonicalAlternates, publishedCmsPath } from '../../lib/site-sitemap';
 import { cmsPageMetadata } from '../../lib/cms-page-seo';
@@ -1048,16 +1049,14 @@ export default async function Page({
 
         )}
 
-        {sections.map(s => (
-
-          <GenericSection
-
-            key={s.id || s.section_key}
-
-            section={s}
-
-          />
-
+        {slug === 'faq' ? <CmsFaqSearch entries={sections.flatMap(section => {
+          const key = section.id || section.section_key;
+          const content = <GenericSection section={section} />;
+          if (section.section_type !== 'faq') return [{ key, content }];
+          if (!section.title?.trim() || !section.content?.trim()) return [];
+          return [{ key, content, text: `${section.title} ${section.content}` }];
+        })} /> : sections.map(section => (
+          <GenericSection key={section.id || section.section_key} section={section} />
         ))}
 
       </>

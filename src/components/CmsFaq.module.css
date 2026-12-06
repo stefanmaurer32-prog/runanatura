@@ -35,3 +35,29 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+.search {
+  max-width: 48rem;
+  margin: 0 auto 1rem;
+  text-align: left;
+}
+
+.search label {
+  display: block;
+  margin-bottom: 0.375rem;
+}
+
+.search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 1rem;
+  border: 1px solid #738463;
+  border-radius: 0.75rem;
+  font: inherit;
+  color: #293c20;
+  background: #fff;
+}
+
+.search p:empty {
+  margin: 0;
+}
