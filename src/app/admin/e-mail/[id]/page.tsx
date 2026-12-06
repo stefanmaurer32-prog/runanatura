@@ -36,7 +36,7 @@ export default async function EmailTemplatePage({ params, searchParams }: {
     : [null, null];
   const compassLinks = origin && compasses ? compasses.map(item => ({
     title: item.title, url: new URL(item.href, origin).href,
-  })) : [];
+  })) : null;
   const faqLinks = origin ? publishedFaqQuestions(faq?.sections).map(item => ({
     title: item.title, search: faqSearchText(`${item.title} ${item.content}`), url: new URL(`/faq#frage-${encodeURIComponent(item.id)}`, origin).href,
   })) : [];

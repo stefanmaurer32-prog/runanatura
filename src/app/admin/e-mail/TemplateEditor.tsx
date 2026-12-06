@@ -16,7 +16,7 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
   id: string | null; revision: number | null; initial: EmailDraft; initialSegment: EmailSegment;
   placeholders: EmailPlaceholder[] | null;
   faqLinks: { title: string; url: string; search: string }[];
-  compassLinks: { title: string; url: string }[];
+  compassLinks: { title: string; url: string }[] | null;
   siteOrigin?: string;
 }) {
   const [draft, setDraft] = useState(initial);
@@ -139,7 +139,7 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
                 {matchingFaqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
               </select>
             </label>
-            {compassLinks.length > 0 && <>
+            {compassLinks?.length ? <>
               <label>Kompass-Link in den E-Mail-Text einfügen
                 <select value="" onChange={event =>
                   insertBodyLink(compassLinks.find(item => item.url === event.target.value), 'Kompass-Link')}>
@@ -154,7 +154,10 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
                   {compassLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
                 </select>
               </label>
-            </>}
+            </> : <p>{!siteOrigin
+              ? 'Für Kompass-Links in E-Mails muss die öffentliche Website-Adresse eingerichtet sein.'
+              : compassLinks === null ? 'Die Kompass-Auswahl konnte nicht geladen werden. Lade die Seite erneut.'
+                : 'Für diese Auswahl muss mindestens ein sichtbarer öffentlicher Kompass veröffentlicht sein.'}</p>}
             <details id="email-button-options">
               <summary>Gestaltung und Button</summary>
               <div className={editorStyles.fields}>
