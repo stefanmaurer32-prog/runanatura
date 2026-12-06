@@ -161,7 +161,7 @@ export default async function EditCourseMaterialPage({
           <a href={`/admin/kursmaterial/${slug}/abschlussvorschau`} target="_blank" rel="noopener">Abschlussübersicht als Muster ansehen</a>
         </p>}
         <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
-        <CourseMediaReview member={member} slug={slug} content={material.draft} requested={pruefen === 'medien'} />
+        <CourseMediaReview member={member} slug={slug} content={material.draft} draftRevision={material.revision} requested={pruefen === 'medien'} />
         {material.visible && material.published && material.publishedAt && (
           <CourseMediaReview member={member} slug={slug} content={material.published} requested={false}
             version={{ kind: 'veroeffentlicht', publishedAt: material.publishedAt }} />

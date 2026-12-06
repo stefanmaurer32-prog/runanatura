@@ -8,12 +8,13 @@ import { courseEditorAnchor, coursePageMediaAnchor } from './course-editor-ancho
 import { CourseMediaReplacementLink } from './CourseMediaReplacement';
 import { inspectCourseMedia } from './actions';
 
-export default function CourseMediaReviewPanel({ slug, version, initialResult }: {
+export default function CourseMediaReviewPanel({ slug, version, draftRevision, initialResult }: {
   slug: string;
   version?: CourseMediaReviewScope;
+  draftRevision?: number;
   initialResult?: Awaited<ReturnType<typeof checkCourseMedia>> | null;
 }) {
-  const [result, setResult] = useState(initialResult);
+  const [result, setResult] = useState<typeof initialResult | 'entwurf-geaendert'>(initialResult);
   const [pending, startReview] = useTransition();
   const path = `/admin/kursmaterial/${slug}`;
   const anchor = version ? `medienpruefung-${version.kind}` : 'medienpruefung';
@@ -27,7 +28,7 @@ export default function CourseMediaReviewPanel({ slug, version, initialResult }:
     <p><button type="button" className={styles.secondary} disabled={pending} onClick={() => {
       startReview(async () => {
         try {
-          setResult(await inspectCourseMedia(slug, version));
+          setResult(await inspectCourseMedia(slug, version, draftRevision));
         } catch {
           setResult(null);
         }
@@ -35,7 +36,10 @@ export default function CourseMediaReviewPanel({ slug, version, initialResult }:
     }}>{result === undefined ? 'Dateiverweise prüfen' : 'Dateiverweise erneut prüfen'}</button></p>
     {pending && <p role="status">Dateiverweise werden geprüft …</p>}
     {result === null && <p role="alert">Die Medienprüfung konnte gerade nicht abgeschlossen werden.</p>}
-    {result && (result.checked === 0 ? <p>Diese Fassung enthält keine Dateiverweise auf die Medienbibliothek.</p>
+    {result === 'entwurf-geaendert' && <p role="alert">
+      Der gespeicherte Entwurf wurde geändert. Sichere deine Eingaben und lade die aktuelle Fassung, bevor du die Medien erneut prüfst.
+    </p>}
+    {result && result !== 'entwurf-geaendert' && (result.checked === 0 ? <p>Diese Fassung enthält keine Dateiverweise auf die Medienbibliothek.</p>
       : result.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({result.checked}).</p>
       : <>
         <p role="status">{result.missing.length} von {result.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>

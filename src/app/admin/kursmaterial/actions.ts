@@ -24,11 +24,12 @@ import {
 
 export type SaveMaterialState = { error: string | null };
 
-export async function inspectCourseMedia(slug: string, scope?: CourseMediaReviewScope) {
+export async function inspectCourseMedia(slug: string, scope?: CourseMediaReviewScope, draftRevision?: number) {
   const member = await requireCourseAdmin();
   if (!isMaterialSlug(slug)) return null;
   if (scope === undefined || scope?.kind === 'veroeffentlicht') {
     const course = await getAdminMaterial(member, slug);
+    if (scope === undefined && course?.revision !== draftRevision) return 'entwurf-geaendert' as const;
     const content = scope === undefined ? course?.draft
       : course?.visible && course.publishedAt === scope.publishedAt ? course.published : null;
     return content ? checkCourseMedia(member, content.chapters, { includeImages: true, coursePage: content.details }) : null;
