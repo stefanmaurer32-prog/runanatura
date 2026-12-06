@@ -171,6 +171,11 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <dt>Audiothek-Wiedergabelisten</dt><dd>{inventory.data.audio_playlists}</dd>
             <dt>Forumbeiträge</dt><dd>{inventory.data.forum_posts}</dd>
             <dt>Forumantworten</dt><dd>{inventory.data.forum_replies}</dd>
+            <dt>Kompass-Auswertungen</dt><dd>{inventory.data.compass_results}</dd>
+            <dt>Entwicklungsziele</dt><dd>{inventory.data.development_goals}</dd>
+            <dt>Entwicklungsaufgaben</dt><dd>{inventory.data.development_tasks}</dd>
+            <dt>Fortschrittseinträge zu Zielen</dt><dd>{inventory.data.development_check_ins}</dd>
+            <dt>Tagebucheinträge</dt><dd>{inventory.data.journal_entries}</dd>
           </dl>
         </>}
       </section>}
