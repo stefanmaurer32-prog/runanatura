@@ -300,7 +300,7 @@ export default function ContentEditor({ pageId, compassOptions, preferredCompass
     setMessage('');
   }
 
-  function addSection(preset?: Partial<Pick<Section, 'section_type' | 'title' | 'button_text' | 'button_url' | 'content'>>) {
+  function addSection(preset?: Pick<Section, 'section_type' | 'title' | 'button_text' | 'button_url'>) {
     const id = crypto.randomUUID();
 
     const newSection: Section = {
@@ -1161,18 +1161,6 @@ export default function ContentEditor({ pageId, compassOptions, preferredCompass
             >
               + Inhaltsbereich hinzufügen
             </button>
-            {page.slug === 'datenschutz' && <button type="button" className="btn"
-              disabled={busy || !ready || sections.some(item => item.button_url?.trim() === '/datenschutzbegehren')}
-              onClick={() => addSection({
-                section_type: 'cta',
-                title: 'Datenschutzbegehren',
-                content: 'Du kannst das Formular ohne Kundenkonto ausfüllen.',
-                button_text: 'Datenschutzbegehren einreichen',
-                button_url: '/datenschutzbegehren',
-              })}>
-              + Datenschutzformular verlinken
-            </button>}
-
             {selectedCompass ? <>
               <label htmlFor="cms-compass">Öffentlichen Kompass auswählen</label>
               <select id="cms-compass" value={selectedCompass.href} style={inputStyle}
