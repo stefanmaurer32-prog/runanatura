@@ -74,13 +74,13 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
             {course.completed > 0 && course.remainingStudyTime && ` · noch ${course.remainingStudyTime}`}
           </p>}
           {course.upcoming && (
-            <p><Link href={`${href}?lektion=${course.upcoming.id}`}>
+            <p><Link href={memberCourseLessonHref(slug, course.upcoming.id)} prefetch={false}>
               {item.isWorkbook ? (hasStarted ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
                 : (hasStarted ? 'Kurs fortsetzen' : 'Kurs starten')} · {course.upcoming.title}
             </Link>{course.upcoming.minutes ? ` · ${course.upcoming.minutes} Min.` : ''}</p>
           )}
           {course.lastOpened && course.lastOpened.id !== course.upcoming?.id && (
-            <p>Zuletzt geöffnet · <Link href={`${href}?lektion=${course.lastOpened.id}`}>{course.lastOpened.title}</Link></p>
+            <p>Zuletzt geöffnet · <Link href={memberCourseLessonHref(slug, course.lastOpened.id)} prefetch={false}>{course.lastOpened.title}</Link></p>
           )}
         </>
       )}
@@ -186,7 +186,7 @@ function CourseDownloads({ items, search, type }: { items: LearningItem[]; searc
                         <a href={document.url} rel="noreferrer">{document.title} (PDF)</a>
                         <ul aria-label="Lektionen zu diesem PDF">
                           {document.lessons.map(lesson => <li key={lesson.id}>
-                            <Link href={`${path}?lektion=${encodeURIComponent(lesson.id)}`}>{lesson.title}</Link>
+                            <Link href={memberCourseLessonHref(item.slug, lesson.id)} prefetch={false}>{lesson.title}</Link>
                           </li>)}
                         </ul>
                       </li>
