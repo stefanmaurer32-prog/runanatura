@@ -20,7 +20,7 @@ import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
 import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, readPrivacyReference, statuses, validDate, validId } from './fields';
+import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, privacyReturnContext, readPrivacyReference, statuses, validDate, validId } from './fields';
 
 function finish(message: string, id?: string): never {
   const query = new URLSearchParams({ meldung: message });
@@ -30,14 +30,22 @@ function finish(message: string, id?: string): never {
 
 export async function confirmPrivacyFactor(form: FormData) {
   const { supabase } = await requireAdminSectionUser();
+  const params = privacyReturnContext({
+    fall: field(form, 'fall'), ansicht: field(form, 'ansicht'),
+    seite: field(form, 'seite'), notizen: field(form, 'notizen'),
+  });
+  const invalidCode = () => {
+    params.set('meldung', 'code');
+    redirect(`${path}?${params}`);
+  };
   const code = field(form, 'code');
-  if (!/^[0-9]{6}$/.test(code)) finish('code');
+  if (!/^[0-9]{6}$/.test(code)) invalidCode();
   const { data } = await supabase.auth.mfa.listFactors();
   const factor = data?.totp.find(item => item.status === 'verified');
-  if (!factor) finish('code');
+  if (!factor) return invalidCode();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-  if (error) finish('code');
-  redirect(path);
+  if (error) invalidCode();
+  redirect(params.size ? `${path}?${params}` : path);
 }
 
 async function requirePrivacyClient() {

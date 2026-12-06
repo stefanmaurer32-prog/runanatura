@@ -15,7 +15,7 @@ import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
 import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase, updatePrivacyPostalAddress } from './actions';
-import { channels, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
+import { caseViews, channels, privacyReturnContext, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -45,13 +45,6 @@ const messages: Record<string, string> = {
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
 };
-const caseViews = [
-  { key: 'offen', label: 'Offen' },
-  { key: 'heute', label: 'Heute fällig' },
-  { key: 'ueberfaellig', label: 'Überfällig' },
-  { key: 'archiv', label: 'Abgeschlossen' },
-] as const;
-
 const deadlineLabels = {
   before_receipt: 'Vor Eingang des Begehrens',
   past: 'Termin verstrichen',
@@ -83,6 +76,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
       <h1>Datenschutz & Auskunftsbegehren</h1>
       {message && <p role="status">{message}</p>}
       {assurance?.nextLevel === 'aal2' ? <form action={confirmPrivacyFactor} className={styles.card}>
+        {Array.from(privacyReturnContext(query), ([name, value]) =>
+          <input key={name} type="hidden" name={name} value={value} />
+        )}
         <div className={layout.fields}>
           <label>Code aus der Authenticator-App
             <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />

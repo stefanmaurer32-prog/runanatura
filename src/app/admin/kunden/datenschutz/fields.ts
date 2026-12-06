@@ -47,3 +47,21 @@ export function readPrivacyReference(value: string) {
   if (!reference || (reference.length === 19 && reference > '9223372036854775807')) return null;
   return reference;
 }
+
+export const caseViews = [
+  { key: 'offen', label: 'Offen' },
+  { key: 'heute', label: 'Heute fällig' },
+  { key: 'ueberfaellig', label: 'Überfällig' },
+  { key: 'archiv', label: 'Abgeschlossen' },
+] as const;
+
+export function privacyReturnContext(query: { fall?: string; ansicht?: string; seite?: string; notizen?: string }) {
+  const params = new URLSearchParams();
+  if (query.fall && validId(query.fall)) params.set('fall', query.fall);
+  if (query.ansicht && caseViews.some(view => view.key === query.ansicht)) params.set('ansicht', query.ansicht);
+  for (const key of ['seite', 'notizen'] as const) {
+    const value = query[key];
+    if (value && /^[1-9][0-9]{0,3}$/.test(value)) params.set(key, value);
+  }
+  return params;
+}
