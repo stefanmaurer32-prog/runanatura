@@ -50,7 +50,7 @@ Auskunftsbegehren nach Art. 25 DSG grundsätzlich kostenlos bearbeiten. Für Aus
 
 ## 9. Weitere Begehren
 
-Unter «Mein Konto» können bestätigte Mitglieder einen Löschungsantrag für ihr eigenes Konto erfassen. Wiederholungen verweisen auf denselben offenen Vorgang. Für offene Kontolöschungen dokumentieren Admins eine begründete Rückstellung oder Freigabe zur Löschvorbereitung. Diese Freigabe setzt ein zugeordnetes Konto und eine abgeschlossene Identitätsprüfung voraus. Die Ausführung der Löschung folgt separat.
+Unter «Mein Konto» können bestätigte Mitglieder einen Löschungsantrag für ihr eigenes Konto erfassen. Wiederholungen verweisen auf denselben offenen Vorgang. Für offene Kontolöschungen dokumentieren Admins eine begründete Rückstellung oder Freigabe zur Löschvorbereitung. Diese Freigabe setzt ein zugeordnetes Konto und eine abgeschlossene Identitätsprüfung voraus. Die interne Datenübersicht zählt nach bestätigter Identität die direkt zugeordneten Profile, Mitgliedschaften, digitalen Bestellungen und Buchungen. Die Ausführung der Löschung und die Bestandsaufnahme weiterer Quellen folgen separat.
 
 Berichtigung, Löschung und Einschränkung der Bearbeitung, Widerruf von Einwilligungen, Datenherausgabe und Datenübertragung gemäss gesetzlichen Voraussetzungen, Kontolöschung und Marketing-Abmeldung unterstützen. Gesetzliche Aufbewahrungspflichten bei Löschungen berücksichtigen, verbleibende Daten und deren Grundlage dokumentieren und Löschungen erst nach fachlicher Freigabe auslösen.
 

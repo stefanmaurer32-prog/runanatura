@@ -85,10 +85,13 @@ export default async function PrivacyAdminPage({ searchParams }: {
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
   ]);
   const selected = detail && detail.data;
-  const closureReviews = selected && selected.request_kind === 'account_closure'
-    ? await supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at')
-      .eq('case_id', selected.id).order('id', { ascending: false }).limit(100)
-    : null;
+  const isClosure = selected && selected.request_kind === 'account_closure';
+  const [closureReviews, inventory] = await Promise.all([
+    isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at')
+      .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
+    isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
+      ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id }) : null,
+  ]);
 
 
   return <section className={styles.page}>
@@ -153,6 +156,18 @@ export default async function PrivacyAdminPage({ searchParams }: {
         </div>
         <button className="btn">Prüfergebnis speichern</button>
       </form>
+      {inventory && <section aria-label="Zugeordnete Kontodaten">
+        <h3>Zugeordnete Kontodaten</h3>
+        {inventory.error || !inventory.data ? <p role="alert">Die Datenübersicht konnte nicht geladen werden.</p> : <>
+          <p>Gezählt werden Datensätze, die direkt mit diesem Konto verknüpft sind.</p>
+          <dl>
+            <dt>Profil</dt><dd>{inventory.data.profiles}</dd>
+            <dt>Mitgliedschaftszuordnungen</dt><dd>{inventory.data.memberships}</dd>
+            <dt>Digitale Bestellungen</dt><dd>{inventory.data.orders}</dd>
+            <dt>Buchungen</dt><dd>{inventory.data.bookings}</dd>
+          </dl>
+        </>}
+      </section>}
       {closureReviews && <section aria-label="Kontolöschung prüfen">
         <h3>Kontolöschung prüfen</h3>
         {closureReviews.error ? <p role="alert">Die Löschprüfungen konnten nicht geladen werden.</p> : <>
