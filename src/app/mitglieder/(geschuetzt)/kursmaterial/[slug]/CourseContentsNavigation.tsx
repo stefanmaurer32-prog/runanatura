@@ -1,5 +1,6 @@
 'use client';
 
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import { memberCourseLessonHref } from '../../../../../lib/course-links';
@@ -97,7 +98,7 @@ export default function CourseContentsNavigation({ slug, chapters, currentLesson
       const panelId = `${prefix}-${chapter.id}`;
       const expanded = isFiltered || !collapsed.has(chapter.id);
       return <section key={chapter.id} className={styles.courseChapter}>
-        <h2>{!isFiltered && chapter.lessons.length > 0 ? <button className={styles.courseChapterToggle} type="button"
+        <h2>{!isFiltered && chapter.lessons.length > 0 ? <button className={`${styles.courseChapterToggle} ${memberNavigationItem}`} type="button"
           aria-expanded={expanded} aria-controls={panelId} onClick={() => setCollapsed(current => {
             const updated = new Set(current);
             if (updated.has(chapter.id)) updated.delete(chapter.id);
@@ -115,7 +116,7 @@ export default function CourseContentsNavigation({ slug, chapters, currentLesson
           aria-label={`Kapitel drucken · ${chapter.title}`}>Kapitel drucken</Link>}
         {lessons.length > 0 && <ol id={panelId} hidden={!expanded}>
           {lessons.map(({ lesson, position }) => <li key={lesson.id} value={position}>
-            <Link href={memberCourseLessonHref(slug, lesson.id)}
+            <Link className={memberNavigationItem} href={memberCourseLessonHref(slug, lesson.id)}
               aria-current={lesson.id === currentLesson ? 'page' : undefined}>{lesson.title}</Link>
             {lesson.completed ? <span className={styles.courseComplete}>Erledigt</span>
               : lesson.revised && <span className={styles.courseComplete}>Überarbeitet</span>}

@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -40,7 +41,7 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
 
   return <section className={styles.members}>
-    <Link href={workbookArchiveHref('answers', workbookSlug)}>Meine Arbeitsbuchantworten</Link>
+    <Link href={workbookArchiveHref('answers', workbookSlug)} className={memberNavigationItem}>Meine Arbeitsbuchantworten</Link>
     <h1>Meine ausgefüllten Tabellen</h1>
     {workbookSlug && <p>{answers[0]?.workbook_title ?? 'Ausgewähltes Arbeitsbuch'}</p>}
     {message && <p role="status">{message}</p>}
@@ -85,8 +86,8 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
       </li>)}</ul>
     ) : <p>{after ? 'Keine weiteren Tabellen.' : search.term ? 'Keine Tabelle mit diesem Titel gefunden.' : workbookSlug ? 'In diesem Arbeitsbuch sind keine Tabellen gespeichert.' : 'Du hast noch keine ausgefüllten Tabellen gespeichert.'}</p>}
     <div className={styles.materialActions}>
-      {after && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search))}>Erste Seite</Link>}
-      {answers.length > pageSize && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search, answers[pageSize - 1].id))}>Weitere Tabellen</Link>}
+      {after && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search))} className={memberNavigationItem}>Erste Seite</Link>}
+      {answers.length > pageSize && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search, answers[pageSize - 1].id))} className={memberNavigationItem}>Weitere Tabellen</Link>}
     </div>
   </section>;
 }

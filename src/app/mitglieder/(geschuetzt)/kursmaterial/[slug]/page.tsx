@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -81,7 +82,7 @@ export default async function MemberCourseMaterialPage({
     const details = readCourseDetails(offer.details) ?? {};
     return (
       <section className={styles.members}>
-        <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
+        <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</a>
         <h1>{offer.title}</h1>
         <FavoriteNotice status={favorit} />
         {renderFavorite(offer.title)}
@@ -133,7 +134,7 @@ export default async function MemberCourseMaterialPage({
 
   return (
     <section className={styles.members}>
-      <a href="/mitglieder/kursmaterial">Zur Runa Lernwelt</a>
+      <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</a>
       <h1>{material.content.title}</h1>
       <FavoriteNotice status={favorit} />
       {renderFavorite(material.content.title)}
@@ -153,9 +154,9 @@ export default async function MemberCourseMaterialPage({
         </Link>
       </section>}
       {material.content.workbook && <div className={styles.materialActions}>
-        <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`}>Druckansicht öffnen</Link>
+        <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht`} className={memberNavigationItem}>Druckansicht öffnen</Link>
         <Link href={`/mitglieder/kursmaterial/${slug}/druckansicht?antworten=eigene`} prefetch={false}>Mit eigenen Antworten drucken</Link>
-        <Link href={workbookArchiveHref('answers', slug)}>Meine Antworten zu diesem Arbeitsbuch</Link>
+        <Link href={workbookArchiveHref('answers', slug)} className={memberNavigationItem}>Meine Antworten zu diesem Arbeitsbuch</Link>
         {!lektion && <a href={workbookArchiveHref('backup', slug)}>
           Antworten und Tabellen dieses Arbeitsbuchs herunterladen
         </a>}
@@ -182,7 +183,7 @@ export default async function MemberCourseMaterialPage({
                 label={material.completed ? 'Wieder als offen markieren' : 'Als erledigt markieren'} />
             </form>
             <a href={`/mitglieder/kursmaterial/${slug}/download`}>Text herunterladen</a>
-            <a href="/mitglieder/community">In der Community austauschen</a>
+            <a href="/mitglieder/community" className={memberNavigationItem}>In der Community austauschen</a>
           </div>
         </>
       )}

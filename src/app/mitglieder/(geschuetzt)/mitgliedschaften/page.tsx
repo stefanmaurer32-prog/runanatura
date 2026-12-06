@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { assignmentIsCurrent, getMembershipPackages, packagePrice } from '../../../../lib/runa-memberships';
@@ -22,7 +23,7 @@ export default async function MemberPackagesPage() {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/konto">Zu meinem Konto</Link>
+      <Link href="/mitglieder/konto" className={memberNavigationItem}>Zu meinem Konto</Link>
       <h1>Mitgliedschaftspakete</h1>
       {!data ? <p role="alert">Die Pakete konnten nicht geladen werden.</p>
         : offers.length === 0 ? <p>Es sind derzeit keine Pakete verfügbar.</p> : (
@@ -37,13 +38,13 @@ export default async function MemberPackagesPage() {
                 {!assignment && <p>{packagePrice(item)}</p>}
                 {assignment?.expires_at && <p>Gültig bis {expiryDate.format(new Date(assignment.expires_at))} Uhr</p>}
                 {assignment ? (
-                  <div className={styles.materialActions}>
+                  <MemberNavigation aria-label="Inhalte der Mitgliedschaft">
                     <Link href="/mitglieder/audiothek">Zur Audiothek</Link>
-                    <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+                    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
                     {item.listed && item.price_rappen > 0 && assignment.expires_at && (
                       <Link href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}`}>Verlängerung anfragen</Link>
                     )}
-                  </div>
+                  </MemberNavigation>
                 ) : item.price_rappen > 0 ? (
                   <Link href={`/mitglieder/bestellungen/anfragen?art=package&angebot=${item.id}`}>Paket anfragen</Link>
                 ) : <Link href="/kontakt">Paket anfragen</Link>}

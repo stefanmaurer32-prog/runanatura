@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listDigitalOrders, orderContentPath, orderKindLabel, orderPrice, orderStateLabel, readOrdersPage } from '../../../../lib/runa-digital-orders';
@@ -29,7 +30,7 @@ export default async function MemberOrders({ searchParams }: {
   const message = typeof meldung === 'string' ? messages.get(meldung) : undefined;
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/konto">Zu meinem Konto</Link>
+      <Link href="/mitglieder/konto" className={memberNavigationItem}>Zu meinem Konto</Link>
       <h1>Meine Bestellanfragen</h1>
       {message && <p className={styles.notice} role="status">{message}</p>}
       {!data ? <p role="alert">Deine Anfragen konnten nicht geladen werden.</p>
@@ -47,10 +48,10 @@ export default async function MemberOrders({ searchParams }: {
             ))}
           </ul>
         )}
-      {data && (page > 1 || page < data.pages) && <nav className={styles.materialActions} aria-label="Seiten">
+      {data && (page > 1 || page < data.pages) && <MemberNavigation aria-label="Seiten">
         {page > 1 && <Link href={`?seite=${page - 1}`}>Vorherige Seite</Link>}
         {page < data.pages && <Link href={`?seite=${page + 1}`}>Nächste Seite</Link>}
-      </nav>}
+      </MemberNavigation>}
     </section>
   );
 }

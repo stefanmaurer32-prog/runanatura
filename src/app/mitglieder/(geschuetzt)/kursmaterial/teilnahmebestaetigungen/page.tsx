@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listParticipationConfirmations, participationPath } from '../../../../../lib/runa-course-participation';
@@ -19,7 +20,7 @@ export default async function ParticipationConfirmationsPage({ searchParams }: {
   const data = await listParticipationConfirmations(member, page).catch(() => null);
 
   return <section className={styles.members}>
-    <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
     <h1>Meine Teilnahmebestätigungen</h1>
     {!data ? <p role="alert">Deine Teilnahmebestätigungen konnten gerade nicht geladen werden.</p>
       : data.confirmations.length === 0 ? <p>Auf dieser Seite gibt es noch keine Teilnahmebestätigungen.</p>
@@ -30,9 +31,9 @@ export default async function ParticipationConfirmationsPage({ searchParams }: {
           <Link href={`${participationPath}/${confirmation.id}`} prefetch={false}>Teilnahmebestätigung öffnen</Link>
         </li>)}
       </ul>}
-    {data && (page > 1 || page < data.pages) && <nav className={styles.materialActions} aria-label="Seiten">
+    {data && (page > 1 || page < data.pages) && <MemberNavigation aria-label="Seiten">
       {page > 1 && <Link href={`?seite=${page - 1}`}>Vorherige Seite</Link>}
       {page < data.pages && <Link href={`?seite=${page + 1}`}>Nächste Seite</Link>}
-    </nav>}
+    </MemberNavigation>}
   </section>;
 }

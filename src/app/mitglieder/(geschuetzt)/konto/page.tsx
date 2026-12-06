@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRunaMember } from '../../../../lib/runa-member';
@@ -31,12 +32,12 @@ export default async function MemberAccountPage({ searchParams }: {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder">Zum Mitgliederbereich</Link>
+      <Link href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</Link>
       <h1>Mein Konto</h1>
-      <div className={styles.materialActions}>
-        <Link href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</Link>
+      <MemberNavigation aria-label="Konto und Mitgliedschaften">
+        <Link href="/mitglieder/mitgliedschaften" className={memberNavigationItem}>Mitgliedschaftspakete</Link>
         <Link href="/mitglieder/bestellungen">Meine Bestellanfragen</Link>
-      </div>
+      </MemberNavigation>
       <section className={styles.profile} aria-labelledby="member-profile-heading">
         <h2 id="member-profile-heading">Persönliche Angaben</h2>
         <p>Anmelde-E-Mail <strong>{user.email}</strong></p>

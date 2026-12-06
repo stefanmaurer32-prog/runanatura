@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -70,10 +71,10 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   return (
     <section className={`${styles.members} ${styles.workbookPrint} ${styles.workbookNumberedPrint} ${separateLessons ? styles.workbookSeparateLessons : ''}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-        <Link href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
+        <Link className={memberNavigationItem} href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
           {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
         </Link>
-        {excerpt && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch öffnen</Link>}
+        {excerpt && <Link href={fullWorkbookHref} className={memberNavigationItem}>Ganzes Arbeitsbuch öffnen</Link>}
         <Link href={toggleHref} prefetch={false}>
           {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
         </Link>

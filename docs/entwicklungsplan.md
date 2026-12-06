@@ -228,6 +228,14 @@ Die erste Angebotsvorschau zeigt den gespeicherten Titel, die Kurzbeschreibung, 
 - Während Fabienne die Bezeichnung eines Menüpunktes eingibt, übernimmt die Menüverwaltung die Adresse einer passenden veröffentlichten Seite oder erzeugt den URL-Pfad aus der Bezeichnung. Fabienne kann das Ziel auch direkt festlegen.
 - Die Linkprüfung vergleicht die sichtbaren Menüpunkte im Entwurf mit den veröffentlichten internen Seiten. Unveröffentlichte CMS-Seiten lassen sich direkt öffnen. Links können aus der Liste im Menüentwurf bearbeitet werden.
 
+## Einheitliche Navigation im Mitgliederbereich
+
+- Vorhandene Hauptnavigation als Designvorlage nutzen. Sämtliche Haupt- und Untermenüs, Rücksprünge, vergleichbare Navigationsgruppen und auch nur indirekt erreichbare Unterseiten einbeziehen. Der Auftrag gilt für Mitgliederübersicht, Konto, Kompass, Auswertungen, Audiothek, Lernwelt, Community, Buchungen, Entwicklungsplan, Tagebuch, Mitgliedschaften und alle künftigen Mitgliederfunktionen.
+- Einzeln weiss hinterlegte Navigationselemente mit Comfortaa, konsistenten Schriftgrössen, Innen- und Aussenabständen, Rundungen, Rahmen, Schatten und Icons. Hover-, Tastaturfokus- und aktuelle Zustände sichtbar machen. Das bestehende Corporate Design als Grundlage nutzen.
+- Die zentrale Komponente `MemberNavigation` und den gemeinsamen Layoutbereich verwenden. Native Navigationsgruppen innerhalb dieses Bereichs übernehmen die Gestaltung ebenfalls. Für einzelne Navigationslinks und gruppenübergreifende Komponenten steht dieselbe Gestaltung zur Verfügung. Inhaltliche Links und Formularaktionen behalten ihre jeweilige Funktion.
+- In der Runa Lernwelt alle Ansichten und Archive berücksichtigen, insbesondere alle Lerninhalte, zuletzt geöffnet, Favoriten, begonnene und abgeschlossene Inhalte, Downloads, Teilnahmebestätigungen, Bewertungen, Lernziele, Tagebuch, Arbeitsbuchantworten und Notizen. Kapitel-, Lektions- und Drucknavigation samt Unterseiten einbeziehen.
+- Desktop, Laptop, Tablet und Smartphone systematisch prüfen. Menüziel, Gerätezuordnung, Untermenüs, bestehende Berechtigungen, Kundendaten und Inhalte bleiben geschützt. Änderungen eigenständig umsetzen und prüfen. Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken.
+
 ## Medienbibliothek
 
 - Fabienne kann die Medienbibliothek nach Titel, Dateiname und Bildbeschreibung durchsuchen. Die Suche lässt sich mit dem Ablagebereich und dem Dateityp kombinieren.

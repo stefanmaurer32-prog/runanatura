@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { isLessonId } from '../../../../../lib/course-curriculum';
@@ -27,7 +28,7 @@ export default async function LessonNotesPage({ searchParams }: {
   const status = typeof meldung === 'string' ? notices.get(meldung) : undefined;
 
   return <section className={styles.members}>
-    <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
     <h1>Meine Notizen</h1>
     <p>Hier bleiben deine privaten Lektionsnotizen auch nach Ende des Kurszugangs verfügbar.</p>
     {status && <p className={styles.notice} role="status">{status}</p>}

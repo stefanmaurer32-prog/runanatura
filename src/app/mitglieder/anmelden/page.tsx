@@ -1,3 +1,4 @@
+import { MemberNavigation } from '../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getMemberAuthOrigin, getRegistrationDocuments } from '../../../lib/runa-registration';
@@ -39,11 +40,11 @@ export default async function MemberLogin({
         <form action={discardCompassResult}><button className={styles.secondary}>Vormerkung entfernen</button></form>
       </section>}
       <PasswordLogin title="Mitgliederbereich" destination={destination} />
-      <nav className={`${styles.members} ${styles.materialActions}`} aria-label="Weitere Möglichkeiten zur Anmeldung">
+      <MemberNavigation className={`${styles.members} ${styles.materialActions}`} aria-label="Weitere Möglichkeiten zur Anmeldung">
         {registrationReady && <Link href="/mitglieder/registrieren">Kostenlos registrieren</Link>}
         {authReady && <Link href="/mitglieder/passwort-vergessen">Passwort vergessen</Link>}
         <Link href="/mitglieder/einladung">Einladungscode einlösen</Link>
-      </nav>
+      </MemberNavigation>
     </>
   );
 }

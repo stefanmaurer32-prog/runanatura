@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -24,7 +25,7 @@ export default async function ParticipationConfirmationPage({ params }: { params
 
   return <section className={`${styles.members} ${styles.workbookPrint}`}>
     <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-      <Link href={participationPath}>Meine Teilnahmebestätigungen</Link>
+      <Link href={participationPath} className={memberNavigationItem}>Meine Teilnahmebestätigungen</Link>
       <PrintWorkbook />
     </div>
     <article className={styles.completionDocument}>

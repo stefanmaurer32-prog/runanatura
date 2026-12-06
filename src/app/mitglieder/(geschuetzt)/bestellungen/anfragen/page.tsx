@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -22,7 +23,7 @@ export default async function RequestOfferPage({ searchParams }: {
   const offer = await getDigitalOffer(member, kind, angebot);
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/bestellungen">Zu meinen Bestellanfragen</Link>
+      <Link href="/mitglieder/bestellungen" className={memberNavigationItem}>Zu meinen Bestellanfragen</Link>
       <h1>Angebot anfragen</h1>
       {!offer ? <p>Dieses Angebot ist derzeit nicht verfügbar.</p> : (
         <section className={styles.profile}>
