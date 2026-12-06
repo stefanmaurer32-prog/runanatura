@@ -230,7 +230,7 @@ Die erste Angebotsvorschau zeigt den gespeicherten Titel, die Kurzbeschreibung, 
 
 ## Bestehenden SEO-Bereich optimieren und erweitern · geplant
 
-Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstieg. Er zeigt heute SEO-Titel und Beschreibungen der CMS-Seiten und führt zur bestehenden Bearbeitung in der Webseitenverwaltung. Vor der Programmierung sämtliche vorhandenen SEO-Funktionen, Datenfelder sowie die Ausgabe auf öffentlichen Seiten erfassen. Funktionierende Komponenten weiterverwenden. Bestehende Daten, Einstellungen, Menüstruktur und Corporate Design erhalten. Neue Funktionen in den vorhandenen Bereich integrieren und Doppelungen vermeiden.
+Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstieg. Er zeigt fehlende und von der veröffentlichten Fassung abweichende SEO-Felder, bietet eine Suchvorschau für beide Fassungen und führt zur bestehenden Bearbeitung in der Webseitenverwaltung. Die Startseite und dynamische öffentliche CMS-Seiten verwenden die veröffentlichten SEO-Titel und Beschreibungen. Vor der Programmierung sämtliche vorhandenen SEO-Funktionen, Datenfelder sowie die Ausgabe auf öffentlichen Seiten erfassen. Funktionierende Komponenten weiterverwenden. Bestehende Daten, Einstellungen, Menüstruktur und Corporate Design erhalten. Neue Funktionen in den vorhandenen Bereich integrieren und Doppelungen vermeiden.
 
 | Bereich | Geplanter Funktionsumfang |
 | --- | --- |
