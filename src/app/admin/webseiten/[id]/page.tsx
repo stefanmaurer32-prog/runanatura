@@ -1,9 +1,13 @@
 
 'use client';
 
+import faqStarters from '../../../../lib/cms-faq-starters.json';
+import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { createWebsiteLinkReview, directWebsiteRedirectUrl, type WebsiteRedirectDestination } from '../../../../lib/website-link-review';
+import { loadCmsRedirectOptions } from './redirect-actions';
 import { createClient } from '../../../../lib/supabase/client';
 
 type Section = {
@@ -71,6 +75,7 @@ const sectionTypes = [
   { value: 'image', label: 'Bildbereich' },
   { value: 'image-text', label: 'Bild und Text' },
   { value: 'quote', label: 'Zitat' },
+  { value: 'faq', label: 'FAQ-Frage mit Antwort' },
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
 
@@ -80,9 +85,12 @@ export default function ContentEditor() {
 
   const [supabase] = useState(() => createClient());
 
+  const [publishedFaqIds, setPublishedFaqIds] = useState<string[]>([]);
+  const [faqLinkMessage, setFaqLinkMessage] = useState('');
   const [page, setPage] = useState<Page | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
+  const [redirects, setRedirects] = useState<WebsiteRedirectDestination[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
@@ -184,6 +192,60 @@ export default function ContentEditor() {
   }, [supabase, pageId]);
 
   useEffect(() => {
+    setPublishedFaqIds([]);
+    setFaqLinkMessage('');
+    if (!allowed || page?.slug !== 'faq' || page.status === 'archived') return;
+
+    let active = true;
+    void supabase.from('cms_published_pages').select('snapshot').eq('slug', 'faq').maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setFaqLinkMessage('Die veröffentlichten FAQ-Links konnten nicht geprüft werden.');
+          return;
+        }
+        const liveSections = data?.snapshot?.sections;
+        if (!Array.isArray(liveSections)) return;
+        setPublishedFaqIds(liveSections.flatMap(section =>
+          section?.section_type === 'faq' && section.visible !== false &&
+          typeof section.id === 'string' && typeof section.title === 'string' && section.title.trim() &&
+          typeof section.content === 'string' && section.content.trim() ? [section.id] : []
+        ));
+      });
+
+    return () => { active = false; };
+  }, [allowed, page?.id, page?.slug, page?.status, page?.published_at, supabase]);
+
+  async function copyFaqLink(path: string) {
+    try {
+      await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
+      setFaqLinkMessage('Direktlink kopiert.');
+    } catch {
+      setFaqLinkMessage('Kopieren war nicht möglich. Öffne den Direktlink und kopiere die Adresse im Browser.');
+    }
+  }
+
+
+  useEffect(() => {
+    if (!allowed) return;
+    let current = true;
+    loadCmsRedirectOptions().then(result => {
+      if (current && result) setRedirects(result);
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [allowed]);
+
+  useEffect(() => {
+    if (!ready || !window.location.hash.startsWith('#abschnitt-')) return;
+    const hash = window.location.hash.slice(1);
+    try {
+      document.getElementById(decodeURIComponent(hash))?.scrollIntoView();
+    } catch {
+      // Ignore a malformed fragment.
+    }
+  }, [pageId, ready]);
+
+  useEffect(() => {
     function warnUnsaved(event: BeforeUnloadEvent) {
       if (dirty) {
         event.preventDefault();
@@ -240,6 +302,32 @@ export default function ContentEditor() {
       newSection,
     ]);
 
+    setDirty(true);
+    setMessage('');
+  }
+
+  const missingFaqStarters = page?.slug === 'faq'
+    ? faqStarters.filter(starter => !sections.some(section => section.section_key === starter.key))
+    : [];
+
+  function addFaqStarters() {
+    if (busy || !ready || missingFaqStarters.length === 0) return;
+
+    setSections(previous => {
+      const existing = new Set(previous.map(section => section.section_key));
+      const additions = missingFaqStarters.filter(starter => !existing.has(starter.key));
+      return [...previous, ...additions.map(({ key, ...starter }, index): Section => ({
+        ...starter,
+        id: crypto.randomUUID(),
+        page_id: pageId,
+        section_key: key,
+        section_type: 'faq',
+        subtitle: '',
+        image_url: '',
+        visible: true,
+        sort_order: previous.length + index + 1,
+      }))];
+    });
     setDirty(true);
     setMessage('');
   }
@@ -484,6 +572,21 @@ export default function ContentEditor() {
     );
   }
 
+  const reviewRedirect = createWebsiteLinkReview([], [], redirects);
+
+  function renderDirectLink(section: Section) {
+    const link = section.button_url || '';
+    const target = reviewRedirect(link)?.redirectTo;
+    const replacement = directWebsiteRedirectUrl(link, target);
+    if (!replacement) return null;
+    return <div>
+      <p>Weiterleitung auf {target}. Das direkte Ziel ist {replacement}.</p>
+      <button type="button" style={smallButton} onClick={() => updateSection(section.id, { button_url: replacement })}>
+        Direktes Ziel übernehmen
+      </button>
+    </div>;
+  }
+
   return (
     <section
       style={{
@@ -633,6 +736,8 @@ export default function ContentEditor() {
         </div>
       )}
 
+      {page.slug === 'faq' && <p role="status">{faqLinkMessage}</p>}
+
       {preview ? (
         <div style={cardStyle}>
           <p style={{ color: '#98603C' }}>
@@ -641,7 +746,13 @@ export default function ContentEditor() {
 
           {sections
             .filter((section) => section.visible)
-            .map((section) => (
+            .map((section) => section.section_type === 'faq' ? (
+              <CmsFaq key={section.id} question={section.title} answer={section.content}>
+                {section.button_text && section.button_url && (
+                  <button className="btn" type="button" disabled>{section.button_text}</button>
+                )}
+              </CmsFaq>
+            ) : (
               <article
                 key={section.id}
                 style={{
@@ -711,6 +822,7 @@ export default function ContentEditor() {
           {sections.map((section, index) => (
             <fieldset
               key={section.id}
+              id={`abschnitt-${section.id}`}
               disabled={busy}
               style={{
                 ...cardStyle,
@@ -756,6 +868,15 @@ export default function ContentEditor() {
                 </button>
               </div>
 
+              {page.slug === 'faq' && publishedFaqIds.includes(section.id) && (
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '15px' }}>
+                  <Link href={`/faq#frage-${encodeURIComponent(section.id)}`}>Veröffentlichte Frage öffnen</Link>
+                  <button type="button" style={smallButton} onClick={() => copyFaqLink(`/faq#frage-${encodeURIComponent(section.id)}`)}>
+                    Direktlink kopieren
+                  </button>
+                </div>
+              )}
+
               <label>Art des Inhaltsbereichs</label>
 
               <select
@@ -777,7 +898,7 @@ export default function ContentEditor() {
                 ))}
               </select>
 
-              <label>Überschrift</label>
+              <label>{section.section_type === 'faq' ? 'Frage' : 'Überschrift'}</label>
 
               <input
                 value={section.title || ''}
@@ -790,20 +911,24 @@ export default function ContentEditor() {
                 style={inputStyle}
               />
 
-              <label>Untertitel</label>
+              <label htmlFor={`subtitle-${section.id}`}>
+                {section.section_type === 'faq' && page?.slug === 'faq' ? 'Angebotspfad (optional)' : 'Untertitel'}
+              </label>
 
               <input
+                id={`subtitle-${section.id}`}
                 value={section.subtitle || ''}
                 onChange={(e) =>
                   updateSection(section.id, {
                     subtitle: e.target.value,
                   })
                 }
-                placeholder="Optionaler Untertitel"
+                placeholder={section.section_type === 'faq' && page?.slug === 'faq'
+                  ? '/angebote/dein-angebot' : 'Optionaler Untertitel'}
                 style={inputStyle}
               />
 
-              <label>Seiteninhalt / Text</label>
+              <label>{section.section_type === 'faq' ? 'Antwort' : 'Seiteninhalt / Text'}</label>
 
               <textarea
                 value={section.content || ''}
@@ -891,9 +1016,10 @@ export default function ContentEditor() {
                   style={inputStyle}
                 />
 
-                <label>Button-Link</label>
+                <label htmlFor={`button-link-${section.id}`}>Button-Link</label>
 
                 <input
+                  id={`button-link-${section.id}`}
                   value={section.button_url || ''}
                   onChange={(e) =>
                     updateSection(section.id, {
@@ -903,6 +1029,7 @@ export default function ContentEditor() {
                   placeholder="/kontakt"
                   style={inputStyle}
                 />
+                {renderDirectLink(section)}
               </div>
 
               <label
@@ -929,6 +1056,12 @@ export default function ContentEditor() {
 
           <div style={cardStyle}>
             <h2>Inhaltsbereich hinzufügen</h2>
+
+            {missingFaqStarters.length > 0 && (
+              <button className="btn" type="button" onClick={addFaqStarters} disabled={busy || !ready}>
+                FAQ-Startfragen in den Entwurf übernehmen ({missingFaqStarters.length})
+              </button>
+            )}
 
             <select
               value={newType}

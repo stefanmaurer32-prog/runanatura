@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import { courseRatingsPath } from '../../../../lib/runa-course-ratings';
 import { participationPath } from '../../../../lib/runa-course-participation';
 import type { Metadata } from 'next';
@@ -149,7 +150,7 @@ function CourseDownloads({ items, search, type }: { items: LearningItem[]; searc
                 )}
                 {showPrint && item.isWorkbook && item.course && (
                   <>
-                    <Link href={`${path}/druckansicht`} prefetch={false} aria-label={`Druckansicht öffnen · ${title}`}>Druckansicht öffnen</Link>
+                    <Link href={`${path}/druckansicht`} prefetch={false} aria-label={`Druckansicht öffnen · ${title}`} className={memberNavigationItem}>Druckansicht öffnen</Link>
                     <Link href={`${path}/druckansicht?antworten=eigene`} prefetch={false}
                       aria-label={`Mit eigenen Antworten drucken · ${title}`}>Mit eigenen Antworten drucken</Link>
                   </>
@@ -244,23 +245,23 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder">Zum Mitgliederbereich</Link>
+      <Link href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</Link>
       <h1>Runa Lernwelt</h1>
       <p>Raum für dein persönliches Wachstum</p>
-      <nav className={styles.materialActions} aria-label="Meine Lernwelt">
+      <MemberNavigation aria-label="Meine Lernwelt">
         <Link href={path} aria-current={view === 'list' ? 'page' : undefined}>Alle Lerninhalte</Link>
         <Link href={`${path}?ansicht=zuletzt`} aria-current={view === 'recent' ? 'page' : undefined}>Zuletzt geöffnet</Link>
         <Link href={`${path}?ansicht=favoriten`} aria-current={view === 'favorites' ? 'page' : undefined}>Meine Favoriten</Link>
         <Link href={`${path}?ansicht=in-bearbeitung`} aria-current={view === 'in-progress' ? 'page' : undefined}>In Bearbeitung</Link>
         <Link href={`${path}?ansicht=abgeschlossen`} aria-current={view === 'completed' ? 'page' : undefined}>Abgeschlossen</Link>
         <Link href={`${path}?ansicht=downloads`} aria-current={view === 'downloads' ? 'page' : undefined}>Meine Downloads</Link>
-        <Link href={participationPath}>Meine Teilnahmebestätigungen</Link>
+        <Link href={participationPath} className={memberNavigationItem}>Meine Teilnahmebestätigungen</Link>
         <Link href={courseRatingsPath}>Meine Bewertungen</Link>
         <Link href={developmentPlanPath}>Lernziele und Aufgaben</Link>
         <Link href={`${growthPath}#tagebuch`}>Entwicklungstagebuch</Link>
-        <Link href={`${path}/antworten`}>Meine Arbeitsbuchantworten</Link>
-        <Link href={`${path}/notizen`}>Meine Notizen</Link>
-      </nav>
+        <Link href={`${path}/antworten`} className={memberNavigationItem}>Meine Arbeitsbuchantworten</Link>
+        <Link href={`${path}/notizen`} className={memberNavigationItem}>Meine Notizen</Link>
+      </MemberNavigation>
       <FavoriteNotice status={favorit} />
       {favoriteIds === null && <p role="alert">Deine Favoriten konnten gerade nicht geladen werden.</p>}
 

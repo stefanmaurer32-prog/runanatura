@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -40,17 +41,17 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
 
   return <section className={styles.members}>
-    <Link href={workbookArchiveHref('answers', workbookSlug)}>Meine Arbeitsbuchantworten</Link>
+    <Link href={workbookArchiveHref('answers', workbookSlug)} className={memberNavigationItem}>Meine Arbeitsbuchantworten</Link>
     <h1>Meine ausgefüllten Tabellen</h1>
     {workbookSlug && <p>{answers[0]?.workbook_title ?? 'Ausgewähltes Arbeitsbuch'}</p>}
     {message && <p role="status">{message}</p>}
-    <div className={styles.materialActions}>
+    <MemberNavigation aria-label="Tabellenarchiv">
       <a href={workbookArchiveHref('backup', workbookSlug)}>Antworten und Tabellen gemeinsam herunterladen</a>
       {workbookSlug && <Link href={path}>Tabellen aus allen Arbeitsbüchern</Link>}
       {records && (answers.length > 0 || after) && <a href={exportHref} download>
         {filtered ? 'Passende Tabellen als Text herunterladen' : 'Alle gespeicherten Tabellen herunterladen'}
       </a>}
-    </div>
+    </MemberNavigation>
     <form key={JSON.stringify([search.term, search.field, workbookSlug])} action={path} method="get" className={styles.materialActions}>
       {workbookSlug && <input type="hidden" name="arbeitsbuch" value={workbookSlug} />}
       <label>Nach Titel suchen
@@ -84,9 +85,9 @@ export default async function WorkbookTableAnswersPage({ searchParams }: {
         </details>
       </li>)}</ul>
     ) : <p>{after ? 'Keine weiteren Tabellen.' : search.term ? 'Keine Tabelle mit diesem Titel gefunden.' : workbookSlug ? 'In diesem Arbeitsbuch sind keine Tabellen gespeichert.' : 'Du hast noch keine ausgefüllten Tabellen gespeichert.'}</p>}
-    <div className={styles.materialActions}>
-      {after && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search))}>Erste Seite</Link>}
-      {answers.length > pageSize && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search, answers[pageSize - 1].id))}>Weitere Tabellen</Link>}
-    </div>
+    {(after || answers.length > pageSize) && <MemberNavigation aria-label="Tabellenseiten">
+      {after && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search))} className={memberNavigationItem}>Erste Seite</Link>}
+      {answers.length > pageSize && <Link href={workbookArchiveHref('tables', workbookSlug, workbookTableSearchQuery(search, answers[pageSize - 1].id))} className={memberNavigationItem}>Weitere Tabellen</Link>}
+    </MemberNavigation>}
   </section>;
 }

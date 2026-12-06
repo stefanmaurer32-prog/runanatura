@@ -62,6 +62,18 @@ Kundenverwaltung, Dokumentenerstellung, E-Mail-Verwaltung und bestehende Supabas
 
 Strukturelle Supabase-Änderungen dauerhaft als GitHub-Migrationen hinterlegen. Tests mit synthetischen Daten sollen Gäste, Mitglieder und Vertretungen, unzulässige Zugriffe, abgelaufene Links, unvollständige Quellen, Drittdaten, Schwärzungen, Versandfehler, Wiederholungen, Fristen und Aufbewahrung abdecken. Bedienung auf Mobilgeräten und im Adminbereich prüfen. Selbstständig vorgehen und Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken.
 
+## Technische Bestandsaufnahme
+
+| Bestehender Einstieg | Verwendung für den ersten Ausbauschritt |
+| --- | --- |
+| Geschützter Mitgliederbereich und öffentliche Datenschutzerklärung | Spätere Einstiege für Mitglieder und Gäste. Die manuelle Fallaufnahme im Admin dient zuerst als Testpfad. |
+| Zentraler Adminzugang in `src/lib/admin-section-user.ts` | Vorhandene Anmeldung und Rollenprüfung verwenden. Für Fall-, Nachweis- und Berichtszugriffe zusätzlich die geforderte Zwei-Faktor-Prüfung umsetzen. |
+| Adminbereich für rechtliche Dokumente | Vorschau und Versionsablauf als Vorlage prüfen. Personenbezogene Berichte benötigen einen eigenen geschützten Speicherort. |
+| Zentrale E-Mail-Verwaltung unter `/admin/e-mail` | Vorlagen, Vorschau und Protokoll wiederverwenden. Die bestehende Testwarteschlange dient der Vorschauprüfung. |
+| Bestellungen, Buchungen und Mitgliedschaften | Vorhandene Zuordnungen für das künftige Quellenregister erfassen. Jeder Datenabruf setzt eine dokumentierte Identitätsprüfung voraus. |
+
+Der erste prüfbare Stand umfasst interne Fallaufnahme mit Vorgangsnummer, Eingangsdatum, Frist, Status und protokollierten Änderungen. Die Abnahme erfolgt mit synthetischen Fällen. Anschliessend folgen die öffentlichen Einstiege und die geschützte Identitätsprüfung.
+
 ## Schweizer Grundlagen
 
 - [Datenschutzgesetz, insbesondere Art. 25 und 26, Fedlex](https://www.fedlex.admin.ch/eli/cc/2022/491/de)

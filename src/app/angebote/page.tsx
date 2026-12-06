@@ -2,6 +2,7 @@
 import Link from 'next/link';
 
 import type { Metadata } from 'next';
+import { canonicalAlternates } from '../../lib/site-sitemap';
 import { hasPublicLearningOffers, publicLearningCatalogPath } from '../../lib/public-learning-offers';
 
 import {
@@ -20,14 +21,13 @@ import styles from './angebote.module.css';
 export const dynamic = 'force-dynamic';
 
 
-export const metadata: Metadata = {
-
-  title: 'Angebote – RUNA NATURA',
-
-  description:
-    'Entdecke Einzelcoachings, Gruppencoachings, Naturworkshops und den Seelenschwestern-Kreis von RUNA NATURA.'
-
-};
+export function generateMetadata(): Metadata {
+  return {
+    title: 'Angebote – RUNA NATURA',
+    description: 'Entdecke Einzelcoachings, Gruppencoachings, Naturworkshops und den Seelenschwestern-Kreis von RUNA NATURA.',
+    alternates: canonicalAlternates('/angebote')
+  };
+}
 
 
 export default async function AngebotePage() {

@@ -16,7 +16,11 @@ export async function requestOrder(id: string, kind: DigitalOrderKind, item: str
   const { data, error } = await supabase.rpc('runa_request_digital_order', {
     p_id: id, p_kind: kind, p_item: item, p_seen_price: price, p_seen_period: period
   });
-  if (data === 'changed') redirect(`${root}/anfragen?art=${kind}&angebot=${item}&meldung=preis`);
+  if (data === 'changed') {
+    const query = new URLSearchParams({ art: kind, angebot: item, meldung: 'preis' });
+    if (kind === 'package' && period) query.set('periode', period);
+    redirect(`${root}/anfragen?${query}`);
+  }
   const status = !error && ['requested','existing','available','unavailable'].includes(data) ? data : 'fehler';
   redirect(`${root}?meldung=${status}`);
 }

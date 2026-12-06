@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAudioAdmin } from '../../../lib/runa-audio';
-import { assignmentIsCurrent, getMembershipPackages, packagePrice, periodLabels, type MembershipPackage } from '../../../lib/runa-memberships';
+import { assignmentIsCurrent, getMembershipPackages, packagePrice, type MembershipPackage } from '../../../lib/runa-memberships';
 import { formatZurichLocalTime } from '../../../lib/zurich-local-time';
 import styles from '../../mitglieder/members.module.css';
+import PackagePricingFields from './PackagePricingFields';
 import { changePackageAudio, changePackageCourse, grantPackage, openMemberEmailPreview, revokePackage, savePackage } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -29,13 +30,7 @@ function PackageForm({ item }: { item?: MembershipPackage }) {
     <form action={savePackage.bind(null, item?.id ?? crypto.randomUUID(), item?.revision ?? null)}>
       <label>Paketname<input name="name" defaultValue={item?.name} required maxLength={90} /></label>
       <label>Beschreibung<textarea name="description" defaultValue={item?.description} maxLength={900} rows={3} /></label>
-      <label>Preis in CHF<input name="price" type="number" min="0" max="9999.99" step="0.01" required
-        defaultValue={(item?.price_rappen ?? 0) / 100} /></label>
-      <label>Abrechnung
-        <select name="period" defaultValue={item?.billing_period ?? 'einmalig'}>
-          {Object.entries(periodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
+      <PackagePricingFields item={item} />
       {item && (
         <label className={styles.memberConsent}>
           <input name="listed" type="checkbox" defaultChecked={item.listed} />

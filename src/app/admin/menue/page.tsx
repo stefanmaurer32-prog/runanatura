@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
+import { readPublicCmsRedirects } from '../../../lib/cms-redirects';
 import { readMenuConfiguration } from '../../../lib/site-navigation';
 import { compassHref } from '../../../lib/runa-compass';
 import MenuAdmin from './MenuAdmin';
@@ -11,12 +12,13 @@ export const metadata: Metadata = { title: 'Menüverwaltung | RUNA NATURA', robo
 
 export default async function MenuPage() {
   const { supabase } = await requireAdminSectionUser();
-  const [menu, pages, pakete, compasses, pageDrafts] = await Promise.all([
+  const [menu, pages, pakete, compasses, pageDrafts, redirects] = await Promise.all([
     supabase.from('cms_menu_configuration').select('draft,published,previous,revision,version').eq('id',true).maybeSingle(),
     supabase.from('cms_published_pages').select('slug,snapshot').order('slug'),
     supabase.from('runa_membership_packages').select('id,name').order('name'),
     supabase.from('runa_compass_publications').select('slug,title:definition->>title').eq('visible',true).order('slug'),
-    supabase.from('cms_pages').select('id,slug').order('slug')
+    supabase.from('cms_pages').select('id,slug').order('slug'),
+    readPublicCmsRedirects()
   ]);
   const configuration = readMenuConfiguration(menu.data);
   const links = [
@@ -31,7 +33,8 @@ export default async function MenuPage() {
       <Link href="/admin/webseitenverwaltung">Webseitenverwaltung</Link>
       <h1>Menüverwaltung</h1>
       {configuration ? <MenuAdmin initial={configuration} pages={links} packages={pakete.data ?? []}
-        pageDrafts={pageDrafts.data ?? []} checkAvailable={!pages.error && !pageDrafts.error}/> :
+        pageDrafts={pageDrafts.data ?? []} redirects={redirects ?? []}
+        checkAvailable={!pages.error && !pageDrafts.error && redirects !== null}/> :
         <p role="alert">Die Menüverwaltung konnte nicht geladen werden.</p>}
     </section>
   );

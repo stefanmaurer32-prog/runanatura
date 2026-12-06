@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { formatPrice } from './public-offers';
-import { periodLabels } from './runa-memberships';
+import { periodLabels } from './membership-pricing';
 import type { requireRunaMember } from './runa-member';
 
 const kinds = { audio: 'Meditation', course: 'Lerninhalt', package: 'Mitgliedschaftspaket' } as const;
@@ -33,10 +33,10 @@ export function orderContentPath(o: DigitalOrder) {
 
 export const orderStateLabel = { requested: 'Angefragt', completed: 'Freigeschaltet', cancelled: 'Zurückgezogen' } as const;
 
-export async function getDigitalOffer({ supabase }: Member, kind: DigitalOrderKind, id: string) {
+export async function getDigitalOffers({ supabase }: Member, kind: DigitalOrderKind, id: string) {
   const { data, error } = await supabase.rpc('runa_digital_offer', { p_kind: kind, p_item: id });
   if (error) throw error;
-  return (data?.[0] ?? null) as Offer | null;
+  return (data ?? []) as Offer[];
 }
 
 export async function listDigitalOrders({ supabase }: Member, filters: { state?: DigitalOrder['state']; page: number; userId?: string }) {

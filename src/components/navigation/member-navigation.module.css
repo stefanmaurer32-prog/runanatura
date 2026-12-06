@@ -1,0 +1,95 @@
+.area,
+.navigation,
+.item {
+  --member-nav-ink: #293c20;
+  --member-nav-border: #c8d4bd;
+  --member-nav-active: #465d34;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .65rem;
+  margin-block: .85rem;
+}
+
+.area nav a[href],
+.area nav button,
+.area nav summary,
+.navigation a[href],
+.navigation button,
+.navigation summary,
+.item.item {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-inline-size: 100%;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: .55rem .8rem;
+  border: 1px solid var(--member-nav-border);
+  border-radius: .65rem;
+  background: white;
+  box-shadow: 0 2px 5px #293c2014;
+  color: var(--member-nav-ink);
+  font: 600 .95rem/1.4 'Comfortaa', sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.area nav :is(a[href], button:enabled, summary):hover,
+.navigation :is(a[href], button:enabled, summary):hover,
+.item.item:hover {
+  border-color: var(--member-nav-active);
+  box-shadow: 0 3px 8px #293c2029;
+}
+
+.area nav :is(a, button)[aria-current]:not([aria-current='false']),
+.navigation :is(a, button)[aria-current]:not([aria-current='false']),
+.item.item[aria-current]:not([aria-current='false']) {
+  border-color: var(--member-nav-active);
+  box-shadow: inset 0 0 0 1px var(--member-nav-active), 0 2px 5px #293c2014;
+  font-weight: 700;
+}
+
+.area nav :is(a, button, summary):focus-visible,
+.navigation :is(a, button, summary):focus-visible,
+.item.item:focus-visible {
+  outline: 3px solid var(--member-nav-active);
+  outline-offset: 2px;
+}
+
+.area nav button:disabled,
+.navigation button:disabled {
+  cursor: default;
+  opacity: .65;
+}
+
+.area :global(.site-links-members) {
+  box-sizing: border-box;
+  inline-size: min(calc(100% - 1rem), 57rem);
+}
+
+.area :global(.site-links-members .site-nav-tree) {
+  min-inline-size: 0;
+}
+
+.area :global(.site-links-members .site-nav-tree .site-nav-tree) {
+  display: grid;
+  gap: .5rem;
+  padding-block: .5rem;
+}
+
+.area :global(.site-links-members .site-nav-tree > li),
+.area :global(.site-links-members .site-nav-entry) {
+  max-inline-size: 100%;
+}
+
+.item.item[aria-controls] {
+  justify-content: space-between;
+  text-align: start;
+}

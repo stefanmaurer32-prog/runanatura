@@ -1,0 +1,145 @@
+.pages {
+  display: grid;
+  gap: 1rem;
+}
+
+.statusList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: .75rem;
+  margin-block: .85rem;
+}
+
+.preview {
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+}
+
+.snippet {
+  max-width: 24rem;
+  margin-top: .5rem;
+}
+
+.previewPath {
+  color: var(--olive);
+  font-size: .875rem;
+}
+
+.previewTitle,
+.previewDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.previewTitle {
+  -webkit-line-clamp: 2;
+  color: var(--olive);
+  font-weight: 700;
+}
+
+.previewDescription {
+  -webkit-line-clamp: 3;
+}
+
+.pages[data-preview-width='breit'] .previews {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pages[data-preview-width='breit'] .snippet {
+  max-width: 38rem;
+}
+
+@media (min-width: 640px) {
+  .pages[data-preview-width='breit'] .previewTitle { -webkit-line-clamp: 1; }
+  .pages[data-preview-width='breit'] .previewDescription { -webkit-line-clamp: 2; }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.controls a[aria-current='page'] {
+  color: white;
+  background: var(--olive);
+  border-color: var(--olive);
+}
+
+.sitemapDetails {
+  overflow-wrap: anywhere;
+}
+
+.sitemapDetails summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sitemapDetails ul {
+  margin-bottom: 0;
+  padding-inline-start: 1.3rem;
+}
+
+.keywordSearch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .6rem;
+  margin-block: 1rem;
+}
+
+.keywordSearch label {
+  display: grid;
+  gap: .3rem;
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+}
+
+.keywordSearch :is(input, select, button),
+.taskExport {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  color: var(--forest);
+  background: white;
+  font: inherit;
+}
+
+.keywordSearch label :is(input:not([type='checkbox']), select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.keywordSearch button, .taskExport { cursor: pointer; }
+
+.keywordResult {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1.4rem;
+}
+
+.taskList {
+  display: grid;
+  gap: .7rem;
+  margin-block: .6rem 0;
+  padding-inline-start: 1.35rem;
+}
+
+.taskList li {
+  overflow-wrap: anywhere;
+}
+
+.taskList strong {
+  display: block;
+}

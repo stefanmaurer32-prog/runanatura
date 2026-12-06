@@ -1,3 +1,4 @@
+import { MemberNavigation, memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { courseRatingsPath, listOwnCourseRatings } from '../../../../../lib/runa-course-ratings';
@@ -19,7 +20,7 @@ export default async function CourseRatingsPage({ searchParams }: {
   const data = await listOwnCourseRatings(member, page).catch(() => null);
 
   return <section className={styles.members}>
-    <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
     <h1>Meine Bewertungen</h1>
     {meldung === 'entfernt' && <p role="status">Deine Bewertung wurde entfernt.</p>}
     {meldung === 'fehler' && <p role="alert">Deine Bewertung konnte gerade nicht entfernt werden.</p>}
@@ -34,9 +35,9 @@ export default async function CourseRatingsPage({ searchParams }: {
           </form>
         </li>)}
       </ul>}
-    {data && (page > 1 || page < data.pages) && <nav className={styles.materialActions} aria-label="Seiten">
+    {data && (page > 1 || page < data.pages) && <MemberNavigation aria-label="Seiten">
       {page > 1 && <Link href={`?seite=${page - 1}`}>Vorherige Seite</Link>}
       {page < data.pages && <Link href={`?seite=${page + 1}`}>Nächste Seite</Link>}
-    </nav>}
+    </MemberNavigation>}
   </section>;
 }
