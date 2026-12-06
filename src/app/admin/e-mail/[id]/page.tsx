@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import { publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
+import { getPublishedCmsSnapshot } from '../../../../lib/published-cms-snapshot';
+import { sitemapOrigin } from '../../../../lib/site-sitemap';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
@@ -26,12 +29,17 @@ export default async function EmailTemplatePage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ meldung?: string; vor?: string }>;
 }) {
   const [{ id }, { meldung, vor }, { supabase }] = await Promise.all([params, searchParams, requireAdminSectionUser()]);
+  const origin = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
+  const faq = origin ? await getPublishedCmsSnapshot('faq') : null;
+  const faqLinks = origin ? publishedFaqQuestions(faq?.sections).map(item => ({
+    title: item.title, url: new URL(`/faq#frage-${encodeURIComponent(item.id)}`, origin).href,
+  })) : [];
   const placeholders = loadEmailPlaceholders(supabase).catch(() => null);
   if (id === 'neu') {
     return <section className={styles.members}>
       <Link href="/admin/e-mail">Zu den E-Mail-Vorlagen</Link>
       <h1>Neue E-Mail-Vorlage</h1>
-      <TemplateEditor id={null} revision={null} initial={blankDraft} initialSegment="eigene" placeholders={await placeholders} />
+      <TemplateEditor id={null} revision={null} initial={blankDraft} initialSegment="eigene" placeholders={await placeholders} faqLinks={faqLinks} />
     </section>;
   }
   if (!isLessonId(id)) notFound();
@@ -71,7 +79,7 @@ export default async function EmailTemplatePage({ params, searchParams }: {
             <p className={styles.notice}>Diese Vorlage ist ein Entwurf für die spätere Anbindung. Die aktiven Sicherheitseinstellungen des Login-Systems werden hier nicht verändert.</p>
           )}
           <TemplateEditor key={template.revision} {...current} initial={{ ...blankDraft, ...template.draft }}
-            initialSegment={template.segment} placeholders={await placeholders} />
+            initialSegment={template.segment} placeholders={await placeholders} faqLinks={faqLinks} />
           <section className={styles.view}>
             <h2>Gespeicherte Vorlage verwalten</h2>
             <p>{template.released ? 'Eine Fassung ist freigegeben.' : 'Bisher ist nur ein Entwurf gespeichert.'} Die Freigabe bezieht sich auf den zuletzt gespeicherten Entwurf.</p>

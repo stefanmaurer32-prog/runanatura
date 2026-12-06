@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { publishedFaqQuestions } from '../../lib/cms-faq-catalog';
 import CmsFaq from '../../components/CmsFaq';
 import CmsFaqSearch from '../../components/CmsFaqSearch';
 import { notFound } from 'next/navigation';
@@ -433,11 +434,23 @@ function Action({
 // ALLGEMEINE CMS ABSCHNITTE
 // ============================================
 
+async function FaqReference({ reference }: { reference?: string | null }) {
+  if (!reference) return null;
+  const faq = await getPublishedCmsSnapshot('faq');
+  const question = publishedFaqQuestions(faq?.sections).find(item => item.id === reference);
+  if (!question) return null;
+  return <CmsFaq question={question.title} answer={question.content}>
+    <Action section={{ ...question, section_key: question.id }} />
+  </CmsFaq>;
+}
+
 function GenericSection({
   section
 }: {
   section: Section;
 }) {
+
+  if (section.section_type === 'faq-reference') return <FaqReference reference={section.content} />;
 
   if (section.section_type === 'faq') {
     return <CmsFaq id={section.id ? `frage-${section.id}` : undefined} question={section.title} answer={section.content}>

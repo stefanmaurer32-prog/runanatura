@@ -1,6 +1,7 @@
 
 'use client';
 
+import { publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import faqStarters from '../../../../lib/cms-faq-starters.json';
 import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
@@ -75,6 +76,7 @@ const sectionTypes = [
   { value: 'image', label: 'Bildbereich' },
   { value: 'image-text', label: 'Bild und Text' },
   { value: 'quote', label: 'Zitat' },
+  { value: 'faq-reference', label: 'Frage aus zentraler FAQ' },
   { value: 'faq', label: 'FAQ-Frage mit Antwort' },
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
@@ -85,7 +87,8 @@ export default function ContentEditor() {
 
   const [supabase] = useState(() => createClient());
 
-  const [publishedFaqIds, setPublishedFaqIds] = useState<string[]>([]);
+  const [faqCatalog, setFaqCatalog] = useState<ReturnType<typeof publishedFaqQuestions>>([]);
+  const publishedFaqIds = faqCatalog.map(item => item.id);
   const [faqLinkMessage, setFaqLinkMessage] = useState('');
   const [page, setPage] = useState<Page | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
@@ -192,9 +195,9 @@ export default function ContentEditor() {
   }, [supabase, pageId]);
 
   useEffect(() => {
-    setPublishedFaqIds([]);
+    setFaqCatalog([]);
     setFaqLinkMessage('');
-    if (!allowed || page?.slug !== 'faq' || page.status === 'archived') return;
+    if (!allowed || !page || page.status === 'archived') return;
 
     let active = true;
     void supabase.from('cms_published_pages').select('snapshot').eq('slug', 'faq').maybeSingle()
@@ -204,13 +207,7 @@ export default function ContentEditor() {
           setFaqLinkMessage('Die veröffentlichten FAQ-Links konnten nicht geprüft werden.');
           return;
         }
-        const liveSections = data?.snapshot?.sections;
-        if (!Array.isArray(liveSections)) return;
-        setPublishedFaqIds(liveSections.flatMap(section =>
-          section?.section_type === 'faq' && section.visible !== false &&
-          typeof section.id === 'string' && typeof section.title === 'string' && section.title.trim() &&
-          typeof section.content === 'string' && section.content.trim() ? [section.id] : []
-        ));
+        setFaqCatalog(publishedFaqQuestions(data?.snapshot?.sections));
       });
 
     return () => { active = false; };
@@ -746,7 +743,11 @@ export default function ContentEditor() {
 
           {sections
             .filter((section) => section.visible)
-            .map((section) => section.section_type === 'faq' ? (
+            .map((section) => section.section_type === 'faq-reference' ? (() => {
+              const question = faqCatalog.find(item => item.id === section.content);
+              return question ? <CmsFaq key={section.id} question={question.title} answer={question.content} />
+                : <p key={section.id}>Die ausgewählte FAQ-Frage ist derzeit nicht veröffentlicht.</p>;
+            })() : section.section_type === 'faq' ? (
               <CmsFaq key={section.id} question={section.title} answer={section.content}>
                 {section.button_text && section.button_url && (
                   <button className="btn" type="button" disabled>{section.button_text}</button>
@@ -928,6 +929,17 @@ export default function ContentEditor() {
                 style={inputStyle}
               />
 
+              {section.section_type === 'faq-reference' ? (
+                <label>Veröffentlichte FAQ-Frage
+                  <select value={section.content ?? ''} style={inputStyle}
+                    onChange={event => updateSection(section.id, { content: event.target.value })}>
+                    <option value="">Frage auswählen</option>
+                    {section.content && !publishedFaqIds.includes(section.content) &&
+                      <option value={section.content}>Frage derzeit unveröffentlicht oder entfernt</option>}
+                    {faqCatalog.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}
+                  </select>
+                </label>
+              ) : <>
               <label>{section.section_type === 'faq' ? 'Antwort' : 'Seiteninhalt / Text'}</label>
 
               <textarea
@@ -946,6 +958,8 @@ export default function ContentEditor() {
                   resize: 'vertical',
                 }}
               />
+
+              </>}
 
               <label>Bild aus Medienbibliothek</label>
 

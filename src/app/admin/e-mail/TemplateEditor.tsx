@@ -11,9 +11,10 @@ import editorStyles from './email.module.css';
 import { saveEmailDraft } from './actions';
 import EmailPreviewCard from './EmailPreviewCard';
 
-export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders }: {
+export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders, faqLinks }: {
   id: string | null; revision: number | null; initial: EmailDraft; initialSegment: EmailSegment;
   placeholders: EmailPlaceholder[] | null;
+  faqLinks: { title: string; url: string }[];
 }) {
   const [draft, setDraft] = useState(initial);
   const [segment, setSegment] = useState(initialSegment);
@@ -86,7 +87,18 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
             <label><span id="email-body-label">E-Mail-Text</span>
               <textarea aria-labelledby="email-body-label" ref={fieldRef('body')} name="body" rows={13} maxLength={16000} value={draft.body} onChange={event => update('body', event.target.value)} />
             </label>
-            <details>
+            <label>Veröffentlichte FAQ-Frage als Button verlinken
+              <select value="" disabled={!faqLinks.length || Boolean(draft.buttonUrl)} onChange={event => {
+                const selected = faqLinks.find(item => item.url === event.target.value);
+                if (!selected) return;
+                setDraft(current => ({ ...current, buttonLabel: current.buttonLabel || 'Antwort ansehen', buttonUrl: selected.url }));
+                document.getElementById('email-button-options')?.setAttribute('open', '');
+              }}>
+                <option value="">{draft.buttonUrl ? 'Buttonlink bereits belegt' : faqLinks.length ? 'Frage auswählen' : 'Keine veröffentlichten FAQ-Links verfügbar'}</option>
+                {faqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
+              </select>
+            </label>
+            <details id="email-button-options">
               <summary>Gestaltung und Button</summary>
               <div className={editorStyles.fields}>
                 <label>Buttonbeschriftung<input ref={fieldRef('buttonLabel')} name="buttonLabel" maxLength={80} value={draft.buttonLabel} onChange={event => update('buttonLabel', event.target.value)} /></label>
