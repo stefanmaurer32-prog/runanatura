@@ -85,6 +85,8 @@ export default function ContentEditor() {
 
   const [supabase] = useState(() => createClient());
 
+  const [publishedFaqIds, setPublishedFaqIds] = useState<string[]>([]);
+  const [faqLinkMessage, setFaqLinkMessage] = useState('');
   const [page, setPage] = useState<Page | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
@@ -188,6 +190,41 @@ export default function ContentEditor() {
 
     void init();
   }, [supabase, pageId]);
+
+  useEffect(() => {
+    setPublishedFaqIds([]);
+    setFaqLinkMessage('');
+    if (!allowed || page?.slug !== 'faq' || page.status === 'archived') return;
+
+    let active = true;
+    void supabase.from('cms_published_pages').select('snapshot').eq('slug', 'faq').maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setFaqLinkMessage('Die veröffentlichten FAQ-Links konnten nicht geprüft werden.');
+          return;
+        }
+        const liveSections = data?.snapshot?.sections;
+        if (!Array.isArray(liveSections)) return;
+        setPublishedFaqIds(liveSections.flatMap(section =>
+          section?.section_type === 'faq' && section.visible !== false &&
+          typeof section.id === 'string' && typeof section.title === 'string' && section.title.trim() &&
+          typeof section.content === 'string' && section.content.trim() ? [section.id] : []
+        ));
+      });
+
+    return () => { active = false; };
+  }, [allowed, page?.id, page?.slug, page?.status, page?.published_at, supabase]);
+
+  async function copyFaqLink(path: string) {
+    try {
+      await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
+      setFaqLinkMessage('Direktlink kopiert.');
+    } catch {
+      setFaqLinkMessage('Kopieren war nicht möglich. Öffne den Direktlink und kopiere die Adresse im Browser.');
+    }
+  }
+
 
   useEffect(() => {
     if (!allowed) return;
@@ -699,6 +736,8 @@ export default function ContentEditor() {
         </div>
       )}
 
+      {page.slug === 'faq' && <p role="status">{faqLinkMessage}</p>}
+
       {preview ? (
         <div style={cardStyle}>
           <p style={{ color: '#98603C' }}>
@@ -828,6 +867,15 @@ export default function ContentEditor() {
                   Löschen
                 </button>
               </div>
+
+              {page.slug === 'faq' && publishedFaqIds.includes(section.id) && (
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '15px' }}>
+                  <Link href={`/faq#frage-${encodeURIComponent(section.id)}`}>Veröffentlichte Frage öffnen</Link>
+                  <button type="button" style={smallButton} onClick={() => copyFaqLink(`/faq#frage-${encodeURIComponent(section.id)}`)}>
+                    Direktlink kopieren
+                  </button>
+                </div>
+              )}
 
               <label>Art des Inhaltsbereichs</label>
 
