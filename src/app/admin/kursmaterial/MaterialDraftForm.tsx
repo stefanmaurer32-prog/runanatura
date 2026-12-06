@@ -82,6 +82,9 @@ export default function MaterialDraftForm({
             onClick={clearRecovery}>Zwischenspeicher verwerfen</button>
         </div>
       </div>}
+      {overStorageLimit && <p className={styles.notice}>
+        Der Entwurf ist zu gross zum Speichern. <a href={`#${storageId}`}>Speicherbelegung und umfangreichste Lektionen ansehen</a>
+      </p>}
       {draft.chapters && <label>
         Lernformat
         <select name="format" value={draft.workbook ? 'workbook' : 'lesson'} onChange={event => {
