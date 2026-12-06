@@ -439,7 +439,9 @@ function GenericSection({
 }) {
 
   if (section.section_type === 'faq') {
-    return <CmsFaq question={section.title} answer={section.content}><Action section={section} /></CmsFaq>;
+    return <CmsFaq id={section.id ? `frage-${section.id}` : undefined} question={section.title} answer={section.content}>
+      <Action section={section} />
+    </CmsFaq>;
   }
 
   if (
