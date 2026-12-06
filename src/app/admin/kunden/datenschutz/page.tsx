@@ -270,7 +270,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
           : selected.status === 'closed' ? (
             report?.data ? <p style={{ whiteSpace: 'pre-wrap' }}>{report.data.body}</p> : <p>Kein Entwurf vorhanden.</p>
           ) : <ReportDraftForm key={`${selected.id}-${report?.data?.revision ?? 0}`}
-            caseId={selected.id} reference={selected.reference} initial={report?.data?.body ?? ''}
+            caseId={selected.id} reference={selected.reference} date={dateLabel(today)}
+            requestType={kinds[selected.request_kind] ?? selected.request_kind} initial={report?.data?.body ?? ''}
             revision={report?.data?.revision ?? 0} />}
       </section>
       <h3>Bearbeitungsverlauf</h3>
