@@ -82,7 +82,10 @@ const sectionTypes = [
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
 
-export default function ContentEditor({ pageId }: { pageId: string }) {
+export default function ContentEditor({ pageId, compassOptions }: {
+  pageId: string;
+  compassOptions?: { href: string; title: string }[] | null;
+}) {
 
   const [supabase] = useState(() => createClient());
 
@@ -106,6 +109,8 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(false);
   const [newType, setNewType] = useState('text');
+  const [compassHref, setCompassHref] = useState('');
+  const selectedCompass = compassOptions?.find(option => option.href === compassHref) ?? compassOptions?.[0];
   const [ready, setReady] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [revisions, setRevisions] = useState<Revision[]>([]);
@@ -1155,15 +1160,24 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
             >
               + Inhaltsbereich hinzufügen
             </button>
-            <button type="button" className="btn" disabled={busy || !ready} onClick={() => addSection({
-              section_type: 'cta',
-              title: 'Runa Natur Kompass',
-              button_text: 'Kompass starten',
-              button_url: '/natur-kompass',
-            })}>
-              + Kompass-Verweis hinzufügen
-            </button>
-            <p>Der Button führt zum veröffentlichten öffentlichen Kompass. Titel und Buttontext kannst du im Entwurf ändern.</p>
+            {selectedCompass ? <>
+              <label htmlFor="cms-compass">Öffentlichen Kompass auswählen</label>
+              <select id="cms-compass" value={selectedCompass.href} style={inputStyle}
+                disabled={busy} onChange={event => setCompassHref(event.target.value)}>
+                {compassOptions?.map(option => <option key={option.href} value={option.href}>
+                  {option.title} ({option.href})
+                </option>)}
+              </select>
+              <button type="button" className="btn" disabled={busy || !ready} onClick={() => addSection({
+                section_type: 'cta',
+                title: selectedCompass.title,
+                button_text: 'Kompass starten',
+                button_url: selectedCompass.href,
+              })}>
+                + Kompass-Verweis hinzufügen
+              </button>
+            </> : compassOptions === null ? <p>Kompass-Auswahl konnte nicht geladen werden. Lade die Seite erneut.</p>
+              : compassOptions && <p>Veröffentliche zuerst einen sichtbaren öffentlichen Kompass, um ihn hier auszuwählen.</p>}
           </div>
 
           <button
