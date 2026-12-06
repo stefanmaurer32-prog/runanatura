@@ -1,6 +1,7 @@
 
 'use client';
 
+import faqStarters from '../../../../lib/cms-faq-starters.json';
 import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -264,6 +265,32 @@ export default function ContentEditor() {
       newSection,
     ]);
 
+    setDirty(true);
+    setMessage('');
+  }
+
+  const missingFaqStarters = page?.slug === 'faq'
+    ? faqStarters.filter(starter => !sections.some(section => section.section_key === starter.key))
+    : [];
+
+  function addFaqStarters() {
+    if (busy || !ready || missingFaqStarters.length === 0) return;
+
+    setSections(previous => {
+      const existing = new Set(previous.map(section => section.section_key));
+      const additions = missingFaqStarters.filter(starter => !existing.has(starter.key));
+      return [...previous, ...additions.map(({ key, ...starter }, index): Section => ({
+        ...starter,
+        id: crypto.randomUUID(),
+        page_id: pageId,
+        section_key: key,
+        section_type: 'faq',
+        subtitle: '',
+        image_url: '',
+        visible: true,
+        sort_order: previous.length + index + 1,
+      }))];
+    });
     setDirty(true);
     setMessage('');
   }
@@ -981,6 +1008,12 @@ export default function ContentEditor() {
 
           <div style={cardStyle}>
             <h2>Inhaltsbereich hinzufügen</h2>
+
+            {missingFaqStarters.length > 0 && (
+              <button className="btn" type="button" onClick={addFaqStarters} disabled={busy || !ready}>
+                FAQ-Startfragen in den Entwurf übernehmen ({missingFaqStarters.length})
+              </button>
+            )}
 
             <select
               value={newType}
