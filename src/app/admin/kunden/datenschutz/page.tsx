@@ -6,21 +6,28 @@ import { privacyDeadlinePlan } from '../../../../lib/privacy-deadline-plan';
 import type { Metadata } from 'next';
 import { revokeReportDownload } from './download-actions';
 import ReportDownloadAccess from './ReportDownloadAccess';
+import AccountFactorSetup from '../../../../components/AccountFactorSetup';
 import PrivacyCaseNoteForm from './PrivacyCaseNoteForm';
 import ReportDraftForm from './ReportDraftForm';
 import DeadlineNoticePreview from './DeadlineNoticePreview';
 import IntakeNoticePreview from './IntakeNoticePreview';
+import PrivacyIntakeDates from './PrivacyIntakeDates';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, recordPrivacyReportDelivery, recordPrivacyReportDeliveryFeedback, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
-import { channels, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
+import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, recordPrivacyReportDelivery, recordPrivacyReportDeliveryFeedback, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase, updatePrivacyPostalAddress } from './actions';
+import { caseViews, channels, privacyReturnContext, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
 const messages: Record<string, string> = {
+  'vorgang-nummer': 'Gib eine gültige Vorgangsnummer ein.',
+  'vorgang-nicht-gefunden': 'Zu dieser Vorgangsnummer wurde kein Fall gefunden.',
+  'vorgang-suchfehler': 'Die Vorgangssuche konnte nicht ausgeführt werden. Versuche es erneut.',
+  'anschrift-fehler': 'Die Anschrift konnte nicht gespeichert werden. Prüfe die aktuelle Fassung des Vorgangs.',
+  'anschrift-gespeichert': 'Die Anschrift wurde gespeichert.',
   code: 'Der Anmeldecode konnte nicht bestätigt werden.',
   mfa: 'Bestätige zuerst den zweiten Anmeldefaktor.',
   eingaben: 'Prüfe die Pflichtfelder. Die Frist darf frühestens am Eingangstag beginnen.',
@@ -44,13 +51,6 @@ const messages: Record<string, string> = {
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
 };
-const caseViews = [
-  { key: 'offen', label: 'Offen' },
-  { key: 'heute', label: 'Heute fällig' },
-  { key: 'ueberfaellig', label: 'Überfällig' },
-  { key: 'archiv', label: 'Abgeschlossen' },
-] as const;
-
 const deadlineLabels = {
   before_receipt: 'Vor Eingang des Begehrens',
   past: 'Termin verstrichen',
@@ -86,13 +86,17 @@ export default async function PrivacyAdminPage({ searchParams }: {
       <h1>Datenschutz & Auskunftsbegehren</h1>
       {message && <p role="status">{message}</p>}
       {assurance?.nextLevel === 'aal2' ? <form action={confirmPrivacyFactor} className={styles.card}>
+        {Array.from(privacyReturnContext(query), ([name, value]) =>
+          <input key={name} type="hidden" name={name} value={value} />
+        )}
         <div className={layout.fields}>
           <label>Code aus der Authenticator-App
             <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />
           </label>
         </div>
         <button className="btn">Code bestätigen</button>
-      </form> : <p>Für die Datenschutzverwaltung ist ein eingerichteter zweiter Anmeldefaktor erforderlich.</p>}
+      </form> : assurance?.currentLevel === 'aal1' ? <AccountFactorSetup />
+        : <p>Der Anmeldestatus konnte nicht geprüft werden. Melde dich erneut im Adminbereich an.</p>}
     </section>;
   }
 
@@ -116,13 +120,22 @@ export default async function PrivacyAdminPage({ searchParams }: {
   if (view === 'heute') list = list.eq('due_on', today);
   if (view === 'ueberfaellig') list = list.lt('due_on', today);
 
-  const [cases, detail, events] = await Promise.all([
+  const [cases, detail, events, recentIntake] = await Promise.all([
     list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
-      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,contact_address,contact_address_revision,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
       .eq('id', current).maybeSingle(),
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method,notice_sent_on')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
+    !current ? supabase.from('runa_privacy_intake_notifications')
+      .select('case_id,queued_at,runa_privacy_cases!inner(reference,request_kind,status)')
+      .eq('event_key', 'privacy_intake_customer').neq('runa_privacy_cases.status', 'closed')
+      .order('queued_at', { ascending: false }).order('case_id').limit(10)
+      .overrideTypes<Array<{
+        case_id: string;
+        queued_at: string;
+        runa_privacy_cases: { reference: number | string; request_kind: string };
+      }>, { merge: false }>() : null,
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
@@ -214,17 +227,42 @@ export default async function PrivacyAdminPage({ searchParams }: {
     <Link href="/admin">Zur Kundenverwaltung</Link>
     <h1>Datenschutz & Auskunftsbegehren</h1>
     {message && <p role="status">{message}</p>}
+    <form action={findPrivacyCase} className={styles.card} aria-label="Datenschutzvorgang suchen">
+      <div className={layout.fields}>
+        <label>Vorgangsnummer
+          <input name="reference" type="text" inputMode="numeric" autoComplete="off" maxLength={32} required />
+        </label>
+      </div>
+      <button className="btn">Vorgang öffnen</button>
+    </form>
+    {recentIntake && <section className={styles.card} aria-labelledby="recent-privacy-intake">
+      <h2 id="recent-privacy-intake">Letzte digitale Eingänge</h2>
+      {recentIntake.error ? <p role="alert">Die letzten Eingänge konnten nicht geladen werden.</p>
+        : recentIntake.data?.length ? <ul>
+          {recentIntake.data.map(item => {
+            const privacyCase = item.runa_privacy_cases;
+            return <li key={item.case_id}>
+              <Link href={`${hrefFor(view, page, item.case_id)}#eingangsnachrichten`}>Vorgang {privacyCase.reference}</Link>
+              {' · '}{kinds[privacyCase.request_kind]}{' · '}
+              <time dateTime={item.queued_at}>{dateTime.format(new Date(item.queued_at))}</time>
+            </li>;
+          })}
+        </ul> : <p>Es gibt keine offenen digitalen Eingänge mit vorbereiteten Nachrichten.</p>}
+    </section>}
     {cases.error ? <p role="alert">Die Datenschutzfälle konnten nicht geladen werden.</p> : <>
-      <form action={createPrivacyCase} className={styles.card}>
+      <form key={query.meldung === 'erfasst' ? current : undefined} action={createPrivacyCase} className={styles.card}>
         <h2>Fall erfassen</h2>
         <div className={layout.fields}>
           <label>Art des Begehrens<select name="request_kind">{options(kinds)}</select></label>
           <label>Eingangskanal<select name="intake_channel">{options(channels)}</select></label>
           <label>Vorname<input name="first_name" required maxLength={120} /></label>
           <label>Nachname<input name="last_name" required maxLength={120} /></label>
+          <label>Anschrift (freiwillig, falls erforderlich)<textarea name="contact_address" autoComplete="street-address" rows={3} maxLength={500} /></label>
           <label>Kontakt-E-Mail<input type="email" name="contact_email" required maxLength={254} /></label>
-          <label>Eingangsdatum<input type="date" name="received_on" required defaultValue={today} /></label>
-          <label>Bearbeitungsfrist<input type="date" name="due_on" required /></label>
+          <PrivacyIntakeDates today={today} />
+          <label>Bemerkungen zum Begehren (freiwillig)
+            <textarea name="request_message" rows={4} maxLength={1500} />
+          </label>
         </div>
         <button className="btn">Fall erfassen</button>
       </form>
@@ -264,6 +302,18 @@ export default async function PrivacyAdminPage({ searchParams }: {
           caseId={selected.id} dueOn={selected.due_on} receivedOn={selected.received_on} today={today} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
             body: delayBody.text, released: Boolean(delayTemplate.data.released) }} />
         : <p role="status">Die Vorschau benötigt eine eindeutige <Link href="/admin/e-mail">E-Mail-Vorlage</Link> mit Betreff, Nachricht und gültigen Platzhaltern.</p>)}
+      {selected.status !== 'closed' ? <form action={updatePrivacyPostalAddress}>
+        <input type="hidden" name="id" value={selected.id} />
+        <input type="hidden" name="contact_address_revision" value={selected.contact_address_revision} />
+        <label>Anschrift (freiwillig)
+          <textarea key={`${selected.id}-${selected.contact_address_revision}`} name="contact_address" autoComplete="street-address"
+            rows={3} maxLength={500} defaultValue={selected.contact_address ?? ''} />
+        </label>
+        <button className="btn">Anschrift speichern</button>
+      </form> : selected.contact_address && <div>
+        <strong>Anschrift</strong>
+        <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.contact_address}</p>
+      </div>}
       {selected.request_message && <div>
         <h3>Bemerkungen zum Begehren</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>
@@ -366,7 +416,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           </ul>}
         </>}
       </section>}
-      {notices && <section aria-label="Eingangsnachrichten">
+      {notices && <section id="eingangsnachrichten" aria-label="Eingangsnachrichten">
         <h3>Eingangsnachrichten</h3>
         {notices.error ? <p role="alert">Die vorbereiteten Nachrichten konnten nicht geladen werden.</p>
           : notices.data?.length ? <>

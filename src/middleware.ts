@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { securityRouteFor, verifiedAuthenticatorFactors } from './lib/account-mfa';
 import { readPublicCmsRedirect } from './lib/cms-redirects';
 
 type CookieToSet = {
@@ -46,7 +47,20 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  const securityRoute = securityRouteFor(request.nextUrl.pathname);
+  if (securityRoute && user && verifiedAuthenticatorFactors(user).length > 0) {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (data?.currentLevel !== 'aal2') {
+      const target = request.nextUrl.clone();
+      target.pathname = securityRoute;
+      target.search = '';
+      target.searchParams.set('weiter', request.nextUrl.pathname + request.nextUrl.search);
+      const challenge = NextResponse.redirect(target, 303);
+      for (const cookie of response.cookies.getAll()) challenge.cookies.set(cookie);
+      return challenge;
+    }
+  }
 
   return response;
 }

@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { readCompassAlignment } from './compass-alignment';
 import { cache } from 'react';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { compassHref, compassSlugValid, readCompass, type CompassDefinition, type CompassDestination } from './compass-definition';
@@ -45,15 +46,23 @@ export async function getPublishedCompass(slug: string) {
   return data as CompassPublication;
 }
 
+export async function publicCompassLinkOptions(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data, error } = await supabase.from(compassPublicationTable)
+    .select('slug,title:definition->>title').eq('audience', 'public').eq('visible', true).order('slug');
+  if (error) return null;
+  return data.flatMap(row => compassSlugValid(row.slug) && typeof row.title === 'string' && row.title.trim()
+    ? [{ href: compassHref(row.slug), title: row.title }] : []);
+}
+
 export const publicCompassFeatures = cache(async () => {
   try {
     const { data, error } = await publicClient().from(compassPublicationTable)
-      .select('slug,title:definition->>title,subtitle:definition->>subtitle,in_navigation,on_home')
+      .select('slug,title:definition->>title,subtitle:definition->>subtitle,home_alignment:definition->>homeAlignment,in_navigation,on_home')
       .eq('audience','public').eq('visible',true).or('in_navigation.eq.true,on_home.eq.true').order('slug');
     if (error) throw error;
     return data.flatMap(row=>compassSlugValid(row.slug) && typeof row.title==='string' && row.title.trim() ? [{
       href:compassHref(row.slug),title:row.title,subtitle:typeof row.subtitle==='string' ? row.subtitle : '',
-      navigation:row.in_navigation === true,home:row.on_home === true
+      navigation:row.in_navigation === true,home:row.on_home === true,homeAlignment:readCompassAlignment(row.home_alignment)
     }] : []);
   } catch {
     return [];

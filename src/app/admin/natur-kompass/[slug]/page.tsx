@@ -46,6 +46,11 @@ export default async function EditCompass({params,searchParams}: {
       <div className={styles.materialActions}>
         <Link href={`/admin/natur-kompass/${slug}/vorschau`}>Gespeicherten Entwurf testen</Link>
         {live?.visible && <Link href={compassHref(slug)}>Veröffentlichung ansehen</Link>}
+        {live?.visible && live.audience === 'public' &&
+          <>
+            <Link href={{ pathname: '/admin/webseiten', query: { kompass: slug } }}>Auf einer Webseite platzieren</Link>
+            <Link href={{ pathname: '/admin/e-mail/neu', query: { kompass: slug } }}>In neuer E-Mail-Vorlage verwenden</Link>
+          </>}
       </div>
       <form action={publishCompass.bind(null,slug,record.revision)} className={styles.materialActions}>
         <button type="submit" name="operation" value="publish" className={styles.primary}>Gespeicherten Entwurf veröffentlichen</button>

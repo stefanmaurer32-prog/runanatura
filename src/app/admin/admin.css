@@ -46,23 +46,9 @@
   color: var(--admin-brown);
 }
 
-.rn-admin .rn-admin-sidebar a,
-.rn-admin-nav-item {
-  display: block;
-  padding: 12px;
+.rn-admin .rn-admin-nav-item {
+  display: flex;
   margin: 4px 0;
-  font-size: 13px;
-  border: none;
-  border-radius: 10px;
-}
-
-.rn-admin-nav-item {
-  color: #53634B;
-}
-
-.rn-admin .rn-admin-nav-active {
-  background: var(--admin-olive);
-  color: white;
 }
 
 .rn-admin-sidebar-bottom {
@@ -236,7 +222,7 @@
     border-bottom: 1px solid #B6C0A1;
   }
 
-  .rn-admin-nav-item {
+  .rn-admin .rn-admin-nav-item:not([aria-current]) {
     display: none;
   }
 

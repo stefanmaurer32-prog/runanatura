@@ -1,3 +1,5 @@
+import { readCompassAlignment, type CompassAlignment } from './compass-alignment';
+
 export const questionKinds = {
   single: 'Einzelauswahl', multiple: 'Mehrfachauswahl', scale: 'Bewertungsskala',
   binary: 'Ja / Nein', text: 'Freitext', image: 'Bildauswahl', goals: 'Persönliche Ziele'
@@ -21,6 +23,7 @@ export type CompassRecommendation = {
 };
 export type CompassDefinition = {
   title: string; subtitle: string; intro: string; closing: string; image: string; button: string; resultLimit: number;
+  homeAlignment?: CompassAlignment;
   questions: CompassQuestion[]; themes: CompassTheme[]; goals: CompassGoal[]; recommendations: CompassRecommendation[];
 };
 export type CompassAnswers = Record<string, string[]>;
@@ -46,7 +49,7 @@ const unique = (items: { id: string }[]) => new Set(items.map(item => item.id)).
 export function readCompass(value: unknown): CompassDefinition | null {
   if (!isObject(value)) return null;
   const d = value as CompassDefinition;
-  if (!isText(d.title,120) || !d.title.trim() || !isText(d.subtitle,180) || !isText(d.intro,4000)
+  if ((d.homeAlignment !== undefined && !readCompassAlignment(d.homeAlignment)) || !isText(d.title,120) || !d.title.trim() || !isText(d.subtitle,180) || !isText(d.intro,4000)
     || !isText(d.closing,1800) || !isText(d.button,65) || !imagePath(d.image) || !isNumber(d.resultLimit,1,12)
     || !Array.isArray(d.themes) || !Array.isArray(d.goals) || !Array.isArray(d.questions) || !Array.isArray(d.recommendations)) return null;
   if (!d.themes.every(t=>isObject(t) && isId(t.id) && isText(t.title,160) && isText(t.description,2000)

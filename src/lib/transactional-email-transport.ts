@@ -49,7 +49,7 @@ export function composeTransactionalEmail(
     : draft.font === 'system' ? 'Arial,sans-serif' : 'Comfortaa,Arial,sans-serif';
   const image = safeEmailPreviewImage(draft.imageUrl);
   const faqOrigin = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
-  const body = emailFaqSegments(content.body.text, faqOrigin ? [siteOrigin, faqOrigin] : [siteOrigin])
+  const body = emailFaqSegments(content.body.text, faqOrigin ? [siteOrigin, faqOrigin] : [siteOrigin], true)
     .map(part => part.url ? `<a href="${escapeHtml(part.url)}">${escapeHtml(part.text)}</a>`
       : escapeHtml(part.text).replace(/\r?\n/g, '<br>')).join('');
   const logo = draft.showLogo ? `<img src="${escapeHtml(new URL('/images/logo.png', siteOrigin).href)}" width="135" alt="Runa Natura">` : '';

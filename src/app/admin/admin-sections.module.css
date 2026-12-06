@@ -11,7 +11,6 @@
 }
 
 .sectionNav { margin-block: 1.25rem 0.75rem; }
-.sectionNav .breadcrumbs { color: var(--olive); }
 .sectionNav ul { list-style: none; padding: 0; margin: 0.45rem 0 0; }
 
 @media (max-width: 760px) {
@@ -27,26 +26,31 @@
   align-items: center;
 }
 
-.breadcrumbs a,
 .page a { color: var(--olive); text-decoration: underline; text-underline-offset: 0.18em; }
 
-.sectionNav li a,
+.navLink,
 .weekLinks a {
   display: inline-flex;
   min-height: 2.65rem;
   align-items: center;
   padding: 0.4rem 0.7rem;
   border-radius: 0.55rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #c8d4bd);
   background: var(--paper);
-  color: var(--forest);
+  color: var(--forest, #293c20);
   font-size: 0.95rem;
   text-decoration: none;
 }
 
-.sectionNav li a[aria-current='page'] { color: white; background: var(--olive); border-color: var(--olive); }
+.navLink { background: #fff; }
+a.navLink:hover,
+.navLink[aria-current='page'] { border-color: var(--olive, #465d34); }
+.navLink[aria-current='page'] { font-weight: 700; box-shadow: inset 0 0 0 1px var(--olive, #465d34); }
+.navLink[aria-disabled='true'] { color: #62675d; }
+
+.navLink:focus-visible,
 .sectionNav a:focus-visible,
-.page a:focus-visible { outline: 3px solid var(--olive); outline-offset: 3px; }
+.page a:focus-visible { outline: 3px solid var(--olive, #465d34); outline-offset: 3px; }
 
 .page { padding-block: 0.75rem 3rem; }
 .page h1 { margin: 0 0 1rem; font-size: clamp(1.85rem, 4vw, 2.55rem); overflow-wrap: anywhere; }

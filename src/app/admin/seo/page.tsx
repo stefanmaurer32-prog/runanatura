@@ -92,11 +92,16 @@ export default async function SeoAdminPage({ searchParams }: {
     links: (row: typeof pages[number]) => row.linkIssues.length > 0,
     sitemap: (row: typeof pages[number]) => row.sitemapStatus === 'missing'
   };
+  const faq = pages.find(row => row.page.slug === 'faq')?.page.id;
+  const editorHref = (id: string) => id === faq
+    ? '/admin/webseitenverwaltung/faq' : `/admin/webseiten/${id}`;
+  const seoHref = (id: string) => id === faq
+    ? `/admin/webseitenverwaltung/faq/einstellungen#seo-${id}` : `/admin/webseiten#seo-${id}`;
   const visible = pages.filter(matches[selected]);
   const tasks = visible.flatMap(({ page, task }) => task ? [{
     id: page.id, title: page.title, path: page.slug === '/' ? '/' : `/${page.slug}`,
     priority: task.priority, label: task.label,
-    href: task.action === 'review' ? `/admin/webseiten/${page.id}` : `/admin/webseiten#seo-${page.id}`
+    href: task.action === 'review' ? editorHref(page.id) : seoHref(page.id)
   }] : []).sort((left, right) => left.priority - right.priority);
 
   return (
@@ -196,20 +201,20 @@ export default async function SeoAdminPage({ searchParams }: {
                   {linkIssues.map(({ label, url, pageId, redirectTo, sectionId }, index) => <li key={`${url}-${index}`}>
                     <strong>{label}</strong> · {url} · {redirectTo
                       ? <>Weiterleitung auf {redirectTo}. Verlinke das Ziel direkt.</> : pageId
-                      ? <Link href={`/admin/webseiten/${pageId}`}>CMS-Entwurf des Ziels ansehen</Link>
+                      ? <Link href={editorHref(pageId)}>CMS-Entwurf des Ziels ansehen</Link>
                       : 'Ziel unter den bekannten Seiten nicht gefunden'}
-                    {sectionId && <> · <Link href={`/admin/webseiten/${page.id}#abschnitt-${encodeURIComponent(sectionId)}`}>Abschnitt bearbeiten</Link></>}
+                    {sectionId && <> · <Link href={`${editorHref(page.id)}#abschnitt-${encodeURIComponent(sectionId)}`}>Abschnitt bearbeiten</Link></>}
                   </li>)}
                 </ul>
-                <Link href={`/admin/webseiten/${page.id}`}>Verlinkung auf dieser Seite bearbeiten</Link>
+                <Link href={editorHref(page.id)}>Verlinkung auf dieser Seite bearbeiten</Link>
               </details>}
               <div className={seoStyles.previews}>
                 <SearchPreview label="Suchvorschau des Entwurfs" path={path} {...preview} />
                 {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" path={path} {...publicPreview} />}
               </div>
               <div className={seoStyles.actions}>
-                <Link href={`/admin/webseiten#seo-${page.id}`} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
-                {differs && !missing && <Link href={`/admin/webseiten/${page.id}`} aria-label={`Veröffentlichung von ${page.title} prüfen`}>
+                <Link href={seoHref(page.id)} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
+                {differs && !missing && <Link href={editorHref(page.id)} aria-label={`Veröffentlichung von ${page.title} prüfen`}>
                   Veröffentlichung prüfen
                 </Link>}
               </div>

@@ -19,7 +19,7 @@ export default function EmailPreviewCard({ draft, content, mobile, showButtonTar
       {image && <img className={editorStyles.cover} src={image} alt="" />}
       <h3>{content.subject.text || 'Ohne Betreff'}</h3>
       {content.preheader.text && <p><small>{content.preheader.text}</small></p>}
-      <p className={styles.materialText}>{emailFaqSegments(content.body.text, faqOrigin ? [faqOrigin] : []).map((part, index) =>
+      <p className={styles.materialText}>{emailFaqSegments(content.body.text, faqOrigin ? [faqOrigin] : [], true).map((part, index) =>
         part.url ? <a key={index} href={part.url}>{part.text}</a>
           : <span key={index}>{part.text}</span>)}</p>
       {content.buttonVisible && (

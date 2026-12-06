@@ -2,114 +2,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '../../lib/supabase/server';
-import { hubPath } from '../../lib/ai-hub/config';
-import { offerAdmin, websiteAdmin } from './admin-sections';
+import { adminModules, type AdminModule } from './admin-sections';
+import styles from './admin-sections.module.css';
 import './admin.css';
 
 export const dynamic = 'force-dynamic';
-
-type AdminModule = {
-  icon: string;
-  title: string;
-  description: string;
-  href?: string;
-};
-
-const modules: AdminModule[] = [
-  websiteAdmin,
-  offerAdmin,
-  {
-    icon: '👥',
-    title: 'Kundenverwaltung',
-    description: 'Datenschutz & Auskunftsbegehren verwalten',
-    href: '/admin/kunden/datenschutz'
-  },
-  {
-    icon: '🛍️',
-    title: 'Onlineshop',
-    description: 'Digitale und physische Produkte verwalten'
-  },
-  {
-    icon: '📦',
-    title: 'Bestellungen',
-    description: 'Digitale Bestellanfragen bearbeiten',
-    href: '/admin/bestellungen'
-  },
-  {
-    icon: '🧾',
-    title: 'Rechnungen & Finanzen',
-    description: 'Rechnungen und Zahlungen verwalten'
-  },
-  {
-    icon: '🎧',
-    title: 'Meditationsbibliothek',
-    description: 'Aufnahmen und Insight-Timer-Hörproben verwalten',
-    href: '/admin/audio'
-  },
-  {
-    icon: '💚',
-    title: 'Mitgliederbereich',
-    description: 'Kompass, Audiothek und Lernwelt öffnen',
-    href: '/mitglieder'
-  },
-  {
-    icon: '💚',
-    title: 'Mitgliedschaftspakete',
-    description: 'Pakete und zugehörige Freischaltungen verwalten',
-    href: '/admin/mitgliedschaften'
-  },
-  {
-    icon: '✉️',
-    title: 'Einladungen',
-    description: 'Einmalcodes für den Mitgliederbereich erstellen und widerrufen',
-    href: '/admin/einladungen'
-  },
-  {
-    icon: '📚',
-    title: 'Lernwelt',
-    description: 'Kurse, Arbeitsbücher, Lernmaterialien und Freischaltungen verwalten',
-    href: '/admin/kursmaterial'
-  },
-  {
-    icon: '🌿',
-    title: 'Kompass',
-    description: 'Fragen, Themen und Empfehlungen bearbeiten',
-    href: '/admin/natur-kompass'
-  },
-  {
-    icon: '💬',
-    title: 'Forum',
-    description: 'Themengruppen, Beiträge und Antworten verwalten',
-    href: '/admin/community'
-  },
-  {
-    icon: '✉️',
-    title: 'E-Mail-Verwaltung & Automatisierungen',
-    description: 'Kunden-E-Mails gestalten und Versandabläufe vorbereiten',
-    href: '/admin/e-mail'
-  },
-  {
-    icon: '✦',
-    title: 'KI-Unternehmenszentrale',
-    description: 'KI-Team, Anbieter und Modellvergleich verwalten',
-    href: hubPath
-  },
-  {
-    icon: '📊',
-    title: 'Statistiken',
-    description: 'Besucher, Umsatz und Buchungen auswerten'
-  },
-  {
-    icon: '🔗',
-    title: 'Schnittstellen',
-    description: 'Stripe (inkl. TWINT), Bexio und Brevo verbinden'
-  },
-  {
-    icon: '⚙️',
-    title: 'Einstellungen',
-    description: 'Allgemeine Systemeinstellungen'
-  }
-];
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -173,7 +70,7 @@ export default async function AdminPage() {
     'Administrator';
 
   const visibleModules: AdminModule[] = [
-    ...modules,
+    ...adminModules,
 
     ...(isSuperadmin
       ? [
@@ -206,7 +103,8 @@ export default async function AdminPage() {
 
         <Link
           href="/admin"
-          className="rn-admin-nav-active"
+          className={`rn-admin-nav-item ${styles.navLink}`}
+          aria-current="page"
         >
           🏠 Übersicht
         </Link>
@@ -218,14 +116,7 @@ export default async function AdminPage() {
             <Link
               key={module.title}
               href={module.href}
-              className="rn-admin-nav-item"
-              style={{
-                textDecoration: 'none',
-                cursor: 'pointer',
-                display: 'block',
-                color: '#293C20',
-                fontWeight: 600
-              }}
+              className={`rn-admin-nav-item ${styles.navLink}`}
             >
               {module.icon} {module.title}
 
@@ -244,11 +135,8 @@ export default async function AdminPage() {
 
             <span
               key={module.title}
-              className="rn-admin-nav-item"
-              style={{
-                opacity: 0.65,
-                cursor: 'default'
-              }}
+              className={`rn-admin-nav-item ${styles.navLink}`}
+              aria-disabled="true"
             >
               {module.icon} {module.title}
             </span>
@@ -385,7 +273,7 @@ export default async function AdminPage() {
                       color: '#FFFFFF'
                     }}
                   >
-                    Öffnen →
+                    {module.actionLabel ?? 'Öffnen →'}
                   </Link>
 
                 </>
