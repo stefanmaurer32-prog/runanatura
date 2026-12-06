@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { emailFaqSegments } from './email-faq-links';
+import { sitemapOrigin } from './site-sitemap';
 import { isEmailLink } from './email-placeholders';
 import { safeEmailPreviewImage, type EmailDraft, type renderEmailDraft } from './email-template';
 
@@ -46,7 +48,10 @@ export function composeTransactionalEmail(
   const font = draft.font === 'georgia' ? 'Georgia,serif'
     : draft.font === 'system' ? 'Arial,sans-serif' : 'Comfortaa,Arial,sans-serif';
   const image = safeEmailPreviewImage(draft.imageUrl);
-  const body = escapeHtml(content.body.text).replace(/\r?\n/g, '<br>');
+  const faqOrigin = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
+  const body = emailFaqSegments(content.body.text, faqOrigin ? [siteOrigin, faqOrigin] : [siteOrigin])
+    .map(part => part.url ? `<a href="${escapeHtml(part.url)}">${escapeHtml(part.text)}</a>`
+      : escapeHtml(part.text).replace(/\r?\n/g, '<br>')).join('');
   const logo = draft.showLogo ? `<img src="${escapeHtml(new URL('/images/logo.png', siteOrigin).href)}" width="135" alt="Runa Natura">` : '';
   const cover = image ? `<img src="${escapeHtml(new URL(image, siteOrigin).href)}" width="540" alt="" style="width:100%;height:auto">` : '';
   const action = button ? `<p><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:10px 18px;background:${accent};color:#fff;border-radius:8px;text-decoration:none">${escapeHtml(button.label)}</a></p>` : '';

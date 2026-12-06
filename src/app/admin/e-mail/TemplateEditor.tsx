@@ -87,6 +87,17 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
             <label><span id="email-body-label">E-Mail-Text</span>
               <textarea aria-labelledby="email-body-label" ref={fieldRef('body')} name="body" rows={13} maxLength={16000} value={draft.body} onChange={event => update('body', event.target.value)} />
             </label>
+            <label>FAQ-Link in den E-Mail-Text einfügen
+              <select value="" disabled={!faqLinks.length} onChange={event => {
+                const selected = faqLinks.find(item => item.url === event.target.value);
+                if (!selected || draft.body.split(/\s+/).includes(selected.url)) return;
+                const next = [draft.body.trimEnd(), `${selected.title}\n${selected.url}`].filter(Boolean).join('\n\n');
+                if (next.length <= placeholderFields.body.limit) update('body', next);
+              }}>
+                <option value="">{faqLinks.length ? 'Frage auswählen' : 'Keine veröffentlichten FAQ-Links verfügbar'}</option>
+                {faqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
+              </select>
+            </label>
             <label>Veröffentlichte FAQ-Frage als Button verlinken
               <select value="" disabled={!faqLinks.length || Boolean(draft.buttonUrl)} onChange={event => {
                 const selected = faqLinks.find(item => item.url === event.target.value);
@@ -126,7 +137,7 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
           <button type="button" className={mobile ? styles.primary : styles.secondary} aria-pressed={mobile} onClick={() => setMobile(true)}>Smartphone</button>
         </div>
         {issues.length > 0 && <ul aria-label="Hinweise zur Freigabe">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-        <EmailPreviewCard draft={draft} content={content} mobile={mobile} />
+        <EmailPreviewCard faqOrigin={faqLinks[0] ? new URL(faqLinks[0].url).origin : undefined} draft={draft} content={content} mobile={mobile} />
       </section>
     </>
   );
