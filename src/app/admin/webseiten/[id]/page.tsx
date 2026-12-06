@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createWebsiteLinkReview, directWebsiteRedirectUrl, type WebsiteRedirectDestination } from '../../../../lib/website-link-review';
+import { loadFaqPageUsage, type FaqPageUsage } from './faq-usage-actions';
 import { loadCmsRedirectOptions } from './redirect-actions';
 import { createClient } from '../../../../lib/supabase/client';
 
@@ -88,6 +89,8 @@ export default function ContentEditor() {
 
   const [supabase] = useState(() => createClient());
 
+  const [faqUsage, setFaqUsage] = useState<FaqPageUsage[] | null>(null);
+  const [faqUsageStatus, setFaqUsageStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [faqCatalog, setFaqCatalog] = useState<ReturnType<typeof publishedFaqQuestions>>([]);
   const publishedFaqIds = faqCatalog.map(item => item.id);
   const [faqLinkMessage, setFaqLinkMessage] = useState('');
@@ -213,6 +216,18 @@ export default function ContentEditor() {
 
     return () => { active = false; };
   }, [allowed, page?.id, page?.slug, page?.status, page?.published_at, supabase]);
+
+  async function refreshFaqUsage() {
+    setFaqUsageStatus('loading');
+    try {
+      const result = await loadFaqPageUsage();
+      setFaqUsage(result);
+      setFaqUsageStatus(result ? 'idle' : 'error');
+    } catch {
+      setFaqUsage(null);
+      setFaqUsageStatus('error');
+    }
+  }
 
   async function copyFaqLink(path: string) {
     try {
@@ -734,7 +749,14 @@ export default function ContentEditor() {
         </div>
       )}
 
-      {page.slug === 'faq' && <p role="status">{faqLinkMessage}</p>}
+      {page.slug === 'faq' && <>
+        <p role="status">{faqLinkMessage}</p>
+        <button type="button" style={smallButton} onClick={refreshFaqUsage} disabled={faqUsageStatus === 'loading'}>
+          {faqUsageStatus === 'loading' ? 'Verwendung wird geprüft …' : faqUsage ? 'Verwendung aktualisieren' : 'Verwendung auf Webseiten prüfen'}
+        </button>
+        {faqUsageStatus === 'error' && <p role="alert">Die Verwendung konnte nicht geprüft werden.</p>}
+        {faqUsage && <p role="status">Veröffentlichte CMS-Abschnitte geprüft.</p>}
+      </>}
 
       {preview ? (
         <div style={cardStyle}>
@@ -878,6 +900,17 @@ export default function ContentEditor() {
                     Direktlink kopieren
                   </button>
                 </div>
+              )}
+
+              {page.slug === 'faq' && section.section_type === 'faq' && faqUsage && (
+                <details>
+                  <summary>Verwendung auf veröffentlichten CMS-Seiten</summary>
+                  {faqUsage.some(item => item.questionIds.includes(section.id)) ? <ul>
+                    {faqUsage.filter(item => item.questionIds.includes(section.id)).map(item => (
+                      <li key={item.path}><Link href={item.path}>{item.title}</Link></li>
+                    ))}
+                  </ul> : <p>Keine Referenz in einem veröffentlichten CMS-Abschnitt gefunden.</p>}
+                </details>
               )}
 
               <label>Art des Inhaltsbereichs</label>
