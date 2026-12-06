@@ -1,5 +1,6 @@
 import { courseRatingsPath } from '../../../../lib/runa-course-ratings';
 import { participationPath } from '../../../../lib/runa-course-participation';
+import { memberCourseLessonHref } from '../../../../lib/course-links';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -227,6 +228,9 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   const search = typeof suche === 'string' ? suche.slice(0, 120).trim() : '';
   const openOnly = view === 'list' && zugang === 'offen';
   const filteringCatalogue = view === 'list' && (Boolean(search) || openOnly);
+  const resume = view === 'list' && !filteringCatalogue
+    ? recent.find(item => item.canOpen && item.course?.upcoming)
+    : undefined;
   const matchesCatalogue = createTextSearch(search);
   const catalogue = filteringCatalogue
     ? items.filter(item => (!openOnly || item.canOpen) && matchesCatalogue(`${item.content.title} ${item.content.summary ?? ''}`))
@@ -287,6 +291,18 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         </section>
       ) : view === 'downloads' ? <CourseDownloads items={items} search={search} type={readDownloadType(typ)} /> : (
         <>
+          {resume?.course?.upcoming && <section className={styles.card} aria-labelledby="learning-resume">
+            <h2 id="learning-resume">Weiterlernen</h2>
+            <p><strong>{resume.content.title}</strong></p>
+            <div className={styles.learningProgress}>
+              <progress max={resume.course.total} value={resume.course.completed}
+                aria-label={`Lernfortschritt für ${resume.content.title}`} />
+              <span>{resume.course.completed} von {resume.course.total} Lektionen abgeschlossen</span>
+            </div>
+            <p><Link href={memberCourseLessonHref(resume.slug, resume.course.upcoming.id)} prefetch={false}>
+              {resume.isWorkbook ? 'Arbeitsbuch fortsetzen' : 'Kurs fortsetzen'} · {resume.course.upcoming.title}
+            </Link>{resume.course.upcoming.minutes ? ` · ${resume.course.upcoming.minutes} Min.` : ''}</p>
+          </section>}
           {items.length > 0 && <LearningSearch search={search} openOnly={openOnly} />}
           {filteringCatalogue && catalogue.length === 0 && <p>Keine passenden Lerninhalte gefunden.</p>}
           {(courses.length > 0 || !filteringCatalogue) && <section aria-labelledby="learning-courses">
