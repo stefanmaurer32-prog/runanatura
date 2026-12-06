@@ -2,7 +2,7 @@ import { courseBlockKinds, courseBlockLimit, courseLimits, courseMatchingLimits,
 import { readCourseGapText } from './course-gap-text';
 import type { MaterialContent } from './runa-courses';
 
-type StoredDraft = { revision: number; content: MaterialContent };
+export type StoredDraft = { revision: number; content: MaterialContent };
 const optionalText = ['url', 'audioId', 'example', 'transcript', 'back', 'sequence'];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -43,14 +43,32 @@ function isEditableDraft(value: unknown): value is MaterialContent {
         lesson.blocks.every(isEditableBlock)))));
 }
 
-export function readCourseDraftRecovery(raw: string | null): StoredDraft | null {
+function parseStoredDraft(raw: string | null): Record<string, unknown> | null {
   if (!raw) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    if (!isRecord(value) || typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) ||
-        value.revision < 1 || !isEditableDraft(value.content)) return null;
-    return { revision: value.revision, content: value.content };
+    return isRecord(value) ? value : null;
   } catch {
     return null;
   }
+}
+
+function validateStoredDraft(value: Record<string, unknown> | null): StoredDraft | null {
+  if (!value || typeof value.revision !== 'number' || !Number.isSafeInteger(value.revision) ||
+      value.revision < 1 || !isEditableDraft(value.content)) return null;
+  return { revision: value.revision, content: value.content };
+}
+
+export function readCourseDraftRecovery(raw: string | null): StoredDraft | null {
+  return validateStoredDraft(parseStoredDraft(raw));
+}
+
+export function writeCourseDraftBackup(slug: string, revision: number, content: MaterialContent) {
+  return JSON.stringify({ format: 'runa-course-draft-v1', slug, revision, content }, null, 2);
+}
+
+export function readCourseDraftBackup(raw: string, slug: string): StoredDraft | null {
+  const value = parseStoredDraft(raw);
+  if (value?.format !== 'runa-course-draft-v1' || value.slug !== slug) return null;
+  return validateStoredDraft(value);
 }

@@ -1,7 +1,10 @@
-import { useId, useState } from 'react';
+'use client';
+
+import { useEffect, useId, useRef, useState } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseMediaUrl, type CourseChapter } from '../../../lib/course-curriculum';
-import { courseAudioReferences, courseFileReferences, courseFileTypes, type CourseMediaReference } from '../../../lib/course-media-references';
+import type { CourseDetails } from '../../../lib/course-details';
+import { courseAudioReferences, courseDraftFileReferences, courseFileTypes, courseImageReplacementConflicts, courseLibraryImageUrl, coursePageMediaLabels, type CourseMediaReference } from '../../../lib/course-media-references';
 import { isAudioId } from '../../../lib/meditation-format';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
@@ -11,32 +14,74 @@ function sourceKey(source: CourseMediaReference) {
   return `${source.kind}:${source.kind === 'audio' ? source.audioId : source.url}`;
 }
 
-export default function CourseMediaReplacement({ chapters, disabled, onReplace, audioChoices }: {
+const replacementAnchor = 'dateiverweise-ersetzen';
+const replacementRequest = 'runa-course-media-replacement';
+
+export function CourseMediaReplacementLink({ kind, url, label }: {
+  kind: keyof typeof courseFileTypes; url: string; label: string;
+}) {
+  return <a href={`#${replacementAnchor}`} aria-label={`Verweis für «${label}» ersetzen`} onClick={event => {
+    if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      window.dispatchEvent(new CustomEvent(replacementRequest, { detail: `${kind}:${url}` }));
+    }
+  }}>Verweis ersetzen</a>;
+}
+
+export default function CourseMediaReplacement({ chapters, coursePage, disabled, onReplace, audioChoices }: {
   chapters: CourseChapter[];
+  coursePage: CourseDetails;
   disabled: boolean;
   audioChoices: CourseAudioChoice[] | null;
   onReplace: (source: CourseMediaReference, replacement: string) => void;
 }) {
   const sourceId = useId();
+  const panel = useRef<HTMLDetailsElement>(null);
   const [selection, setSelection] = useState('');
+  const [showRequest, setShowRequest] = useState(false);
   const [replacement, setReplacement] = useState({ value: '', label: '' });
   const [notice, setNotice] = useState('');
   const audio = courseAudioReferences(chapters);
-  const sources = [...courseFileReferences(chapters), ...audio];
+  const sources = [...courseDraftFileReferences(chapters, coursePage), ...audio];
   const choices = new Map(audioChoices?.map(choice => [choice.id, choice]));
   const source = sources.find(file => sourceKey(file) === selection);
+  const pageFields = source && source.kind !== 'audio' ? source.pageFields : [];
   const original = source?.kind === 'audio' ? source.audioId : source?.url;
-  const canReplace = source && !disabled && original !== replacement.value && (source.kind === 'audio'
+  const sameFile = original === replacement.value || (source?.kind === 'image' && courseLibraryImageUrl(replacement.value) === source.url);
+  const imageConflict = source?.kind === 'image' && replacement.value && !sameFile
+    && courseImageReplacementConflicts(chapters, source.url, replacement.value);
+  const canReplace = source && !disabled && !sameFile && !imageConflict && (source.kind === 'audio'
     ? isAudioId(replacement.value) && choices.has(replacement.value)
     : replacement.value.length <= 1400 && courseMediaUrl(replacement.value, courseFileTypes[source.kind].picker));
 
-  if (!sources.length) return null;
+  useEffect(() => {
+    function selectRequestedFile(event: Event) {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') return;
+      setSelection(event.detail);
+      setReplacement({ value: '', label: '' });
+      setNotice('');
+      setShowRequest(true);
+    }
+    window.addEventListener(replacementRequest, selectRequestedFile);
+    return () => window.removeEventListener(replacementRequest, selectRequestedFile);
+  }, []);
 
-  return <details className={styles.savedPreview}>
+  useEffect(() => {
+    if (!showRequest || !panel.current) return;
+    const details = panel.current;
+    details.open = true;
+    const focusTarget = details.querySelector<HTMLElement>('select:not(:disabled)') ?? details.querySelector('summary');
+    focusTarget?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: 'start' });
+    setShowRequest(false);
+  }, [showRequest]);
+
+  if (!sources.length && !selection) return null;
+
+  return <details ref={panel} className={styles.savedPreview}>
     <summary>{audio.length ? 'Datei- und Meditationsverweise' : 'Dateiverweise im Entwurf ersetzen'}</summary>
-    <p id="dateiverweise-ersetzen">{audio.length
+    {sources.length > 0 && <><p id={replacementAnchor}>{audio.length
       ? 'Wähle eine Datei oder Meditation und ersetze ihre Verweise im gesamten Entwurf.'
-      : 'Wähle eine Datei und ersetze ihre Verweise in allen betroffenen Lektionen dieses Entwurfs.'}</p>
+      : 'Wähle eine Datei und ersetze ihre Verweise auf der Kursseite und in den Lektionen dieses Entwurfs.'}</p>
     <div className={styles.courseAudioSelect}>
       <label htmlFor={sourceId}>{audio.length ? 'Verwendete Datei oder Meditation' : 'Verwendete Datei'}</label>
       <select id={sourceId} disabled={disabled} value={source ? selection : ''} onChange={event => {
@@ -48,17 +93,20 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
         {sources.map(item => <option key={sourceKey(item)} value={sourceKey(item)}>
           {item.kind === 'audio'
             ? `Meditation · ${choices.get(item.audioId)?.title ?? (item.usages.find(usage => usage.label.trim())?.label || 'Bisherige Meditation')}`
-            : `${courseFileTypes[item.kind].label} · ${item.usages.find(usage => usage.label.trim())?.label || 'Unbenannte Datei'} · ${item.url.split('/').at(-1)}`}
-          {' '}({item.usages.length})
+            : `${courseFileTypes[item.kind].label} · ${item.usages.find(usage => usage.label.trim())?.label
+              || item.pageFields.map(field => coursePageMediaLabels[field]).join(', ') || 'Unbenannte Datei'} · ${item.url.split('/').at(-1)}`}
+          {' '}({item.usages.length + (item.kind === 'audio' ? 0 : item.pageFields.length)})
         </option>)}
       </select>
-    </div>
+    </div></>}
+    {selection && !source && <p role="status">Dieser Dateiverweis ist im aktuellen Entwurf nicht mehr vorhanden.</p>}
     {source && <>
       {source.kind !== 'audio' && courseMediaUrl(source.url, courseFileTypes[source.kind].picker) && <p>
         <a href={source.url} target="_blank" rel="noopener noreferrer">Bisherige Datei öffnen</a>
       </p>}
-      <p>Betroffene Lektionen und Verweise</p>
+      <p>Betroffene Stellen im Entwurf</p>
       <ul>
+        {pageFields.map(field => <li key={field}>Kursseite · {coursePageMediaLabels[field]}</li>)}
         {source.usages.map(usage => <li key={usage.blockId}>
           {usage.chapter || 'Unbenanntes Kapitel'} / {usage.lesson || 'Unbenannte Lektion'}
           {usage.label && ` · ${usage.label}`}
@@ -72,15 +120,17 @@ export default function CourseMediaReplacement({ chapters, disabled, onReplace, 
         : <MediaPicker key={selection} kind={courseFileTypes[source.kind].picker} disabled={disabled}
           value={replacement.value} onChange={(url, item) => setReplacement({ value: url, label: item?.title || item?.name || '' })} />}
       {replacement.value && <p>Gewählter Ersatz <strong>{replacement.label}</strong></p>}
-      {original === replacement.value && <p>{source.kind === 'audio' ? 'Wähle eine andere Meditation.' : 'Wähle eine andere Ersatzdatei.'}</p>}
+      {sameFile && <p>{source.kind === 'audio' ? 'Wähle eine andere Meditation.' : 'Wähle eine andere Ersatzdatei.'}</p>}
+      {imageConflict && <p role="status">Nach dem Austausch wäre das Ersatzbild in mindestens einer Galerie mehrfach vorhanden. Passe die betreffende Galerie einzeln an oder wähle ein anderes Bild.</p>}
       <button type="button" className={styles.secondary}
         disabled={!canReplace}
         onClick={() => {
           if (!canReplace) return;
           onReplace(source, replacement.value);
-          setNotice(source.usages.length === 1
+          const count = source.usages.length + pageFields.length;
+          setNotice(count === 1
             ? '1 Verweis ersetzt. Speichere den Entwurf, um die Änderung zu übernehmen.'
-            : `${source.usages.length} Verweise ersetzt. Speichere den Entwurf, um die Änderungen zu übernehmen.`);
+            : `${count} Verweise ersetzt. Speichere den Entwurf, um die Änderungen zu übernehmen.`);
           setSelection('');
           setReplacement({ value: '', label: '' });
         }}>

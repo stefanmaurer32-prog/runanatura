@@ -8,12 +8,12 @@ import { moderateCommunity, updateCommunityGroups } from './actions';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Community moderieren | RUNA NATURA',
+  title: 'Forum moderieren | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
 const notices = new Map([
-  ['post-hide', 'Der Beitrag und seine Antworten sind in der Community ausgeblendet.'],
+  ['post-hide', 'Der Beitrag und seine Antworten sind im Forum ausgeblendet.'],
   ['post-show', 'Der Beitrag ist wieder sichtbar.'],
   ['reply-hide', 'Die Antwort ist ausgeblendet.'],
   ['reply-show', 'Die Antwort ist wieder sichtbar.'],
@@ -55,12 +55,12 @@ export default async function CommunityModerationPage({
 
   return (
     <section className={styles.community}>
-      <nav className={styles.navigation} aria-label="Community-Verwaltung">
+      <nav className={styles.navigation} aria-label="Forum-Verwaltung">
         <a href="/admin">Administration</a>
-        <a href="/mitglieder/community">Community ansehen</a>
+        <a href="/mitglieder/community">Forum ansehen</a>
       </nav>
       <div className={styles.intro}>
-        <h1>Community moderieren</h1>
+        <h1>Forum moderieren</h1>
         <p>Verwalte Themengruppen und moderiere Beiträge und Antworten.</p>
       </div>
 

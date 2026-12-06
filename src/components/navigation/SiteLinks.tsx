@@ -32,7 +32,13 @@ export function SiteLinkTree({ items, onNavigate, preview = false, memberPath }:
         const inMemberPath = memberPath?.[0] === item.id;
         const active = !preview && (memberPath ? inMemberPath && memberPath.length === 1 : exact);
         const current = active ? exact ? 'page' : 'location' : undefined;
-        const label = <>{item.icon !== 'none' && <span className="site-nav-icon" aria-hidden="true">{menuIcons[item.icon][0]}</span>}{item.label}</>;
+        const route = item.url.split(/[?#]/, 1)[0].replace(/\/$/, '');
+        const currentLabel = item.label.trim().toLowerCase();
+        let labelText = item.label;
+        if (route === '/mitglieder/community' && ['community', 'runa natura community'].includes(currentLabel)) labelText = 'Forum';
+        if (route === '/mitglieder/kursmaterial' && currentLabel === 'runa lernwelt') labelText = 'Lernwelt';
+        if (route === '/mitglieder/natur-kompass' && ['runa natur kompass', 'runa natur-kompass'].includes(currentLabel)) labelText = 'Kompass';
+        const label = <>{item.icon !== 'none' && <span className="site-nav-icon" aria-hidden="true">{menuIcons[item.icon][0]}</span>}{labelText}</>;
         return (
           <li key={item.id}>
             <div className="site-nav-entry">
@@ -41,7 +47,7 @@ export function SiteLinkTree({ items, onNavigate, preview = false, memberPath }:
                 <a href={item.url} onClick={onNavigate}>{label}</a>}
               {item.children.length > 0 && (
                 <details className="site-nav-children" open={inMemberPath && memberPath.length > 1 ? true : undefined}>
-                  <summary aria-label={`Untermenü ${item.label}`}>▾</summary>
+                  <summary aria-label={`Untermenü ${labelText}`}>▾</summary>
                   <SiteLinkTree items={item.children} onNavigate={onNavigate} preview={preview}
                     memberPath={memberPath ? inMemberPath ? memberPath.slice(1) : [] : undefined} />
                 </details>

@@ -17,7 +17,7 @@ export default async function CompassAdmin({searchParams}:{searchParams:Promise<
   const live=new Map(published.data?.map(row=>[row.slug,row]));
   return <section className={styles.members}>
     <Link href="/admin">Administration</Link>
-    <h1>Runa Natur Kompass verwalten</h1>
+    <h1>Kompass verwalten</h1>
     <Link href="/admin/natur-kompass/auszeichnungen">Auszeichnungen verwalten</Link>
     {meldung && <p className={styles.notice} role="alert">{meldung==='doppelt'?'Dieser Seitenpfad ist bereits vergeben.':'Der Entwurf konnte nicht angelegt werden. Prüfe deine Angaben.'}</p>}
     {drafts.error||published.error ? <p role="alert">Die Kompasse konnten nicht geladen werden.</p> : (

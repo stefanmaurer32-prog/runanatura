@@ -1,11 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { faqSearchText } from '../lib/cms-faq-catalog';
 import styles from './CmsFaq.module.css';
-
-function searchText(value: string) {
-  return value.toLocaleLowerCase('de-CH').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss');
-}
 
 type Entry = {
   key: string;
@@ -15,10 +12,10 @@ type Entry = {
 
 export default function CmsFaqSearch({ entries }: { entries: Entry[] }) {
   const [query, setQuery] = useState('');
-  const terms = searchText(query).trim().split(/\s+/).filter(Boolean);
+  const terms = faqSearchText(query).trim().split(/\s+/).filter(Boolean);
   const questions = entries.filter(entry => entry.text !== undefined);
   const matches = new Set(questions.filter(entry => {
-    const text = searchText(entry.text ?? '');
+    const text = faqSearchText(entry.text ?? '');
     return terms.every(term => text.includes(term));
   }).map(entry => entry.key));
 

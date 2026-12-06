@@ -20,6 +20,11 @@ export type CourseLesson = { id: string; title: string; text: string; exercise: 
 export type CourseChapter = { id: string; title: string; lessons: CourseLesson[] };
 
 export const courseLimits = { chapters: 12, lessonsPerChapter: 20, lessons: 60, title: 120, text: 8000, exercise: 3000 };
+export const courseCurriculumByteLimit = 145000;
+
+export function courseCurriculumBytes(serializedCurriculum: string) {
+  return new TextEncoder().encode(serializedCurriculum).length;
+}
 export const courseBlockLimit = 12;
 export const courseGalleryLimit = 6;
 export const courseScaleLabelLimit = 80;
@@ -414,6 +419,10 @@ export function copyCourseLesson(lesson: CourseLesson, title = lesson.title): Co
     ...lesson, id: crypto.randomUUID(), title,
     ...(lesson.blocks && { blocks: lesson.blocks.map(copyCourseBlock) })
   };
+}
+
+export function copyCourseChapter(chapter: CourseChapter, title = chapter.title): CourseChapter {
+  return { ...chapter, id: crypto.randomUUID(), title, lessons: chapter.lessons.map(lesson => copyCourseLesson(lesson)) };
 }
 
 function readCourseBlocks(value: unknown, usedIds: Set<string>): CourseBlock[] | null {

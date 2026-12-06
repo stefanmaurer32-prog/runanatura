@@ -5,8 +5,10 @@ import { useActionState, useId, useState } from 'react';
 import { useCourseDraftRecovery } from '../../../hooks/useCourseDraftRecovery';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
-import { replaceCourseAudio, replaceCourseFile } from '../../../lib/course-media-references';
-import { courseLink } from '../../../lib/course-curriculum';
+import { replaceCourseAudio, replaceCourseDraftFile } from '../../../lib/course-media-references';
+import { readCourseDraftBackup, writeCourseDraftBackup, type StoredDraft } from '../../../lib/course-draft-recovery';
+import { coursePageMediaAnchor } from './course-editor-anchors';
+import { courseCurriculumByteLimit, courseCurriculumBytes, courseLink } from '../../../lib/course-curriculum';
 import { courseDetailLimits, courseOfferHighlightLimits, readCourseOfferHighlights, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
@@ -15,6 +17,8 @@ import { saveMaterial, type SaveMaterialState } from './actions';
 import CourseMediaReplacement from './CourseMediaReplacement';
 import CourseOutlineEditor from './CourseOutlineEditor';
 import CourseStarterPicker from './CourseStarterPicker';
+import CourseDraftStorage from './CourseDraftStorage';
+import CourseBackupText from './CourseBackupText';
 import MaterialPreview from './MaterialPreview';
 
 const initialState: SaveMaterialState = { error: null };
@@ -40,26 +44,52 @@ export default function MaterialDraftForm({
   const [draft, setDraft] = useState(content);
   const [showPreview, setShowPreview] = useState(false);
   const [starterAdded, setStarterAdded] = useState(false);
+  const [backupDraft, setBackupDraft] = useState<StoredDraft | null>(null);
+  const [backupError, setBackupError] = useState('');
+  const [readingBackup, setReadingBackup] = useState(false);
   const previewId = useId();
   const offerFieldsId = useId();
+  const storageId = useId();
+  const backupId = useId();
+  const serializedCurriculum = draft.chapters ? JSON.stringify(draft.chapters) : '';
+  const curriculumBytes = courseCurriculumBytes(serializedCurriculum);
+  const nearStorageLimit = curriculumBytes >= courseCurriculumByteLimit * 0.8;
+  const overStorageLimit = curriculumBytes > courseCurriculumByteLimit;
   const highlightsHint = `${offerFieldsId}-highlights-hint`;
   const highlightsInvalid = !readCourseOfferHighlights(draft.details.offerHighlights ?? '');
   const highlightsMessage = `Bis zu ${courseOfferHighlightLimits.count} Leistungen mit je ${courseOfferHighlightLimits.line} Zeichen. Erfasse eine Leistung pro Zeile.`;
   const sampleLessons = draft.chapters?.flatMap(chapter => chapter.lessons).filter(lesson => lesson.text.trim()) ?? [];
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
-  const { recovery, stored, clearRecovery } = useCourseDraftRecovery(
+  const { recovery, storage, clearRecovery } = useCourseDraftRecovery(
     recoveryMemberId && revision !== null ? { memberId: recoveryMemberId, slug, revision } : null,
     draft, changed
   );
   useUnsavedChanges({ hasChanges:changed, saving:pending });
+
+  function downloadDraftBackup() {
+    if (revision === null) return;
+    const blob = new Blob([writeCourseDraftBackup(slug, revision, draft)], { type: 'application/json' });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = `runa-kursentwurf-${slug}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
 
   function updateDetail(field: keyof CourseDetails, value: string) {
     setDraft(current => ({ ...current, details: { ...current.details, [field]: value } }));
   }
 
   return (
-    <form action={action}>
+    <form action={action} onSubmit={event => {
+      if (!overStorageLimit) return;
+      event.preventDefault();
+      document.getElementById(storageId)?.focus();
+    }}>
       {recovery && <div className={styles.notice}>
         <p>In diesem Tab gibt es ungespeicherte Eingaben zu dieser Entwurfsfassung.</p>
         <div className={styles.materialActions}>
@@ -71,6 +101,9 @@ export default function MaterialDraftForm({
             onClick={clearRecovery}>Zwischenspeicher verwerfen</button>
         </div>
       </div>}
+      {overStorageLimit && <p className={styles.notice}>
+        Der Entwurf ist zu gross zum Speichern. <a href={`#${storageId}`}>Speicherbelegung und umfangreichste Lektionen ansehen</a>
+      </p>}
       {draft.chapters && <label>
         Lernformat
         <select name="format" value={draft.workbook ? 'workbook' : 'lesson'} onChange={event => {
@@ -92,12 +125,14 @@ export default function MaterialDraftForm({
       </label>
       <details className={styles.savedPreview} open={Object.keys(content.details).length > 0}>
         <summary>Titelbild und Details</summary>
-        <p>Titelbild</p>
-        <input type="hidden" name="coverImage" value={draft.details.coverImage ?? ''} />
-        <MediaPicker value={draft.details.coverImage ?? ''} onChange={value => updateDetail('coverImage', value)} disabled={pending} />
-        {draft.details.coverImage && <button type="button" className={styles.secondary} onClick={() => updateDetail('coverImage', '')}>
-          Titelbild entfernen
-        </button>}
+        <div id={coursePageMediaAnchor('coverImage')} className={styles.coursePageMediaField} tabIndex={-1}>
+          <p>Titelbild</p>
+          <input type="hidden" name="coverImage" value={draft.details.coverImage ?? ''} />
+          <MediaPicker value={draft.details.coverImage ?? ''} onChange={value => updateDetail('coverImage', value)} disabled={pending} />
+          {draft.details.coverImage && <button type="button" className={styles.secondary} onClick={() => updateDetail('coverImage', '')}>
+            Titelbild entfernen
+          </button>}
+        </div>
         <label>
           Zielgruppe
           <textarea name="audience" rows={2} value={draft.details.audience ?? ''} maxLength={courseDetailLimits.audience}
@@ -108,14 +143,16 @@ export default function MaterialDraftForm({
           <textarea name="prerequisites" rows={2} value={draft.details.prerequisites ?? ''} maxLength={courseDetailLimits.prerequisites}
             onChange={event => updateDetail('prerequisites', event.target.value)} />
         </label>
-        <label>
-          Einführungsvideo
-          <input name="introVideo" value={draft.details.introVideo ?? ''} maxLength={courseDetailLimits.introVideo}
-            onChange={event => updateDetail('introVideo', event.target.value)} aria-describedby="course-video-help" />
-        </label>
-        <p id="course-video-help">Wähle ein MP4-Video aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
-        <MediaPicker kind="video" value={draft.details.introVideo ?? ''}
-          onChange={value => updateDetail('introVideo', value)} disabled={pending} />
+        <div id={coursePageMediaAnchor('introVideo')} className={styles.coursePageMediaField} tabIndex={-1}>
+          <label>
+            Einführungsvideo
+            <input name="introVideo" value={draft.details.introVideo ?? ''} maxLength={courseDetailLimits.introVideo}
+              onChange={event => updateDetail('introVideo', event.target.value)} aria-describedby="course-video-help" />
+          </label>
+          <p id="course-video-help">Wähle ein MP4-Video aus der Medienbibliothek oder füge einen HTTPS-Videolink ein.</p>
+          <MediaPicker kind="video" value={draft.details.introVideo ?? ''}
+            onChange={value => updateDetail('introVideo', value)} disabled={pending} />
+        </div>
         {draft.chapters && !draft.workbook && (workbooks === null ? (
           <>
             <input type="hidden" name="linkedWorkbook" value={draft.details.linkedWorkbook ?? ''} />
@@ -186,7 +223,7 @@ export default function MaterialDraftForm({
         <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />
       </label>
-      <input type="hidden" name="curriculum" value={draft.chapters ? JSON.stringify(draft.chapters) : ''} />
+      <input type="hidden" name="curriculum" value={serializedCurriculum} />
       {draft.chapters?.length === 0 && <CourseStarterPicker key={draft.workbook ? 'workbook' : 'course'}
         workbook={draft.workbook} disabled={pending} onApply={chapters => {
           setDraft(current => current.chapters?.length === 0 ? { ...current, chapters } : current);
@@ -194,14 +231,12 @@ export default function MaterialDraftForm({
         }} />}
       <div role="status">{starterAdded && draft.chapters && draft.chapters.length > 0 &&
         'Gliederung eingefügt. Die Kapitel, Lektionen und Übungen lassen sich unten bearbeiten.'}</div>
-      {draft.chapters && <CourseMediaReplacement chapters={draft.chapters} disabled={pending} audioChoices={audioChoices}
-        onReplace={(source, replacement) => setDraft(current => current.chapters
-          ? { ...current, chapters: source.kind === 'audio'
-            ? replaceCourseAudio(current.chapters, source.audioId, replacement)
-            : replaceCourseFile(current.chapters, source, replacement) }
-          : current)} />}
+      <CourseMediaReplacement chapters={draft.chapters ?? []} coursePage={draft.details} disabled={pending} audioChoices={audioChoices}
+        onReplace={(source, replacement) => setDraft(current => source.kind === 'audio'
+          ? current.chapters ? { ...current, chapters: replaceCourseAudio(current.chapters, source.audioId, replacement) } : current
+          : { ...current, ...replaceCourseDraftFile(current.chapters, current.details, source, replacement) })} />
       {draft.chapters ? (
-        <CourseOutlineEditor chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook}
+        <CourseOutlineEditor slug={slug} chapters={draft.chapters} audioChoices={audioChoices} workbook={draft.workbook} saving={pending}
           onChange={chapters => setDraft(current => ({ ...current, chapters }))} />
       ) : (
         <button type="button" className={styles.secondary} onClick={() => setDraft(current => ({ ...current, chapters: [] }))}>
@@ -209,10 +244,18 @@ export default function MaterialDraftForm({
         </button>
       )}
       <div role="status">
-        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{stored && ' Eine Kopie liegt in diesem Browser-Tab.'}</p>}
+        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{storage === 'stored' && ' Eine Kopie liegt in diesem Browser-Tab.'}
+          {storage === 'failed' && <> Die automatische Kopie im Browser-Tab ist fehlgeschlagen.{' '}
+            <a href={`#${backupId}`} onClick={() => {
+              const backup = document.getElementById(backupId);
+              if (backup instanceof HTMLDetailsElement) backup.open = true;
+            }}>Zur Sicherungsdatei</a>
+          </>}</p>}
       </div>
+      {draft.chapters && nearStorageLimit && <CourseDraftStorage id={storageId} chapters={draft.chapters} bytes={curriculumBytes} />}
       <div className={styles.materialActions}>
-        <button type="submit" className={styles.primary} disabled={pending}>
+        <button type="submit" className={styles.primary} disabled={pending || overStorageLimit}
+          aria-describedby={overStorageLimit ? storageId : undefined}>
           {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
         </button>
         <button type="button" className={styles.secondary} aria-expanded={showPreview} aria-controls={previewId}
@@ -220,6 +263,61 @@ export default function MaterialDraftForm({
           {showPreview ? 'Vorschau schliessen' : 'Aktuelle Eingaben ansehen'}
         </button>
       </div>
+      {revision !== null && <details id={backupId} className={styles.savedPreview}>
+        <summary>Sicherung des Kursentwurfs</summary>
+        <p>Sicherungen desselben Kurses kannst du hier öffnen. Vollständig übernehmen kannst du Eingaben aus der aktuellen Entwurfsfassung.</p>
+        <button type="button" className={styles.secondary} onClick={downloadDraftBackup}>
+          Sicherungsdatei herunterladen
+        </button>
+        <label>
+          Sicherungsdatei öffnen
+          <input type="file" accept=".json,application/json" disabled={pending || readingBackup} onChange={async event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (!file) return;
+            setBackupDraft(null);
+            setBackupError('');
+            setReadingBackup(true);
+            try {
+              const backup = file.size <= 8_000_000 ? readCourseDraftBackup(await file.text(), slug) : null;
+              if (backup) setBackupDraft(backup);
+              else setBackupError('Die Datei ist zu gross, ungültig oder gehört zu einem anderen Kurs.');
+            } catch {
+              setBackupError('Die Sicherungsdatei konnte nicht gelesen werden.');
+            } finally {
+              setReadingBackup(false);
+            }
+          }} />
+        </label>
+        {backupError && <p role="alert">{backupError}</p>}
+        {backupDraft && <>
+          {backupDraft.revision !== revision && <section key={backupDraft.revision} aria-label="Texte aus der Sicherungsdatei">
+            <p>Diese Sicherung stammt aus Fassung {backupDraft.revision}. Kopiere bei Bedarf einzelne Texte in den aktuellen Entwurf.</p>
+            <h3>Kurstexte</h3>
+            <CourseBackupText label="Kurstitel" text={backupDraft.content.title} />
+            <CourseBackupText label="Kurzbeschreibung" text={backupDraft.content.summary} />
+            <CourseBackupText label="Haupttext" text={backupDraft.content.text} />
+            {backupDraft.content.chapters?.map(chapter => <details className={styles.savedPreview} key={chapter.id}>
+              <summary>{chapter.title || 'Kapitel ohne Titel'}</summary>
+              {chapter.lessons.map(lesson => <section key={lesson.id}>
+                <h4>{lesson.title || 'Lektion ohne Titel'}</h4>
+                <CourseBackupText label="Lektionstext" text={lesson.text} />
+                <CourseBackupText label="Praxisübung" text={lesson.exercise} />
+              </section>)}
+            </details>)}
+          </section>}
+          <div className={styles.materialActions}>
+            {backupDraft.revision === revision && <>
+              <p>{changed || recovery ? 'Schliesse die aktuellen Änderungen oder die Wiederherstellung im Tab zuerst ab.' : 'Sicherungsdatei bereit.'}</p>
+              <button type="button" className={styles.secondary} disabled={changed || pending || Boolean(recovery)} onClick={() => {
+                setDraft(backupDraft.content);
+                setBackupDraft(null);
+              }}>Eingaben aus Sicherung übernehmen</button>
+            </>}
+            <button type="button" className={styles.secondary} onClick={() => setBackupDraft(null)}>Sicherung schliessen</button>
+          </div>
+        </>}
+      </details>}
       <section id={previewId} hidden={!showPreview} aria-labelledby={`${previewId}-heading`}>
         {showPreview && <>
           <h3 id={`${previewId}-heading`}>Vorschau der aktuellen Eingaben</h3>
@@ -231,6 +329,14 @@ export default function MaterialDraftForm({
         </>}
       </section>
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
+      {state.conflict && revision !== null && <div className={styles.materialActions}>
+        <button type="button" className={styles.secondary} onClick={downloadDraftBackup}>
+          Eigene Eingaben sichern
+        </button>
+        <a className={styles.secondary} href={`/admin/kursmaterial/${slug}`} target="_blank" rel="noopener">
+          Aktuelle Fassung in neuem Tab öffnen
+        </a>
+      </div>}
     </form>
   );
 }

@@ -46,7 +46,7 @@ export default async function CommunityThreads({ action, moderation = false, gro
     result = await getCommunityThreads(member, moderation, group, page);
   } catch (error) {
     console.error('[RUNA NATURA] Community konnte nicht geladen werden', error);
-    return <p role="alert">Die Community konnte nicht geladen werden. Lade die Seite erneut.</p>;
+    return <p role="alert">Das Forum konnte nicht geladen werden. Lade die Seite erneut.</p>;
   }
   const pageHref = (next: number) => {
     const query = new URLSearchParams({ seite: String(next) });
@@ -114,7 +114,7 @@ export default async function CommunityThreads({ action, moderation = false, gro
         </article>
       ))}
       {(page > 1 || result.more) && (
-        <nav className={styles.navigation} aria-label="Community-Seiten">
+        <nav className={styles.navigation} aria-label="Forum-Seiten">
           {page > 1 && <a href={pageHref(page - 1)}>Neuere Beiträge</a>}
           {result.more && <a href={pageHref(page + 1)}>Ältere Beiträge</a>}
         </nav>

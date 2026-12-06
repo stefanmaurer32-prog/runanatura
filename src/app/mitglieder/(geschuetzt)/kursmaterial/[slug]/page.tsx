@@ -3,12 +3,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
-import { getCourseCatalogue, getCourseFavorites, getOwnCourseAccessWindow, getUpcomingCourseStart, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug } from '../../../../../lib/runa-courses';
+import { getCourseCatalogue, getCourseFavorites, getOwnCourseAccessWindow, getUpcomingCourseStart, getCourseReadingPositions, getVisibleMaterial, isMaterialSlug, selectCourseReadingLesson } from '../../../../../lib/runa-courses';
 import { learningOfferLogin } from '../../../../../lib/public-learning-offers';
 import { getRunaMember } from '../../../../../lib/runa-member';
 import { courseAccessWindowStatus, courseAccessWindowText } from '../../../../../lib/course-access-window';
 import { formatCalendarDay } from '../../../../../lib/zurich-calendar';
 import { courseAudioReferences } from '../../../../../lib/course-media-references';
+import { memberCourseLessonHref } from '../../../../../lib/course-links';
 import { courseAudioIds, isLessonId } from '../../../../../lib/course-curriculum';
 import { getLessonNote } from '../../../../../lib/runa-lesson-notes';
 import { getCourseAudioTitles } from '../../../../../lib/runa-audio';
@@ -30,7 +31,7 @@ import { readCourseDetails } from '../../../../../lib/course-details';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Runa Lernwelt | RUNA NATURA',
+  title: 'Lernwelt | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -82,7 +83,7 @@ export default async function MemberCourseMaterialPage({
     const details = readCourseDetails(offer.details) ?? {};
     return (
       <section className={styles.members}>
-        <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</a>
+        <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</a>
         <h1>{offer.title}</h1>
         <FavoriteNotice status={favorit} />
         {renderFavorite(offer.title)}
@@ -104,9 +105,12 @@ export default async function MemberCourseMaterialPage({
 
   const message = typeof meldung === 'string' ? notices.get(meldung) : undefined;
   const action = changeMaterialProgress.bind(null, slug, material.version, !material.completed);
-  const lesson = material.content.chapters
-    ?.flatMap(chapter => chapter.lessons).find(item => item.id === lektion);
+  const lessons = material.content.chapters?.flatMap(chapter => chapter.lessons);
+  const lesson = lessons?.find(item => item.id === lektion);
   if (lektion !== undefined && !lesson) redirect(`/mitglieder/kursmaterial/${slug}?meldung=lektion-fehlt`);
+  const recoveryLesson = meldung === 'lektion-fehlt' && !lesson && lessons
+    ? selectCourseReadingLesson(lessons, new Set(material.completedLessons), readingPositions?.get(slug)).next
+    : undefined;
   const meditationReferences = !lesson && material.content.chapters
     ? courseAudioReferences(material.content.chapters) : [];
   const meditationIds = lesson ? courseAudioIds([lesson]) : meditationReferences.map(reference => reference.audioId);
@@ -134,7 +138,7 @@ export default async function MemberCourseMaterialPage({
 
   return (
     <section className={styles.members}>
-      <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</a>
+      <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</a>
       <h1>{material.content.title}</h1>
       <FavoriteNotice status={favorit} />
       {renderFavorite(material.content.title)}
@@ -162,14 +166,20 @@ export default async function MemberCourseMaterialPage({
         </a>}
       </div>}
 
-      {message && !goalMessage && <p className={styles.notice} role="status">{message}</p>}
+      {message && !goalMessage && !lesson && <div className={styles.notice}>
+        <p role="status">{message}</p>
+        {recoveryLesson && <Link href={memberCourseLessonHref(slug, recoveryLesson.id)} prefetch={false}>
+          Weiterlernen · {recoveryLesson.title}
+        </Link>}
+      </div>}
 
       {material.content.chapters ? (
         <>
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} revised={material.revisedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
-            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} showOpenTasks={aufgaben === 'offen'} />
+            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} showOpenTasks={aufgaben === 'offen'}
+            notice={goalMessage ? undefined : lesson && meldung === 'offen' ? 'Die Lektion wurde wieder geöffnet.' : message} />
         </>
       ) : (
         <>
@@ -183,7 +193,7 @@ export default async function MemberCourseMaterialPage({
                 label={material.completed ? 'Wieder als offen markieren' : 'Als erledigt markieren'} />
             </form>
             <a href={`/mitglieder/kursmaterial/${slug}/download`}>Text herunterladen</a>
-            <a href="/mitglieder/community" className={memberNavigationItem}>In der Community austauschen</a>
+            <a href="/mitglieder/community" className={memberNavigationItem}>Im Forum austauschen</a>
           </div>
         </>
       )}

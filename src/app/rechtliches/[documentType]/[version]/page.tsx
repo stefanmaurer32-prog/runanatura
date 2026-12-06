@@ -272,6 +272,10 @@ export default async function LegalDocumentPage({
       </header>
 
 
+      {documentType === 'datenschutz' && !document.is_test && (
+        <p><Link href="/datenschutzbegehren">Datenschutzbegehren einreichen</Link></p>
+      )}
+
       {/* Testdokument */}
 
       {document.is_test && (

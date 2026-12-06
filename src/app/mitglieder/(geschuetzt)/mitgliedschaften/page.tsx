@@ -40,7 +40,7 @@ export default async function MemberPackagesPage() {
                 {assignment?.expires_at && <p>Gültig bis {expiryDate.format(new Date(assignment.expires_at))} Uhr</p>}
                 {assignment && <MemberNavigation aria-label="Inhalte der Mitgliedschaft">
                   <Link href="/mitglieder/audiothek">Zur Audiothek</Link>
-                  <Link href="/mitglieder/kursmaterial">Zur Runa Lernwelt</Link>
+                  <Link href="/mitglieder/kursmaterial">Zur Lernwelt</Link>
                 </MemberNavigation>}
                 {item.listed && (!assignment || assignment.expires_at) && <>
                   {pricing.length > 0 && <ul className={styles.membershipPrices} aria-label={`Abonnements für ${item.name}`}>

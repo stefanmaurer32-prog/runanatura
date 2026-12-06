@@ -10,7 +10,7 @@ import { postToCommunity } from './actions';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Community | RUNA NATURA',
+  title: 'Forum | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -24,7 +24,7 @@ const notices = new Map([
   ['group-left', 'Du hast die Gruppe verlassen.'],
   ['group-unavailable', 'Die Gruppe ist archiviert oder du bist ihr noch nicht beigetreten.'],
   ['profile-saved', 'Dein Anzeigename wurde gespeichert.'],
-  ['error', 'Die Änderung konnte nicht bestätigt werden. Prüfe den aktuellen Inhalt der Community.']
+  ['error', 'Die Änderung konnte nicht bestätigt werden. Prüfe den aktuellen Inhalt im Forum.']
 ]);
 
 export default async function CommunityPage({
@@ -50,7 +50,7 @@ export default async function CommunityPage({
         <a href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</a>
       </MemberNavigation>
       <div className={styles.intro}>
-        <h1>Runa Natura Community</h1>
+        <h1>Runa Natura Forum</h1>
         <p>Ein Raum für Fragen, Erfahrungen und kleine Impulse aus der Natur.</p>
       </div>
 

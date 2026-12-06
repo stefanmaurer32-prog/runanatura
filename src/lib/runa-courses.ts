@@ -3,8 +3,8 @@ import 'server-only';
 import { isDeepStrictEqual } from 'node:util';
 import { redirect } from 'next/navigation';
 import { getRunaMember, requireRunaMember } from './runa-member';
-import { courseAudioIds, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
-import { courseFileReferences, courseFileTypes, type CourseFileReference } from './course-media-references';
+import { courseAudioIds, courseCurriculumByteLimit, courseCurriculumBytes, courseDocuments, courseMaterialText, courseStudyTime, readCourseCurriculum, selectCoursePrintChapters, type CourseChapter, type CourseLesson } from './course-curriculum';
+import { courseDraftFileReferences, courseFileTypes, type CourseDraftFileReference } from './course-media-references';
 import type { CourseAccessWindow } from './course-access-window';
 import { getCourseAudioTitles } from './runa-audio';
 import { readCourseDetails, type CourseDetails } from './course-details';
@@ -124,7 +124,7 @@ export function parseMaterialContent(form: FormData): MaterialContent | null {
   const input = form.get('curriculum');
   let chapters: CourseChapter[] | null = null;
   if (input !== null && input !== '') {
-    if (typeof input !== 'string' || new TextEncoder().encode(input).length > 145000) return null;
+    if (typeof input !== 'string' || courseCurriculumBytes(input) > courseCurriculumByteLimit) return null;
     try { chapters = readCourseCurriculum(JSON.parse(input)); } catch { return null; }
     if (!chapters) return null;
   }
@@ -185,6 +185,26 @@ export async function getAdminMaterial({ supabase }: Member, slug: string) {
   ]);
   if (draftResult.error || publishedResult.error) throw draftResult.error ?? publishedResult.error;
   return draftResult.data ? readAdminMaterial(draftResult.data, publishedResult.data) : null;
+}
+
+export type CourseLessonSource = { slug: string; title: string; is_template: boolean };
+
+export async function listCourseLessonSources({ supabase }: Member) {
+  const sources: CourseLessonSource[] = [];
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from(drafts).select('slug,title,is_template')
+      .not('curriculum', 'is', null).order('title').order('slug').range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    sources.push(...data);
+    if (data.length < pageSize) return sources;
+  }
+}
+
+export async function getCourseLessonSource({ supabase }: Member, slug: string) {
+  const { data, error } = await supabase.from(drafts).select('curriculum').eq('slug', slug).maybeSingle();
+  if (error) throw error;
+  return data ? readCourseCurriculum(data.curriculum) : null;
 }
 
 type CourseProgressSummary = {
@@ -276,25 +296,28 @@ export async function setMaterialReleaseSchedule({ supabase }: Member, slug: str
   return data === true;
 }
 
-export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null,
-  { firstMissingOnly = false } = {}) {
-  const files = courseFileReferences(chapters ?? []);
-  const missing: { url: string; type: 'PDF' | 'Video'; usages: CourseFileReference['usages'] }[] = [];
+export async function checkCourseMedia({ supabase }: Member, chapters: CourseChapter[] | null, {
+  firstMissingOnly = false, includeImages = false, coursePage
+}: { firstMissingOnly?: boolean; includeImages?: boolean; coursePage?: CourseDetails } = {}) {
+  const referencesToCheck = courseDraftFileReferences(chapters ?? [], coursePage, includeImages);
+  const missing: (CourseDraftFileReference & { type: 'PDF' | 'Video' | 'Bild' })[] = [];
   let checked = 0;
   const batchSize = 5;
-  for (const kind of ['document', 'video'] as const) {
-    const references = files.filter(file => file.kind === kind);
-    const { mime, label } = courseFileTypes[kind];
+  for (const kind of ['document', 'video', 'image'] as const) {
+    const references = referencesToCheck.filter(file => file.kind === kind);
+    const { label } = courseFileTypes[kind];
     for (let start = 0; start < references.length; start += batchSize) {
       const batch = references.slice(start, start + batchSize);
-      const { data, error } = await supabase.from('cms_media').select('file_url')
-        .eq('folder', 'cms-media').eq('file_type', mime).in('file_url', batch.map(file => file.url));
+      const query = supabase.from('cms_media').select('file_url')
+        .eq('folder', 'cms-media').in('file_url', batch.map(file => file.url));
+      const { data, error } = await (kind === 'image'
+        ? query.like('file_type', 'image/%') : query.eq('file_type', courseFileTypes[kind].mime));
       if (error) throw error;
       checked += batch.length;
       const registered = new Set((data ?? []).map(row => row.file_url));
-      for (const { url, usages } of batch) {
+      for (const { url, usages, pageFields } of batch) {
         if (registered.has(url)) continue;
-        missing.push({ url, type: label, usages });
+        missing.push({ kind, url, type: label, usages, pageFields });
         if (firstMissingOnly) return { checked, missing };
       }
     }
@@ -402,6 +425,7 @@ export async function listVisibleMaterials(member: Member, includeDownloadDetail
         remainingStudyTime: courseStudyTime(lessons, completedIds),
         completed: lessons.filter(lesson => completedIds?.has(lesson.id)).length,
         lastOpened: reading.lastOpened,
+        lastActivityAt: positions?.get(item.slug)?.opened_at ?? null,
         upcoming: reading.next ? { id: reading.next.id, title: reading.next.title, minutes: reading.next.minutes } : null
       } : null
     };

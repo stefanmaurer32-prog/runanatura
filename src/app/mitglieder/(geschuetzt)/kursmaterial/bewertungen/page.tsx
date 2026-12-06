@@ -20,7 +20,7 @@ export default async function CourseRatingsPage({ searchParams }: {
   const data = await listOwnCourseRatings(member, page).catch(() => null);
 
   return <section className={styles.members}>
-    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
+    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</Link>
     <h1>Meine Bewertungen</h1>
     {meldung === 'entfernt' && <p role="status">Deine Bewertung wurde entfernt.</p>}
     {meldung === 'fehler' && <p role="alert">Deine Bewertung konnte gerade nicht entfernt werden.</p>}

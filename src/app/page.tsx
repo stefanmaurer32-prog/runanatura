@@ -1,5 +1,6 @@
 
 import Link from 'next/link';
+import CmsFaqReference from '../components/CmsFaqReference';
 import { publicCompassFeatures } from '../lib/runa-compass';
 import styles from './mitglieder/members.module.css';
 import Newsletter from './newsletter';
@@ -12,6 +13,8 @@ export const dynamic = 'force-dynamic';
 
 type Offer = {
   id: string;
+  section_type?: string;
+  content?: string | null;
   title: string | null;
   subtitle: string | null;
   image_url: string | null;
@@ -100,7 +103,7 @@ async function getOffers(): Promise<Offer[]> {
   if (!snapshot) return defaultOffers;
 
   return (snapshot.sections as Offer[])
-    .filter(section => section.visible !== false)
+    .filter(section => section && section.visible !== false)
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 
@@ -118,11 +121,14 @@ export async function generateMetadata() {
 
 export default async function Home() {
 
-  const [offers, compasses] = await Promise.all([getOffers(),publicCompassFeatures()]);
+  const [sections, compasses] = await Promise.all([getOffers(), publicCompassFeatures()]);
+  const offers = sections.filter(section => section.section_type !== 'faq-reference');
+  const faqReferences = sections.filter(section => section.section_type === 'faq-reference')
+    .map(section => section.content).filter(Boolean).join('\n');
 
   return (
     <>
-      <section className="offers">
+      {offers.length > 0 && <section className="offers">
 
         {offers.map((offer) => {
 
@@ -169,7 +175,9 @@ export default async function Home() {
           );
         })}
 
-      </section>
+      </section>}
+
+      <CmsFaqReference reference={faqReferences} heading="Häufige Fragen" />
 
       {compasses.filter(item=>item.home).map(item=>(
         <section className={`${styles.members} ${styles.profile}`} key={item.href}>

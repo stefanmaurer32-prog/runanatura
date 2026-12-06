@@ -1,12 +1,15 @@
 
 'use client';
 
+import { faqQuestionsForReference, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import faqStarters from '../../../../lib/cms-faq-starters.json';
+import CmsFaqPicker from '../../../../components/CmsFaqPicker';
 import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createWebsiteLinkReview, directWebsiteRedirectUrl, type WebsiteRedirectDestination } from '../../../../lib/website-link-review';
+import { loadFaqEmailUsage, loadFaqPageUsage, type FaqEmailUsage, type FaqPageUsage } from './faq-usage-actions';
 import { loadCmsRedirectOptions } from './redirect-actions';
 import { createClient } from '../../../../lib/supabase/client';
 
@@ -75,6 +78,7 @@ const sectionTypes = [
   { value: 'image', label: 'Bildbereich' },
   { value: 'image-text', label: 'Bild und Text' },
   { value: 'quote', label: 'Zitat' },
+  { value: 'faq-reference', label: 'Fragen aus zentraler FAQ' },
   { value: 'faq', label: 'FAQ-Frage mit Antwort' },
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
@@ -85,7 +89,11 @@ export default function ContentEditor() {
 
   const [supabase] = useState(() => createClient());
 
-  const [publishedFaqIds, setPublishedFaqIds] = useState<string[]>([]);
+  const [faqEmailUsage, setFaqEmailUsage] = useState<FaqEmailUsage[] | null>(null);
+  const [faqUsage, setFaqUsage] = useState<FaqPageUsage[] | null>(null);
+  const [faqUsageStatus, setFaqUsageStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [faqCatalog, setFaqCatalog] = useState<ReturnType<typeof publishedFaqQuestions>>([]);
+  const publishedFaqIds = faqCatalog.map(item => item.id);
   const [faqLinkMessage, setFaqLinkMessage] = useState('');
   const [page, setPage] = useState<Page | null>(null);
   const [sections, setSections] = useState<Section[]>([]);
@@ -192,9 +200,9 @@ export default function ContentEditor() {
   }, [supabase, pageId]);
 
   useEffect(() => {
-    setPublishedFaqIds([]);
+    setFaqCatalog([]);
     setFaqLinkMessage('');
-    if (!allowed || page?.slug !== 'faq' || page.status === 'archived') return;
+    if (!allowed || !page || page.status === 'archived') return;
 
     let active = true;
     void supabase.from('cms_published_pages').select('snapshot').eq('slug', 'faq').maybeSingle()
@@ -204,17 +212,27 @@ export default function ContentEditor() {
           setFaqLinkMessage('Die veröffentlichten FAQ-Links konnten nicht geprüft werden.');
           return;
         }
-        const liveSections = data?.snapshot?.sections;
-        if (!Array.isArray(liveSections)) return;
-        setPublishedFaqIds(liveSections.flatMap(section =>
-          section?.section_type === 'faq' && section.visible !== false &&
-          typeof section.id === 'string' && typeof section.title === 'string' && section.title.trim() &&
-          typeof section.content === 'string' && section.content.trim() ? [section.id] : []
-        ));
+        setFaqCatalog(publishedFaqQuestions(data?.snapshot?.sections));
       });
 
     return () => { active = false; };
   }, [allowed, page?.id, page?.slug, page?.status, page?.published_at, supabase]);
+
+  async function refreshFaqUsage() {
+    setFaqUsageStatus('loading');
+    try {
+      const [pages, emails] = await Promise.allSettled([loadFaqPageUsage(), loadFaqEmailUsage()]);
+      const pageUsage = pages.status === 'fulfilled' ? pages.value : null;
+      const emailUsage = emails.status === 'fulfilled' ? emails.value : null;
+      setFaqUsage(pageUsage);
+      setFaqEmailUsage(emailUsage);
+      setFaqUsageStatus(pageUsage || emailUsage ? 'idle' : 'error');
+    } catch {
+      setFaqUsage(null);
+      setFaqEmailUsage(null);
+      setFaqUsageStatus('error');
+    }
+  }
 
   async function copyFaqLink(path: string) {
     try {
@@ -736,7 +754,18 @@ export default function ContentEditor() {
         </div>
       )}
 
-      {page.slug === 'faq' && <p role="status">{faqLinkMessage}</p>}
+      {page.slug === 'faq' && <>
+        <p role="status">{faqLinkMessage}</p>
+        <button type="button" style={smallButton} onClick={refreshFaqUsage} disabled={faqUsageStatus === 'loading'}>
+          {faqUsageStatus === 'loading' ? 'Verwendung wird geprüft …' : faqUsage || faqEmailUsage ? 'Verwendung aktualisieren' : 'Verwendung prüfen'}
+        </button>
+        {faqUsageStatus === 'error' && <p role="alert">Die Verwendung konnte nicht geprüft werden.</p>}
+        {(faqUsage || faqEmailUsage) && <p role="status">
+          {faqUsage && faqEmailUsage ? 'CMS-Seiten und E-Mail-Vorlagen geprüft.'
+            : faqUsage ? 'CMS-Seiten geprüft. E-Mail-Vorlagen konnten nicht geprüft werden.'
+            : 'E-Mail-Vorlagen geprüft. CMS-Seiten konnten nicht geprüft werden.'}
+        </p>}
+      </>}
 
       {preview ? (
         <div style={cardStyle}>
@@ -746,7 +775,12 @@ export default function ContentEditor() {
 
           {sections
             .filter((section) => section.visible)
-            .map((section) => section.section_type === 'faq' ? (
+            .map((section) => section.section_type === 'faq-reference' ? (() => {
+              const questions = faqQuestionsForReference(faqCatalog, section.content);
+              return questions.length ? <div key={section.id}>
+                {questions.map(question => <CmsFaq key={question.id} question={question.title} answer={question.content} />)}
+              </div> : <p key={section.id}>Keine veröffentlichte FAQ-Frage ausgewählt.</p>;
+            })() : section.section_type === 'faq' ? (
               <CmsFaq key={section.id} question={section.title} answer={section.content}>
                 {section.button_text && section.button_url && (
                   <button className="btn" type="button" disabled>{section.button_text}</button>
@@ -877,15 +911,42 @@ export default function ContentEditor() {
                 </div>
               )}
 
+              {page.slug === 'faq' && section.section_type === 'faq' && faqUsage && (
+                <details>
+                  <summary>Verwendung auf veröffentlichten CMS-Seiten</summary>
+                  {faqUsage.some(item => item.questionIds.includes(section.id)) ? <ul>
+                    {faqUsage.filter(item => item.questionIds.includes(section.id)).map(item => (
+                      <li key={item.path}><Link href={item.path}>{item.title}</Link></li>
+                    ))}
+                  </ul> : <p>Keine Referenz in einem veröffentlichten CMS-Abschnitt gefunden.</p>}
+                </details>
+              )}
+
+              {page.slug === 'faq' && section.section_type === 'faq' && faqEmailUsage && (
+                <details>
+                  <summary>Verwendung in E-Mail-Vorlagen</summary>
+                  {faqEmailUsage.some(item => item.questionIds.includes(section.id)) ? <ul>
+                    {faqEmailUsage.filter(item => item.questionIds.includes(section.id)).map(item => (
+                      <li key={`${item.path}-${item.version}`}><Link href={item.path}>{item.title}</Link>
+                        {' · '}{item.version === 'released' ? 'Freigegebene Fassung' : 'Entwurf'}
+                      </li>
+                    ))}
+                  </ul> : <p>Kein Link in einer aktiven E-Mail-Vorlage gefunden.</p>}
+                </details>
+              )}
+
               <label>Art des Inhaltsbereichs</label>
 
               <select
                 value={section.section_type}
-                onChange={(e) =>
+                onChange={event => {
+                  const nextType = event.target.value;
+                  const referenceChanged = (section.section_type === 'faq-reference') !== (nextType === 'faq-reference');
                   updateSection(section.id, {
-                    section_type: e.target.value,
-                  })
-                }
+                    section_type: nextType,
+                    ...(referenceChanged ? { content: '' } : {}),
+                  });
+                }}
                 style={inputStyle}
               >
                 {sectionTypes.map((type) => (
@@ -928,6 +989,10 @@ export default function ContentEditor() {
                 style={inputStyle}
               />
 
+              {section.section_type === 'faq-reference' ? (
+                <CmsFaqPicker catalog={faqCatalog} value={section.content}
+                  onChange={content => updateSection(section.id, { content })} />
+              ) : <>
               <label>{section.section_type === 'faq' ? 'Antwort' : 'Seiteninhalt / Text'}</label>
 
               <textarea
@@ -946,6 +1011,8 @@ export default function ContentEditor() {
                   resize: 'vertical',
                 }}
               />
+
+              </>}
 
               <label>Bild aus Medienbibliothek</label>
 

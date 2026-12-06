@@ -18,7 +18,7 @@ import CourseContentsNavigation from './CourseContentsNavigation';
 import LessonNoteForm from './LessonNoteForm';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved, showOpenTasks
+  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved, showOpenTasks, notice
 }: {
   slug: string;
   version: number;
@@ -37,6 +37,7 @@ export default function LessonCourse({
   note?: LessonNote | null;
   noteSaved: boolean;
   showOpenTasks: boolean;
+  notice?: string;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -83,7 +84,7 @@ export default function LessonCourse({
   const openTaskCount = Array.from(openTasksByLesson.values()).reduce((total, tasks) => total + tasks.length, 0);
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
-  const hasStarted = Boolean(completedCount || lastOpened || revisedLessons.length);
+  const hasStarted = Boolean(completedCount || readingPosition || revisedLessons.length);
   const selectedChapter = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
@@ -133,6 +134,7 @@ export default function LessonCourse({
             <RememberOpenedLesson slug={slug} lessonId={selected.id} version={version} />
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2 id="lektionsinhalt">{selected.title}</h2>
+            {notice && <p className={styles.notice} role="status">{notice}</p>}
             {isRevised && <p className={styles.notice}>Diese Lektion wurde seit deinem letzten Abschluss überarbeitet. Du kannst die neue Fassung erneut abschliessen.</p>}
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
             <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}
