@@ -6,19 +6,19 @@ Redaktionsentwurf für Fabienne. Jede Frage kann als eigener FAQ-Abschnitt auf `
 
 ### Welches Angebot passt zu mir?
 
-Wenn du dir persönliche Begleitung wünschst, schau dir die Wegbegleitung an. Möchtest du Natur gemeinsam mit anderen erleben, findest du in der Angebotsübersicht die Workshops. Wenn du unsicher bist, kannst du Fabienne deine Fragen stellen.
+Wenn du dir persönliche Begleitung wünschst, schau dir die Wegbegleitung an. Möchtest du Natur gemeinsam mit anderen erleben, findest du in der Angebotsübersicht die Workshops. Wenn du unsicher bist, kannst du deine Fragen an Runa Natura richten.
 
 **Link:** [Angebote entdecken](/angebote)
 
 ### Kann ich die Wegbegleitung online nutzen?
 
-Die Wegbegleitung ist vor Ort in Lostorf oder online möglich. Schreib Fabienne, wenn du Fragen zum Ablauf hast oder herausfinden möchtest, welche Form für dich passt.
+Die Wegbegleitung ist vor Ort in Lostorf oder online möglich. Schreib Runa Natura, wenn du Fragen zum Ablauf hast oder herausfinden möchtest, welche Form für dich passt.
 
 **Link:** [Kontakt aufnehmen](/kontakt)
 
 ### Was soll ich zu einem Naturworkshop mitbringen?
 
-Schau beim gewählten Workshop unter «Was du mitbringen darfst». Falls für deinen Termin etwas unklar ist, frag Fabienne vorab.
+Schau beim gewählten Workshop unter «Was du mitbringen darfst». Falls für deinen Termin etwas unklar ist, frag vorab bei Runa Natura nach.
 
 **Link:** [Workshops ansehen](/angebote)
 
@@ -26,13 +26,13 @@ Schau beim gewählten Workshop unter «Was du mitbringen darfst». Falls für de
 
 ### Wo finde ich Termine und Preise?
 
-Öffne das Angebot, das dich interessiert. Auf der Detailseite stehen der Preis und die jeweils angezeigten Termine. Bei Fragen zu einem bestimmten Termin kannst du dich direkt an Fabienne wenden.
+Öffne das Angebot, das dich interessiert. Auf der Detailseite stehen der Preis und die jeweils angezeigten Termine. Bei Fragen zu einem bestimmten Termin kannst du dich direkt an Runa Natura wenden.
 
 **Link:** [Zur Angebotsübersicht](/angebote)
 
 ### Was mache ich, wenn ich einen Termin nicht wahrnehmen kann?
 
-Schau auf der Seite deines Angebots nach den dort angegebenen Stornierungsinformationen. Melde dich bei Fabienne und nenne das Angebot sowie das Datum deines Termins, damit sie deine Anfrage zuordnen kann.
+Schau auf der Seite deines Angebots nach den dort angegebenen Stornierungsinformationen. Melde dich bei Runa Natura und gib das Angebot und das Datum deines Termins an. So lässt sich deine Anfrage zuordnen.
 
 **Link:** [Kontakt aufnehmen](/kontakt)
 

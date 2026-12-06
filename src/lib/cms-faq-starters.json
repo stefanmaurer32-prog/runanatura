@@ -2,35 +2,35 @@
   {
     "key": "faq-start-angebot",
     "title": "Welches Angebot passt zu mir?",
-    "content": "Wenn du dir persönliche Begleitung wünschst, schau dir die Wegbegleitung an. Möchtest du Natur gemeinsam mit anderen erleben, findest du in der Angebotsübersicht die Workshops. Wenn du unsicher bist, kannst du Fabienne deine Fragen stellen.",
+    "content": "Wenn du dir persönliche Begleitung wünschst, schau dir die Wegbegleitung an. Möchtest du Natur gemeinsam mit anderen erleben, findest du in der Angebotsübersicht die Workshops. Wenn du unsicher bist, kannst du deine Fragen an Runa Natura richten.",
     "button_text": "Angebote entdecken",
     "button_url": "/angebote"
   },
   {
     "key": "faq-start-online",
     "title": "Kann ich die Wegbegleitung online nutzen?",
-    "content": "Die Wegbegleitung ist vor Ort in Lostorf oder online möglich. Schreib Fabienne, wenn du Fragen zum Ablauf hast oder herausfinden möchtest, welche Form für dich passt.",
+    "content": "Die Wegbegleitung ist vor Ort in Lostorf oder online möglich. Schreib Runa Natura, wenn du Fragen zum Ablauf hast oder herausfinden möchtest, welche Form für dich passt.",
     "button_text": "Kontakt aufnehmen",
     "button_url": "/kontakt"
   },
   {
     "key": "faq-start-workshop",
     "title": "Was soll ich zu einem Naturworkshop mitbringen?",
-    "content": "Schau beim gewählten Workshop unter «Was du mitbringen darfst». Falls für deinen Termin etwas unklar ist, frag Fabienne vorab.",
+    "content": "Schau beim gewählten Workshop unter «Was du mitbringen darfst». Falls für deinen Termin etwas unklar ist, frag vorab bei Runa Natura nach.",
     "button_text": "Workshops ansehen",
     "button_url": "/angebote"
   },
   {
     "key": "faq-start-termine",
     "title": "Wo finde ich Termine und Preise?",
-    "content": "Öffne das Angebot, das dich interessiert. Auf der Detailseite stehen der Preis und die jeweils angezeigten Termine. Bei Fragen zu einem bestimmten Termin kannst du dich direkt an Fabienne wenden.",
+    "content": "Öffne das Angebot, das dich interessiert. Auf der Detailseite stehen der Preis und die jeweils angezeigten Termine. Bei Fragen zu einem bestimmten Termin kannst du dich direkt an Runa Natura wenden.",
     "button_text": "Zur Angebotsübersicht",
     "button_url": "/angebote"
   },
   {
     "key": "faq-start-stornierung",
     "title": "Was mache ich, wenn ich einen Termin nicht wahrnehmen kann?",
-    "content": "Schau auf der Seite deines Angebots nach den dort angegebenen Stornierungsinformationen. Melde dich bei Fabienne und nenne das Angebot sowie das Datum deines Termins, damit sie deine Anfrage zuordnen kann.",
+    "content": "Schau auf der Seite deines Angebots nach den dort angegebenen Stornierungsinformationen. Melde dich bei Runa Natura und gib das Angebot und das Datum deines Termins an. So lässt sich deine Anfrage zuordnen.",
     "button_text": "Kontakt aufnehmen",
     "button_url": "/kontakt"
   },
