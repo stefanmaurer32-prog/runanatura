@@ -45,6 +45,14 @@ export async function getPublishedCompass(slug: string) {
   return data as CompassPublication;
 }
 
+export async function publicCompassLinkOptions(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data, error } = await supabase.from(compassPublicationTable)
+    .select('slug,title:definition->>title').eq('audience', 'public').eq('visible', true).order('slug');
+  if (error) return null;
+  return data.flatMap(row => compassSlugValid(row.slug) && typeof row.title === 'string' && row.title.trim()
+    ? [{ href: compassHref(row.slug), title: row.title }] : []);
+}
+
 export const publicCompassFeatures = cache(async () => {
   try {
     const { data, error } = await publicClient().from(compassPublicationTable)
