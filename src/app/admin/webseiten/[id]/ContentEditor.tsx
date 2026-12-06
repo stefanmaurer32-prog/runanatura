@@ -294,7 +294,7 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
     setMessage('');
   }
 
-  function addSection() {
+  function addSection(preset?: Pick<Section, 'section_type' | 'title' | 'button_text' | 'button_url'>) {
     const id = crypto.randomUUID();
 
     const newSection: Section = {
@@ -310,6 +310,7 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
       button_url: '',
       sort_order: sections.length + 1,
       visible: true,
+      ...preset,
     };
 
     setSections((previous) => [
@@ -1149,11 +1150,20 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
 
             <button
               className="btn"
-              onClick={addSection}
+              onClick={() => addSection()}
               disabled={busy}
             >
               + Inhaltsbereich hinzufügen
             </button>
+            <button type="button" className="btn" disabled={busy || !ready} onClick={() => addSection({
+              section_type: 'cta',
+              title: 'Runa Natur Kompass',
+              button_text: 'Kompass starten',
+              button_url: '/natur-kompass',
+            })}>
+              + Kompass-Verweis hinzufügen
+            </button>
+            <p>Der Button führt zum veröffentlichten öffentlichen Kompass. Titel und Buttontext kannst du im Entwurf ändern.</p>
           </div>
 
           <button
