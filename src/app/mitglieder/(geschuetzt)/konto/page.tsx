@@ -5,7 +5,7 @@ import { requireRunaMember } from '../../../../lib/runa-member';
 import styles from '../../members.module.css';
 import { requestAccountDeletion } from './deletion-actions';
 import { saveProfile } from './actions';
-import { profileFields } from './profile-fields';
+import { profileFields, profileToday } from './profile-fields';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +26,7 @@ export default async function MemberAccountPage({ searchParams }: {
   const { supabase, user, role } = await requireRunaMember();
   const [{ meldung, loeschung }, { data: profile, error }, closure] = await Promise.all([
     searchParams,
-    supabase.from('profiles').select('first_name,last_name,phone,street,postal_code,city,country')
+    supabase.from('profiles').select('first_name,last_name,phone,street,postal_code,city,country,birth_date')
       .eq('id', user.id).maybeSingle(),
     role === 'member' ? supabase.rpc('runa_own_account_closure_status') : null
   ]);
@@ -57,6 +57,11 @@ export default async function MemberAccountPage({ searchParams }: {
                   autoComplete={field.autoComplete} defaultValue={profile[field.name] ?? ''} />
               </label>
             ))}
+            <label>
+              <span>Geburtstag (freiwillig)</span>
+              <input type="date" name="birth_date" autoComplete="bday" min="0001-01-01" max={profileToday()}
+                defaultValue={profile.birth_date ?? ''} />
+            </label>
             <button type="submit" className={styles.primary}>Angaben speichern</button>
           </form>
         )}
