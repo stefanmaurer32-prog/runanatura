@@ -19,3 +19,11 @@ export function privacyDeadlinePlan(receivedOn: string, dueOn: string, today: st
     return { on, offset, label, status };
   });
 }
+
+export function suggestedPrivacyDeadline(receivedOn: string) {
+  if (!/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(receivedOn)) return '';
+  const date = new Date(`${receivedOn}T00:00:00Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== receivedOn) return '';
+  date.setUTCDate(date.getUTCDate() + 30);
+  return date.getUTCFullYear() <= 9999 ? date.toISOString().slice(0, 10) : '';
+}
