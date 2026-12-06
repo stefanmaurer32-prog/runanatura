@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
 import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups, readSeoKeyword, seoKeywordMatch, seoRecommendation } from '../../../lib/cms-page-seo';
 import { readPublicSitemapPaths } from '../../../lib/public-sitemap';
-import { sitemapOrigin } from '../../../lib/site-sitemap';
+import { publishedCmsPath, sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
 import { readPublicCmsRedirects } from '../../../lib/cms-redirects';
@@ -24,7 +24,8 @@ const filters = [
   { key: 'live-offen', label: 'Veröffentlichte SEO-Felder offen' },
   { key: 'abweichend', label: 'SEO-Entwurf weicht ab' },
   { key: 'doppelt', label: 'Doppelte veröffentlichte SEO-Felder' },
-  { key: 'links', label: 'Interne CMS-Links prüfen' }
+  { key: 'links', label: 'Interne CMS-Links prüfen' },
+  { key: 'sitemap', label: 'Fehlt in der Sitemap' }
 ] as const;
 
 export default async function SeoAdminPage({ searchParams }: {
@@ -43,9 +44,10 @@ export default async function SeoAdminPage({ searchParams }: {
   ]);
 
   const linksAvailable = !publishedResult.error && redirects !== null;
+  const sitemapPathSet = sitemapPaths === null ? null : new Set(sitemapPaths);
   const availableFilters = filters.filter(filter => publishedResult.error
     ? filter.key === 'alle' || filter.key === 'offen'
-    : filter.key !== 'links' || linksAvailable);
+    : (filter.key !== 'links' || linksAvailable) && (filter.key !== 'sitemap' || sitemapPathSet !== null));
   const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
   const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
   const keyword = readSeoKeyword(suchbegriff);
@@ -64,6 +66,10 @@ export default async function SeoAdminPage({ searchParams }: {
   const pages = (draftResult.data ?? []).map(page => {
     const draft = cmsSeoFields(page);
     const published = publishedBySlug.get(page.slug);
+    const sitemapPath = page.slug === '/' ? '/' : publishedCmsPath(page.slug);
+    const sitemapStatus = !publishedResult.error && publishedBySlug.has(page.slug) && sitemapPathSet
+      ? sitemapPath ? (sitemapPathSet.has(sitemapPath) ? 'listed' : 'missing') : 'excluded'
+      : null;
     const publicFields = cmsSeoFields(published);
     const duplicateTitle = duplicates.title.get(page.slug);
     const duplicateDescription = duplicates.description.get(page.slug);
@@ -75,7 +81,7 @@ export default async function SeoAdminPage({ searchParams }: {
     const task = seoRecommendation({ draftMissing: missing, publicMissing,
       duplicates: Boolean(duplicateTitle || duplicateDescription), differs, keywordMatch, linkIssues: linkIssues.length > 0 });
     return { page, draft, published, publicFields, duplicateTitle, duplicateDescription, keywordMatch, linkIssues,
-      missing, publicMissing, differs, task };
+      missing, publicMissing, differs, task, sitemapStatus };
   });
   const matches = {
     alle: () => true,
@@ -83,7 +89,8 @@ export default async function SeoAdminPage({ searchParams }: {
     'live-offen': (row: typeof pages[number]) => row.publicMissing,
     abweichend: (row: typeof pages[number]) => row.differs,
     doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription),
-    links: (row: typeof pages[number]) => row.linkIssues.length > 0
+    links: (row: typeof pages[number]) => row.linkIssues.length > 0,
+    sitemap: (row: typeof pages[number]) => row.sitemapStatus === 'missing'
   };
   const visible = pages.filter(matches[selected]);
   const tasks = visible.flatMap(({ page, task }) => task ? [{
@@ -102,6 +109,9 @@ export default async function SeoAdminPage({ searchParams }: {
           <Link href="/sitemap.xml">XML-Sitemap ansehen</Link>
           <Link href="/robots.txt">robots.txt ansehen</Link>
         </nav>
+        {sitemapPathSet && !draftResult.error && !publishedResult.error && <p>
+          Veröffentlichte CMS-Seiten mit fehlendem Sitemap-Eintrag: <Link href={dashboardHref('sitemap', previewWidth)}>{pages.filter(matches.sitemap).length}</Link>
+        </p>}
         {sitemapPaths ? <details className={seoStyles.sitemapDetails}>
           <summary>Adressen in der Sitemap · {sitemapPaths.length}</summary>
           <ul>
@@ -149,7 +159,7 @@ export default async function SeoAdminPage({ searchParams }: {
           <p>Die Suchvorschau zeigt eine mögliche Darstellung. Suchmaschinen können andere Texte auswählen.</p>
         </>}
         {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages} data-preview-width={previewWidth}>
-          {visible.map(({ page, draft, published, publicFields, missing, publicMissing, differs, duplicateTitle, duplicateDescription, keywordMatch, linkIssues }) => {
+          {visible.map(({ page, draft, published, publicFields, missing, publicMissing, differs, duplicateTitle, duplicateDescription, keywordMatch, linkIssues, sitemapStatus }) => {
             const path = page.slug === '/' ? '/' : `/${page.slug}`;
             const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
             const preview = cmsPageMetadata(page, fallbackTitle);
@@ -165,6 +175,9 @@ export default async function SeoAdminPage({ searchParams }: {
                 {publicMissing && <span className={styles.status}>
                   Veröffentlicht fehlt: {publicFields.title ? 'SEO-Beschreibung' : publicFields.description ? 'SEO-Titel' : 'SEO-Titel und Beschreibung'}
                 </span>}
+                {sitemapStatus === 'listed' && <span className={styles.status}>In der Sitemap</span>}
+                {sitemapStatus === 'missing' && <span className={styles.status}>Fehlt in der Sitemap</span>}
+                {sitemapStatus === 'excluded' && <span className={styles.status}>Ausserhalb der CMS-Sitemap-Regeln</span>}
                 {differs && <span className={styles.status}>SEO-Entwurf weicht ab</span>}
                 {!published && !publishedResult.error && <span className={styles.status}>Keine veröffentlichte CMS-Fassung</span>}
               </div>
