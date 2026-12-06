@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { readZurichLocalTimeInput } from '../../../../lib/zurich-local-time';
 import { listCourseAudioChoices } from '../../../../lib/runa-audio';
 
-import { checkCourseMedia, getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
+import { getAdminCourseAccess, getAdminMaterial, getMaterialReleaseSchedule, isMaterialSlug, listLinkableWorkbooks, materialLimits, readMaterialVersionId, requireCourseAdmin } from '../../../../lib/runa-courses';
 import styles from '../../../mitglieder/members.module.css';
 import { changeMaterialVisibility, duplicateMaterial } from '../actions';
 import MaterialDraftForm from '../MaterialDraftForm';
@@ -20,6 +20,8 @@ import MaterialPreview from '../MaterialPreview';
 import { getPublicLearningOffer } from '../../../../lib/public-learning-offers';
 import PublicLearningOfferReview from '../PublicLearningOfferReview';
 import MaterialReleaseSchedule from '../MaterialReleaseSchedule';
+import { readCourseComparisonLocation } from '../course-comparison-location';
+import CourseMediaReview from '../CourseMediaReview';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,11 +82,12 @@ export default async function EditCourseMaterialPage({
   searchParams
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; fassung?: string | string[]; vor?: string | string[]; pruefen?: string | string[]; medienfassung?: string | string[]; termin?: string | string[]; zeitwahl?: string | string[]; vergleich?: string | string[] }>;
 }) {
   const member = await requireCourseAdmin();
-  const [{ slug }, { meldung, fassung, vor, pruefen, termin, zeitwahl }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { meldung, fassung, vor, pruefen, medienfassung, termin, zeitwahl, vergleich }] = await Promise.all([params, searchParams]);
   if (!isMaterialSlug(slug)) notFound();
+  const comparisonLocation = readCourseComparisonLocation(vergleich);
   const [material, access, workbooks, schedule, audioChoices] = await Promise.all([
     getAdminMaterial(member, slug), getAdminCourseAccess(member, slug).catch(() => null),
     listLinkableWorkbooks(member, slug).catch(() => null),
@@ -111,10 +114,6 @@ export default async function EditCourseMaterialPage({
     : null;
   const packageNames = (packages?.data ?? []).map(row => row.name);
   const { coverImage, audience, prerequisites } = material.draft.details;
-  const hasCourseMedia = chapters?.some(chapter => chapter.lessons.some(lesson => lesson.blocks?.some(
-    block => block.kind === 'document' || block.kind === 'video'
-  )));
-  const mediaCheck = pruefen === 'medien' ? await checkCourseMedia(member, chapters).catch(() => null) : undefined;
 
 
   return (
@@ -150,37 +149,23 @@ export default async function EditCourseMaterialPage({
         )}
         {chapters?.some(chapter => chapter.lessons.length > 0) && (
           <p><a href={`/admin/kursmaterial/${slug}/lernvorschau`} target="_blank" rel="noopener">
-            Lektionsvorschau aus Teilnehmendensicht öffnen
+            Lektionsvorschau des Entwurfs öffnen
+          </a></p>
+        )}
+        {material.visible && material.published?.chapters?.some(chapter => chapter.lessons.length > 0) && (
+          <p><a href={`/admin/kursmaterial/${slug}/lernvorschau?quelle=veroeffentlicht`} target="_blank" rel="noopener">
+            Lektionsvorschau der veröffentlichten Fassung öffnen
           </a></p>
         )}
         {chapters?.some(chapter => chapter.lessons.length > 0) && <p>
           <a href={`/admin/kursmaterial/${slug}/abschlussvorschau`} target="_blank" rel="noopener">Abschlussübersicht als Muster ansehen</a>
         </p>}
-        <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} />
-        {(hasCourseMedia || mediaCheck !== undefined) && <section id="medienpruefung" aria-labelledby="medienpruefung-titel">
-          <h3 id="medienpruefung-titel">Medienprüfung</h3>
-          <p>Prüfe, ob die verknüpften PDFs und MP4-Videos in der Medienbibliothek registriert sind.</p>
-          <p><a href={`/admin/kursmaterial/${slug}?pruefen=medien#medienpruefung`}>
-            {mediaCheck === undefined ? 'Dateiverweise prüfen' : 'Dateiverweise erneut prüfen'}
-          </a></p>
-          {mediaCheck === null && <p role="alert">Die Medienprüfung konnte gerade nicht abgeschlossen werden.</p>}
-          {mediaCheck && (mediaCheck.checked === 0 ? <p>Diese Fassung enthält keine PDF- oder MP4-Lektionsblöcke.</p>
-            : mediaCheck.missing.length === 0 ? <p role="status">Alle geprüften Dateien sind in der Medienbibliothek registriert ({mediaCheck.checked}).</p>
-            : <>
-              <p role="status">{mediaCheck.missing.length} von {mediaCheck.checked} Dateiverweisen fehlen in der Medienbibliothek.</p>
-              <p><a href="#dateiverweise-ersetzen">Dateiverweise im Entwurf ersetzen</a></p>
-              <ul>
-                {mediaCheck.missing.map(file => <li key={`${file.type}:${file.url}`}>
-                  <strong>{file.type} · {file.usages[0].label}</strong>
-                  <ul>{file.usages.map(usage => <li key={usage.blockId}>
-                    <a href={`/admin/kursmaterial/${slug}/lernvorschau?lektion=${encodeURIComponent(usage.lessonId)}`}>
-                      {usage.chapter} · {usage.lesson}
-                    </a> · {usage.label}
-                  </li>)}</ul>
-                </li>)}
-              </ul>
-            </>)}
-        </section>}
+        <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
+        <CourseMediaReview member={member} slug={slug} content={material.draft} draftRevision={material.revision} requested={pruefen === 'medien'} />
+        {material.visible && material.published && material.publishedAt && (
+          <CourseMediaReview member={member} slug={slug} content={material.published} requested={pruefen === 'freigabemedien'}
+            version={{ kind: 'veroeffentlicht', publishedAt: material.publishedAt }} />
+        )}
         {!material.isTemplate && <details className={styles.savedPreview}>
           <summary>Angebot aus Mitgliedersicht prüfen</summary>
           <div className={styles.card}>
@@ -222,7 +207,9 @@ export default async function EditCourseMaterialPage({
 
         {material.published && material.hasUnpublishedChanges && (
           <CourseVersionChanges heading="Änderungen gegenüber der veröffentlichten Fassung"
-            previous={material.published} current={material.draft} slug={slug} />
+            previous={material.published} current={material.draft} slug={slug}
+            previousSource={material.visible ? 'veroeffentlicht' : undefined}
+            comparison="freigabe" location={comparisonLocation} />
         )}
 
         {canPublish && (!material.visible || material.hasUnpublishedChanges) &&
@@ -262,10 +249,11 @@ export default async function EditCourseMaterialPage({
         canSchedule={canPublish} schedule={schedule} draft={material.draft}
         visiblePublication={material.visible ? material.published : null}
         draftCurriculum={material.draftCurriculum} publishedCurriculum={material.publishedCurriculum}
-        retryTime={retryTime} retryChoice={zeitwahl === 'first' || zeitwahl === 'second' ? zeitwahl : undefined} />}
+        retryTime={retryTime} retryChoice={zeitwahl === 'first' || zeitwahl === 'second' ? zeitwahl : undefined}
+        comparisonLocation={comparisonLocation} mediaVersionId={pruefen === 'planungsmedien' ? readMaterialVersionId(medienfassung) : null} />}
       <MaterialHistory member={member} slug={slug} revision={material.revision} draft={material.draft}
         before={readMaterialVersionId(vor)} selectedId={readMaterialVersionId(fassung)} scheduledVersionId={schedule && !schedule.failed_at ? schedule.version_id : undefined}
-        workbooks={workbooks} audioChoices={audioChoices} />
+        workbooks={workbooks} audioChoices={audioChoices} comparisonLocation={comparisonLocation} checkMedia={pruefen === 'versionsmedien'} />
     </section>
   );
 }

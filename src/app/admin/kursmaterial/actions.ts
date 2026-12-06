@@ -1,14 +1,20 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { copyCourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseChapter, courseCurriculumByteLimit, courseCurriculumBytes } from '../../../lib/course-curriculum';
+import type { CourseMediaReviewScope } from '../../../lib/course-media-references';
 import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/zurich-local-time';
 
 import {
   checkCourseMedia,
   getAdminMaterial,
+  getMaterialReleaseSchedule,
+  getMaterialVersion,
+  getCourseLessonSource,
   isMaterialSlug,
+  listCourseLessonSources,
   parseMaterialContent,
+  readMaterialVersionId,
   requireCourseAdmin,
   restoreMaterialVersion,
   saveMaterialDraft,
@@ -17,6 +23,35 @@ import {
 } from '../../../lib/runa-courses';
 
 export type SaveMaterialState = { error: string | null };
+
+export async function inspectCourseMedia(slug: string, scope?: CourseMediaReviewScope, draftRevision?: number) {
+  const member = await requireCourseAdmin();
+  if (!isMaterialSlug(slug)) return null;
+  if (scope === undefined || scope?.kind === 'veroeffentlicht') {
+    const course = await getAdminMaterial(member, slug);
+    if (scope === undefined && course?.revision !== draftRevision) return 'entwurf-geaendert' as const;
+    const content = scope === undefined ? course?.draft
+      : course?.visible && course.publishedAt === scope.publishedAt ? course.published : null;
+    return content ? checkCourseMedia(member, content.chapters, { includeImages: true, coursePage: content.details }) : null;
+  }
+  if (!scope || (scope.kind !== 'planung' && scope.kind !== 'verlauf')) return null;
+  const versionId = scope.id;
+  if (typeof versionId !== 'number'
+    || readMaterialVersionId(String(versionId)) === null) return null;
+  if (scope.kind === 'planung' && (await getMaterialReleaseSchedule(member, slug))?.version_id !== versionId) return null;
+  const version = await getMaterialVersion(member, slug, versionId);
+  return version ? checkCourseMedia(member, version.content.chapters, { includeImages: true, coursePage: version.content.details }) : null;
+}
+
+export async function readLessonImportSources() {
+  const member = await requireCourseAdmin();
+  return listCourseLessonSources(member);
+}
+
+export async function readLessonImportChapters(slug: string) {
+  const member = await requireCourseAdmin();
+  return isMaterialSlug(slug) ? getCourseLessonSource(member, slug) : null;
+}
 
 export async function saveMaterial(
   slug: string,
@@ -31,6 +66,10 @@ export async function saveMaterial(
     return { error: 'Das Material konnte nicht zugeordnet werden.' };
   }
 
+  const curriculum = form.get('curriculum');
+  if (typeof curriculum === 'string' && courseCurriculumBytes(curriculum) > courseCurriculumByteLimit) {
+    return { error: 'Kapitel und Lektionen überschreiten die Speichergrenze. Kürze Inhalte und speichere den Entwurf erneut.' };
+  }
   const content = parseMaterialContent(form);
   if (!content) return { error: 'Überprüfe Titel, Kurzbeschreibung, Lerninhalt und Inhaltsblöcke.' };
   if (content.details.linkedWorkbook === slug) return { error: 'Wähle für die Verknüpfung ein anderes Arbeitsbuch.' };
@@ -148,9 +187,7 @@ export async function duplicateMaterial(source: string, target: string, expected
     const suffix = asTemplate ? ' (Vorlage)' : ' (Kopie)';
     const saved=await saveMaterialDraft(member,target,null,{
       ...draft,title:draft.title.slice(0,120-suffix.length).trimEnd()+suffix,
-      chapters:draft.chapters?.map(chapter=>({...chapter,id:crypto.randomUUID(),
-        lessons:chapter.lessons.map(lesson=>copyCourseLesson(lesson))
-      }))??null
+      chapters:draft.chapters?.map(chapter=>copyCourseChapter(chapter))??null
     }, asTemplate);
     if (!saved && (await getAdminMaterial(member,target))?.isTemplate !== asTemplate) {
       throw new Error('Course draft was not duplicated');

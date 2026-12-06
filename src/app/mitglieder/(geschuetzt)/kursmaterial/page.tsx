@@ -1,5 +1,6 @@
 import { courseRatingsPath } from '../../../../lib/runa-course-ratings';
 import { participationPath } from '../../../../lib/runa-course-participation';
+import { memberCourseLessonHref } from '../../../../lib/course-links';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -46,7 +47,7 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
 }) {
   const { content, course, slug } = item;
   const href = `/mitglieder/kursmaterial/${slug}`;
-  const hasStarted = Boolean(course?.completed || course?.lastOpened);
+  const hasStarted = Boolean(course?.completed || course?.lastActivityAt);
   return (
     <li className={styles.card}>
       <CoursePresentation details={content.details} coverOnly />
@@ -73,13 +74,13 @@ function CourseCard({ item, favorite, view, search, openOnly }: {
             {course.completed > 0 && course.remainingStudyTime && ` · noch ${course.remainingStudyTime}`}
           </p>}
           {course.upcoming && (
-            <p><Link href={`${href}?lektion=${course.upcoming.id}`}>
+            <p><Link href={memberCourseLessonHref(slug, course.upcoming.id)} prefetch={false}>
               {item.isWorkbook ? (hasStarted ? 'Arbeitsbuch fortsetzen' : 'Arbeitsbuch beginnen')
                 : (hasStarted ? 'Kurs fortsetzen' : 'Kurs starten')} · {course.upcoming.title}
             </Link>{course.upcoming.minutes ? ` · ${course.upcoming.minutes} Min.` : ''}</p>
           )}
           {course.lastOpened && course.lastOpened.id !== course.upcoming?.id && (
-            <p>Zuletzt geöffnet · <Link href={`${href}?lektion=${course.lastOpened.id}`}>{course.lastOpened.title}</Link></p>
+            <p>Zuletzt geöffnet · <Link href={memberCourseLessonHref(slug, course.lastOpened.id)} prefetch={false}>{course.lastOpened.title}</Link></p>
           )}
         </>
       )}
@@ -185,7 +186,7 @@ function CourseDownloads({ items, search, type }: { items: LearningItem[]; searc
                         <a href={document.url} rel="noreferrer">{document.title} (PDF)</a>
                         <ul aria-label="Lektionen zu diesem PDF">
                           {document.lessons.map(lesson => <li key={lesson.id}>
-                            <Link href={`${path}?lektion=${encodeURIComponent(lesson.id)}`}>{lesson.title}</Link>
+                            <Link href={memberCourseLessonHref(item.slug, lesson.id)} prefetch={false}>{lesson.title}</Link>
                           </li>)}
                         </ul>
                       </li>
@@ -214,19 +215,19 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   ]);
   const items = learning?.items ?? [];
   const savedItems = items.filter(item => favoriteIds?.has(item.slug));
-  const recent = items.flatMap(item => {
-    const lastOpened = item.course?.lastOpened;
-    return lastOpened ? [{ item, openedAt: Date.parse(lastOpened.openedAt) }] : [];
-  }).sort((a, b) => b.openedAt - a.openedAt).map(({ item }) => item);
-  const inProgress = view === 'in-progress' ? items.filter(item =>
-    item.canOpen && item.course?.upcoming && (item.course.completed > 0 || item.course.lastOpened)
-  ).sort((a, b) =>
-    (Date.parse(b.course?.lastOpened?.openedAt ?? '') || 0) - (Date.parse(a.course?.lastOpened?.openedAt ?? '') || 0)
-  ) : [];
+  const byActivity = (a: LearningItem, b: LearningItem) =>
+    (Date.parse(b.course?.lastActivityAt ?? '') || 0) - (Date.parse(a.course?.lastActivityAt ?? '') || 0);
+  const recent = items.filter(item => item.course?.lastOpened).sort(byActivity);
+  const unfinished = (view === 'in-progress' || view === 'list') ? items.filter(item =>
+    item.canOpen && item.course?.upcoming && (item.course.completed > 0 || item.course.lastActivityAt)
+  ).sort(byActivity) : [];
   const completed = view === 'completed' ? items.filter(hasCompletedCourse) : [];
   const search = typeof suche === 'string' ? suche.slice(0, 120).trim() : '';
   const openOnly = view === 'list' && zugang === 'offen';
   const filteringCatalogue = view === 'list' && (Boolean(search) || openOnly);
+  const resume = view === 'list' && !filteringCatalogue
+    ? unfinished[0]
+    : undefined;
   const matchesCatalogue = createTextSearch(search);
   const catalogue = filteringCatalogue
     ? items.filter(item => (!openOnly || item.canOpen) && matchesCatalogue(`${item.content.title} ${item.content.summary ?? ''}`))
@@ -278,7 +279,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
       ) : view === 'in-progress' ? (
         <section aria-labelledby="learning-in-progress">
           <h2 id="learning-in-progress">Begonnene Kurse und Arbeitsbücher</h2>
-          {inProgress.length ? renderCards(inProgress, 'in-progress') : <p>Hier erscheinen begonnene Kurse und Arbeitsbücher mit offenen Lektionen.</p>}
+          {unfinished.length ? renderCards(unfinished, 'in-progress') : <p>Hier erscheinen begonnene Kurse und Arbeitsbücher mit offenen Lektionen.</p>}
         </section>
       ) : view === 'completed' ? (
         <section aria-labelledby="learning-completed">
@@ -287,6 +288,18 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
         </section>
       ) : view === 'downloads' ? <CourseDownloads items={items} search={search} type={readDownloadType(typ)} /> : (
         <>
+          {resume?.course?.upcoming && <section className={styles.card} aria-labelledby="learning-resume">
+            <h2 id="learning-resume">Weiterlernen</h2>
+            <p><strong>{resume.content.title}</strong></p>
+            <div className={styles.learningProgress}>
+              <progress max={resume.course.total} value={resume.course.completed}
+                aria-label={`Lernfortschritt für ${resume.content.title}`} />
+              <span>{resume.course.completed} von {resume.course.total} Lektionen abgeschlossen</span>
+            </div>
+            <p><Link href={memberCourseLessonHref(resume.slug, resume.course.upcoming.id)} prefetch={false}>
+              {resume.isWorkbook ? 'Arbeitsbuch fortsetzen' : 'Kurs fortsetzen'} · {resume.course.upcoming.title}
+            </Link>{resume.course.upcoming.minutes ? ` · ${resume.course.upcoming.minutes} Min.` : ''}</p>
+          </section>}
           {items.length > 0 && <LearningSearch search={search} openOnly={openOnly} />}
           {filteringCatalogue && catalogue.length === 0 && <p>Keine passenden Lerninhalte gefunden.</p>}
           {(courses.length > 0 || !filteringCatalogue) && <section aria-labelledby="learning-courses">

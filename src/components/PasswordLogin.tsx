@@ -8,7 +8,11 @@ type LoginDestination = '/admin' | '/mitglieder' | '/mitglieder/einladung' | '/m
   | `/mitglieder/kursmaterial/${string}`
   | typeof sessionChangeAccountPath | `${typeof sessionChangeAccountPath}?antwort=${string}`;
 
-export default function PasswordLogin({ title, destination }: { title: string; destination: LoginDestination }) {
+export default function PasswordLogin({ title, destination, introduction = 'Willkommen zurück.' }: {
+  title: string;
+  destination: LoginDestination;
+  introduction?: string;
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -80,7 +84,7 @@ export default function PasswordLogin({ title, destination }: { title: string; d
 
       <h1>{title}</h1>
 
-      <p>Willkommen zurück.</p>
+      <p>{introduction}</p>
 
       <form onSubmit={handleLogin}>
 

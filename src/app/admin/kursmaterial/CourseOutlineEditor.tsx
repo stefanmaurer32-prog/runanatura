@@ -1,10 +1,10 @@
 'use client';
 
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseWorksheetTemplates, createCourseWorksheet, type CourseWorksheetKey } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseChapter, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseCurriculumByteLimit, courseCurriculumBytes, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import CourseAudioSelector from './CourseAudioSelector';
@@ -14,6 +14,8 @@ import CourseGalleryEditor from './CourseGalleryEditor';
 import CourseGapTextEditor from './CourseGapTextEditor';
 import CourseMatchingEditor from './CourseMatchingEditor';
 import CourseTableEditor from './CourseTableEditor';
+import CourseLessonImport, { type CourseImportSummary } from './CourseLessonImport';
+import { courseEditorAnchor } from './course-editor-anchors';
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const result = [...items];
@@ -24,26 +26,65 @@ function move<T>(items: T[], index: number, direction: -1 | 1) {
 }
 
 type DragItem = { chapter: string; lesson?: string };
+type CourseImport = { kind: 'chapter'; chapter: CourseChapter }
+  | { kind: 'lesson'; targetId: string; lessons: CourseLesson[] };
 
 function insertAt<T>(items: T[], value: T, index: number) {
   return [...items.slice(0,index),value,...items.slice(index)];
 }
 
+function insertionIndex(items: { id: string }[], beforeId: string) {
+  const index = items.findIndex(item => item.id === beforeId);
+  return index < 0 ? items.length : index;
+}
+
+function copyLessonForDraft(lesson: CourseLesson) {
+  const suffix = ' (Kopie)';
+  const title = (lesson.title.trim() || 'Unbenannte Lektion').slice(0, courseLimits.title - suffix.length).trimEnd();
+  return copyCourseLesson(lesson, title + suffix);
+}
+
+function summarizeImport(chapters: CourseChapter[], imported: CourseImport | null): CourseImportSummary | null {
+  if (!imported) return null;
+  if (imported.kind === 'chapter') {
+    const chapter = chapters.find(item => item.id === imported.chapter.id);
+    return chapter ? {
+      kind: 'chapter', id: chapter.id, count: 1,
+      canUndo: chapter === imported.chapter || JSON.stringify(chapter) === JSON.stringify(imported.chapter)
+    } : null;
+  }
+
+  const target = chapters.find(item => item.id === imported.targetId);
+  if (!target || !imported.lessons.every(lesson => target.lessons.some(item => item.id === lesson.id))) return null;
+  return {
+    kind: 'lesson',
+    id: imported.lessons[0].id,
+    count: imported.lessons.length,
+    canUndo: imported.lessons.every(lesson => {
+      const current = target.lessons.find(item => item.id === lesson.id);
+      return current === lesson || JSON.stringify(current) === JSON.stringify(lesson);
+    })
+  };
+}
+
 export default function CourseOutlineEditor({
-  chapters, onChange, audioChoices, workbook
+  slug, chapters, onChange, audioChoices, workbook, saving
 }: {
+  slug: string;
   chapters: CourseChapter[];
   workbook: boolean;
+  saving: boolean;
   onChange: (next: CourseChapter[]) => void;
   audioChoices: CourseAudioChoice[] | null;
 }) {
   const dragged=useRef<DragItem|null>(null);
   const [outlineSearch, setOutlineSearch] = useState('');
-  const outlineId = useId();
-  const chapterAnchor = (id: string) => `${outlineId}-chapter-${id}`;
-  const lessonAnchor = (id: string) => `${outlineId}-lesson-${id}`;
-  const blockAnchor = (id: string) => `${outlineId}-block-${id}`;
+  const [lastImport, setLastImport] = useState<CourseImport | null>(null);
+  const chapterAnchor = (id: string) => courseEditorAnchor('chapter', id);
+  const lessonAnchor = (id: string) => courseEditorAnchor('lesson', id);
+  const blockAnchor = (id: string) => courseEditorAnchor('block', id);
   const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
+  const importSummary = summarizeImport(chapters, lastImport);
 
   const matches = createTextSearch(outlineSearch);
   const jumpChapters = chapters.map((chapter, index) => ({
@@ -70,6 +111,60 @@ export default function CourseOutlineEditor({
 
   function changeLesson(chapter: CourseChapter, id: string, update: Partial<CourseLesson>) {
     changeChapter(chapter.id, { lessons: chapter.lessons.map(lesson => lesson.id === id ? { ...lesson, ...update } : lesson) });
+  }
+
+  function duplicateLesson(lesson: CourseLesson, target: CourseChapter, index = target.lessons.length) {
+    if (total >= courseLimits.lessons || target.lessons.length >= courseLimits.lessonsPerChapter) return;
+    const copy = copyLessonForDraft(lesson);
+    changeChapter(target.id, { lessons: insertAt(target.lessons, copy, index) });
+    return copy.id;
+  }
+
+  function importLessons(lessons: CourseLesson[], target: CourseChapter, beforeId: string) {
+    if (lessons.length === 0 || total + lessons.length > courseLimits.lessons
+      || target.lessons.length + lessons.length > courseLimits.lessonsPerChapter) {
+      return { error: 'Im Zielentwurf ist kein Platz für alle ausgewählten Lektionen.' };
+    }
+    const copies = lessons.map(copyLessonForDraft);
+    const index = insertionIndex(target.lessons, beforeId);
+    const next = chapters.map(chapter => chapter.id === target.id ? {
+      ...chapter, lessons: [...chapter.lessons.slice(0, index), ...copies, ...chapter.lessons.slice(index)]
+    } : chapter);
+    if (courseCurriculumBytes(JSON.stringify(next)) > courseCurriculumByteLimit) {
+      return { error: 'Die Auswahl würde den Zielentwurf zu gross zum Speichern machen. Wähle weniger Lektionen oder kürze zuerst den Entwurf.' };
+    }
+    onChange(next);
+    setLastImport({ kind: 'lesson', targetId: target.id, lessons: copies });
+    return { ok: true } as const;
+  }
+
+  function importChapter(chapter: CourseChapter, beforeId: string) {
+    if (chapters.length >= courseLimits.chapters || total + chapter.lessons.length > courseLimits.lessons) {
+      return { error: 'Im Zielentwurf ist kein Platz für dieses Kapitel mit allen Lektionen.' };
+    }
+    const suffix = ' (Kopie)';
+    const title = chapter.title.slice(0, courseLimits.title - suffix.length).trimEnd() + suffix;
+    const copy = copyCourseChapter(chapter, title);
+    const next = insertAt(chapters, copy, insertionIndex(chapters, beforeId));
+    if (courseCurriculumBytes(JSON.stringify(next)) > courseCurriculumByteLimit) {
+      return { error: 'Das Kapitel würde den Zielentwurf zu gross zum Speichern machen. Übernimm einzelne Lektionen oder kürze zuerst den Entwurf.' };
+    }
+    onChange(next);
+    setLastImport({ kind: 'chapter', chapter: copy });
+    return { ok: true } as const;
+  }
+
+  function undoImport() {
+    if (saving || !lastImport || !importSummary?.canUndo) return false;
+    if (lastImport.kind === 'chapter') {
+      onChange(chapters.filter(chapter => chapter.id !== lastImport.chapter.id));
+    } else {
+      const ids = new Set(lastImport.lessons.map(lesson => lesson.id));
+      onChange(chapters.map(chapter => chapter.id === lastImport.targetId
+        ? { ...chapter, lessons: chapter.lessons.filter(lesson => !ids.has(lesson.id)) } : chapter));
+    }
+    setLastImport(null);
+    return true;
   }
 
   function transferBlock(source: string, blockId: string, target: string, operation: 'copy' | 'move') {
@@ -124,6 +219,11 @@ export default function CourseOutlineEditor({
   return (
     <section className={styles.courseOutlineEditor} aria-label="Kursaufbau">
       <h3>Kapitel und Lektionen</h3>
+      <CourseLessonImport slug={slug} targets={chapters} saving={saving}
+        onImportLessons={importLessons}
+        onImportChapter={importChapter}
+        imported={importSummary} onUndo={undoImport}
+        onJump={(kind, id) => jumpToOutline(kind === 'chapter' ? chapterAnchor(id) : lessonAnchor(id))} />
       {chapters.length > 0 && (
         <>
           <label>
@@ -171,10 +271,9 @@ export default function CourseOutlineEditor({
             <button className={styles.secondary} type="button" disabled={index === chapters.length - 1} onClick={() => onChange(move(chapters, index, 1))}>Kapitel nach unten</button>
             <button className={styles.secondary} type="button"
               disabled={chapters.length>=courseLimits.chapters || total+chapter.lessons.length>courseLimits.lessons}
-              onClick={()=>onChange(insertAt(chapters,{
-                ...chapter,id:crypto.randomUUID(),title:chapter.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)',
-                lessons:chapter.lessons.map(lesson=>copyCourseLesson(lesson))
-              },index+1))}>Kapitel duplizieren</button>
+              onClick={() => onChange(insertAt(chapters,
+                copyCourseChapter(chapter, chapter.title.slice(0, courseLimits.title - 8).trimEnd() + ' (Kopie)'),
+                index + 1))}>Kapitel duplizieren</button>
             <button className={styles.secondary} type="button" onClick={() => {
               if (window.confirm('Dieses Kapitel mit seinen Lektionen aus dem Entwurf entfernen?')) onChange(chapters.filter(row => row.id !== chapter.id));
             }}>Kapitel entfernen</button>
@@ -220,8 +319,7 @@ export default function CourseOutlineEditor({
                 <button className={styles.secondary} type="button" disabled={lessonIndex === 0} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, -1) })}>Nach oben</button>
                 <button className={styles.secondary} type="button" disabled={lessonIndex === chapter.lessons.length - 1} onClick={() => changeChapter(chapter.id, { lessons: move(chapter.lessons, lessonIndex, 1) })}>Nach unten</button>
                 <button className={styles.secondary} type="button" disabled={total>=courseLimits.lessons || chapter.lessons.length>=courseLimits.lessonsPerChapter}
-                  onClick={()=>changeChapter(chapter.id,{lessons:insertAt(chapter.lessons,
-                    copyCourseLesson(lesson,lesson.title.slice(0,courseLimits.title-8).trimEnd()+' (Kopie)'),lessonIndex+1)})}>Lektion duplizieren</button>
+                  onClick={() => duplicateLesson(lesson, chapter, lessonIndex + 1)}>Lektion duplizieren</button>
                 <button className={styles.secondary} type="button" onClick={() => {
                   if (window.confirm('Diese Lektion aus dem Entwurf entfernen?')) changeChapter(chapter.id, { lessons: chapter.lessons.filter(row => row.id !== lesson.id) });
                 }}>Lektion entfernen</button>
@@ -233,6 +331,9 @@ export default function CourseOutlineEditor({
                     disabled={row.lessons.length>=courseLimits.lessonsPerChapter}>{row.title||'Unbenanntes Kapitel'}</option>)}
                 </select>
               </label>}
+              {chapters.length > 1 && <LessonCopyTarget chapters={chapters} sourceId={chapter.id}
+                atCourseLimit={total >= courseLimits.lessons}
+                onCopy={target => duplicateLesson(lesson, target)} onJump={id => jumpToOutline(lessonAnchor(id))} />}
             </fieldset>
           ))}
           <button className={styles.secondary} type="button" disabled={total >= courseLimits.lessons || chapter.lessons.length >= courseLimits.lessonsPerChapter}
@@ -247,6 +348,50 @@ export default function CourseOutlineEditor({
       </button>
     </section>
   );
+}
+
+function LessonCopyTarget({ chapters, sourceId, atCourseLimit, onCopy, onJump }: {
+  chapters: CourseChapter[];
+  sourceId: string;
+  atCourseLimit: boolean;
+  onCopy: (target: CourseChapter) => string | undefined;
+  onJump: (id: string) => void;
+}) {
+  const [targetId, setTargetId] = useState('');
+  const [copiedId, setCopiedId] = useState<string | undefined>();
+  const targets = chapters.map((chapter, index) => ({
+    chapter,
+    label: chapter.title.trim() ? `Kapitel ${index + 1} · ${chapter.title}` : `Kapitel ${index + 1}`,
+    full: chapter.lessons.length >= courseLimits.lessonsPerChapter
+  })).filter(target => target.chapter.id !== sourceId);
+  const selected = targets.find(target => target.chapter.id === targetId && !target.full);
+  const copyVisible = copiedId && chapters.some(chapter => chapter.lessons.some(lesson => lesson.id === copiedId));
+  const available = !atCourseLimit && targets.some(target => !target.full);
+
+  return <details className={styles.savedPreview}>
+    <summary>In anderes Kapitel kopieren</summary>
+    {available ? <>
+      <label>
+        Zielkapitel für die Kopie
+        <select value={selected?.chapter.id ?? ''} onChange={event => setTargetId(event.target.value)}>
+          <option value="">Kapitel wählen</option>
+          {targets.map(({ chapter, label, full }) => <option key={chapter.id} value={chapter.id} disabled={full}>
+            {label}{full ? ' (voll)' : ''}
+          </option>)}
+        </select>
+      </label>
+      <button className={styles.secondary} type="button" disabled={!selected} onClick={() => {
+        if (!selected) return;
+        const id = onCopy(selected.chapter);
+        if (id) {
+          setCopiedId(id);
+          setTargetId('');
+        }
+      }}>Lektion ins Zielkapitel kopieren</button>
+    </> : <p>{atCourseLimit ? 'Dieser Kurs hat bereits die maximale Anzahl Lektionen.' : 'Die anderen Kapitel sind voll.'}</p>}
+    <div role="status">{copyVisible && 'Die Lektion wurde im Entwurf kopiert.'}</div>
+    {copyVisible && <button className={styles.secondary} type="button" onClick={() => onJump(copiedId)}>Zur kopierten Lektion</button>}
+  </details>;
 }
 
 function courseMediaTitle(item: { title?: string | null; name: string } | undefined) {
