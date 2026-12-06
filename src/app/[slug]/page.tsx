@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import PrivacyRequestEntry from '../../components/PrivacyRequestEntry';
+import PrivacyRequestEntry, { hasPrivacyRequestLink, PrivacyRequestText } from '../../components/PrivacyRequestEntry';
 import CmsFaqReference from '../../components/CmsFaqReference';
 import { safeCmsUrl as safeUrl } from '../../lib/safe-cms-url';
 import CmsFaq from '../../components/CmsFaq';
@@ -393,9 +393,10 @@ function Action({
 // ============================================
 
 function GenericSection({
-  section
+  section, privacy = false
 }: {
   section: Section;
+  privacy?: boolean;
 }) {
 
   if (section.section_type === 'faq-reference') return <CmsFaqReference reference={section.content} />;
@@ -450,9 +451,9 @@ function GenericSection({
         className="feature"
       />
 
-      <Paragraphs
-        content={section.content}
-      />
+      {privacy && section.content && hasPrivacyRequestLink(section.content)
+        ? <p style={{ whiteSpace: 'pre-line' }}><PrivacyRequestText content={section.content} /></p>
+        : <Paragraphs content={section.content} />}
 
       <Action section={section} />
 
@@ -1011,8 +1012,10 @@ export default async function Page({
         )}
 
         {slug === 'datenschutz' && !sections.some(section =>
-          section.button_url?.trim() === '/datenschutzbegehren' && section.button_text?.trim()
-          && section.section_type !== 'faq-reference'
+          (section.button_url?.trim() === '/datenschutzbegehren' && section.button_text?.trim()
+            && section.section_type !== 'faq-reference')
+          || (section.section_type !== 'hero' && section.section_type !== 'faq' && section.section_type !== 'faq-reference'
+            && hasPrivacyRequestLink(section.content))
         ) && <PrivacyRequestEntry />}
 
         {slug === 'faq' ? <CmsFaqSearch entries={sections.flatMap(section => {
@@ -1022,7 +1025,7 @@ export default async function Page({
           if (!section.title?.trim() || !section.content?.trim()) return [];
           return [{ key, content, text: `${section.title} ${section.content}` }];
         })} /> : sections.map(section => (
-          <GenericSection key={section.id || section.section_key} section={section} />
+          <GenericSection key={section.id || section.section_key} section={section} privacy={slug === 'datenschutz'} />
         ))}
 
       </>

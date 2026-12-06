@@ -1,6 +1,6 @@
 
 import Link from 'next/link';
-import PrivacyRequestEntry from '../../../../components/PrivacyRequestEntry';
+import PrivacyRequestEntry, { hasPrivacyRequestLink, PrivacyRequestText } from '../../../../components/PrivacyRequestEntry';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
@@ -273,7 +273,7 @@ export default async function LegalDocumentPage({
       </header>
 
 
-      {documentType === 'datenschutz' && !document.is_test && (
+      {documentType === 'datenschutz' && !document.is_test && !document.sections.some(section => hasPrivacyRequestLink(section.content)) && (
         <PrivacyRequestEntry />
       )}
 
@@ -439,7 +439,8 @@ export default async function LegalDocumentPage({
               {section.content && (
 
                 <div className={styles.sectionContent}>
-                  {section.content}
+                  {documentType === 'datenschutz' && !document.is_test
+                    ? <PrivacyRequestText content={section.content} /> : section.content}
                 </div>
 
               )}
