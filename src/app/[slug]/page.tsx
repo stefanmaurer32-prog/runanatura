@@ -1049,6 +1049,8 @@ export default async function Page({
 
         )}
 
+        {slug === 'datenschutz' && <p><Link href="/datenschutzbegehren">Datenschutzbegehren einreichen</Link></p>}
+
         {slug === 'faq' ? <CmsFaqSearch entries={sections.flatMap(section => {
           const key = section.id || section.section_key;
           const content = <GenericSection section={section} />;

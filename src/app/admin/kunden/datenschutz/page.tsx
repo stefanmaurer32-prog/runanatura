@@ -142,7 +142,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     {current && (selected ? <section className={styles.card}>
       <h2>Vorgang {selected.reference}</h2>
       <p>{selected.first_name} {selected.last_name} · {selected.contact_email}</p>
-      <p>{kinds[selected.request_kind]} · {selected.intake_channel === 'account' ? 'Mein Konto' : channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
+      <p>{kinds[selected.request_kind]} · {selected.intake_channel === 'account' ? 'Mein Konto' : selected.intake_channel === 'public_form' ? 'Öffentliches Formular' : channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
       {selected.request_message && <div>
         <h3>Bemerkungen zum Begehren</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>
