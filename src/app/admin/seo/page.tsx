@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
 import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups } from '../../../lib/cms-page-seo';
+import { readPublicSitemapPaths } from '../../../lib/public-sitemap';
 import { sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
@@ -26,16 +27,17 @@ export default async function SeoAdminPage({ searchParams }: {
   searchParams: Promise<{ ansicht?: string | string[]; breite?: string | string[] }>;
 }) {
   const { supabase } = await requireAdminSectionUser();
-  const [{ ansicht, breite }, draftResult, publishedResult, design] = await Promise.all([
+  const sitemap = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
+  const [{ ansicht, breite }, draftResult, publishedResult, design, sitemapPaths] = await Promise.all([
     searchParams,
     supabase.from('cms_pages').select('id,title,slug,seo_title,seo_description')
       .neq('status', 'archived').order('sort_order').order('title'),
     supabase.from('cms_published_pages').select('slug,snapshot'),
-    getPublishedDesign()
+    getPublishedDesign(),
+    sitemap ? readPublicSitemapPaths() : null
   ]);
 
   const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
-  const sitemap = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
   const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
   const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
   function dashboardHref(filter: typeof selected, width: typeof previewWidth) {
@@ -68,10 +70,22 @@ export default async function SeoAdminPage({ searchParams }: {
   return (
     <section className={styles.page}>
       <h1>SEO</h1>
-      {sitemap ? <nav className={styles.weekLinks} aria-label="Dateien für Suchmaschinen">
-        <Link href="/sitemap.xml">XML-Sitemap ansehen</Link>
-        <Link href="/robots.txt">robots.txt ansehen</Link>
-      </nav> : <p>Sitemap und robots.txt warten auf die Einstellung der öffentlichen Hauptdomain.</p>}
+      {sitemap ? <section className={styles.card} aria-labelledby="seo-sitemap">
+        <h2 id="seo-sitemap">Sitemap</h2>
+        <nav className={styles.weekLinks} aria-label="Dateien für Suchmaschinen">
+          <Link href="/sitemap.xml">XML-Sitemap ansehen</Link>
+          <Link href="/robots.txt">robots.txt ansehen</Link>
+        </nav>
+        {sitemapPaths ? <details className={seoStyles.sitemapDetails}>
+          <summary>Adressen in der Sitemap · {sitemapPaths.length}</summary>
+          <ul>
+            {sitemapPaths.map(path => {
+              const address = new URL(path, sitemap).href;
+              return <li key={path}><a href={address}>{address}</a></li>;
+            })}
+          </ul>
+        </details> : <p role="alert">Die öffentlichen Sitemap-Einträge konnten nicht geladen werden.</p>}
+      </section> : <p>Sitemap und robots.txt warten auf die Einstellung der öffentlichen Hauptdomain.</p>}
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
         <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="SEO-Seiten filtern">

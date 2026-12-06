@@ -74,3 +74,17 @@
   background: var(--olive);
   border-color: var(--olive);
 }
+
+.sitemapDetails {
+  overflow-wrap: anywhere;
+}
+
+.sitemapDetails summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sitemapDetails ul {
+  margin-bottom: 0;
+  padding-inline-start: 1.3rem;
+}
