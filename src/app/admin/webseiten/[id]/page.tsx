@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createWebsiteLinkReview, directWebsiteRedirectUrl, type WebsiteRedirectDestination } from '../../../../lib/website-link-review';
-import { loadFaqPageUsage, type FaqPageUsage } from './faq-usage-actions';
+import { loadFaqEmailUsage, loadFaqPageUsage, type FaqEmailUsage, type FaqPageUsage } from './faq-usage-actions';
 import { loadCmsRedirectOptions } from './redirect-actions';
 import { createClient } from '../../../../lib/supabase/client';
 
@@ -89,6 +89,7 @@ export default function ContentEditor() {
 
   const [supabase] = useState(() => createClient());
 
+  const [faqEmailUsage, setFaqEmailUsage] = useState<FaqEmailUsage[] | null>(null);
   const [faqUsage, setFaqUsage] = useState<FaqPageUsage[] | null>(null);
   const [faqUsageStatus, setFaqUsageStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [faqCatalog, setFaqCatalog] = useState<ReturnType<typeof publishedFaqQuestions>>([]);
@@ -220,11 +221,15 @@ export default function ContentEditor() {
   async function refreshFaqUsage() {
     setFaqUsageStatus('loading');
     try {
-      const result = await loadFaqPageUsage();
-      setFaqUsage(result);
-      setFaqUsageStatus(result ? 'idle' : 'error');
+      const [pages, emails] = await Promise.allSettled([loadFaqPageUsage(), loadFaqEmailUsage()]);
+      const pageUsage = pages.status === 'fulfilled' ? pages.value : null;
+      const emailUsage = emails.status === 'fulfilled' ? emails.value : null;
+      setFaqUsage(pageUsage);
+      setFaqEmailUsage(emailUsage);
+      setFaqUsageStatus(pageUsage || emailUsage ? 'idle' : 'error');
     } catch {
       setFaqUsage(null);
+      setFaqEmailUsage(null);
       setFaqUsageStatus('error');
     }
   }
@@ -752,10 +757,14 @@ export default function ContentEditor() {
       {page.slug === 'faq' && <>
         <p role="status">{faqLinkMessage}</p>
         <button type="button" style={smallButton} onClick={refreshFaqUsage} disabled={faqUsageStatus === 'loading'}>
-          {faqUsageStatus === 'loading' ? 'Verwendung wird geprüft …' : faqUsage ? 'Verwendung aktualisieren' : 'Verwendung auf Webseiten prüfen'}
+          {faqUsageStatus === 'loading' ? 'Verwendung wird geprüft …' : faqUsage || faqEmailUsage ? 'Verwendung aktualisieren' : 'Verwendung prüfen'}
         </button>
         {faqUsageStatus === 'error' && <p role="alert">Die Verwendung konnte nicht geprüft werden.</p>}
-        {faqUsage && <p role="status">Veröffentlichte CMS-Abschnitte geprüft.</p>}
+        {(faqUsage || faqEmailUsage) && <p role="status">
+          {faqUsage && faqEmailUsage ? 'CMS-Seiten und E-Mail-Vorlagen geprüft.'
+            : faqUsage ? 'CMS-Seiten geprüft. E-Mail-Vorlagen konnten nicht geprüft werden.'
+            : 'E-Mail-Vorlagen geprüft. CMS-Seiten konnten nicht geprüft werden.'}
+        </p>}
       </>}
 
       {preview ? (
@@ -910,6 +919,19 @@ export default function ContentEditor() {
                       <li key={item.path}><Link href={item.path}>{item.title}</Link></li>
                     ))}
                   </ul> : <p>Keine Referenz in einem veröffentlichten CMS-Abschnitt gefunden.</p>}
+                </details>
+              )}
+
+              {page.slug === 'faq' && section.section_type === 'faq' && faqEmailUsage && (
+                <details>
+                  <summary>Verwendung in E-Mail-Vorlagen</summary>
+                  {faqEmailUsage.some(item => item.questionIds.includes(section.id)) ? <ul>
+                    {faqEmailUsage.filter(item => item.questionIds.includes(section.id)).map(item => (
+                      <li key={`${item.path}-${item.version}`}><Link href={item.path}>{item.title}</Link>
+                        {' · '}{item.version === 'released' ? 'Freigegebene Fassung' : 'Entwurf'}
+                      </li>
+                    ))}
+                  </ul> : <p>Kein Link in einer aktiven E-Mail-Vorlage gefunden.</p>}
                 </details>
               )}
 
