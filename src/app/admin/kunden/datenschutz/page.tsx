@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
+import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase, updatePrivacyPostalAddress } from './actions';
 import { channels, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
@@ -24,6 +24,8 @@ const messages: Record<string, string> = {
   'vorgang-nummer': 'Gib eine gültige Vorgangsnummer ein.',
   'vorgang-nicht-gefunden': 'Zu dieser Vorgangsnummer wurde kein Fall gefunden.',
   'vorgang-suchfehler': 'Die Vorgangssuche konnte nicht ausgeführt werden. Versuche es erneut.',
+  'anschrift-fehler': 'Die Anschrift konnte nicht gespeichert werden. Prüfe die aktuelle Fassung des Vorgangs.',
+  'anschrift-gespeichert': 'Die Anschrift wurde gespeichert.',
   code: 'Der Anmeldecode konnte nicht bestätigt werden.',
   mfa: 'Bestätige zuerst den zweiten Anmeldefaktor.',
   eingaben: 'Prüfe die Pflichtfelder. Die Frist darf frühestens am Eingangstag beginnen.',
@@ -115,7 +117,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const [cases, detail, events] = await Promise.all([
     list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
-      .select('id,reference,request_kind,first_name,last_name,contact_email,contact_address,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,contact_address,contact_address_revision,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
       .eq('id', current).maybeSingle(),
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method,notice_sent_on')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
@@ -266,7 +268,15 @@ export default async function PrivacyAdminPage({ searchParams }: {
           caseId={selected.id} dueOn={selected.due_on} receivedOn={selected.received_on} today={today} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
             body: delayBody.text, released: Boolean(delayTemplate.data.released) }} />
         : <p role="status">Die Vorschau benötigt eine eindeutige <Link href="/admin/e-mail">E-Mail-Vorlage</Link> mit Betreff, Nachricht und gültigen Platzhaltern.</p>)}
-      {selected.contact_address && <div>
+      {selected.status !== 'closed' ? <form action={updatePrivacyPostalAddress}>
+        <input type="hidden" name="id" value={selected.id} />
+        <input type="hidden" name="contact_address_revision" value={selected.contact_address_revision} />
+        <label>Anschrift (freiwillig)
+          <textarea key={`${selected.id}-${selected.contact_address_revision}`} name="contact_address" autoComplete="street-address"
+            rows={3} maxLength={500} defaultValue={selected.contact_address ?? ''} />
+        </label>
+        <button className="btn">Anschrift speichern</button>
+      </form> : selected.contact_address && <div>
         <strong>Anschrift</strong>
         <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.contact_address}</p>
       </div>}

@@ -71,6 +71,23 @@ export async function createPrivacyCase(form: FormData) {
   finish('erfasst', data.id);
 }
 
+export async function updatePrivacyPostalAddress(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const revision = field(form, 'contact_address_revision');
+  const rawAddress = form.get('contact_address');
+  if (!validId(id)) finish('anschrift-fehler');
+  if (!/^\d{1,10}$/.test(revision) || Number(revision) > 2147483647
+    || typeof rawAddress !== 'string' || rawAddress.trim().length > 500) finish('anschrift-fehler', id);
+
+  const { data, error } = await supabase.from('runa_privacy_cases')
+    .update({ contact_address: rawAddress.trim() || null })
+    .eq('id', id).eq('contact_address_revision', Number(revision)).neq('status', 'closed')
+    .select('id').maybeSingle();
+  if (error || !data) finish('anschrift-fehler', id);
+  finish('anschrift-gespeichert', id);
+}
+
 export async function updatePrivacyCase(form: FormData) {
   const supabase = await requirePrivacyClient();
   const id = field(form, 'id');

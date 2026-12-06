@@ -46,4 +46,34 @@ begin
 end;
 $$;
 
+do $$
+declare
+  target uuid;
+  changed integer;
+begin
+  select id into strict target from public.runa_privacy_cases where contact_email = 'manual@example.invalid';
+
+  update public.runa_privacy_cases set contact_address = null
+    where id = target and contact_address_revision = 0;
+  if not found then raise exception 'Address correction was not saved'; end if;
+
+  update public.runa_privacy_cases set contact_address = 'Stale'
+    where id = target and contact_address_revision = 0;
+  if found then raise exception 'Stale correction overwrote the address'; end if;
+
+  select count(*) into changed from public.runa_privacy_case_events
+    where case_id = target and event_type = 'case_updated' and actor_id = auth.uid();
+  if changed <> 1 or not exists (select 1 from public.runa_privacy_cases
+      where id = target and contact_address is null and contact_address_revision = 1)
+  then raise exception 'Incorrect address history or revision'; end if;
+
+  update public.runa_privacy_cases set status = 'closed' where id = target;
+  begin
+    update public.runa_privacy_cases set contact_address = 'Closed' where id = target;
+    raise exception 'Closed case allowed an address change';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
+
 rollback;
