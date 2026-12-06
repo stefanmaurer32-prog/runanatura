@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CmsFaq from '../../components/CmsFaq';
 import { notFound } from 'next/navigation';
 import { canonicalAlternates, publishedCmsPath } from '../../lib/site-sitemap';
 import { cmsPageMetadata } from '../../lib/cms-page-seo';
@@ -436,6 +437,10 @@ function GenericSection({
 }: {
   section: Section;
 }) {
+
+  if (section.section_type === 'faq') {
+    return <CmsFaq question={section.title} answer={section.content}><Action section={section} /></CmsFaq>;
+  }
 
   if (
     section.section_type === 'hero'

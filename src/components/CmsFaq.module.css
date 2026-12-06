@@ -1,0 +1,31 @@
+.item {
+  max-width: 48rem;
+  margin: 0 auto 0.75rem;
+  border: 1px solid #b6c0a1;
+  border-radius: 1rem;
+  background: #fff;
+  color: #293c20;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.item summary {
+  padding: 0.875rem 1.25rem;
+  cursor: pointer;
+  font-weight: 700;
+  border-radius: inherit;
+}
+
+.item summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.answer {
+  padding: 0 1.25rem 1rem;
+}
+
+.answer p {
+  margin: 0 0 0.5rem;
+  white-space: pre-line;
+}

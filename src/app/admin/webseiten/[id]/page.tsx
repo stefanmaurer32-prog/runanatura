@@ -1,6 +1,7 @@
 
 'use client';
 
+import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -73,6 +74,7 @@ const sectionTypes = [
   { value: 'image', label: 'Bildbereich' },
   { value: 'image-text', label: 'Bild und Text' },
   { value: 'quote', label: 'Zitat' },
+  { value: 'faq', label: 'FAQ-Frage mit Antwort' },
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
 
@@ -678,7 +680,13 @@ export default function ContentEditor() {
 
           {sections
             .filter((section) => section.visible)
-            .map((section) => (
+            .map((section) => section.section_type === 'faq' ? (
+              <CmsFaq key={section.id} question={section.title} answer={section.content}>
+                {section.button_text && section.button_url && (
+                  <button className="btn" type="button" disabled>{section.button_text}</button>
+                )}
+              </CmsFaq>
+            ) : (
               <article
                 key={section.id}
                 style={{
@@ -815,7 +823,7 @@ export default function ContentEditor() {
                 ))}
               </select>
 
-              <label>Überschrift</label>
+              <label>{section.section_type === 'faq' ? 'Frage' : 'Überschrift'}</label>
 
               <input
                 value={section.title || ''}
@@ -841,7 +849,7 @@ export default function ContentEditor() {
                 style={inputStyle}
               />
 
-              <label>Seiteninhalt / Text</label>
+              <label>{section.section_type === 'faq' ? 'Antwort' : 'Seiteninhalt / Text'}</label>
 
               <textarea
                 value={section.content || ''}
