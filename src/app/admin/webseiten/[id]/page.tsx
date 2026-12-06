@@ -836,16 +836,20 @@ export default function ContentEditor() {
                 style={inputStyle}
               />
 
-              <label>Untertitel</label>
+              <label htmlFor={`subtitle-${section.id}`}>
+                {section.section_type === 'faq' && page?.slug === 'faq' ? 'Angebotspfad (optional)' : 'Untertitel'}
+              </label>
 
               <input
+                id={`subtitle-${section.id}`}
                 value={section.subtitle || ''}
                 onChange={(e) =>
                   updateSection(section.id, {
                     subtitle: e.target.value,
                   })
                 }
-                placeholder="Optionaler Untertitel"
+                placeholder={section.section_type === 'faq' && page?.slug === 'faq'
+                  ? '/angebote/dein-angebot' : 'Optionaler Untertitel'}
                 style={inputStyle}
               />
 
