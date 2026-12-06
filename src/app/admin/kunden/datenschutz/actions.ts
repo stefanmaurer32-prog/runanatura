@@ -85,3 +85,18 @@ export async function savePrivacyIdentityReview(form: FormData) {
   if (error || !data) finish('speicherfehler', id);
   finish('identitaet', id);
 }
+
+export async function saveClosureReview(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const decision = field(form, 'decision');
+  const rationale = field(form, 'rationale');
+  if (!validId(id)) finish('eingaben');
+  if (!['hold', 'ready'].includes(decision) || !rationale || rationale.length > 1000) finish('loeschpruefung-fehler', id);
+
+  const { error } = await supabase.rpc('runa_record_closure_review', {
+    p_case: id, p_decision: decision, p_rationale: rationale,
+  });
+  if (error) finish('loeschpruefung-fehler', id);
+  finish('loeschpruefung-gespeichert', id);
+}

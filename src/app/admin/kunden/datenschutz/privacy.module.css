@@ -6,7 +6,7 @@
 }
 
 .fields label { display: grid; gap: 0.25rem; min-width: 0; }
-.fields :is(input, select) {
+.fields :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;

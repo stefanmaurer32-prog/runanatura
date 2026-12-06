@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { confirmPrivacyFactor, createPrivacyCase, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
+import { confirmPrivacyFactor, createPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
 import { channels, identityMethods, kinds, path, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
@@ -14,6 +14,8 @@ const messages: Record<string, string> = {
   mfa: 'Bestätige zuerst den zweiten Anmeldefaktor.',
   eingaben: 'Prüfe die Pflichtfelder. Die Frist darf frühestens am Eingangstag beginnen.',
   speicherfehler: 'Der Fall konnte nicht gespeichert werden. Lade die aktuelle Fassung und prüfe die Eingaben.',
+  'loeschpruefung-gespeichert': 'Die Löschprüfung wurde dokumentiert.',
+  'loeschpruefung-fehler': 'Die Löschprüfung konnte nicht gespeichert werden. Prüfe die Begründung, den Fallstatus und die Identitätsprüfung.',
   identitaet: 'Die Identitätsprüfung wurde gespeichert.',
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
@@ -77,12 +79,17 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const [cases, detail, events] = await Promise.all([
     list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
-      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method,requester_user_id')
       .eq('id', current).maybeSingle(),
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
   ]);
   const selected = detail && detail.data;
+  const closureReviews = selected && selected.request_kind === 'account_closure'
+    ? await supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at')
+      .eq('case_id', selected.id).order('id', { ascending: false }).limit(100)
+    : null;
+
 
   return <section className={styles.page}>
     <Link href="/admin">Zur Kundenverwaltung</Link>
@@ -146,6 +153,32 @@ export default async function PrivacyAdminPage({ searchParams }: {
         </div>
         <button className="btn">Prüfergebnis speichern</button>
       </form>
+      {closureReviews && <section aria-label="Kontolöschung prüfen">
+        <h3>Kontolöschung prüfen</h3>
+        {closureReviews.error ? <p role="alert">Die Löschprüfungen konnten nicht geladen werden.</p> : <>
+          {selected.status !== 'closed' && <form action={saveClosureReview}>
+            <input type="hidden" name="id" value={selected.id} />
+            <div className={layout.fields}>
+              <label>Entscheid<select name="decision" defaultValue="hold">
+                <option value="hold">Weitere Abklärung erforderlich</option>
+                <option value="ready" disabled={!selected.identity_method || !selected.requester_user_id}>
+                  Zur Löschvorbereitung freigeben
+                </option>
+              </select></label>
+              <label>Begründung<textarea name="rationale" required maxLength={1000} rows={3} /></label>
+            </div>
+            <p>Eine Freigabe dokumentiert die Prüfung. Sie löscht das Konto noch nicht.</p>
+            <button className="btn">Löschprüfung speichern</button>
+          </form>}
+          {Boolean(closureReviews.data?.length) && <ul>
+            {closureReviews.data?.map(review => <li key={review.id}>
+              <time dateTime={review.recorded_at}>{dateTime.format(new Date(review.recorded_at))}</time>
+              {' · '}{review.decision === 'ready' ? 'Zur Löschvorbereitung freigegeben' : 'Weitere Abklärung erforderlich'}
+              <p>{review.rationale}</p>
+            </li>)}
+          </ul>}
+        </>}
+      </section>}
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
         {events.data?.map(item => <li key={item.id}>
