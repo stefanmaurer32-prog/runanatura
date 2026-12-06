@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { requireRunaMember } from '../../../../lib/runa-member';
-import { profileFields } from './profile-fields';
+import { profileFields, validBirthday } from './profile-fields';
 
 export async function saveProfile(form: FormData) {
   const { supabase, user } = await requireRunaMember();
@@ -13,6 +13,14 @@ export async function saveProfile(form: FormData) {
       redirect('/mitglieder/konto?meldung=ungueltig');
     }
     updates[field.name] = value.trim() || null;
+  }
+
+  const birthday = form.get('birth_date');
+  if (birthday !== null) {
+    if (typeof birthday !== 'string' || (birthday !== '' && !validBirthday(birthday))) {
+      redirect('/mitglieder/konto?meldung=ungueltig');
+    }
+    updates.birth_date = birthday || null;
   }
 
   const { data, error } = await supabase.from('profiles').update(updates).eq('id', user.id).select('id').maybeSingle();
