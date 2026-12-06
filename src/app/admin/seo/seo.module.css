@@ -101,6 +101,7 @@
   display: grid;
   gap: .3rem;
   flex: 1 1 15rem;
+  min-inline-size: 0;
 }
 
 .keywordSearch :is(input, select, button),
@@ -113,6 +114,11 @@
   color: var(--forest);
   background: white;
   font: inherit;
+}
+
+.keywordSearch label :is(input:not([type='checkbox']), select) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .keywordSearch button, .taskExport { cursor: pointer; }
