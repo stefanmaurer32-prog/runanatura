@@ -4,7 +4,7 @@ import { useRef, useState, type DragEvent } from 'react';
 import MediaPicker from '../../../components/MediaPicker';
 import { courseWorksheetTemplates, createCourseWorksheet, type CourseWorksheetKey } from '../../../lib/course-worksheet-templates';
 import { createTextSearch } from '../../../lib/search-text';
-import { copyCourseBlock, copyCourseChapter, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseCurriculumByteLimit, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
+import { copyCourseBlock, copyCourseChapter, copyCourseLesson, courseBlockKinds, courseBlockLimit, courseBlockMaxLength, courseCurriculumByteLimit, courseCurriculumBytes, courseFlashcardBackLimit, courseLimits, courseMediaUrl, courseReflectionExampleLimit, courseScaleLabelLimit, courseSequenceLimits, courseVideoTranscriptLimit, createCourseQuiz, createCourseTable, transferCourseBlock, type CourseBlock, type CourseChapter, type CourseLesson } from '../../../lib/course-curriculum';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
 import styles from '../../mitglieder/members.module.css';
 import CourseAudioSelector from './CourseAudioSelector';
@@ -130,7 +130,7 @@ export default function CourseOutlineEditor({
     const next = chapters.map(chapter => chapter.id === target.id ? {
       ...chapter, lessons: [...chapter.lessons.slice(0, index), ...copies, ...chapter.lessons.slice(index)]
     } : chapter);
-    if (new TextEncoder().encode(JSON.stringify(next)).length > courseCurriculumByteLimit) {
+    if (courseCurriculumBytes(JSON.stringify(next)) > courseCurriculumByteLimit) {
       return { error: 'Die Auswahl würde den Zielentwurf zu gross zum Speichern machen. Wähle weniger Lektionen oder kürze zuerst den Entwurf.' };
     }
     onChange(next);
@@ -146,7 +146,7 @@ export default function CourseOutlineEditor({
     const title = chapter.title.slice(0, courseLimits.title - suffix.length).trimEnd() + suffix;
     const copy = copyCourseChapter(chapter, title);
     const next = insertAt(chapters, copy, insertionIndex(chapters, beforeId));
-    if (new TextEncoder().encode(JSON.stringify(next)).length > courseCurriculumByteLimit) {
+    if (courseCurriculumBytes(JSON.stringify(next)) > courseCurriculumByteLimit) {
       return { error: 'Das Kapitel würde den Zielentwurf zu gross zum Speichern machen. Übernimm einzelne Lektionen oder kürze zuerst den Entwurf.' };
     }
     onChange(next);

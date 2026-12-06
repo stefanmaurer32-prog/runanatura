@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { copyCourseChapter } from '../../../lib/course-curriculum';
+import { copyCourseChapter, courseCurriculumByteLimit, courseCurriculumBytes } from '../../../lib/course-curriculum';
 import type { CourseMediaReviewScope } from '../../../lib/course-media-references';
 import { readZurichLocalTimeInput, zurichLocalTimeInstants } from '../../../lib/zurich-local-time';
 
@@ -66,6 +66,10 @@ export async function saveMaterial(
     return { error: 'Das Material konnte nicht zugeordnet werden.' };
   }
 
+  const curriculum = form.get('curriculum');
+  if (typeof curriculum === 'string' && courseCurriculumBytes(curriculum) > courseCurriculumByteLimit) {
+    return { error: 'Kapitel und Lektionen überschreiten die Speichergrenze. Kürze Inhalte und speichere den Entwurf erneut.' };
+  }
   const content = parseMaterialContent(form);
   if (!content) return { error: 'Überprüfe Titel, Kurzbeschreibung, Lerninhalt und Inhaltsblöcke.' };
   if (content.details.linkedWorkbook === slug) return { error: 'Wähle für die Verknüpfung ein anderes Arbeitsbuch.' };

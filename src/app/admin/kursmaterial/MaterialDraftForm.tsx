@@ -7,7 +7,7 @@ import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
 import { replaceCourseAudio, replaceCourseDraftFile } from '../../../lib/course-media-references';
 import { coursePageMediaAnchor } from './course-editor-anchors';
-import { courseLink } from '../../../lib/course-curriculum';
+import { courseCurriculumByteLimit, courseCurriculumBytes, courseLink } from '../../../lib/course-curriculum';
 import { courseDetailLimits, courseOfferHighlightLimits, readCourseOfferHighlights, type CourseDetails } from '../../../lib/course-details';
 import type { LinkableWorkbook, MaterialContent } from '../../../lib/runa-courses';
 import type { CourseAudioChoice } from '../../../lib/runa-audio';
@@ -16,6 +16,7 @@ import { saveMaterial, type SaveMaterialState } from './actions';
 import CourseMediaReplacement from './CourseMediaReplacement';
 import CourseOutlineEditor from './CourseOutlineEditor';
 import CourseStarterPicker from './CourseStarterPicker';
+import CourseDraftStorage from './CourseDraftStorage';
 import MaterialPreview from './MaterialPreview';
 
 const initialState: SaveMaterialState = { error: null };
@@ -43,6 +44,11 @@ export default function MaterialDraftForm({
   const [starterAdded, setStarterAdded] = useState(false);
   const previewId = useId();
   const offerFieldsId = useId();
+  const storageId = useId();
+  const serializedCurriculum = draft.chapters ? JSON.stringify(draft.chapters) : '';
+  const curriculumBytes = courseCurriculumBytes(serializedCurriculum);
+  const nearStorageLimit = curriculumBytes >= courseCurriculumByteLimit * 0.8;
+  const overStorageLimit = curriculumBytes > courseCurriculumByteLimit;
   const highlightsHint = `${offerFieldsId}-highlights-hint`;
   const highlightsInvalid = !readCourseOfferHighlights(draft.details.offerHighlights ?? '');
   const highlightsMessage = `Bis zu ${courseOfferHighlightLimits.count} Leistungen mit je ${courseOfferHighlightLimits.line} Zeichen. Erfasse eine Leistung pro Zeile.`;
@@ -60,7 +66,11 @@ export default function MaterialDraftForm({
   }
 
   return (
-    <form action={action}>
+    <form action={action} onSubmit={event => {
+      if (!overStorageLimit) return;
+      event.preventDefault();
+      document.getElementById(storageId)?.focus();
+    }}>
       {recovery && <div className={styles.notice}>
         <p>In diesem Tab gibt es ungespeicherte Eingaben zu dieser Entwurfsfassung.</p>
         <div className={styles.materialActions}>
@@ -72,6 +82,9 @@ export default function MaterialDraftForm({
             onClick={clearRecovery}>Zwischenspeicher verwerfen</button>
         </div>
       </div>}
+      {overStorageLimit && <p className={styles.notice}>
+        Der Entwurf ist zu gross zum Speichern. <a href={`#${storageId}`}>Speicherbelegung und umfangreichste Lektionen ansehen</a>
+      </p>}
       {draft.chapters && <label>
         Lernformat
         <select name="format" value={draft.workbook ? 'workbook' : 'lesson'} onChange={event => {
@@ -191,7 +204,7 @@ export default function MaterialDraftForm({
         <span>{draft.chapters ? 'Einführung und Lernziele' : 'Inhalt'}</span>
         <textarea name="text" rows={9} value={draft.text} onChange={event => setDraft({ ...draft, text: event.target.value })} maxLength={limits.text} required />
       </label>
-      <input type="hidden" name="curriculum" value={draft.chapters ? JSON.stringify(draft.chapters) : ''} />
+      <input type="hidden" name="curriculum" value={serializedCurriculum} />
       {draft.chapters?.length === 0 && <CourseStarterPicker key={draft.workbook ? 'workbook' : 'course'}
         workbook={draft.workbook} disabled={pending} onApply={chapters => {
           setDraft(current => current.chapters?.length === 0 ? { ...current, chapters } : current);
@@ -214,8 +227,10 @@ export default function MaterialDraftForm({
       <div role="status">
         {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{stored && ' Eine Kopie liegt in diesem Browser-Tab.'}</p>}
       </div>
+      {draft.chapters && nearStorageLimit && <CourseDraftStorage id={storageId} chapters={draft.chapters} bytes={curriculumBytes} />}
       <div className={styles.materialActions}>
-        <button type="submit" className={styles.primary} disabled={pending}>
+        <button type="submit" className={styles.primary} disabled={pending || overStorageLimit}
+          aria-describedby={overStorageLimit ? storageId : undefined}>
           {pending ? 'Wird gespeichert …' : 'Entwurf speichern'}
         </button>
         <button type="button" className={styles.secondary} aria-expanded={showPreview} aria-controls={previewId}
