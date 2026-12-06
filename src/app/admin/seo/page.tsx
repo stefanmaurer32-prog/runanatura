@@ -68,7 +68,10 @@ export default async function SeoAdminPage({ searchParams }: {
   return (
     <section className={styles.page}>
       <h1>SEO</h1>
-      <p>{sitemap ? <Link href="/sitemap.xml">XML-Sitemap ansehen</Link> : 'Sitemap wartet auf die Einstellung der öffentlichen Hauptdomain.'}</p>
+      {sitemap ? <nav className={styles.weekLinks} aria-label="Dateien für Suchmaschinen">
+        <Link href="/sitemap.xml">XML-Sitemap ansehen</Link>
+        <Link href="/robots.txt">robots.txt ansehen</Link>
+      </nav> : <p>Sitemap und robots.txt warten auf die Einstellung der öffentlichen Hauptdomain.</p>}
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
         <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="SEO-Seiten filtern">
