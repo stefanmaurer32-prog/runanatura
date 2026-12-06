@@ -236,6 +236,25 @@ Die erste Angebotsvorschau zeigt den gespeicherten Titel, die Kurzbeschreibung, 
 - In der Runa Lernwelt alle Ansichten und Archive berücksichtigen, insbesondere alle Lerninhalte, zuletzt geöffnet, Favoriten, begonnene und abgeschlossene Inhalte, Downloads, Teilnahmebestätigungen, Bewertungen, Lernziele, Tagebuch, Arbeitsbuchantworten und Notizen. Kapitel-, Lektions- und Drucknavigation samt Unterseiten einbeziehen.
 - Desktop, Laptop, Tablet und Smartphone systematisch prüfen. Menüziel, Gerätezuordnung, Untermenüs, bestehende Berechtigungen, Kundendaten und Inhalte bleiben geschützt. Änderungen eigenständig umsetzen und prüfen. Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken.
 
+## Bestehenden SEO-Bereich optimieren und erweitern · geplant
+
+Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstieg. Er zeigt fehlende SEO-Felder getrennt nach Entwurf und Veröffentlichung, macht Abweichungen sichtbar, bietet eine schmale und eine breite Suchvorschau für beide Fassungen, kennzeichnet mehrfach verwendete veröffentlichte SEO-Titel und Beschreibungen und führt zur bestehenden Bearbeitung in der Webseitenverwaltung. Die Startseite und dynamische öffentliche CMS-Seiten verwenden die veröffentlichten SEO-Titel und Beschreibungen. Vor der Programmierung sämtliche vorhandenen SEO-Funktionen, Datenfelder sowie die Ausgabe auf öffentlichen Seiten erfassen. Funktionierende Komponenten weiterverwenden. Bestehende Daten, Einstellungen, Menüstruktur und Corporate Design erhalten. Neue Funktionen in den vorhandenen Bereich integrieren und Doppelungen vermeiden.
+
+| Bereich | Geplanter Funktionsumfang |
+| --- | --- |
+| Übersicht und Seitenbearbeitung | SEO-Dashboard mit Gesamtübersicht, individuelle SEO-Einstellungen pro Seite, Google-Suchergebnisvorschau und konkrete Verbesserungsvorschläge. |
+| Suchbegriffe und Inhalte | Suchbegriffsverwaltung, Keyword-Analyse, Konkurrenzanalyse und KI-gestützter SEO-Assistent. Fabienne prüft und übernimmt redaktionelle Vorschläge selbst. |
+| Technische Sichtbarkeit | Technische SEO-Prüfung, Ladegeschwindigkeitsanalyse sowie Verwaltung von Weiterleitungen und Sitemap. |
+| Leistung und Reichweite | Google Search Console anbinden und Besucherstatistik anzeigen. Datenquellen, Messzeitraum und Stand der letzten Aktualisierung sichtbar machen. |
+| Lokale und KI-Suche | Lokale SEO-Optimierung sowie Empfehlungen für generative und antwortorientierte Suchsysteme (GEO und AEO). |
+| Laufende Betreuung | Automatische SEO-Überwachung, automatische Berichte, Verlauf und Zeitraumvergleich mit nachvollziehbaren, priorisierten Empfehlungen. |
+
+Zuerst die Bestandsaufnahme abschliessen und die tatsächlich ausgegebenen SEO-Einstellungen mit der bestehenden Administration abgleichen. Danach Dashboard, Seitenbearbeitung und Vorschau erweitern. Anschliessend technische Prüfungen, Integrationen, Suchbegriffsanalyse und laufende Überwachung ergänzen. Fabienne soll alle Einstellungen ohne Programmierkenntnisse verwalten und Änderungen vor der Übernahme prüfen können.
+
+Die Umsetzung selbstständig vorantreiben. Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken. Externe Dienste mit Zusatzkosten erst nach Freigabe aktivieren.
+
+Die erste XML-Sitemap listet die Startseite, die Angebotsübersicht und veröffentlichte CMS-Seiten. Für die Hauptdomain wird im Deployment `RUNA_SEO_SITE_URL` auf den bestätigten öffentlichen HTTPS-Ursprung gesetzt. Ohne diese Einstellung ist die Sitemap nicht verfügbar. Geschützte Bereiche, interne Sonderpfade sowie noch nicht für die Indexierung freigegebene Angebote bleiben draussen. Der bestehende SEO-Bereich verlinkt die Sitemap, sobald die Domain konfiguriert ist.
+
 ## Medienbibliothek
 
 - Fabienne kann die Medienbibliothek nach Titel, Dateiname und Bildbeschreibung durchsuchen. Die Suche lässt sich mit dem Ablagebereich und dem Dateityp kombinieren.

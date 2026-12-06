@@ -1,37 +1,141 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
+import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups } from '../../../lib/cms-page-seo';
+import { sitemapOrigin } from '../../../lib/site-sitemap';
+import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
+import seoStyles from './seo.module.css';
 
 export const metadata: Metadata = { title: 'SEO | RUNA NATURA', robots: { index: false, follow: false } };
 
-export default async function SeoAdminPage() {
+const previewWidths = [
+  { key: 'schmal', label: 'Schmale Vorschau' },
+  { key: 'breit', label: 'Breite Vorschau' }
+] as const;
+
+const filters = [
+  { key: 'alle', label: 'Alle Seiten' },
+  { key: 'offen', label: 'SEO-Felder offen' },
+  { key: 'live-offen', label: 'Veröffentlichte SEO-Felder offen' },
+  { key: 'abweichend', label: 'SEO-Entwurf weicht ab' },
+  { key: 'doppelt', label: 'Doppelte veröffentlichte SEO-Felder' }
+] as const;
+
+export default async function SeoAdminPage({ searchParams }: {
+  searchParams: Promise<{ ansicht?: string | string[]; breite?: string | string[] }>;
+}) {
   const { supabase } = await requireAdminSectionUser();
-  const { data: pages, error } = await supabase.from('cms_pages')
-    .select('id,title,slug,seo_title,seo_description').neq('status', 'archived').order('sort_order').order('title');
+  const [{ ansicht, breite }, draftResult, publishedResult, design] = await Promise.all([
+    searchParams,
+    supabase.from('cms_pages').select('id,title,slug,seo_title,seo_description')
+      .neq('status', 'archived').order('sort_order').order('title'),
+    supabase.from('cms_published_pages').select('slug,snapshot'),
+    getPublishedDesign()
+  ]);
+
+  const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
+  const sitemap = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
+  const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
+  const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
+  function dashboardHref(filter: typeof selected, width: typeof previewWidth) {
+    const query = new URLSearchParams();
+    if (filter !== 'alle') query.set('ansicht', filter);
+    if (width !== 'schmal') query.set('breite', width);
+    return query.size ? `/admin/seo?${query}` : '/admin/seo';
+  }
+  const duplicates = duplicateSeoGroups(publishedResult.data ?? []);
+  const publishedBySlug = new Map((publishedResult.data ?? []).map(page => [page.slug, page.snapshot]));
+  const pages = (draftResult.data ?? []).map(page => {
+    const draft = cmsSeoFields(page);
+    const published = publishedBySlug.get(page.slug);
+    const publicFields = cmsSeoFields(published);
+    const duplicateTitle = duplicates.title.get(page.slug);
+    const duplicateDescription = duplicates.description.get(page.slug);
+    return { page, draft, published, publicFields, duplicateTitle, duplicateDescription,
+      missing: !draft.title || !draft.description,
+      differs: Boolean(published && (draft.title !== publicFields.title || draft.description !== publicFields.description)) };
+  });
+  const matches = {
+    alle: () => true,
+    offen: (row: typeof pages[number]) => row.missing,
+    'live-offen': (row: typeof pages[number]) => Boolean(row.published) && (!row.publicFields.title || !row.publicFields.description),
+    abweichend: (row: typeof pages[number]) => row.differs,
+    doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription)
+  };
+  const visible = pages.filter(matches[selected]);
 
   return (
     <section className={styles.page}>
       <h1>SEO</h1>
-      {error ? <p role="alert">Die Seitendaten konnten nicht geladen werden.</p> : pages.length === 0 ? (
-        <p>Es sind noch keine bearbeitbaren Seiten vorhanden.</p>
-      ) : (
-        <div className={styles.cards}>
-          {pages.map(page => (
-            <article className={styles.card} key={page.id}>
-              <h2>{page.title}</h2>
-              <p>{page.slug === '/' ? '/' : `/${page.slug}`}</p>
-              <dl>
-                <dt>SEO-Titel</dt>
-                <dd>{page.seo_title?.trim() || 'Offen'}</dd>
-                <dt>SEO-Beschreibung</dt>
-                <dd>{page.seo_description?.trim() || 'Offen'}</dd>
-              </dl>
-              <Link href={`/admin/webseiten#seo-${page.id}`} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
-            </article>
+      <p>{sitemap ? <Link href="/sitemap.xml">XML-Sitemap ansehen</Link> : 'Sitemap wartet auf die Einstellung der öffentlichen Hauptdomain.'}</p>
+      {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
+        {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
+        <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="SEO-Seiten filtern">
+          {availableFilters.map(filter => (
+            <Link key={filter.key} href={dashboardHref(filter.key, previewWidth)}
+              aria-current={selected === filter.key ? 'page' : undefined}>{filter.label} · {pages.filter(matches[filter.key]).length}</Link>
           ))}
-        </div>
-      )}
+        </nav>
+        {visible.length > 0 && <>
+          <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="Breite der Suchvorschau">
+            {previewWidths.map(width => <Link key={width.key} href={dashboardHref(selected, width.key)}
+              aria-current={width.key === previewWidth ? 'page' : undefined}>{width.label}</Link>)}
+          </nav>
+          <p>Die Suchvorschau zeigt eine mögliche Darstellung. Suchmaschinen können andere Texte auswählen.</p>
+        </>}
+        {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages} data-preview-width={previewWidth}>
+          {visible.map(({ page, draft, published, publicFields, missing, differs, duplicateTitle, duplicateDescription }) => {
+            const path = page.slug === '/' ? '/' : `/${page.slug}`;
+            const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
+            const preview = cmsPageMetadata(page, fallbackTitle);
+            const publishedTitle = typeof published?.title === 'string' && published.title ? published.title : page.title;
+            const publishedFallback = page.slug === '/' ? fallbackTitle : `${publishedTitle} | RUNA NATURA`;
+            const publicPreview = cmsPageMetadata(published, publishedFallback);
+            return <article className={styles.card} key={page.id}>
+              <h2>{page.title}</h2>
+              <div className={seoStyles.statusList}>
+                {missing && <span className={styles.status}>
+                  {draft.title ? 'SEO-Beschreibung fehlt' : draft.description ? 'SEO-Titel fehlt' : 'SEO-Titel und Beschreibung fehlen'}
+                </span>}
+                {published && (!publicFields.title || !publicFields.description) && <span className={styles.status}>
+                  Veröffentlicht fehlt: {publicFields.title ? 'SEO-Beschreibung' : publicFields.description ? 'SEO-Titel' : 'SEO-Titel und Beschreibung'}
+                </span>}
+                {differs && <span className={styles.status}>SEO-Entwurf weicht ab</span>}
+                {!published && !publishedResult.error && <span className={styles.status}>Keine veröffentlichte CMS-Fassung</span>}
+              </div>
+              {duplicateTitle && <DuplicateField label="SEO-Titel" peers={duplicateTitle} slug={page.slug} />}
+              {duplicateDescription && <DuplicateField label="SEO-Beschreibung" peers={duplicateDescription} slug={page.slug} />}
+              <div className={seoStyles.previews}>
+                <SearchPreview label="Suchvorschau des Entwurfs" path={path} {...preview} />
+                {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" path={path} {...publicPreview} />}
+              </div>
+              <div className={seoStyles.actions}>
+                <Link href={`/admin/webseiten#seo-${page.id}`} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
+                {differs && !missing && <Link href={`/admin/webseiten/${page.id}`} aria-label={`Veröffentlichung von ${page.title} prüfen`}>
+                  Veröffentlichung prüfen
+                </Link>}
+              </div>
+            </article>;
+          })}
+        </div>}
+      </>}
     </section>
   );
+}
+
+function SearchPreview({ label, path, title, description }: { label: string; path: string; title: string; description: string }) {
+  return <section className={seoStyles.preview}>
+    <h3>{label}</h3>
+    <div className={seoStyles.snippet}>
+      <p className={seoStyles.previewPath}>{path}</p>
+      <p className={seoStyles.previewTitle}>{title}</p>
+      <p className={seoStyles.previewDescription}>{description}</p>
+    </div>
+  </section>;
+}
+
+function DuplicateField({ label, peers, slug }: { label: string; peers: string[]; slug: string }) {
+  const otherPaths = peers.filter(peer => peer !== slug).map(peer => peer === '/' ? '/' : `/${peer}`);
+  return <p><strong>{label} auch veröffentlicht auf</strong> {otherPaths.join(', ')}</p>;
 }

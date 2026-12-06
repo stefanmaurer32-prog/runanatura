@@ -3,6 +3,7 @@ import Header from './header';
 import type { CSSProperties, ReactNode } from 'react';
 import { getPublishedDesign, getDesignVariables } from '../lib/design';
 import { getWebsiteNavigation } from '../lib/site-navigation-server';
+import { defaultSiteDescription } from '../lib/cms-page-seo';
 import { DeviceLinks } from '../components/navigation/SiteLinks';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export async function generateMetadata() {
   const design = await getPublishedDesign();
   return {
     title: `${design.site_name} – ${design.site_claim}`,
-    description: 'Naturatelier, Wegbegleitung und Seelenschwestern-Kreis.'
+    description: defaultSiteDescription
   };
 }
 
