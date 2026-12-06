@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { revokeReportDownload } from './download-actions';
 import ReportDownloadAccess from './ReportDownloadAccess';
 import ReportDraftForm from './ReportDraftForm';
+import DeadlineNoticePreview from './DeadlineNoticePreview';
 import IntakeNoticePreview from './IntakeNoticePreview';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
@@ -190,6 +191,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
           {deadlineReminders?.data?.some(reminder => reminder.days_relative === item.offset) && ' · Vorgemerkt'}
         </li>)}</ul>
       </details>}
+      {selected.status !== 'closed' && <DeadlineNoticePreview key={`${selected.id}-${selected.due_on}`}
+        reference={selected.reference} dueOn={selected.due_on} />}
       {selected.request_message && <div>
         <h3>Bemerkungen zum Begehren</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>
