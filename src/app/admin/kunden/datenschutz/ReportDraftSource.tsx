@@ -17,7 +17,7 @@ const labels = {
   orders: { heading: 'Digitale Bestellungen', plural: 'Bestellungen', singular: 'Bestellung' },
 };
 
-export default function ReportDraftSource({ caseId, source, items, count, text, onChange, saving, loadOnRequest = false }: {
+export default function ReportDraftSource({ caseId, source, items, count, text, onChange, saving, loadOnRequest = false, verifyMatch = false }: {
   caseId: string;
   source: keyof typeof labels;
   items: { title: string; text: string }[];
@@ -26,6 +26,7 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
   onChange: (text: string) => void;
   saving: boolean;
   loadOnRequest?: boolean;
+  verifyMatch?: boolean;
 }) {
   const label = labels[source];
   const [visible, setVisible] = useState(items);
@@ -33,6 +34,7 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
   const [hasMore, setHasMore] = useState(items.length === 25 && (count == null || count > 25));
   const [loading, startLoading] = useTransition();
   const [error, setError] = useState(false);
+  const [confirmedMatches, setConfirmedMatches] = useState<string[]>([]);
 
   function loadMore() {
     setError(false);
@@ -54,7 +56,8 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
 
   if (!visible.length && !loadOnRequest) return null;
   return <details>
-    <summary>{label.heading} prüfen und übernehmen</summary>
+    <summary>{verifyMatch ? 'Mögliche Treffer über E-Mail prüfen' : `${label.heading} prüfen und übernehmen`}</summary>
+    {verifyMatch && <p>Die E-Mail-Adresse stimmt überein. Prüfe für jeden Treffer separat, ob er zur antragstellenden Person gehört.</p>}
     {requested && !visible.length && <p>Keine Einträge gefunden.</p>}
     {requested && typeof count === 'number' && visible.length > 0 && <p>{visible.length} von {count} {label.plural} geladen.</p>}
     <ul>{visible.map((item, index) => {

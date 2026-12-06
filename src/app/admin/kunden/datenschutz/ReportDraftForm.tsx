@@ -7,7 +7,7 @@ import ReportDraftSource from './ReportDraftSource';
 import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount, lessons, lessonCount, lessonNotes, lessonNoteCount, audio, audioCount, playlists, playlistCount, compass, compassCount, journalCount, developmentCount, forumCount, canLoadPersonalSources }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, guestBookingCount, canLoadGuestBookings, orders, orderCount, memberships, membershipCount, lessons, lessonCount, lessonNotes, lessonNoteCount, audio, audioCount, playlists, playlistCount, compass, compassCount, journalCount, developmentCount, forumCount, canLoadPersonalSources }: {
   caseId: string;
   reference: number | string;
   initial: string;
@@ -17,6 +17,8 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
   profileText: string;
   bookings: { title: string; text: string }[];
   bookingCount?: number;
+  guestBookingCount?: number;
+  canLoadGuestBookings: boolean;
   orders: { title: string; text: string }[];
   orderCount?: number;
   memberships: { title: string; text: string }[];
@@ -60,6 +62,9 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
     </details>}
     <ReportDraftSource caseId={caseId} source="bookings" items={bookings} count={bookingCount}
       text={text} onChange={setText} saving={pending} />
+    {canLoadGuestBookings && guestBookingCount !== 0 &&
+      <ReportDraftSource caseId={caseId} source="bookings" items={[]} count={guestBookingCount}
+        text={text} onChange={setText} saving={pending} loadOnRequest verifyMatch />}
     <ReportDraftSource caseId={caseId} source="orders" items={orders} count={orderCount}
       text={text} onChange={setText} saving={pending} />
     <ReportDraftSource caseId={caseId} source="memberships" items={memberships} count={membershipCount}
