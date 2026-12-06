@@ -110,13 +110,22 @@ export default async function PrivacyAdminPage({ searchParams }: {
   if (view === 'heute') list = list.eq('due_on', today);
   if (view === 'ueberfaellig') list = list.lt('due_on', today);
 
-  const [cases, detail, events] = await Promise.all([
+  const [cases, detail, events, recentIntake] = await Promise.all([
     list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
       .select('id,reference,request_kind,first_name,last_name,contact_email,contact_address,contact_address_revision,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
       .eq('id', current).maybeSingle(),
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method,notice_sent_on')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
+    !current ? supabase.from('runa_privacy_intake_notifications')
+      .select('case_id,queued_at,runa_privacy_cases!inner(reference,request_kind,status)')
+      .eq('event_key', 'privacy_intake_customer').neq('runa_privacy_cases.status', 'closed')
+      .order('queued_at', { ascending: false }).order('case_id').limit(10)
+      .overrideTypes<Array<{
+        case_id: string;
+        queued_at: string;
+        runa_privacy_cases: { reference: number | string; request_kind: string };
+      }>, { merge: false }>() : null,
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
@@ -213,6 +222,20 @@ export default async function PrivacyAdminPage({ searchParams }: {
       </div>
       <button className="btn">Vorgang öffnen</button>
     </form>
+    {recentIntake && <section className={styles.card} aria-labelledby="recent-privacy-intake">
+      <h2 id="recent-privacy-intake">Letzte digitale Eingänge</h2>
+      {recentIntake.error ? <p role="alert">Die letzten Eingänge konnten nicht geladen werden.</p>
+        : recentIntake.data?.length ? <ul>
+          {recentIntake.data.map(item => {
+            const privacyCase = item.runa_privacy_cases;
+            return <li key={item.case_id}>
+              <Link href={`${hrefFor(view, page, item.case_id)}#eingangsnachrichten`}>Vorgang {privacyCase.reference}</Link>
+              {' · '}{kinds[privacyCase.request_kind]}{' · '}
+              <time dateTime={item.queued_at}>{dateTime.format(new Date(item.queued_at))}</time>
+            </li>;
+          })}
+        </ul> : <p>Es gibt keine offenen digitalen Eingänge mit vorbereiteten Nachrichten.</p>}
+    </section>}
     {cases.error ? <p role="alert">Die Datenschutzfälle konnten nicht geladen werden.</p> : <>
       <form action={createPrivacyCase} className={styles.card}>
         <h2>Fall erfassen</h2>
@@ -378,7 +401,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           </ul>}
         </>}
       </section>}
-      {notices && <section aria-label="Eingangsnachrichten">
+      {notices && <section id="eingangsnachrichten" aria-label="Eingangsnachrichten">
         <h3>Eingangsnachrichten</h3>
         {notices.error ? <p role="alert">Die vorbereiteten Nachrichten konnten nicht geladen werden.</p>
           : notices.data?.length ? <>
