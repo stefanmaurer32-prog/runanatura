@@ -228,6 +228,23 @@ Die erste Angebotsvorschau zeigt den gespeicherten Titel, die Kurzbeschreibung, 
 - Während Fabienne die Bezeichnung eines Menüpunktes eingibt, übernimmt die Menüverwaltung die Adresse einer passenden veröffentlichten Seite oder erzeugt den URL-Pfad aus der Bezeichnung. Fabienne kann das Ziel auch direkt festlegen.
 - Die Linkprüfung vergleicht die sichtbaren Menüpunkte im Entwurf mit den veröffentlichten internen Seiten. Unveröffentlichte CMS-Seiten lassen sich direkt öffnen. Links können aus der Liste im Menüentwurf bearbeitet werden.
 
+## Bestehenden SEO-Bereich optimieren und erweitern · geplant
+
+Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstieg. Er zeigt heute SEO-Titel und Beschreibungen der CMS-Seiten und führt zur bestehenden Bearbeitung in der Webseitenverwaltung. Vor der Programmierung sämtliche vorhandenen SEO-Funktionen, Datenfelder sowie die Ausgabe auf öffentlichen Seiten erfassen. Funktionierende Komponenten weiterverwenden. Bestehende Daten, Einstellungen, Menüstruktur und Corporate Design erhalten. Neue Funktionen in den vorhandenen Bereich integrieren und Doppelungen vermeiden.
+
+| Bereich | Geplanter Funktionsumfang |
+| --- | --- |
+| Übersicht und Seitenbearbeitung | SEO-Dashboard mit Gesamtübersicht, individuelle SEO-Einstellungen pro Seite, Google-Suchergebnisvorschau und konkrete Verbesserungsvorschläge. |
+| Suchbegriffe und Inhalte | Suchbegriffsverwaltung, Keyword-Analyse, Konkurrenzanalyse und KI-gestützter SEO-Assistent. Fabienne prüft und übernimmt redaktionelle Vorschläge selbst. |
+| Technische Sichtbarkeit | Technische SEO-Prüfung, Ladegeschwindigkeitsanalyse sowie Verwaltung von Weiterleitungen und Sitemap. |
+| Leistung und Reichweite | Google Search Console anbinden und Besucherstatistik anzeigen. Datenquellen, Messzeitraum und Stand der letzten Aktualisierung sichtbar machen. |
+| Lokale und KI-Suche | Lokale SEO-Optimierung sowie Empfehlungen für generative und antwortorientierte Suchsysteme (GEO und AEO). |
+| Laufende Betreuung | Automatische SEO-Überwachung, automatische Berichte, Verlauf und Zeitraumvergleich mit nachvollziehbaren, priorisierten Empfehlungen. |
+
+Zuerst die Bestandsaufnahme abschliessen und die tatsächlich ausgegebenen SEO-Einstellungen mit der bestehenden Administration abgleichen. Danach Dashboard, Seitenbearbeitung und Vorschau erweitern. Anschliessend technische Prüfungen, Integrationen, Suchbegriffsanalyse und laufende Überwachung ergänzen. Fabienne soll alle Einstellungen ohne Programmierkenntnisse verwalten und Änderungen vor der Übernahme prüfen können.
+
+Die Umsetzung selbstständig vorantreiben. Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken. Externe Dienste mit Zusatzkosten erst nach Freigabe aktivieren.
+
 ## Medienbibliothek
 
 - Fabienne kann die Medienbibliothek nach Titel, Dateiname und Bildbeschreibung durchsuchen. Die Suche lässt sich mit dem Ablagebereich und dem Dateityp kombinieren.
