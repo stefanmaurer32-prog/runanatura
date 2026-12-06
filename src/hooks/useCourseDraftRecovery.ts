@@ -13,7 +13,7 @@ export function useCourseDraftRecovery(
   const revision = scope?.revision;
   const [ready, setReady] = useState(false);
   const [recovery, setRecovery] = useState<MaterialContent | null>(null);
-  const [stored, setStored] = useState(false);
+  const [storage, setStorage] = useState<'idle' | 'stored' | 'failed'>('idle');
 
   useEffect(() => {
     if (!key || revision === undefined) return;
@@ -25,6 +25,7 @@ export function useCourseDraftRecovery(
       setReady(true);
     } catch {
       setReady(false);
+      setStorage('failed');
     }
   }, [key, revision]);
 
@@ -33,11 +34,11 @@ export function useCourseDraftRecovery(
     try {
       if (changed) sessionStorage.setItem(key, JSON.stringify({ revision, content: draft }));
       else sessionStorage.removeItem(key);
-      setStored(changed);
+      setStorage(changed ? 'stored' : 'idle');
     } catch {
-      setStored(false);
+      setStorage('failed');
     }
   }, [key, revision, ready, recovery, draft, changed]);
 
-  return { recovery, stored, clearRecovery: () => setRecovery(null) };
+  return { recovery, storage, clearRecovery: () => setRecovery(null) };
 }

@@ -49,6 +49,7 @@ export default function MaterialDraftForm({
   const previewId = useId();
   const offerFieldsId = useId();
   const storageId = useId();
+  const backupId = useId();
   const serializedCurriculum = draft.chapters ? JSON.stringify(draft.chapters) : '';
   const curriculumBytes = courseCurriculumBytes(serializedCurriculum);
   const nearStorageLimit = curriculumBytes >= courseCurriculumByteLimit * 0.8;
@@ -59,7 +60,7 @@ export default function MaterialDraftForm({
   const sampleLessons = draft.chapters?.flatMap(chapter => chapter.lessons).filter(lesson => lesson.text.trim()) ?? [];
   const [state, action, pending] = useActionState(saveMaterial.bind(null, slug, revision, asTemplate), initialState);
   const changed = JSON.stringify(draft) !== JSON.stringify(content);
-  const { recovery, stored, clearRecovery } = useCourseDraftRecovery(
+  const { recovery, storage, clearRecovery } = useCourseDraftRecovery(
     recoveryMemberId && revision !== null ? { memberId: recoveryMemberId, slug, revision } : null,
     draft, changed
   );
@@ -242,7 +243,13 @@ export default function MaterialDraftForm({
         </button>
       )}
       <div role="status">
-        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{stored && ' Eine Kopie liegt in diesem Browser-Tab.'}</p>}
+        {changed && !pending && <p className={styles.notice}>Du hast ungespeicherte Änderungen.{storage === 'stored' && ' Eine Kopie liegt in diesem Browser-Tab.'}
+          {storage === 'failed' && <> Die automatische Kopie im Browser-Tab ist fehlgeschlagen.{' '}
+            <a href={`#${backupId}`} onClick={() => {
+              const backup = document.getElementById(backupId);
+              if (backup instanceof HTMLDetailsElement) backup.open = true;
+            }}>Zur Sicherungsdatei</a>
+          </>}</p>}
       </div>
       {draft.chapters && nearStorageLimit && <CourseDraftStorage id={storageId} chapters={draft.chapters} bytes={curriculumBytes} />}
       <div className={styles.materialActions}>
@@ -255,7 +262,7 @@ export default function MaterialDraftForm({
           {showPreview ? 'Vorschau schliessen' : 'Aktuelle Eingaben ansehen'}
         </button>
       </div>
-      {revision !== null && <details className={styles.savedPreview}>
+      {revision !== null && <details id={backupId} className={styles.savedPreview}>
         <summary>Sicherung des Kursentwurfs</summary>
         <p>Die Datei enthält die aktuellen Eingaben und lässt sich in derselben Entwurfsfassung wieder öffnen.</p>
         <button type="button" className={styles.secondary} onClick={downloadDraftBackup}>
