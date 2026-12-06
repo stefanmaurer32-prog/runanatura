@@ -5,6 +5,7 @@ import { privacyDeadlinePlan } from '../../../../lib/privacy-deadline-plan';
 import type { Metadata } from 'next';
 import { revokeReportDownload } from './download-actions';
 import ReportDownloadAccess from './ReportDownloadAccess';
+import PrivacyCaseNoteForm from './PrivacyCaseNoteForm';
 import ReportDraftForm from './ReportDraftForm';
 import DeadlineNoticePreview from './DeadlineNoticePreview';
 import IntakeNoticePreview from './IntakeNoticePreview';
@@ -31,6 +32,7 @@ const messages: Record<string, string> = {
   'bericht-freigegeben': 'Die Berichtsfassung wurde freigegeben.',
   'bericht-freigabe-fehler': 'Freigabe nicht gespeichert. Prüfe den Berichtstext, die aktuelle Identitätsprüfung und die Bestätigung.',
   'bericht-entwurf': 'Der Berichtsentwurf wurde gespeichert.',
+  'interne-notiz-erfasst': 'Die interne Notiz wurde gespeichert.',
   'fristmitteilung-erfasst': 'Versandbestätigung und neue Frist wurden gespeichert.',
   'fristmitteilung-fehler': 'Die Fristmitteilung konnte nicht dokumentiert werden. Prüfe die aktuelle Fallfrist und die Versandbestätigung.',
   identitaet: 'Die Identitätsprüfung wurde gespeichert.',
@@ -62,7 +64,7 @@ function options(values: Record<string, string>) {
 }
 
 export default async function PrivacyAdminPage({ searchParams }: {
-  searchParams: Promise<{ fall?: string; meldung?: string; seite?: string; ansicht?: string }>;
+  searchParams: Promise<{ fall?: string; meldung?: string; seite?: string; ansicht?: string; notizen?: string }>;
 }) {
   const { supabase } = await requireAdminSectionUser();
   const query = await searchParams;
@@ -88,6 +90,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const current = typeof query.fall === 'string' && validId(query.fall) ? query.fall : null;
   const page = /^[1-9][0-9]{0,3}$/.test(query.seite ?? '') ? Number(query.seite) : 1;
   const offset = (page - 1) * 25;
+  const notesPage = /^[1-9][0-9]{0,3}$/.test(query.notizen ?? '') ? Number(query.notizen) : 1;
+  const notesOffset = (notesPage - 1) * 50;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date());
   const view = caseViews.find(item => item.key === query.ansicht)?.key ?? 'offen';
   const hrefFor = (key: typeof view, pageNumber = 1, caseId?: string) => {
@@ -116,7 +120,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const isAccess = selected?.request_kind === 'access';
   const canCheckAccessInventory = isAccess && selected.identity_method && selected.status !== 'closed'
     && (selected.requester_user_id || selected.identity_method === 'known_email');
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, caseNotes] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -136,6 +140,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
     selected && selected.status !== 'closed'
       ? supabase.from('runa_email_templates').select('id,draft,released')
         .eq('event_key', 'privacy_delay_customer').eq('segment', 'eigene').is('trashed_at', null).maybeSingle() : null,
+    selected ? supabase.from('runa_privacy_case_notes').select('id,body,recorded_at', { count: 'exact' })
+      .eq('case_id', selected.id).order('id', { ascending: false }).range(notesOffset, notesOffset + 49) : null,
   ]);
   const delaySnapshot = delayTemplate?.data?.released ?? delayTemplate?.data?.draft;
   const delayPlaceholders = delaySnapshot ? await loadEmailPlaceholders(supabase).catch(() => null) : null;
@@ -177,6 +183,11 @@ export default async function PrivacyAdminPage({ searchParams }: {
       { source: 'bookings', count: currentCounts?.possible_email_bookings, verifyMatch: true },
       { source: 'orders', count: currentCounts?.possible_email_orders, verifyMatch: true },
     ];
+  const notePageHref = (number: number) => {
+    const params = new URLSearchParams(hrefFor(view, page, selected?.id).split('?')[1]);
+    if (number > 1) params.set('notizen', String(number));
+    return `${path}?${params}#interne-fallnotizen`;
+  };
   const reportSources: ReportSourceSelection[] = isAccess && selected.identity_method && selected.status !== 'closed'
     ? [{ source: 'request', count: 1 }, ...additionalReportSources] : [];
   const countsMatch = approvedCounts && currentCounts &&
@@ -407,6 +418,23 @@ export default async function PrivacyAdminPage({ searchParams }: {
           </form>}
         </section>
       )}
+      <section id="interne-fallnotizen" aria-label="Interne Fallnotizen">
+        <h3>Interne Fallnotizen</h3>
+        <p>Diese Notizen sind im Adminbereich sichtbar.</p>
+        {caseNotes?.error ? <p role="alert">Die internen Notizen konnten nicht geladen werden.</p> : <>
+          {caseNotes?.data?.length ? <ul>{caseNotes.data.map(note => <li key={note.id}>
+            <time dateTime={note.recorded_at}>{dateTime.format(new Date(note.recorded_at))}</time>
+            <p style={{ whiteSpace: 'pre-wrap' }}>{note.body}</p>
+          </li>)}</ul> : <p>Keine internen Notizen auf dieser Seite.</p>}
+          {(notesPage > 1 || (caseNotes?.count ?? 0) > notesOffset + 50) &&
+            <nav className={styles.weekLinks} aria-label="Seiten der internen Fallnotizen">
+              {notesPage > 1 && <Link href={notePageHref(notesPage - 1)}>Neuere Notizen</Link>}
+              {(caseNotes?.count ?? 0) > notesOffset + 50 && <Link href={notePageHref(notesPage + 1)}>Ältere Notizen</Link>}
+            </nav>}
+        </>}
+        {selected.status !== 'closed' && !caseNotes?.error &&
+          <PrivacyCaseNoteForm key={`${selected.id}-${caseNotes?.data?.[0]?.id ?? 0}`} caseId={selected.id} />}
+      </section>
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
         {events.data?.map(item => <li key={item.id}>

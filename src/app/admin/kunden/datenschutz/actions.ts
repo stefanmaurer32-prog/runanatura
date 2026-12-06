@@ -213,3 +213,13 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'reque
   const { data, error } = await supabase.rpc(rpc, args);
   return error ? null : format(data);
 }
+
+export async function savePrivacyCaseNote(_: string, form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const body = field(form, 'body');
+  if (!validId(id) || !body || body.length > 2000) return 'Gib eine interne Notiz mit höchstens 2000 Zeichen ein.';
+  const { error } = await supabase.rpc('runa_add_privacy_case_note', { p_case: id, p_body: body });
+  if (error) return 'Die interne Notiz konnte nicht gespeichert werden. Prüfe, ob der Fall noch offen ist.';
+  finish('interne-notiz-erfasst', id);
+}
