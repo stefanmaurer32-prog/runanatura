@@ -82,7 +82,7 @@ export default function LessonCourse({
   const openTaskCount = Array.from(openTasksByLesson.values()).reduce((total, tasks) => total + tasks.length, 0);
   const completedCount = allLessons.filter(lesson => completedIds.has(lesson.id)).length;
   const { lastOpened, next: upcoming } = selectCourseReadingLesson(allLessons, completedIds, readingPosition);
-  const hasStarted = Boolean(completedCount || lastOpened || revisedLessons.length);
+  const hasStarted = Boolean(completedCount || readingPosition || revisedLessons.length);
   const selectedChapter = chapters.find(chapter => chapter.lessons.some(lesson => lesson.id === current));
   const previous = selectedIndex > 0 ? allLessons[selectedIndex - 1] : null;
   const next = selected ? allLessons[selectedIndex + 1] : null;
