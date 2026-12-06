@@ -238,7 +238,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
         </ul> : <p>Es gibt keine offenen digitalen Eingänge mit vorbereiteten Nachrichten.</p>}
     </section>}
     {cases.error ? <p role="alert">Die Datenschutzfälle konnten nicht geladen werden.</p> : <>
-      <form action={createPrivacyCase} className={styles.card}>
+      <form key={query.meldung === 'erfasst' ? current : undefined} action={createPrivacyCase} className={styles.card}>
         <h2>Fall erfassen</h2>
         <div className={layout.fields}>
           <label>Art des Begehrens<select name="request_kind">{options(kinds)}</select></label>
