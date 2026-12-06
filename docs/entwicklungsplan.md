@@ -255,6 +255,12 @@ Die Umsetzung selbstständig vorantreiben. Rückfragen auf wichtige Entscheidung
 
 Die erste XML-Sitemap listet die Startseite, die Angebotsübersicht und veröffentlichte CMS-Seiten. Für die Hauptdomain wird im Deployment `RUNA_SEO_SITE_URL` auf den bestätigten öffentlichen HTTPS-Ursprung gesetzt. Ohne diese Einstellung ist die Sitemap nicht verfügbar. Geschützte Bereiche, interne Sonderpfade sowie noch nicht für die Indexierung freigegebene Angebote bleiben draussen. Die robots.txt verweist auf die Sitemap der konfigurierten Hauptdomain. Startseite, Angebotsübersicht und veröffentlichte dynamische CMS-Seiten verwenden für Canonical-Links denselben HTTPS-Ursprung und ihre jeweilige Adresse ohne Suchparameter. Der bestehende SEO-Bereich verlinkt beide Dateien, sobald die Domain konfiguriert ist, und zeigt die öffentlich geladenen Sitemap-Adressen mit ihrer Anzahl an. Er gleicht veröffentlichte CMS-Seiten mit den anonym abrufbaren Sitemap-Daten ab und bietet einen Filter für fehlende Einträge. Durch die Sitemap-Regeln ausgeschlossene Pfade werden separat gekennzeichnet.
 
+## Häufige Fragen (FAQ) · geplant
+
+- Eine öffentliche FAQ-Seite beantwortet häufige Fragen zu Coaching und Workshops, Buchungen und Stornierungen, Mitgliedschaften und Preisen, Runa Lernwelt und Audiothek. Passende Fragen können direkt bei den jeweiligen Angeboten erscheinen. Antworten verlinken bei Bedarf auf die zuständige Seite oder auf den Kontakt.
+- Fabienne kann Fragen, Antworten, Kategorien, Reihenfolge und Sichtbarkeit in der bestehenden Webseitenverwaltung pflegen. Entwürfe lassen sich vor der Veröffentlichung in einer Vorschau prüfen. Dieselbe Antwort kann auf der FAQ-Seite und bei passenden Angeboten angezeigt werden.
+- Die FAQ-Seite ist mobil gut lesbar. Aufklappbare Antworten sind auch per Tastatur bedienbar. Vor der Umsetzung vorhandene CMS-Bausteine prüfen und wiederverwenden. Erst nach redaktioneller Prüfung veröffentlichen.
+
 ## Medienbibliothek
 
 - Fabienne kann die Medienbibliothek nach Titel, Dateiname und Bildbeschreibung durchsuchen. Die Suche lässt sich mit dem Ablagebereich und dem Dateityp kombinieren.
