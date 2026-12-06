@@ -10,7 +10,7 @@ export default function GuestPrivacyPage() {
     <Link href="/datenschutz">Zur Datenschutzerklärung</Link>
     <h1>Datenschutzbegehren</h1>
     <section className={styles.profile}>
-      <p>Du kannst dein Begehren ohne Konto einreichen. Gib hier keine Ausweisnummern oder Kopien von Identitätsnachweisen ein.</p>
+      <p>Du kannst dein Begehren ohne Konto einreichen. Wähle die passende Art des Begehrens und gib eine E-Mail-Adresse an, unter der wir dich erreichen. Bitte gib hier keine Ausweisnummern oder Kopien von Identitätsnachweisen ein.</p>
       <GuestPrivacyForm />
     </section>
   </section>;

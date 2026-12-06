@@ -18,6 +18,7 @@ import {
   saveLegalDraftAction
 } from './actions';
 
+import { hasPrivacyRequestLink, privacyRequestMarkup, PrivacyRequestText } from '../../../../components/PrivacyRequestEntry';
 import LegalTextEditor from './LegalTextEditor';
 
 import UnsavedChangesStatus from './UnsavedChangesStatus';
@@ -297,7 +298,7 @@ export default function LegalDocumentEditor({
 // ABSCHNITT HINZUFÜGEN
 // ============================================
 
-  function addSection() {
+  function addSection(privacyLink = false) {
 
     if (savingRef.current) return;
 
@@ -318,11 +319,11 @@ export default function LegalDocumentEditor({
 
       id: null,
 
-      title: 'Neuer Abschnitt',
+      title: privacyLink ? 'Datenschutzbegehren' : 'Neuer Abschnitt',
 
       subtitle: '',
 
-      content: '',
+      content: privacyLink ? `Du kannst das Formular ohne Kundenkonto ausfüllen.\n\n${privacyRequestMarkup}` : '',
 
       visible: true,
 
@@ -1287,7 +1288,7 @@ export default function LegalDocumentEditor({
 
             className={styles.secondaryButton}
 
-            onClick={addSection}
+            onClick={() => addSection()}
 
             disabled={saving || sections.length >= 100}
 
@@ -1296,6 +1297,9 @@ export default function LegalDocumentEditor({
             + Abschnitt hinzufügen
 
           </button>
+          {savedDraft.document_type === 'datenschutz' && <button type="button" className={styles.secondaryButton}
+            disabled={saving || sections.length >= 100 || sections.some(section => hasPrivacyRequestLink(section.content))}
+            onClick={() => addSection(true)}>+ Datenschutzformular verlinken</button>}
 
         </div>
 
@@ -1687,7 +1691,7 @@ export default function LegalDocumentEditor({
 
           className={styles.addSectionButton}
 
-          onClick={addSection}
+          onClick={() => addSection()}
 
           disabled={saving || sections.length >= 100}
 
@@ -1816,7 +1820,9 @@ export default function LegalDocumentEditor({
 
               )}
 
-              {section.content && <p>{section.content}</p>}
+              {section.content && <p style={{ whiteSpace: 'pre-line' }}>
+                {savedDraft.document_type === 'datenschutz' ? <PrivacyRequestText content={section.content} /> : section.content}
+              </p>}
 
             </div>
 

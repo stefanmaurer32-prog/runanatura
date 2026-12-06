@@ -82,7 +82,11 @@ const sectionTypes = [
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
 
-export default function ContentEditor({ pageId }: { pageId: string }) {
+export default function ContentEditor({ pageId, compassOptions, preferredCompassHref }: {
+  pageId: string;
+  compassOptions?: { href: string; title: string }[] | null;
+  preferredCompassHref?: string;
+}) {
 
   const [supabase] = useState(() => createClient());
 
@@ -106,6 +110,8 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(false);
   const [newType, setNewType] = useState('text');
+  const [compassHref, setCompassHref] = useState<string>();
+  const selectedCompass = compassOptions?.find(option => option.href === (compassHref ?? preferredCompassHref)) ?? compassOptions?.[0];
   const [ready, setReady] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [revisions, setRevisions] = useState<Revision[]>([]);
@@ -294,7 +300,7 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
     setMessage('');
   }
 
-  function addSection() {
+  function addSection(preset?: Pick<Section, 'section_type' | 'title' | 'button_text' | 'button_url'>) {
     const id = crypto.randomUUID();
 
     const newSection: Section = {
@@ -310,6 +316,7 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
       button_url: '',
       sort_order: sections.length + 1,
       visible: true,
+      ...preset,
     };
 
     setSections((previous) => [
@@ -1149,11 +1156,31 @@ export default function ContentEditor({ pageId }: { pageId: string }) {
 
             <button
               className="btn"
-              onClick={addSection}
+              onClick={() => addSection()}
               disabled={busy}
             >
               + Inhaltsbereich hinzufügen
             </button>
+            {selectedCompass ? <>
+              <label htmlFor="cms-compass">Öffentlichen Kompass auswählen</label>
+              <select id="cms-compass" value={selectedCompass.href} style={inputStyle}
+                disabled={busy} onChange={event => setCompassHref(event.target.value)}>
+                {compassOptions?.map(option => <option key={option.href} value={option.href}>
+                  {option.title} ({option.href})
+                </option>)}
+              </select>
+              <button type="button" className="btn" disabled={busy || !ready} onClick={() => addSection({
+                section_type: 'cta',
+                title: selectedCompass.title,
+                button_text: 'Kompass starten',
+                button_url: selectedCompass.href,
+              })}>
+                + Kompass-Verweis hinzufügen
+              </button>
+            </> : compassOptions === null ? <p>Kompass-Auswahl konnte nicht geladen werden. Lade die Seite erneut.</p>
+              : compassOptions && <p>Veröffentliche zuerst einen sichtbaren öffentlichen Kompass, um ihn hier auszuwählen.</p>}
+            {preferredCompassHref && !compassHref && compassOptions?.length && !compassOptions.some(option => option.href === preferredCompassHref)
+              ? <p>Der gewünschte Kompass ist derzeit nicht öffentlich verfügbar.</p> : null}
           </div>
 
           <button
