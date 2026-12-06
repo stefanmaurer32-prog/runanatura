@@ -241,3 +241,17 @@ export async function recordPrivacyReportDelivery(form: FormData) {
   });
   finish(error ? 'berichtsversand-fehler' : 'berichtsversand-erfasst', id);
 }
+
+export async function recordPrivacyReportDeliveryFeedback(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const delivery = field(form, 'delivery');
+  const status = field(form, 'delivery_status');
+  if (!validId(id)) finish('eingaben');
+  if (!validId(delivery) || !['delivered', 'failed'].includes(status)) finish('zustellung-fehler', id);
+
+  const { error } = await supabase.rpc('runa_record_privacy_report_delivery_feedback', {
+    p_case: id, p_delivery: delivery, p_status: status,
+  });
+  finish(error ? 'zustellung-fehler' : 'zustellung-erfasst', id);
+}
