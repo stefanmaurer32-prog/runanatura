@@ -23,14 +23,54 @@
   border-radius: .65rem;
 }
 
-.preview .previewTitle {
+.snippet {
+  max-width: 24rem;
   margin-top: .5rem;
+}
+
+.previewPath {
+  color: var(--olive);
+  font-size: .875rem;
+}
+
+.previewTitle,
+.previewDescription {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.previewTitle {
+  -webkit-line-clamp: 2;
   color: var(--olive);
   font-weight: 700;
+}
+
+.previewDescription {
+  -webkit-line-clamp: 3;
+}
+
+.pages[data-preview-width='breit'] .previews {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pages[data-preview-width='breit'] .snippet {
+  max-width: 38rem;
+}
+
+@media (min-width: 640px) {
+  .pages[data-preview-width='breit'] .previewTitle { -webkit-line-clamp: 1; }
+  .pages[data-preview-width='breit'] .previewDescription { -webkit-line-clamp: 2; }
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem 1rem;
+}
+
+.controls a[aria-current='page'] {
+  color: white;
+  background: var(--olive);
+  border-color: var(--olive);
 }

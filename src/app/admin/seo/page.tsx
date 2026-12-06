@@ -8,6 +8,11 @@ import seoStyles from './seo.module.css';
 
 export const metadata: Metadata = { title: 'SEO | RUNA NATURA', robots: { index: false, follow: false } };
 
+const previewWidths = [
+  { key: 'schmal', label: 'Schmale Vorschau' },
+  { key: 'breit', label: 'Breite Vorschau' }
+] as const;
+
 const filters = [
   { key: 'alle', label: 'Alle Seiten' },
   { key: 'offen', label: 'SEO-Felder offen' },
@@ -17,10 +22,10 @@ const filters = [
 ] as const;
 
 export default async function SeoAdminPage({ searchParams }: {
-  searchParams: Promise<{ ansicht?: string | string[] }>;
+  searchParams: Promise<{ ansicht?: string | string[]; breite?: string | string[] }>;
 }) {
   const { supabase } = await requireAdminSectionUser();
-  const [{ ansicht }, draftResult, publishedResult, design] = await Promise.all([
+  const [{ ansicht, breite }, draftResult, publishedResult, design] = await Promise.all([
     searchParams,
     supabase.from('cms_pages').select('id,title,slug,seo_title,seo_description')
       .neq('status', 'archived').order('sort_order').order('title'),
@@ -30,6 +35,13 @@ export default async function SeoAdminPage({ searchParams }: {
 
   const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
   const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
+  const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
+  function dashboardHref(filter: typeof selected, width: typeof previewWidth) {
+    const query = new URLSearchParams();
+    if (filter !== 'alle') query.set('ansicht', filter);
+    if (width !== 'schmal') query.set('breite', width);
+    return query.size ? `/admin/seo?${query}` : '/admin/seo';
+  }
   const duplicates = duplicateSeoGroups(publishedResult.data ?? []);
   const publishedBySlug = new Map((publishedResult.data ?? []).map(page => [page.slug, page.snapshot]));
   const pages = (draftResult.data ?? []).map(page => {
@@ -56,13 +68,20 @@ export default async function SeoAdminPage({ searchParams }: {
       <h1>SEO</h1>
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
-        <nav className={styles.weekLinks} aria-label="SEO-Seiten filtern">
+        <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="SEO-Seiten filtern">
           {availableFilters.map(filter => (
-            <Link key={filter.key} href={filter.key === 'alle' ? '/admin/seo' : `?ansicht=${filter.key}`}
+            <Link key={filter.key} href={dashboardHref(filter.key, previewWidth)}
               aria-current={selected === filter.key ? 'page' : undefined}>{filter.label} · {pages.filter(matches[filter.key]).length}</Link>
           ))}
         </nav>
-        {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages}>
+        {visible.length > 0 && <>
+          <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="Breite der Suchvorschau">
+            {previewWidths.map(width => <Link key={width.key} href={dashboardHref(selected, width.key)}
+              aria-current={width.key === previewWidth ? 'page' : undefined}>{width.label}</Link>)}
+          </nav>
+          <p>Die Suchvorschau zeigt eine mögliche Darstellung. Suchmaschinen können andere Texte auswählen.</p>
+        </>}
+        {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages} data-preview-width={previewWidth}>
           {visible.map(({ page, draft, published, publicFields, missing, differs, duplicateTitle, duplicateDescription }) => {
             const path = page.slug === '/' ? '/' : `/${page.slug}`;
             const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
@@ -72,7 +91,6 @@ export default async function SeoAdminPage({ searchParams }: {
             const publicPreview = cmsPageMetadata(published, publishedFallback);
             return <article className={styles.card} key={page.id}>
               <h2>{page.title}</h2>
-              <p>{path}</p>
               <div className={seoStyles.statusList}>
                 {missing && <span className={styles.status}>
                   {draft.title ? 'SEO-Beschreibung fehlt' : draft.description ? 'SEO-Titel fehlt' : 'SEO-Titel und Beschreibung fehlen'}
@@ -86,8 +104,8 @@ export default async function SeoAdminPage({ searchParams }: {
               {duplicateTitle && <DuplicateField label="SEO-Titel" peers={duplicateTitle} slug={page.slug} />}
               {duplicateDescription && <DuplicateField label="SEO-Beschreibung" peers={duplicateDescription} slug={page.slug} />}
               <div className={seoStyles.previews}>
-                <SearchPreview label="Suchvorschau des Entwurfs" {...preview} />
-                {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" {...publicPreview} />}
+                <SearchPreview label="Suchvorschau des Entwurfs" path={path} {...preview} />
+                {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" path={path} {...publicPreview} />}
               </div>
               <div className={seoStyles.actions}>
                 <Link href={`/admin/webseiten#seo-${page.id}`} aria-label={`SEO-Felder für ${page.title} bearbeiten`}>SEO-Felder bearbeiten</Link>
@@ -103,11 +121,14 @@ export default async function SeoAdminPage({ searchParams }: {
   );
 }
 
-function SearchPreview({ label, title, description }: { label: string; title: string; description: string }) {
+function SearchPreview({ label, path, title, description }: { label: string; path: string; title: string; description: string }) {
   return <section className={seoStyles.preview}>
     <h3>{label}</h3>
-    <p className={seoStyles.previewTitle}>{title}</p>
-    <p>{description}</p>
+    <div className={seoStyles.snippet}>
+      <p className={seoStyles.previewPath}>{path}</p>
+      <p className={seoStyles.previewTitle}>{title}</p>
+      <p className={seoStyles.previewDescription}>{description}</p>
+    </div>
   </section>;
 }
 
