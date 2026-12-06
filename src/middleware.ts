@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { hasOAuthAuthentication, securityRouteFor, verifiedAuthenticatorFactors } from './lib/account-mfa';
 import { readPublicCmsRedirect } from './lib/cms-redirects';
 
 type CookieToSet = {
@@ -46,7 +47,31 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  const pathname = request.nextUrl.pathname;
+  const securityRoute = securityRouteFor(pathname);
+  const isAdminPath = (pathname === '/admin' || pathname.startsWith('/admin/')) && pathname !== '/admin/login';
+  const needsFactor = securityRoute && user && verifiedAuthenticatorFactors(user).length > 0;
+  if (user && (isAdminPath || needsFactor)) {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (isAdminPath && hasOAuthAuthentication(data?.currentAuthenticationMethods)) {
+      const target = request.nextUrl.clone();
+      target.pathname = '/admin/login';
+      target.search = '?status=passwort';
+      const login = NextResponse.redirect(target, 303);
+      for (const cookie of response.cookies.getAll()) login.cookies.set(cookie);
+      return login;
+    }
+    if (needsFactor && data?.currentLevel !== 'aal2') {
+      const target = request.nextUrl.clone();
+      target.pathname = securityRoute;
+      target.search = '';
+      target.searchParams.set('weiter', pathname + request.nextUrl.search);
+      const challenge = NextResponse.redirect(target, 303);
+      for (const cookie of response.cookies.getAll()) challenge.cookies.set(cookie);
+      return challenge;
+    }
+  }
 
   return response;
 }

@@ -5,7 +5,7 @@ import { privacyDeadlinePlan } from '../../../../lib/privacy-deadline-plan';
 import type { Metadata } from 'next';
 import { revokeReportDownload } from './download-actions';
 import ReportDownloadAccess from './ReportDownloadAccess';
-import PrivacyFactorSetup from './PrivacyFactorSetup';
+import AccountFactorSetup from '../../../../components/AccountFactorSetup';
 import PrivacyCaseNoteForm from './PrivacyCaseNoteForm';
 import ReportDraftForm from './ReportDraftForm';
 import DeadlineNoticePreview from './DeadlineNoticePreview';
@@ -84,7 +84,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           </label>
         </div>
         <button className="btn">Code bestätigen</button>
-      </form> : assurance?.currentLevel === 'aal1' ? <PrivacyFactorSetup />
+      </form> : assurance?.currentLevel === 'aal1' ? <AccountFactorSetup />
         : <p>Der Anmeldestatus konnte nicht geprüft werden. Melde dich erneut im Adminbereich an.</p>}
     </section>;
   }
