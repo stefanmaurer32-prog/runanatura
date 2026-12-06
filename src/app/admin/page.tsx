@@ -273,7 +273,7 @@ export default async function AdminPage() {
                       color: '#FFFFFF'
                     }}
                   >
-                    Öffnen →
+                    {module.actionLabel ?? 'Öffnen →'}
                   </Link>
 
                 </>

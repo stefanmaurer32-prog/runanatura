@@ -11,6 +11,7 @@ export default async function AccountSecurityPanel({ admin, next }: { admin: boo
   if (!member) redirect(admin ? '/admin/login' : '/mitglieder/anmelden');
   if (admin && member.role === 'member') redirect('/mitglieder/konto');
 
+  const privacyPath = '/admin/kunden/datenschutz';
   const securityPath = admin ? adminSecurityPath : memberSecurityPath;
   const fallback = admin ? '/admin' : '/mitglieder/konto';
   const destination = accountSecurityDestination(next, securityPath, fallback);
@@ -35,6 +36,8 @@ export default async function AccountSecurityPanel({ admin, next }: { admin: boo
             {factor.label}<AccountFactorRemoval factorId={factor.id} />
           </li>)}</ul>}
         </> : <AccountFactorSetup />}
+        {admin && data.currentLevel === 'aal2' &&
+          <p><Link href={privacyPath}>Datenschutz &amp; Auskunftsbegehren öffnen</Link></p>}
         <p><Link href={destination}>{admin ? 'Zurück zur Administration' : 'Zurück zu Mein Konto'}</Link></p>
       </>}
   </>;

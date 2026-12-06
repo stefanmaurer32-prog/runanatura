@@ -38,6 +38,7 @@ export type AdminModule = {
   title: string;
   description: string;
   href?: string;
+  actionLabel?: string;
 };
 
 export const adminModules: AdminModule[] = [
@@ -53,7 +54,8 @@ export const adminModules: AdminModule[] = [
     icon: '👥',
     title: 'Kundenverwaltung',
     description: 'Datenschutz & Auskunftsbegehren verwalten',
-    href: '/admin/kunden/datenschutz'
+    href: '/admin/kunden/datenschutz',
+    actionLabel: 'Datenschutz & Auskunftsbegehren'
   },
   {
     icon: '🛍️',
