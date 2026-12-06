@@ -1,12 +1,13 @@
 'use client';
 
-import { useActionState, useState, useTransition } from 'react';
+import { useActionState, useState } from 'react';
 import { useUnsavedChanges } from '../../../../hooks/useUnsavedChanges';
 import { privacyReportOutline } from '../../../../lib/privacy-report-outline';
-import { loadPrivacyBookingPage, savePrivacyReportDraft } from './actions';
+import ReportDraftSource from './ReportDraftSource';
+import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount }: {
   caseId: string;
   reference: number | string;
   initial: string;
@@ -16,31 +17,11 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
   profileText: string;
   bookings: { title: string; text: string }[];
   bookingCount?: number;
+  orders: { title: string; text: string }[];
+  orderCount?: number;
 }) {
   const [text, setText] = useState(initial);
   const [message, action, pending] = useActionState(savePrivacyReportDraft, '');
-  const [visibleBookings, setVisibleBookings] = useState(bookings);
-  const [hasMoreBookings, setHasMoreBookings] = useState(bookings.length === 25 && (bookingCount == null || bookingCount > 25));
-  const [loadingBookings, startLoadingBookings] = useTransition();
-  const [bookingsError, setBookingsError] = useState(false);
-
-  function loadMoreBookings() {
-    setBookingsError(false);
-    startLoadingBookings(async () => {
-      try {
-        const page = await loadPrivacyBookingPage(caseId, visibleBookings.length);
-        if (!page) {
-          setBookingsError(true);
-          return;
-        }
-        setVisibleBookings(current => [...current, ...page]);
-        setHasMoreBookings(page.length === 25 && (bookingCount == null || bookingCount > visibleBookings.length + page.length));
-      } catch {
-        setBookingsError(true);
-      }
-    });
-  }
-
   useUnsavedChanges({ hasChanges: text !== initial, saving: pending });
   const mayInsert = !text.trim() && !pending;
   const withProfile = [text.trimEnd(), profileText].filter(Boolean).join('\n\n');
@@ -61,25 +42,10 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
         disabled={pending || text.includes(profileText) || withProfile.length > 24000}
         onClick={() => setText(withProfile)}>Profil- und Kontodaten an Entwurf anhängen</button>
     </details>}
-    {visibleBookings.length > 0 && <details>
-      <summary>Buchungsdaten prüfen und übernehmen</summary>
-      {typeof bookingCount === 'number' &&
-        <p>{visibleBookings.length} von {bookingCount} Buchungen geladen.</p>}
-      <ul>{visibleBookings.map((booking, index) => {
-        const withBooking = [text.trimEnd(), booking.text].filter(Boolean).join('\n\n');
-        return <li key={index}>
-          <details><summary>{booking.title}</summary>
-            <p style={{ whiteSpace: 'pre-wrap' }}>{booking.text}</p>
-            <button type="button" className="btn"
-              disabled={pending || text.includes(booking.text) || withBooking.length > 24000}
-              onClick={() => setText(withBooking)}>Buchung an Entwurf anhängen</button>
-          </details>
-        </li>;
-      })}</ul>
-      {hasMoreBookings && <button type="button" className="btn" disabled={loadingBookings}
-        onClick={loadMoreBookings}>{loadingBookings ? 'Buchungen werden geladen …' : 'Weitere Buchungen laden'}</button>}
-      {bookingsError && <p role="alert">Weitere Buchungen konnten nicht geladen werden.</p>}
-    </details>}
+    <ReportDraftSource caseId={caseId} source="bookings" items={bookings} count={bookingCount}
+      text={text} onChange={setText} saving={pending} />
+    <ReportDraftSource caseId={caseId} source="orders" items={orders} count={orderCount}
+      text={text} onChange={setText} saving={pending} />
     <div className={styles.fields}>
       <label>Berichtstext
         <textarea name="body" rows={10} maxLength={24000} required value={text}
