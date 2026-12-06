@@ -56,7 +56,7 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
 
   if (!visible.length && !loadOnRequest) return null;
   return <details>
-    <summary>{verifyMatch ? 'Mögliche Treffer über E-Mail prüfen' : `${label.heading} prüfen und übernehmen`}</summary>
+    <summary>{verifyMatch ? `Mögliche ${label.plural} über E-Mail prüfen` : `${label.heading} prüfen und übernehmen`}</summary>
     {verifyMatch && <p>Die E-Mail-Adresse stimmt überein. Prüfe für jeden Treffer separat, ob er zur antragstellenden Person gehört.</p>}
     {requested && !visible.length && <p>Keine Einträge gefunden.</p>}
     {requested && typeof count === 'number' && visible.length > 0 && <p>{visible.length} von {count} {label.plural} geladen.</p>}

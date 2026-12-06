@@ -380,8 +380,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
             bookings={privacyReportBookings(accessBookings?.data)}
             bookingCount={inventory?.data?.bookings}
             guestBookingCount={inventory?.data?.possible_email_bookings}
-            canLoadGuestBookings={Boolean(canCheckAccessInventory && !selected.requester_user_id)}
+            canLoadGuestMatches={Boolean(canCheckAccessInventory && !selected.requester_user_id)}
             orders={privacyReportOrders(accessOrders?.data)} orderCount={inventory?.data?.orders}
+            guestOrderCount={inventory?.data?.possible_email_orders}
             memberships={privacyReportMemberships(accessMemberships?.data)} membershipCount={inventory?.data?.memberships}
             lessons={privacyReportLessons(accessLessons?.data)} lessonCount={inventory?.data?.lesson_progress}
             lessonNotes={privacyReportLessonNotes(accessLessonNotes?.data)} lessonNoteCount={inventory?.data?.lesson_notes}
