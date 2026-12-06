@@ -17,7 +17,7 @@ import CourseContentsNavigation from './CourseContentsNavigation';
 import LessonNoteForm from './LessonNoteForm';
 
 export default function LessonCourse({
-  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved, showOpenTasks
+  slug, version, chapters, completed, revised, current, workbook, answer, readingPosition, audioTitles, memberId, answerStatuses, tableStatuses, tableAnswers, note, noteSaved, showOpenTasks, notice
 }: {
   slug: string;
   version: number;
@@ -36,6 +36,7 @@ export default function LessonCourse({
   note?: LessonNote | null;
   noteSaved: boolean;
   showOpenTasks: boolean;
+  notice?: string;
 }) {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const lessonHref = (id: string) => `${base}?lektion=${id}`;
@@ -132,6 +133,7 @@ export default function LessonCourse({
             <RememberOpenedLesson slug={slug} lessonId={selected.id} version={version} />
             <p className={styles.meditationMeta}>{selectedChapter?.title}{selected.minutes ? ` · ${selected.minutes} Min.` : ''}</p>
             <h2 id="lektionsinhalt">{selected.title}</h2>
+            {notice && <p className={styles.notice} role="status">{notice}</p>}
             {isRevised && <p className={styles.notice}>Diese Lektion wurde seit deinem letzten Abschluss überarbeitet. Du kannst die neue Fassung erneut abschliessen.</p>}
             {selected.text && <p className={styles.materialText}>{selected.text}</p>}
             <CourseBlocks key={`${selected.id}-${version}`} blocks={selected.blocks} audioTitles={audioTitles}

@@ -165,7 +165,7 @@ export default async function MemberCourseMaterialPage({
         </a>}
       </div>}
 
-      {message && !goalMessage && <div className={styles.notice}>
+      {message && !goalMessage && !lesson && <div className={styles.notice}>
         <p role="status">{message}</p>
         {recoveryLesson && <Link href={memberCourseLessonHref(slug, recoveryLesson.id)} prefetch={false}>
           Weiterlernen · {recoveryLesson.title}
@@ -177,7 +177,8 @@ export default async function MemberCourseMaterialPage({
           {!lektion && <p className={styles.materialText}>{material.content.text}</p>}
           <LessonCourse memberId={member.user.id} slug={slug} version={material.version} chapters={material.content.chapters} completed={material.completedLessons} revised={material.revisedLessons}
             current={lektion} workbook={material.content.workbook} answer={answer} readingPosition={readingPositions?.get(slug)}
-            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} showOpenTasks={aufgaben === 'offen'} />
+            audioTitles={audioTitles} answerStatuses={answerStatuses} tableStatuses={tableStatuses} tableAnswers={tableAnswers} note={note} noteSaved={meldung === 'notiz-gespeichert'} showOpenTasks={aufgaben === 'offen'}
+            notice={goalMessage ? undefined : lesson && meldung === 'offen' ? 'Die Lektion wurde wieder geöffnet.' : message} />
         </>
       ) : (
         <>

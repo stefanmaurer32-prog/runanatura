@@ -43,18 +43,19 @@ export async function changeLessonProgress(slug: string, lessonId: string, versi
   });
   const status = error ? 'fehler' : !data ? 'konflikt' : completed ? 'erledigt' : 'offen';
   const next = form.get('weiter');
+  let destination: string | undefined = lessonId;
   if (status === 'erledigt' && next === 'ueberarbeitet') {
     const material = await getVisibleMaterial(member, slug, { includeRevisedLessons: true }).catch(() => null);
     const lessons = material?.content.chapters?.flatMap(chapter => chapter.lessons) ?? [];
     const revised = new Set(material?.revisedLessons ?? []);
-    const target = nextRevisedCourseLesson(lessons, revised, lessonId);
-    const query = new URLSearchParams({ meldung: status });
-    if (target) query.set('lektion', target.id);
-    redirect(`/mitglieder/kursmaterial/${slug}?${query}`);
+    destination = nextRevisedCourseLesson(lessons, revised, lessonId)?.id;
+  } else if (status === 'erledigt' && next === 'uebersicht') {
+    destination = undefined;
+  } else if (status === 'erledigt' && isLessonId(next)) {
+    destination = next;
   }
-  if (status === 'erledigt' && next === 'uebersicht') {
-    redirect(`/mitglieder/kursmaterial/${slug}?meldung=${status}`);
-  }
-  const destination = status === 'erledigt' && isLessonId(next) ? next : lessonId;
-  redirect(`/mitglieder/kursmaterial/${slug}?lektion=${destination}&meldung=${status}`);
+
+  const query = new URLSearchParams({ meldung: status });
+  if (destination) query.set('lektion', destination);
+  redirect(`/mitglieder/kursmaterial/${slug}?${query}${destination ? '#lektionsinhalt' : ''}`);
 }
