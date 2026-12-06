@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { logPrivacyDeadlineNotice } from './actions';
 import styles from './privacy.module.css';
 
-export default function DeadlineNoticePreview({ reference, dueOn, template }: {
+export default function DeadlineNoticePreview({ caseId, reference, dueOn, template }: {
+  caseId: string;
   reference: string | number;
   dueOn: string;
   template: { id: string; subject: string; body: string; released: boolean };
@@ -39,6 +41,12 @@ export default function DeadlineNoticePreview({ reference, dueOn, template }: {
         <textarea readOnly rows={12} value={preview} />
       </label>}
     </div>
-    <p>Die Vorschau ändert die Fallfrist nicht. Speichere die neue Frist separat im Bearbeitungsstand.</p>
+    {preview && <form key={preview} action={logPrivacyDeadlineNotice}>
+      <input type="hidden" name="id" value={caseId} />
+      <input type="hidden" name="previous_due_on" value={dueOn} />
+      <input type="hidden" name="new_due_on" value={newDeadline} />
+      <label><input type="checkbox" name="confirm" value="yes" required /> Ich habe die Mitteilung mit dieser Frist bereits versendet.</label>
+      <p><button className="btn">Versand dokumentieren und neue Frist speichern</button></p>
+    </form>}
   </details>;
 }

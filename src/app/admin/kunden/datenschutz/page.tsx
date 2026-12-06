@@ -30,6 +30,8 @@ const messages: Record<string, string> = {
   'bericht-freigegeben': 'Die Berichtsfassung wurde freigegeben.',
   'bericht-freigabe-fehler': 'Freigabe nicht gespeichert. Prüfe den Berichtstext, die aktuelle Identitätsprüfung und die Bestätigung.',
   'bericht-entwurf': 'Der Berichtsentwurf wurde gespeichert.',
+  'fristmitteilung-erfasst': 'Versandbestätigung und neue Frist wurden gespeichert.',
+  'fristmitteilung-fehler': 'Die Fristmitteilung konnte nicht dokumentiert werden. Prüfe die aktuelle Fallfrist und die Versandbestätigung.',
   identitaet: 'Die Identitätsprüfung wurde gespeichert.',
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
@@ -205,7 +207,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
       </details>}
       {selected.status !== 'closed' && (delayTemplate?.data && delayTextReady && delaySubject && delayBody
         ? <DeadlineNoticePreview key={`${selected.id}-${selected.due_on}`} reference={selected.reference}
-          dueOn={selected.due_on} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
+          caseId={selected.id} dueOn={selected.due_on} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
             body: delayBody.text, released: Boolean(delayTemplate.data.released) }} />
         : <p role="status">Die Vorschau benötigt eine eindeutige <Link href="/admin/e-mail">E-Mail-Vorlage</Link> mit Betreff, Nachricht und gültigen Platzhaltern.</p>)}
       {selected.request_message && <div>
@@ -379,7 +381,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           <time dateTime={item.recorded_at}>{dateTime.format(new Date(item.recorded_at))}</time>
           {item.event_type === 'identity_reviewed'
             ? ` · ${item.identity_method ? identityMethods[item.identity_method] : 'Identitätsprüfung zurückgesetzt'}`
-            : ` · ${item.event_type === 'intake' ? 'Erfasst' : item.event_type === 'report_draft_saved' ? 'Berichtsentwurf gespeichert' : item.event_type === 'report_approved' ? 'Bericht freigegeben' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
+            : ` · ${item.event_type === 'intake' ? 'Erfasst' : item.event_type === 'report_draft_saved' ? 'Berichtsentwurf gespeichert' : item.event_type === 'report_approved' ? 'Bericht freigegeben' : item.event_type === 'deadline_notice_logged' ? 'Versand der Fristmitteilung bestätigt' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
         </li>)}
       </ul>)}
     </section> : <p role="alert">Der Vorgang ist nicht verfügbar.</p>)}
