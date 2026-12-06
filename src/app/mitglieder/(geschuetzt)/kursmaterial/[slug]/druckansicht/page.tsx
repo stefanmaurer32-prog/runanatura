@@ -1,4 +1,4 @@
-import { memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
+import { MemberNavigation } from '../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -71,18 +71,20 @@ export default async function WorkbookPrintPage({ params, searchParams }: {
   return (
     <section className={`${styles.members} ${styles.workbookPrint} ${styles.workbookNumberedPrint} ${separateLessons ? styles.workbookSeparateLessons : ''}`}>
       <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-        <Link className={memberNavigationItem} href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
-          {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
-        </Link>
-        {excerpt && <Link href={fullWorkbookHref} className={memberNavigationItem}>Ganzes Arbeitsbuch öffnen</Link>}
-        <Link href={toggleHref} prefetch={false}>
-          {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
-        </Link>
-        <WorkbookLayoutLink path={printPath} query={printQuery} lessonCount={lessons.length} />
-        <WorkbookSolutionsLink path={printPath} query={printQuery} chapters={chapters} />
-        <a href={`${workbookPath}/download${downloadQuery.size ? `?${downloadQuery}` : ''}`} download>
-          {includeAnswers ? 'Text ohne eigene Antworten herunterladen' : 'Als Text herunterladen'}
-        </a>
+        <MemberNavigation aria-label="Arbeitsbuch und Druckoptionen">
+          <Link href={worksheet ? `${workbookPath}?lektion=${encodeURIComponent(worksheet.id)}` : workbookPath}>
+            {worksheet ? 'Zurück zur Lektion' : 'Zurück zum Arbeitsbuch'}
+          </Link>
+          {excerpt && <Link href={fullWorkbookHref}>Ganzes Arbeitsbuch öffnen</Link>}
+          <Link href={toggleHref} prefetch={false}>
+            {includeAnswers ? 'Leere Druckansicht öffnen' : worksheet ? 'Meine Antwort einfügen' : 'Meine Antworten einfügen'}
+          </Link>
+          <WorkbookLayoutLink path={printPath} query={printQuery} lessonCount={lessons.length} />
+          <WorkbookSolutionsLink path={printPath} query={printQuery} chapters={chapters} />
+          <a href={`${workbookPath}/download${downloadQuery.size ? `?${downloadQuery}` : ''}`} download>
+            {includeAnswers ? 'Text ohne eigene Antworten herunterladen' : 'Als Text herunterladen'}
+          </a>
+        </MemberNavigation>
         {answers !== null && tableAnswers !== null && <PrintWorkbook />}
       </div>
       <WorkbookPrintNavigation path={printPath} chapters={workbook.chapters}

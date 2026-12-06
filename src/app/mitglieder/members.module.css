@@ -920,7 +920,7 @@ audio.audioPlayer { display: block; }
 
 @media print {
   body:has(.workbookPrint),
-  main:has(> .workbookPrint) {
+  main:has(.workbookPrint) {
     background: white !important;
     margin: 0;
     padding: 0;
@@ -928,6 +928,7 @@ audio.audioPlayer { display: block; }
 
   body:has(.workbookPrint) > :not(main),
   main:has(> .workbookPrint) > :not(.workbookPrint),
+  main > [data-member-area]:has(> .workbookPrint) > :not(.workbookPrint),
   .workbookControls { display: none !important; }
 
   .workbookPrint {
