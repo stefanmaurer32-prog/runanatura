@@ -90,6 +90,7 @@ export default async function SeoAdminPage({ searchParams }: {
   return (
     <section className={styles.page}>
       <h1>SEO</h1>
+      <Link href="/admin/seo/weiterleitungen">CMS-Weiterleitungen verwalten</Link>
       {sitemap ? <section className={styles.card} aria-labelledby="seo-sitemap">
         <h2 id="seo-sitemap">Sitemap</h2>
         <nav className={styles.weekLinks} aria-label="Dateien für Suchmaschinen">

@@ -103,7 +103,7 @@
   flex: 1 1 15rem;
 }
 
-.keywordSearch :is(input, button),
+.keywordSearch :is(input, select, button),
 .taskExport {
   box-sizing: border-box;
   min-height: 2.75rem;

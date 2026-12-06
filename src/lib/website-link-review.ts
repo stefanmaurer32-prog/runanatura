@@ -7,6 +7,10 @@ const websitePaths = [
   '/naturatelier', '/wegbegleitung', '/seelenschwestern-kreis', '/ueber-runa-natura', '/kontakt', '/newsletter'
 ];
 
+export function websiteBuiltinPath(path: string) {
+  return websitePaths.includes(path) || websiteWorkshopIndex(path.slice(1)) !== null;
+}
+
 function internalPath(url: string) {
   if (!url.startsWith('/') || !menuUrl(url)) return null;
   const path = new URL(url, 'https://runa.invalid').pathname.replace(/\/+$/, '') || '/';
