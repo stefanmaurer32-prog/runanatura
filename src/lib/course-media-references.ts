@@ -104,13 +104,15 @@ export function courseDraftFileReferences(chapters: CourseChapter[], coursePage?
 }
 
 export function courseImageReplacementConflicts(chapters: CourseChapter[], sourceUrl: string, replacement: string) {
+  const replacementIdentity = courseLibraryImageUrl(replacement) ?? replacement;
   return chapters.some(chapter => chapter.lessons.some(lesson => lesson.blocks?.some(block => {
     if (block.kind !== 'gallery' || !block.images) return false;
     let replacements = 0;
     let alreadyUsed = false;
     for (const image of block.images) {
-      if (courseLibraryImageUrl(image.url) === sourceUrl) replacements++;
-      else if (image.url === replacement) alreadyUsed = true;
+      const imageIdentity = courseLibraryImageUrl(image.url) ?? image.url;
+      if (imageIdentity === sourceUrl) replacements++;
+      else if (imageIdentity === replacementIdentity) alreadyUsed = true;
     }
     return replacements > 1 || (replacements === 1 && alreadyUsed);
   })));
