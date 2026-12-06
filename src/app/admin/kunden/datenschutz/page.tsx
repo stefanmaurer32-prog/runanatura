@@ -1,3 +1,4 @@
+import { privacyReportCompass } from '../../../../lib/privacy-report-compass';
 import { privacyReportPlaylists } from '../../../../lib/privacy-report-playlists';
 import { privacyReportAudio } from '../../../../lib/privacy-report-audio';
 import { privacyReportLessonNotes } from '../../../../lib/privacy-report-lesson-notes';
@@ -123,7 +124,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const isAccess = selected?.request_kind === 'access';
   const canCheckAccessInventory = isAccess && selected.identity_method && selected.status !== 'closed'
     && (selected.requester_user_id || selected.identity_method === 'known_email');
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, accessProfile, accessBookings, accessOrders, accessMemberships, accessLessons, accessLessonNotes, accessAudio, accessPlaylists] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, accessProfile, accessBookings, accessOrders, accessMemberships, accessLessons, accessLessonNotes, accessAudio, accessPlaylists, accessCompass] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -159,6 +160,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
       ? supabase.rpc('runa_privacy_access_audio', { p_case: selected.id }) : null,
     canCheckAccessInventory && selected.requester_user_id
       ? supabase.rpc('runa_privacy_access_playlists', { p_case: selected.id }) : null,
+    canCheckAccessInventory && selected.requester_user_id
+      ? supabase.rpc('runa_privacy_access_compass', { p_case: selected.id }) : null,
   ]);
   const delaySnapshot = delayTemplate?.data?.released ?? delayTemplate?.data?.draft;
   const delayPlaceholders = delaySnapshot ? await loadEmailPlaceholders(supabase).catch(() => null) : null;
@@ -362,6 +365,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
         {accessLessonNotes?.error && <p role="status">Die privaten Lektionsnotizen konnten nicht geladen werden.</p>}
         {accessAudio?.error && <p role="status">Hörfortschritte und Favoriten konnten nicht geladen werden.</p>}
         {accessPlaylists?.error && <p role="status">Die Wiedergabelisten konnten nicht geladen werden.</p>}
+        {accessCompass?.error && <p role="status">Die Kompass-Auswertungen konnten nicht geladen werden.</p>}
         {!selected.identity_method ? <p>Bestätige zuerst die Identitätsprüfung.</p>
           : report?.error ? <p role="alert">Der Berichtsentwurf konnte nicht geladen werden.</p>
           : selected.status === 'closed' ? (
@@ -376,7 +380,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
             lessons={privacyReportLessons(accessLessons?.data)} lessonCount={inventory?.data?.lesson_progress}
             lessonNotes={privacyReportLessonNotes(accessLessonNotes?.data)} lessonNoteCount={inventory?.data?.lesson_notes}
             audio={privacyReportAudio(accessAudio?.data)} audioCount={inventory?.data?.audio_listening}
-            playlists={privacyReportPlaylists(accessPlaylists?.data)} playlistCount={inventory?.data?.audio_playlists} />}
+            playlists={privacyReportPlaylists(accessPlaylists?.data)} playlistCount={inventory?.data?.audio_playlists}
+            compass={privacyReportCompass(accessCompass?.data)} compassCount={inventory?.data?.compass_results} />}
       </section>
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
         <h3>Berichtsfreigabe</h3>

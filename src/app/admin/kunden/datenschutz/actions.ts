@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportCompass } from '../../../../lib/privacy-report-compass';
 import { privacyReportPlaylists } from '../../../../lib/privacy-report-playlists';
 import { privacyReportAudio } from '../../../../lib/privacy-report-audio';
 import { privacyReportLessonNotes } from '../../../../lib/privacy-report-lesson-notes';
@@ -159,10 +160,11 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass', offset: number) {
   const sources = {
     bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
     orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
+    compass: { rpc: 'runa_privacy_access_compass', format: privacyReportCompass },
     playlists: { rpc: 'runa_privacy_access_playlists', format: privacyReportPlaylists },
     audio: { rpc: 'runa_privacy_access_audio', format: privacyReportAudio },
     lessonNotes: { rpc: 'runa_privacy_access_lesson_notes', format: privacyReportLessonNotes },
