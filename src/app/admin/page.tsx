@@ -77,7 +77,7 @@ const modules: AdminModule[] = [
   },
   {
     icon: '💬',
-    title: 'Community',
+    title: 'Forum',
     description: 'Themengruppen, Beiträge und Antworten verwalten',
     href: '/admin/community'
   },

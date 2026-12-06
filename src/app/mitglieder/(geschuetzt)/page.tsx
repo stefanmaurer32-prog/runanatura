@@ -44,9 +44,9 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Runa Lernwelt öffnen</a>
         </section>
         <section className={styles.card}>
-          <h2>Community</h2>
+          <h2>Forum</h2>
           <p>Tausche dich in Themengruppen aus und teile deine Beobachtungen.</p>
-          <a href="/mitglieder/community" className={memberNavigationItem}>Community öffnen</a>
+          <a href="/mitglieder/community" className={memberNavigationItem}>Forum öffnen</a>
         </section>
         <section className={styles.card}>
           <h2>Meine Buchungen</h2>

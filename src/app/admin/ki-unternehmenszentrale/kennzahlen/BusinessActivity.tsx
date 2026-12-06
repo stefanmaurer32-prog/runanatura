@@ -9,8 +9,8 @@ const monthLabel = new Intl.DateTimeFormat('de-CH',{month:'short',year:'numeric'
 
 export default function BusinessActivity({activity}: {activity: Activity|null}) {
   return <section className={styles.view} aria-labelledby="activity-title">
-    <h2 id="activity-title">Lernwelt, Audiothek, Community und Workshops</h2>
-    {!activity ? <p role="alert">Die Kennzahlen für Lernwelt, Audiothek, Community und Workshops konnten gerade nicht geladen werden.</p> : <>
+    <h2 id="activity-title">Lernwelt, Audiothek, Forum und Workshops</h2>
+    {!activity ? <p role="alert">Die Kennzahlen für Lernwelt, Audiothek, Forum und Workshops konnten gerade nicht geladen werden.</p> : <>
       <p className={local.timestamp}>Stand <time dateTime={activity.snapshot_at}>{timestamp.format(new Date(activity.snapshot_at))}</time> · Schweizer Zeit</p>
       <div className={local.cards}>
         <section className={styles.card} aria-labelledby="learning-title">
@@ -28,9 +28,9 @@ export default function BusinessActivity({activity}: {activity: Activity|null}) 
           <Link href="/admin/audio">Meditationen verwalten</Link>
         </section>
       </div>
-      <h3>Community-Aktivität</h3>
+      <h3>Forum-Aktivität</h3>
       <p>Aktuell sichtbare Beiträge und Antworten nach Erstellungsmonat. Der laufende Monat ist ein Zwischenstand.</p>
-      <div className={local.tableWrap} tabIndex={0} role="region" aria-label="Monatliche Community-Aktivität als Tabelle">
+      <div className={local.tableWrap} tabIndex={0} role="region" aria-label="Monatliche Forum-Aktivität als Tabelle">
         <table className={local.table}>
           <thead><tr><th scope="col">Monat</th><th scope="col">Beiträge</th><th scope="col">Antworten</th></tr></thead>
           <tbody>{activity.months.map(month=><tr key={month.month}>
@@ -39,7 +39,7 @@ export default function BusinessActivity({activity}: {activity: Activity|null}) 
           </tr>)}</tbody>
         </table>
       </div>
-      <p><Link href="/admin/community">Community verwalten</Link></p>
+      <p><Link href="/admin/community">Forum verwalten</Link></p>
       <h3>Workshop-Teilnahmen</h3>
       <p>Buchungen mit bestätigter Teilnahme nach Abschlussmonat des Workshops.</p>
       <div className={local.tableWrap} tabIndex={0} role="region" aria-label="Monatliche Workshop-Teilnahmen als Tabelle">

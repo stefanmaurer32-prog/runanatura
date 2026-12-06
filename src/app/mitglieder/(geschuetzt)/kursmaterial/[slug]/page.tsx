@@ -183,7 +183,7 @@ export default async function MemberCourseMaterialPage({
                 label={material.completed ? 'Wieder als offen markieren' : 'Als erledigt markieren'} />
             </form>
             <a href={`/mitglieder/kursmaterial/${slug}/download`}>Text herunterladen</a>
-            <a href="/mitglieder/community" className={memberNavigationItem}>In der Community austauschen</a>
+            <a href="/mitglieder/community" className={memberNavigationItem}>Im Forum austauschen</a>
           </div>
         </>
       )}
