@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -31,7 +32,7 @@ export default async function ArchivedTablePrintPage({ params, searchParams }: {
 
   return <section className={`${styles.members} ${styles.workbookPrint} ${styles.workbookNumberedPrint}`}>
     <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-      <Link href={back}>Zurück zu meinen ausgefüllten Tabellen</Link>
+      <Link href={back} className={memberNavigationItem}>Zurück zu meinen ausgefüllten Tabellen</Link>
       {answer && <>
         <a href={`${archive}/${id}/download`} download>Tabelle als Text herunterladen</a>
         <PrintWorkbook />

@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { readPublicCmsRedirect } from './lib/cms-redirects';
 
 type CookieToSet = {
   name: string;
@@ -9,6 +10,16 @@ type CookieToSet = {
 };
 
 export async function middleware(request: NextRequest) {
+  const slug = /^\/([a-z0-9-]+)\/?$/.exec(request.nextUrl.pathname)?.[1];
+  if (slug && slug !== 'admin' && slug !== 'mitglieder' && slug !== 'natur-kompass') {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return NextResponse.next();
+    const destination = await readPublicCmsRedirect(slug);
+    if (!destination) return NextResponse.next();
+    const target = request.nextUrl.clone();
+    target.pathname = `/${destination.target}`;
+    return NextResponse.redirect(target, destination.permanent ? 308 : 307);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -42,5 +53,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // The audio upload handler authenticates directly and bounds the upload stream itself.
-  matcher: ['/admin', '/admin/((?!audio/hochladen(?:/|$)).*)', '/mitglieder/:path*', '/natur-kompass/:path*'],
+  matcher: ['/admin', '/admin/((?!audio/hochladen(?:/|$)).*)', '/mitglieder/:path*', '/natur-kompass/:path*', '/:cmsSlug([a-z0-9-]+)'],
 };

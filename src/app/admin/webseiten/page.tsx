@@ -76,6 +76,7 @@ export default function WebseitenPage() {
   const [supabase] = useState(() => createClient());
 
   const [pages, setPages] = useState<CmsPage[]>([]);
+  const faqPage = pages.find(page => page.slug === 'faq');
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [manualSlug, setManualSlug] = useState(false);
@@ -527,6 +528,16 @@ export default function WebseitenPage() {
 
       <div style={cardStyle}>
         <h2>Neue Webseite erstellen</h2>
+
+        <p>
+          {faqPage ? <Link href={`/admin/webseiten/${faqPage.id}`}>FAQ-Seite bearbeiten</Link> : (
+            <button className="btn" type="button" disabled={busy} onClick={() => {
+              setTitle('Häufige Fragen');
+              setSlug('faq');
+              setManualSlug(true);
+            }}>Formular für FAQ-Seite ausfüllen</button>
+          )}
+        </p>
 
         <form onSubmit={addPage}>
           <label htmlFor="new-title">

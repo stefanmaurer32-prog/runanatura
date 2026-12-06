@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -38,11 +39,11 @@ export default async function CourseCompletionPage({ params, searchParams }: {
   const base = `/mitglieder/kursmaterial/${slug}`;
   const participation = <section className={`${styles.profile} ${styles.workbookControls}`} aria-labelledby="course-participation">
       <h2 id="course-participation">Teilnahmebestätigung</h2>
-      <p><Link href={participationPath}>Meine Teilnahmebestätigungen</Link></p>
+      <p><Link href={participationPath} className={memberNavigationItem}>Meine Teilnahmebestätigungen</Link></p>
       {query.bestaetigung === 'fehler' && <p role="alert">Die Bestätigung konnte gerade nicht erstellt werden.</p>}
       {query.bestaetigung === 'pruefen' && <p role="alert">Prüfe den Namen und den Lernfortschritt und versuche es erneut.</p>}
       {!showName ? <p>Blende deinen Namen in der Abschlussübersicht ein, um die Teilnahmebestätigung zu erstellen.</p>
-        : !name ? <p>Ergänze deinen Namen unter <Link href="/mitglieder/konto">Mein Konto</Link>.</p>
+        : !name ? <p>Ergänze deinen Namen unter <Link href="/mitglieder/konto" className={memberNavigationItem}>Mein Konto</Link>.</p>
         : <form action={issueParticipation.bind(null, slug, material.version, name)}>
           <p>Die Bestätigung wird auf <strong>{name}</strong> ausgestellt. Du findest sie danach in deinem Konto.</p>
           <button type="submit" className={styles.secondary}>Teilnahmebestätigung erstellen oder öffnen</button>
@@ -70,7 +71,7 @@ export default async function CourseCompletionPage({ params, searchParams }: {
           <button type="submit" className={styles.secondary}>Bewertung speichern</button>
         </form>
       </>}
-      <p><Link href={courseRatingsPath}>Meine Bewertungen verwalten</Link></p>
+      <p><Link href={courseRatingsPath} className={memberNavigationItem}>Meine Bewertungen verwalten</Link></p>
     </section>;
 
   return <CourseCompletionDocument title={material.content.title} workbook={material.content.workbook} chapters={chapters}

@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../../components/navigation/MemberNavigation';
 import Link from 'next/link';
 import CourseBlocks from '../../../../../../components/CourseBlocks';
 import PrintWorkbook from '../../../../../../components/PrintWorkbook';
@@ -28,7 +29,7 @@ export default function WorkbookTablePrintPreview({ slug, workbookTitle, lesson,
 
   return <section className={`${styles.members} ${styles.workbookPrint} ${styles.workbookNumberedPrint}`}>
     <div className={`${styles.materialActions} ${styles.workbookControls}`}>
-      <Link href={memberCourseLessonHref(slug, lesson.id, `tabelle-${block.id}`)}>Zurück zur Tabelle</Link>
+      <Link href={memberCourseLessonHref(slug, lesson.id, `tabelle-${block.id}`)} className={memberNavigationItem}>Zurück zur Tabelle</Link>
       <Link href={`${printPath}?lektion=${lesson.id}`}>Ganze Lektion drucken</Link>
       <Link href={`${printPath}?${tableQuery}`} prefetch={false}>
         {includeAnswers ? 'Leere Tabelle öffnen' : 'Meine Tabelleneingabe einfügen'}

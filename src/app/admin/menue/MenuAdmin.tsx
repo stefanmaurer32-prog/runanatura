@@ -9,7 +9,8 @@ import {
 import { updateSiteMenu } from './actions';
 import { assign, flattenedMenu, menuLinkForLabel, moveArea, setPosition, sortUnassigned, type EditArea, type MenuPageLink } from './menu-editing';
 import MenuPreview, { type PackageOption } from './MenuPreview';
-import { reviewMenuLinks, type MenuLinkIssue } from './menu-link-review';
+import type { WebsiteRedirectDestination } from '../../../lib/website-link-review';
+import { menuRedirectReplacement, reviewMenuLinks, type MenuLinkIssue } from './menu-link-review';
 import styles from './menu.module.css';
 
 const editLabels = { ...menuAreas, unassigned: 'Nicht zugeordnete Menüpunkte' };
@@ -19,9 +20,9 @@ const messages = {
   error: 'Die Änderung konnte nicht gespeichert werden.'
 };
 
-export default function MenuAdmin({ initial, pages, packages, pageDrafts, checkAvailable }: {
+export default function MenuAdmin({ initial, pages, packages, pageDrafts, redirects, checkAvailable }: {
   initial: MenuConfiguration; pages:MenuPageLink[]; packages:PackageOption[];
-  pageDrafts: { id: string; slug: string }[]; checkAvailable: boolean;
+  pageDrafts: { id: string; slug: string }[]; redirects: WebsiteRedirectDestination[]; checkAvailable: boolean;
 }) {
   const [stored,setStored]=useState(initial);
   const [menu,setMenu]=useState<SiteMenu>(initial.draft);
@@ -37,7 +38,7 @@ export default function MenuAdmin({ initial, pages, packages, pageDrafts, checkA
     ? item.linkMode === 'label'
     : Boolean(item && (!item.url || /^\/(?!\/)[^?#]*$/.test(item.url)));
   const labelLink = item && linkByLabel ? menuLinkForLabel(item.label, pages) : null;
-  const linkIssues = checkAvailable ? reviewMenuLinks(menu, pages, pageDrafts) : [];
+  const linkIssues = checkAvailable ? reviewMenuLinks(menu, pages, pageDrafts, redirects) : [];
   const rows=flattenedMenu(menu.items,area);
   const editableAreas=(Object.keys(editLabels) as EditArea[]).filter(key=>key!=='mobile'||menu.mobileMode==='custom');
 
@@ -66,6 +67,14 @@ export default function MenuAdmin({ initial, pages, packages, pageDrafts, checkA
     setArea(issue.area);
     setSelected(issue.id);
     requestAnimationFrame(() => document.getElementById('edit-menu-item')?.focus());
+  }
+
+  function applyRedirectTarget(issue: MenuLinkIssue) {
+    const url = menuRedirectReplacement(issue);
+    if (!url || busy || !menu.items.some(row => row.id === issue.id && row.url === issue.url)) return;
+    updateItems(menu.items.map(row => row.id === issue.id ? { ...row, url, linkMode: 'manual' } : row));
+    setMessage('Direktes Ziel im Menüentwurf übernommen. Speichere den Entwurf, um die Änderung zu sichern.');
+    editLink(issue);
   }
 
   function create() {
@@ -167,11 +176,16 @@ export default function MenuAdmin({ initial, pages, packages, pageDrafts, checkA
           : linkIssues.length ? <ul className={styles.linkIssues}>
             {linkIssues.map(issue => <li key={issue.id}>
               <p><strong>{issue.label || 'Neuer Menüpunkt'}</strong> · <span>{issue.url}</span></p>
-              <p>{issue.pageId ? 'Die Zielseite ist noch nicht veröffentlicht.' : 'Für diese Adresse ist keine veröffentlichte Seite hinterlegt.'}</p>
+              <p>{issue.redirectTo ? <>Weiterleitung auf {issue.redirectTo}. Verlinke das Ziel direkt.</>
+                : issue.pageId ? 'Die Zielseite ist noch nicht veröffentlicht.' : 'Für diese Adresse ist keine veröffentlichte Seite hinterlegt.'}</p>
               <div className={styles.controls}>
                 <button type="button" className={styles.secondary} disabled={busy} onClick={() => editLink(issue)}>
                   Link bearbeiten<span className={styles.screenReader}> · {issue.label || 'Neuer Menüpunkt'}</span>
                 </button>
+                {menuRedirectReplacement(issue) && <button type="button" className={styles.secondary} disabled={busy}
+                  onClick={() => applyRedirectTarget(issue)}>
+                  Direktes Ziel übernehmen<span className={styles.screenReader}> · {issue.label || 'Neuer Menüpunkt'}</span>
+                </button>}
                 {issue.pageId && <Link href={`/admin/webseiten/${issue.pageId}`} target="_blank" rel="noopener">
                   Zielseite öffnen
                 </Link>}

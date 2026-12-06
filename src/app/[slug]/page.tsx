@@ -1,6 +1,10 @@
 import Link from 'next/link';
+import CmsFaq from '../../components/CmsFaq';
+import CmsFaqSearch from '../../components/CmsFaqSearch';
 import { notFound } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
+import { canonicalAlternates, publishedCmsPath } from '../../lib/site-sitemap';
+import { cmsPageMetadata } from '../../lib/cms-page-seo';
+import { getPublishedCmsSnapshot } from '../../lib/published-cms-snapshot';
 import Newsletter from '../newsletter';
 import { websiteWorkshopIndex } from '../../lib/website-page-slug';
 
@@ -231,107 +235,17 @@ function safeUrl(
 // CMS INHALTE AUS SUPABASE LADEN
 // ============================================
 
-async function getPublishedPage(
-  slug: string
-) {
+async function getPublishedPage(slug: string) {
+  const snapshot = await getPublishedCmsSnapshot(slug);
+  if (!snapshot) return null;
 
-  try {
-
-    const url =
-      process.env.NEXT_PUBLIC_SUPABASE_URL;
-
-    const key =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
-    if (!url || !key) {
-      return null;
-    }
-
-    const supabase = createClient(
-      url,
-      key,
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false
-        },
-
-        global: {
-          fetch: (input, init) =>
-            fetch(input, {
-              ...init,
-              cache: 'no-store'
-            })
-        }
-      }
-    );
-
-    const { data, error } = await supabase
-
-      .from('cms_published_pages')
-
-      .select('snapshot')
-
-      .eq('slug', slug)
-
-      .maybeSingle();
-
-    if (error) {
-
-      console.error(
-        'CMS:',
-        error.message
-      );
-
-      return null;
-
-    }
-
-    if (
-      !data ||
-      !Array.isArray(
-        data.snapshot?.sections
-      )
-    ) {
-      return null;
-    }
-
-    return {
-
-      title:
-        data.snapshot.title as string,
-
-      sections:
-
-        (
-          data.snapshot.sections as Section[]
-        )
-
-          .filter(
-            s =>
-              s &&
-              s.visible !== false
-          )
-
-          .sort(
-            (a, b) =>
-              (a.sort_order ?? 0) -
-              (b.sort_order ?? 0)
-          )
-
-    };
-
-  } catch (error) {
-
-    console.error(
-      'CMS Fehler:',
-      error
-    );
-
-    return null;
-
-  }
-
+  return {
+    title: typeof snapshot.title === 'string' ? snapshot.title : null,
+    snapshot,
+    sections: (snapshot.sections as Section[])
+      .filter(section => section && section.visible !== false)
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+  };
 }
 
 // ============================================
@@ -364,7 +278,8 @@ export async function generateMetadata({
     );
 
   return {
-    title: `${title} | RUNA NATURA`
+    ...cmsPageMetadata(page?.snapshot, `${title} | RUNA NATURA`),
+    alternates: canonicalAlternates(page ? publishedCmsPath(slug) : null)
   };
 
 }
@@ -523,6 +438,12 @@ function GenericSection({
 }: {
   section: Section;
 }) {
+
+  if (section.section_type === 'faq') {
+    return <CmsFaq id={section.id ? `frage-${section.id}` : undefined} question={section.title} answer={section.content}>
+      <Action section={section} />
+    </CmsFaq>;
+  }
 
   if (
     section.section_type === 'hero'
@@ -1128,16 +1049,14 @@ export default async function Page({
 
         )}
 
-        {sections.map(s => (
-
-          <GenericSection
-
-            key={s.id || s.section_key}
-
-            section={s}
-
-          />
-
+        {slug === 'faq' ? <CmsFaqSearch entries={sections.flatMap(section => {
+          const key = section.id || section.section_key;
+          const content = <GenericSection section={section} />;
+          if (section.section_type !== 'faq') return [{ key, content }];
+          if (!section.title?.trim() || !section.content?.trim()) return [];
+          return [{ key, content, text: `${section.title} ${section.content}` }];
+        })} /> : sections.map(section => (
+          <GenericSection key={section.id || section.section_key} section={section} />
         ))}
 
       </>

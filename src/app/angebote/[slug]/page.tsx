@@ -1,5 +1,8 @@
 
 import Link from 'next/link';
+import CmsFaq from '../../../components/CmsFaq';
+import { offerFaqQuestions } from '../../../lib/offer-faq';
+import { getPublishedCmsSnapshot } from '../../../lib/published-cms-snapshot';
 
 import { notFound } from 'next/navigation';
 
@@ -271,6 +274,9 @@ export default async function AngebotPage({
 
   }
 
+  const faq = await getPublishedCmsSnapshot('faq');
+  const questions = offerFaqQuestions(faq?.sections ?? [], slug);
+
   const locationLabel =
 
     offer.location_type === 'online'
@@ -457,6 +463,13 @@ export default async function AngebotPage({
 
       )}
 
+
+      {questions.length > 0 && <section className={styles.contentBox} aria-labelledby="offer-faq">
+        <h2 id="offer-faq">Häufige Fragen zum Angebot</h2>
+        {questions.map(({ id, question, answer }) => <CmsFaq key={id} question={question} answer={answer}>
+          <Link href={`/faq#frage-${encodeURIComponent(id)}`}>Zur Antwort auf der FAQ-Seite</Link>
+        </CmsFaq>)}
+      </section>}
 
       {/* INKLUSIVE LEISTUNGEN */}
 

@@ -3,14 +3,13 @@ import 'server-only';
 import { formatPrice } from './public-offers';
 import type { requireRunaMember } from './runa-member';
 
-export const periodLabels = { einmalig: 'Einmalig', monat: 'Pro Monat', jahr: 'Pro Jahr' } as const;
-type Period = keyof typeof periodLabels;
-export type MembershipPackage = {
+import { hasOneTimeOffer, isFreePackage, periodLabels, subscriptionOffers, type MembershipPricing } from './membership-pricing';
+export { periodLabels } from './membership-pricing';
+
+export type MembershipPackage = MembershipPricing & {
   id: string;
   name: string;
   description: string;
-  price_rappen: number;
-  billing_period: Period;
   listed: boolean;
   revision: number;
 };
@@ -27,7 +26,9 @@ export type PackageAssignment = {
 type Member = Awaited<ReturnType<typeof requireRunaMember>>;
 
 export function packagePrice(item: MembershipPackage) {
-  return item.price_rappen > 0 ? `${formatPrice(item.price_rappen / 100)} · ${periodLabels[item.billing_period]}` : 'Kostenlos';
+  const prices = subscriptionOffers(item).map(offer => `${formatPrice(offer.price / 100)} · ${periodLabels[offer.period]}`);
+  if (hasOneTimeOffer(item)) prices.push(`${formatPrice(item.price_rappen / 100)} · Einmalig`);
+  return prices.join(' / ') || (isFreePackage(item) ? 'Kostenlos' : 'Keine aktive Abrechnungsperiode');
 }
 
 export function assignmentIsCurrent(assignment: PackageAssignment, now = Date.now()) {
@@ -40,7 +41,7 @@ export async function getMembershipPackages({ supabase }: Member, userId?: strin
     .select('package_id,user_id,email,starts_at,expires_at,revoked_at');
   if (userId) assignments = assignments.eq('user_id', userId);
   const [packages, audio, grants, courses] = await Promise.all([
-    supabase.from('runa_membership_packages').select('id,name,description,price_rappen,billing_period,listed,revision').order('name'),
+    supabase.from('runa_membership_packages').select('id,name,description,price_rappen,billing_period,monthly_price_rappen,half_yearly_price_rappen,yearly_price_rappen,active_periods,recommended_period,listed,revision').order('name'),
     supabase.from('runa_membership_audio').select('package_id,entry_id'),
     assignments.order('starts_at', { ascending: false }),
     !userId ? supabase.from('runa_membership_courses').select('package_id,slug') : null

@@ -1,3 +1,4 @@
+import { MemberNavigation } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRunaMember } from '../../../../lib/runa-member';
@@ -66,24 +67,24 @@ export default async function GrowthPage({searchParams}: {
   const journalPage=(number:number)=>periodHref(period,anchor)+'&seite='+number+'#tagebuch';
   const goalCount=snapshot?.totals.goal??0;
   return <section className={styles.members}>
-    <nav aria-label="Meine Entwicklung" className={styles.materialActions}>
+    <MemberNavigation aria-label="Meine Entwicklung">
       <Link href={developmentPlanPath}>Mein Entwicklungsplan</Link>
       <Link href="/mitglieder/kompass-ergebnisse">Kompass-Ergebnisse vergleichen</Link>
-    </nav>
+    </MemberNavigation>
     <h1>Meine Entwicklung</h1>
     <GrowthSharing firstName={firstName} progress={goalCount ? goalCount+' erreichte Ziele' : undefined}/>
     {!snapshot ? <p role="alert">Deine Entwicklungsübersicht konnte gerade nicht geladen werden.</p> : <>
       <section aria-labelledby="growth-study" className={styles.view}>
         <h2 id="growth-study">Mein Entwicklungsverlauf</h2>
-        <nav className={styles.materialActions} aria-label="Zeitraum für den Rückblick">
+        <MemberNavigation aria-label="Zeitraum für den Rückblick">
           {Object.entries(growthPeriods).map(([value,label])=><Link key={value} href={periodHref(value,anchor)}
             aria-current={value===period?'page':undefined}>{label}</Link>)}
-        </nav>
+        </MemberNavigation>
         <p>Rückblick vom {formatDevelopmentDate(snapshot.from)} bis {formatDevelopmentDate(snapshot.to)}.</p>
-        <nav className={styles.materialActions} aria-label="Frühere und spätere Rückblicke">
+        <MemberNavigation aria-label="Frühere und spätere Rückblicke">
           {snapshot.from>'1900-01-01' && <Link href={periodHref(period,growthShiftDate(snapshot.from,-1))}>Früherer Rückblick</Link>}
           {snapshot.to<today && <Link href={periodHref(period,growthShiftDate(snapshot.to,1))}>Späterer Rückblick</Link>}
-        </nav>
+        </MemberNavigation>
         <dl className={styles.growthStats}>{metrics.map(metric=><div className={styles.card} key={metric}>
           <dt>{growthMetrics[metric]}</dt>
           <dd>{metric==='active_days'||metric==='streak' ? (snapshot.totals[metric]??0)
@@ -139,10 +140,10 @@ export default async function GrowthPage({searchParams}: {
             <form action={deleteJournal.bind(null,entry.id)}><button className={styles.secondary}>Eintrag endgültig entfernen</button></form>
           </details>
         </div></li>)}</ul> : <p>{filterSearch ? 'Für die gewählten Filter gibt es auf dieser Seite keine Einträge.' : 'Auf dieser Seite gibt es keine Tagebucheinträge.'}</p>}
-      {filters&&(page>1||hasMore)&&<nav aria-label="Tagebuchseiten" className={styles.materialActions}>
+      {filters&&(page>1||hasMore)&&<MemberNavigation aria-label="Tagebuchseiten">
         {page>1&&<Link href={journalPage(page-1)}>Vorherige Seite</Link>}
         {hasMore&&<Link href={journalPage(page+1)}>Nächste Seite</Link>}
-      </nav>}
+      </MemberNavigation>}
     </section>
   </section>;
 }

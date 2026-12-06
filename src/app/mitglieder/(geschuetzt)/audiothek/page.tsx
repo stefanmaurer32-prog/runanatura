@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 
 import { listAudioCategories, listAudioEntries, listPlayableAudio, isAudioAdmin, isAudioId, readInsightEmbed, readInsightSource } from '../../../../lib/runa-audio';
@@ -66,11 +67,11 @@ export default async function AudioLibraryPage({ searchParams }: { searchParams:
 
   return (
     <section className={styles.members}>
-      <a href="/mitglieder">Zum Mitgliederbereich</a>
+      <a href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</a>
       <h1>Audiothek</h1>
-      {courseHref && <p><a href={courseHref}>{lektion ? 'Zurück zur Lektion' : 'Zurück zum Lerninhalt'}</a></p>}
-      {meditation !== undefined && <p><a href="/mitglieder/audiothek">Alle Meditationen</a></p>}
-      <p><a href="/mitglieder/mitgliedschaften">Mitgliedschaftspakete</a></p>
+      {courseHref && <p><a href={courseHref} className={memberNavigationItem}>{lektion ? 'Zurück zur Lektion' : 'Zurück zum Lerninhalt'}</a></p>}
+      {meditation !== undefined && <p><a href="/mitglieder/audiothek" className={memberNavigationItem}>Alle Meditationen</a></p>}
+      <p><a href="/mitglieder/mitgliedschaften" className={memberNavigationItem}>Mitgliedschaftspakete</a></p>
       {library}
     </section>
   );

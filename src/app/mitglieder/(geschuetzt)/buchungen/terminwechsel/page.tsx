@@ -1,3 +1,4 @@
+import { memberNavigationItem } from '../../../../../components/navigation/MemberNavigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -34,9 +35,9 @@ export default async function MemberSessionChangesPage({ searchParams }: {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/buchungen">Zu meinen Buchungen</Link>
+      <Link href="/mitglieder/buchungen" className={memberNavigationItem}>Zu meinen Buchungen</Link>
       <h1>Terminänderungen</h1>
-      {antwort && <p><Link href={sessionChangeAccountPath}>Alle Terminänderungen</Link></p>}
+      {antwort && <p><Link href={sessionChangeAccountPath} className={memberNavigationItem}>Alle Terminänderungen</Link></p>}
       {notice && <p className={styles.notice} role={meldung === 'accepted' || meldung === 'requested' ? 'status' : 'alert'}>{notice}</p>}
       {!items ? <p role="alert">Die Terminänderungen konnten gerade nicht geladen werden.</p>
         : items.length === 0 ? <p>Für deine Buchungen sind keine Terminverschiebungen erfasst.</p>

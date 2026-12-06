@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { publicCompassFeatures } from '../lib/runa-compass';
 import styles from './mitglieder/members.module.css';
 import Newsletter from './newsletter';
-import { createClient } from '@supabase/supabase-js';
+import { canonicalAlternates } from '../lib/site-sitemap';
+import { cmsPageMetadata } from '../lib/cms-page-seo';
+import { getPublishedCmsSnapshot } from '../lib/published-cms-snapshot';
+import { getPublishedDesign } from '../lib/design';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,56 +96,20 @@ function safeUrl(value: string | null): string | null {
 ===================================== */
 
 async function getOffers(): Promise<Offer[]> {
-  try {
-    const url =
-      process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const snapshot = await getPublishedCmsSnapshot('/');
+  if (!snapshot) return defaultOffers;
 
-    const key =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  return (snapshot.sections as Offer[])
+    .filter(section => section.visible !== false)
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
 
-    if (!url || !key) {
-      return defaultOffers;
-    }
-
-    const supabase = createClient(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false
-      },
-      global: {
-        fetch: (input, init) =>
-          fetch(input, {
-            ...init,
-            cache: 'no-store'
-          })
-      }
-    });
-
-    const { data, error } = await supabase
-      .from('cms_published_pages')
-      .select('snapshot')
-      .eq('slug', '/')
-      .maybeSingle();
-
-    if (error) {
-      console.error('CMS Startseite:', error.message);
-      return defaultOffers;
-    }
-
-    if (!data || !Array.isArray(data.snapshot?.sections)) {
-      return defaultOffers;
-    }
-
-    const sections = data.snapshot.sections as Offer[];
-
-    return sections
-      .filter((section) => section.visible !== false)
-      .sort((a, b) => a.sort_order - b.sort_order);
-
-  } catch (error) {
-    console.error('CMS konnte nicht geladen werden:', error);
-    return defaultOffers;
-  }
+export async function generateMetadata() {
+  const [snapshot, design] = await Promise.all([getPublishedCmsSnapshot('/'), getPublishedDesign()]);
+  return {
+    ...cmsPageMetadata(snapshot, `${design.site_name} – ${design.site_claim}`),
+    alternates: canonicalAlternates('/')
+  };
 }
 
 /* =====================================
