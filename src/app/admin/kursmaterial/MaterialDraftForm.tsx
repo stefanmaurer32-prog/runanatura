@@ -309,6 +309,14 @@ export default function MaterialDraftForm({
         </>}
       </section>
       {state.error && <p className={styles.notice} role="alert">{state.error}</p>}
+      {state.conflict && revision !== null && <div className={styles.materialActions}>
+        <button type="button" className={styles.secondary} onClick={downloadDraftBackup}>
+          Eigene Eingaben sichern
+        </button>
+        <a className={styles.secondary} href={`/admin/kursmaterial/${slug}`} target="_blank" rel="noopener">
+          Aktuelle Fassung in neuem Tab öffnen
+        </a>
+      </div>}
     </form>
   );
 }

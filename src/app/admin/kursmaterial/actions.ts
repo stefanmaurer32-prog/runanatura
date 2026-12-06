@@ -22,7 +22,7 @@ import {
   setMaterialReleaseSchedule
 } from '../../../lib/runa-courses';
 
-export type SaveMaterialState = { error: string | null };
+export type SaveMaterialState = { error: string | null; conflict?: true };
 
 export async function inspectCourseMedia(slug: string, scope?: CourseMediaReviewScope, draftRevision?: number) {
   const member = await requireCourseAdmin();
@@ -82,7 +82,7 @@ export async function saveMaterial(
     }
     const changed = await saveMaterialDraft(member, slug, revision, content, asTemplate && revision === null);
     if (!changed) {
-      return { error: 'Das Material wurde zwischenzeitlich geändert. Sichere deinen Text und lade die aktuelle Fassung.' };
+      return { error: 'Der Entwurf wurde inzwischen geändert. Deine Eingaben sind noch in diesem Tab verfügbar.', conflict: true };
     }
   } catch (error) {
     console.error('[RUNA NATURA] Kursmaterial konnte nicht gespeichert werden', error);
