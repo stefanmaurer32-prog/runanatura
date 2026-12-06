@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { faqSearchText, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import { getPublishedCmsSnapshot } from '../../../../lib/published-cms-snapshot';
+import { publicCompassLinkOptions } from '../../../../lib/runa-compass';
 import { sitemapOrigin } from '../../../../lib/site-sitemap';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -30,7 +31,12 @@ export default async function EmailTemplatePage({ params, searchParams }: {
 }) {
   const [{ id }, { meldung, vor }, { supabase }] = await Promise.all([params, searchParams, requireAdminSectionUser()]);
   const origin = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
-  const faq = origin ? await getPublishedCmsSnapshot('faq') : null;
+  const [faq, compasses] = origin
+    ? await Promise.all([getPublishedCmsSnapshot('faq'), publicCompassLinkOptions(supabase)])
+    : [null, null];
+  const compassLinks = origin && compasses ? compasses.map(item => ({
+    title: item.title, url: new URL(item.href, origin).href,
+  })) : [];
   const faqLinks = origin ? publishedFaqQuestions(faq?.sections).map(item => ({
     title: item.title, search: faqSearchText(`${item.title} ${item.content}`), url: new URL(`/faq#frage-${encodeURIComponent(item.id)}`, origin).href,
   })) : [];
@@ -39,7 +45,7 @@ export default async function EmailTemplatePage({ params, searchParams }: {
     return <section className={styles.members}>
       <Link href="/admin/e-mail">Zu den E-Mail-Vorlagen</Link>
       <h1>Neue E-Mail-Vorlage</h1>
-      <TemplateEditor id={null} revision={null} initial={blankDraft} initialSegment="eigene" placeholders={await placeholders} faqLinks={faqLinks} />
+      <TemplateEditor id={null} revision={null} initial={blankDraft} initialSegment="eigene" placeholders={await placeholders} faqLinks={faqLinks} compassLinks={compassLinks} siteOrigin={origin ?? undefined} />
     </section>;
   }
   if (!isLessonId(id)) notFound();
@@ -79,7 +85,7 @@ export default async function EmailTemplatePage({ params, searchParams }: {
             <p className={styles.notice}>Diese Vorlage ist ein Entwurf für die spätere Anbindung. Die aktiven Sicherheitseinstellungen des Login-Systems werden hier nicht verändert.</p>
           )}
           <TemplateEditor key={template.revision} {...current} initial={{ ...blankDraft, ...template.draft }}
-            initialSegment={template.segment} placeholders={await placeholders} faqLinks={faqLinks} />
+            initialSegment={template.segment} placeholders={await placeholders} faqLinks={faqLinks} compassLinks={compassLinks} siteOrigin={origin ?? undefined} />
           <section className={styles.view}>
             <h2>Gespeicherte Vorlage verwalten</h2>
             <p>{template.released ? 'Eine Fassung ist freigegeben.' : 'Bisher ist nur ein Entwurf gespeichert.'} Die Freigabe bezieht sich auf den zuletzt gespeicherten Entwurf.</p>

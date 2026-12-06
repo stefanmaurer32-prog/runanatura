@@ -12,17 +12,19 @@ import editorStyles from './email.module.css';
 import { saveEmailDraft } from './actions';
 import EmailPreviewCard from './EmailPreviewCard';
 
-export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders, faqLinks }: {
+export default function TemplateEditor({ id, revision, initial, initialSegment, placeholders, faqLinks, compassLinks, siteOrigin }: {
   id: string | null; revision: number | null; initial: EmailDraft; initialSegment: EmailSegment;
   placeholders: EmailPlaceholder[] | null;
   faqLinks: { title: string; url: string; search: string }[];
+  compassLinks: { title: string; url: string }[];
+  siteOrigin?: string;
 }) {
   const [draft, setDraft] = useState(initial);
   const [segment, setSegment] = useState(initialSegment);
   const [target, setTarget] = useState<PlaceholderField>('body');
   const [mobile, setMobile] = useState(false);
   const [faqQuery, setFaqQuery] = useState('');
-  const [faqMessage, setFaqMessage] = useState('');
+  const [linkMessage, setLinkMessage] = useState('');
   const terms = faqSearchText(faqQuery).trim().split(/\s+/).filter(Boolean);
   const matchingFaqLinks = faqLinks.filter(item => terms.every(term => item.search.includes(term)));
   const faqSelectionLabel = matchingFaqLinks.length ? 'Frage auswählen'
@@ -34,6 +36,28 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
 
   function update<Key extends keyof EmailDraft>(field: Key, value: EmailDraft[Key]) {
     setDraft(current => ({ ...current, [field]: value }));
+  }
+
+  function insertBodyLink(selected: { title: string; url: string } | undefined, label: string) {
+    if (!selected) return;
+    if (draft.body.split(/\s+/).includes(selected.url)) {
+      setLinkMessage(`${label} steht bereits im E-Mail-Text.`);
+      return;
+    }
+    const next = [draft.body.trimEnd(), `${selected.title}\n${selected.url}`].filter(Boolean).join('\n\n');
+    if (next.length > placeholderFields.body.limit) {
+      setLinkMessage('Der E-Mail-Text hat die maximale Länge erreicht.');
+      return;
+    }
+    update('body', next);
+    setLinkMessage(`${label} in den E-Mail-Text eingefügt.`);
+  }
+
+  function insertButtonLink(selected: { url: string } | undefined, label: string, buttonLabel: string) {
+    if (!selected || draft.buttonUrl) return;
+    setDraft(current => ({ ...current, buttonLabel: current.buttonLabel || buttonLabel, buttonUrl: selected.url }));
+    setLinkMessage(`${label} als Button übernommen.`);
+    document.getElementById('email-button-options')?.setAttribute('open', '');
   }
 
   function fieldRef(field: PlaceholderField) {
@@ -97,42 +121,40 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
             {faqLinks.length > 0 && <label>FAQ-Fragen durchsuchen
               <input type="search" value={faqQuery} onChange={event => {
                 setFaqQuery(event.target.value);
-                setFaqMessage('');
+                setLinkMessage('');
               }} />
             </label>}
-            {faqMessage && <p role="status">{faqMessage}</p>}
+            {linkMessage && <p role="status">{linkMessage}</p>}
             <label>FAQ-Link in den E-Mail-Text einfügen
-              <select value="" disabled={!matchingFaqLinks.length} onChange={event => {
-                const selected = matchingFaqLinks.find(item => item.url === event.target.value);
-                if (!selected) return;
-                if (draft.body.split(/\s+/).includes(selected.url)) {
-                  setFaqMessage('Dieser FAQ-Link steht bereits im E-Mail-Text.');
-                  return;
-                }
-                const next = [draft.body.trimEnd(), `${selected.title}\n${selected.url}`].filter(Boolean).join('\n\n');
-                if (next.length > placeholderFields.body.limit) {
-                  setFaqMessage('Der E-Mail-Text hat die maximale Länge erreicht.');
-                  return;
-                }
-                update('body', next);
-                setFaqMessage('FAQ-Link in den E-Mail-Text eingefügt.');
-              }}>
+              <select value="" disabled={!matchingFaqLinks.length} onChange={event =>
+                insertBodyLink(matchingFaqLinks.find(item => item.url === event.target.value), 'FAQ-Link')}>
                 <option value="">{faqSelectionLabel}</option>
                 {matchingFaqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
               </select>
             </label>
             <label>Veröffentlichte FAQ-Frage als Button verlinken
-              <select value="" disabled={!matchingFaqLinks.length || Boolean(draft.buttonUrl)} onChange={event => {
-                const selected = matchingFaqLinks.find(item => item.url === event.target.value);
-                if (!selected) return;
-                setDraft(current => ({ ...current, buttonLabel: current.buttonLabel || 'Antwort ansehen', buttonUrl: selected.url }));
-                setFaqMessage('FAQ-Link als Button übernommen.');
-                document.getElementById('email-button-options')?.setAttribute('open', '');
-              }}>
+              <select value="" disabled={!matchingFaqLinks.length || Boolean(draft.buttonUrl)} onChange={event =>
+                insertButtonLink(matchingFaqLinks.find(item => item.url === event.target.value), 'FAQ-Link', 'Antwort ansehen')}>
                 <option value="">{draft.buttonUrl ? 'Buttonlink bereits belegt' : faqSelectionLabel}</option>
                 {matchingFaqLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
               </select>
             </label>
+            {compassLinks.length > 0 && <>
+              <label>Kompass-Link in den E-Mail-Text einfügen
+                <select value="" onChange={event =>
+                  insertBodyLink(compassLinks.find(item => item.url === event.target.value), 'Kompass-Link')}>
+                  <option value="">Kompass auswählen</option>
+                  {compassLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
+                </select>
+              </label>
+              <label>Öffentlichen Kompass als Button verlinken
+                <select value="" disabled={Boolean(draft.buttonUrl)} onChange={event =>
+                  insertButtonLink(compassLinks.find(item => item.url === event.target.value), 'Kompass-Link', 'Kompass starten')}>
+                  <option value="">{draft.buttonUrl ? 'Buttonlink bereits belegt' : 'Kompass auswählen'}</option>
+                  {compassLinks.map(item => <option key={item.url} value={item.url}>{item.title}</option>)}
+                </select>
+              </label>
+            </>}
             <details id="email-button-options">
               <summary>Gestaltung und Button</summary>
               <div className={editorStyles.fields}>
@@ -161,7 +183,7 @@ export default function TemplateEditor({ id, revision, initial, initialSegment, 
           <button type="button" className={mobile ? styles.primary : styles.secondary} aria-pressed={mobile} onClick={() => setMobile(true)}>Smartphone</button>
         </div>
         {issues.length > 0 && <ul aria-label="Hinweise zur Freigabe">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
-        <EmailPreviewCard faqOrigin={faqLinks[0] ? new URL(faqLinks[0].url).origin : undefined} draft={draft} content={content} mobile={mobile} />
+        <EmailPreviewCard faqOrigin={siteOrigin} draft={draft} content={content} mobile={mobile} />
       </section>
     </>
   );
