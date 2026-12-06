@@ -1,3 +1,5 @@
+import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
+import { emailPlaceholderRenderer } from '../../../../lib/email-placeholders';
 import { privacyDeadlinePlan } from '../../../../lib/privacy-deadline-plan';
 import type { Metadata } from 'next';
 import { revokeReportDownload } from './download-actions';
@@ -108,7 +110,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -124,7 +126,17 @@ export default async function PrivacyAdminPage({ searchParams }: {
     selected && selected.status !== 'closed'
       ? supabase.from('runa_current_privacy_deadline_reminders').select('days_relative,queued_at')
         .eq('case_id', selected.id) : null,
+    selected && selected.status !== 'closed'
+      ? supabase.from('runa_email_templates').select('id,draft,released')
+        .eq('event_key', 'privacy_delay_customer').eq('segment', 'eigene').is('trashed_at', null).maybeSingle() : null,
   ]);
+  const delaySnapshot = delayTemplate?.data?.released ?? delayTemplate?.data?.draft;
+  const delayPlaceholders = delaySnapshot ? await loadEmailPlaceholders(supabase).catch(() => null) : null;
+  const renderDelay = delayPlaceholders && emailPlaceholderRenderer(delayPlaceholders, 'eigene', 'delivery');
+  const delaySubject = renderDelay && typeof delaySnapshot?.subject === 'string' && renderDelay(delaySnapshot.subject);
+  const delayBody = renderDelay && typeof delaySnapshot?.body === 'string' && renderDelay(delaySnapshot.body);
+  const delayTextReady = delaySubject && delayBody && delaySubject.text.trim() && delayBody.text.trim()
+    && ![...delaySubject.missing, ...delaySubject.invalid, ...delayBody.missing, ...delayBody.invalid].length;
   const lastReview = closureReviews?.data?.[0];
   const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
   const lastReportApproval = approvals?.data?.[0];
@@ -191,8 +203,11 @@ export default async function PrivacyAdminPage({ searchParams }: {
           {deadlineReminders?.data?.some(reminder => reminder.days_relative === item.offset) && ' · Vorgemerkt'}
         </li>)}</ul>
       </details>}
-      {selected.status !== 'closed' && <DeadlineNoticePreview key={`${selected.id}-${selected.due_on}`}
-        reference={selected.reference} dueOn={selected.due_on} />}
+      {selected.status !== 'closed' && (delayTemplate?.data && delayTextReady && delaySubject && delayBody
+        ? <DeadlineNoticePreview key={`${selected.id}-${selected.due_on}`} reference={selected.reference}
+          dueOn={selected.due_on} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
+            body: delayBody.text, released: Boolean(delayTemplate.data.released) }} />
+        : <p role="status">Die Vorschau benötigt eine eindeutige <Link href="/admin/e-mail">E-Mail-Vorlage</Link> mit Betreff, Nachricht und gültigen Platzhaltern.</p>)}
       {selected.request_message && <div>
         <h3>Bemerkungen zum Begehren</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>
