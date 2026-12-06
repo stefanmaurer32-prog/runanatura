@@ -177,6 +177,18 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <dt>Fortschrittseinträge zu Zielen</dt><dd>{inventory.data.development_check_ins}</dd>
             <dt>Tagebucheinträge</dt><dd>{inventory.data.journal_entries}</dd>
           </dl>
+          {(inventory.data.bookings > 0 || inventory.data.orders > 0 ||
+            inventory.data.forum_posts > 0 || inventory.data.forum_replies > 0) && <div>
+            <h4>Bei der Löschvorbereitung separat prüfen</h4>
+            <ul>
+              {inventory.data.bookings > 0 && <li>Buchungen enthalten Stammdaten und können Zahlungsreferenzen enthalten.</li>}
+              {inventory.data.orders > 0 && <li>Digitale Bestellungen enthalten eine Kunden-E-Mail und können Zahlungsreferenzen enthalten.</li>}
+              {(inventory.data.forum_posts > 0 || inventory.data.forum_replies > 0) &&
+                <li>Forumbeiträge und Antworten enthalten Anzeigenamen und Freitext.</li>}
+            </ul>
+            <p>Beim Entfernen des Kontos bleiben diese Datensätze mit ihren eigenen Feldern bestehen.</p>
+          </div>}
+
         </>}
       </section>}
       {closureReviews && <section aria-label="Kontolöschung prüfen">
