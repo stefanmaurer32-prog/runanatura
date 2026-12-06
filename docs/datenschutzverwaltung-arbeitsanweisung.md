@@ -44,7 +44,7 @@ PDF, Druckversion, CSV, JSON und ein geschütztes Downloadpaket mit relevanten D
 
 ## 6. Kontrolle und verbindliche Freigabe
 
-Fabienne prüft die Vorschau, korrigiert und ergänzt Angaben, fügt Dokumente hinzu und schwärzt erforderlichenfalls Angaben Dritter. Gesetzlich zulässige Einschränkungen dokumentieren und begründen. Interne Bemerkungen und Prüfprotokolle bleiben im Adminbereich. Ohne Rechtsgrundlage keine auskunftspflichtigen Daten ausschliessen. Versand an die dokumentierte Empfängeradresse mit der ausdrücklich freigegebenen Fassung verknüpfen. Änderungen an Bericht, Anlagen oder Empfänger erfordern eine erneute Freigabe. Berichte werden ausschliesslich nach Freigabe durch Fabienne versendet.
+Fabienne prüft die Vorschau, korrigiert und ergänzt Angaben, fügt Dokumente hinzu und schwärzt erforderlichenfalls Angaben Dritter. Die interne Freigabe sichert die gespeicherte Berichtsfassung, die geprüfte Empfängeradresse und den Identitätsprüfschritt. Änderungen am Entwurf oder an der Identitätsprüfung machen eine neue Freigabe erforderlich. Gesetzlich zulässige Einschränkungen dokumentieren und begründen. Interne Bemerkungen und Prüfprotokolle bleiben im Adminbereich. Ohne Rechtsgrundlage keine auskunftspflichtigen Daten ausschliessen. Versand an die dokumentierte Empfängeradresse mit der ausdrücklich freigegebenen Fassung verknüpfen. Änderungen an Bericht, Anlagen oder Empfänger erfordern eine erneute Freigabe. Berichte werden ausschliesslich nach Freigabe durch Fabienne versendet.
 
 ## 7. Versand und Kontrollkopie
 

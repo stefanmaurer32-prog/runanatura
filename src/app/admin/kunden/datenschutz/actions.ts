@@ -118,3 +118,18 @@ export async function savePrivacyReportDraft(_state: string, form: FormData) {
   }
   finish('bericht-entwurf', id);
 }
+
+export async function approvePrivacyReport(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const revision = field(form, 'revision');
+  const identityEvent = field(form, 'identity_event');
+  if (!validId(id)) finish('eingaben');
+  if (form.get('confirm') !== 'yes' || !/^\d{1,9}$/.test(revision) || !/^\d{1,18}$/.test(identityEvent)) {
+    finish('bericht-freigabe-fehler', id);
+  }
+  const { error } = await supabase.rpc('runa_approve_privacy_report', {
+    p_case: id, p_revision: Number(revision), p_identity_event: identityEvent,
+  });
+  finish(error ? 'bericht-freigabe-fehler' : 'bericht-freigegeben', id);
+}

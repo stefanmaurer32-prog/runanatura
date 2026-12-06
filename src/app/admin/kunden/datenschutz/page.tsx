@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { confirmPrivacyFactor, createPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
+import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
 import { channels, identityMethods, kinds, path, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
@@ -18,6 +18,8 @@ const messages: Record<string, string> = {
   speicherfehler: 'Der Fall konnte nicht gespeichert werden. Lade die aktuelle Fassung und prüfe die Eingaben.',
   'loeschpruefung-gespeichert': 'Die Löschprüfung wurde dokumentiert.',
   'loeschpruefung-fehler': 'Die Löschprüfung konnte nicht gespeichert werden. Prüfe die Begründung, den Fallstatus und die Identitätsprüfung.',
+  'bericht-freigegeben': 'Die Berichtsfassung wurde freigegeben.',
+  'bericht-freigabe-fehler': 'Freigabe nicht gespeichert. Prüfe den Berichtstext, die aktuelle Identitätsprüfung und die Bestätigung.',
   'bericht-entwurf': 'Der Berichtsentwurf wurde gespeichert.',
   identitaet: 'Die Identitätsprüfung wurde gespeichert.',
   erfasst: 'Der Fall wurde erfasst.',
@@ -89,7 +91,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
-  const [closureReviews, inventory, notices, report] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -98,9 +100,17 @@ export default async function PrivacyAdminPage({ searchParams }: {
       .eq('case_id', selected.id).order('event_key') : null,
     selected?.identity_method ? supabase.from('runa_privacy_report_drafts').select('body,revision,updated_at')
       .eq('case_id', selected.id).maybeSingle() : null,
+    selected?.identity_method ? supabase.from('runa_privacy_report_approvals')
+      .select('id,report_revision,identity_review_event_id,recipient_email,approved_at')
+      .eq('case_id', selected.id).order('id', { ascending: false }).limit(1) : null,
   ]);
   const lastReview = closureReviews?.data?.[0];
   const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
+  const lastReportApproval = approvals?.data?.[0];
+  const reportApprovalCurrent = Boolean(lastReportApproval && lastIdentityEvent &&
+    lastReportApproval.report_revision === report?.data?.revision &&
+    lastReportApproval.identity_review_event_id === lastIdentityEvent.id &&
+    lastReportApproval.recipient_email === selected?.contact_email);
   const approvedCounts = lastReview?.inventory_snapshot;
   const currentCounts = inventory?.data;
   const countsMatch = approvedCounts && currentCounts &&
@@ -274,13 +284,38 @@ export default async function PrivacyAdminPage({ searchParams }: {
             requestType={kinds[selected.request_kind] ?? selected.request_kind} initial={report?.data?.body ?? ''}
             revision={report?.data?.revision ?? 0} />}
       </section>
+      {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
+        <h3>Berichtsfreigabe</h3>
+        {approvals?.error ? <p role="alert">Freigaben konnten nicht geladen werden.</p> : <>
+          {reportApprovalCurrent && lastReportApproval && <p role="status">
+            Revision {lastReportApproval.report_revision} freigegeben am {dateTime.format(new Date(lastReportApproval.approved_at))}.
+          </p>}
+          {lastReportApproval && !reportApprovalCurrent && <p role="status">Die vorherige Freigabe ist nicht mehr aktuell.</p>}
+          {selected.status !== 'closed' && lastIdentityEvent && !reportApprovalCurrent && (
+            <form action={approvePrivacyReport}>
+              <input type="hidden" name="id" value={selected.id} />
+              <input type="hidden" name="revision" value={report.data.revision} />
+              <input type="hidden" name="identity_event" value={lastIdentityEvent.id} />
+              <p>Gespeicherte Revision {report.data.revision} · Empfängeradresse {selected.contact_email}</p>
+              <details>
+                <summary>Gespeicherte Fassung prüfen</summary>
+                <p style={{ whiteSpace: 'pre-wrap' }}>{report.data.body}</p>
+              </details>
+              <label>
+                <input type="checkbox" name="confirm" value="yes" required /> Ich habe die gespeicherte Fassung und die Empfängeradresse geprüft.
+              </label>
+              <button className="btn">Gespeicherte Fassung freigeben</button>
+            </form>
+          )}
+        </>}
+      </section>}
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
         {events.data?.map(item => <li key={item.id}>
           <time dateTime={item.recorded_at}>{dateTime.format(new Date(item.recorded_at))}</time>
           {item.event_type === 'identity_reviewed'
             ? ` · ${item.identity_method ? identityMethods[item.identity_method] : 'Identitätsprüfung zurückgesetzt'}`
-            : ` · ${item.event_type === 'intake' ? 'Erfasst' : item.event_type === 'report_draft_saved' ? 'Berichtsentwurf gespeichert' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
+            : ` · ${item.event_type === 'intake' ? 'Erfasst' : item.event_type === 'report_draft_saved' ? 'Berichtsentwurf gespeichert' : item.event_type === 'report_approved' ? 'Bericht freigegeben' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
         </li>)}
       </ul>)}
     </section> : <p role="alert">Der Vorgang ist nicht verfügbar.</p>)}
