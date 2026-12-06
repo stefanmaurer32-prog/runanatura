@@ -242,7 +242,7 @@ Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstie
 
 | Bereich | Geplanter Funktionsumfang |
 | --- | --- |
-| Übersicht und Seitenbearbeitung | SEO-Dashboard mit Gesamtübersicht, individuelle SEO-Einstellungen pro Seite, Google-Suchergebnisvorschau und eine priorisierte Aufgabenliste für fehlende oder doppelte SEO-Angaben, unveröffentlichte Änderungen und Suchbegriffe in sichtbaren CMS-Texten. |
+| Übersicht und Seitenbearbeitung | SEO-Dashboard mit Gesamtübersicht, individuelle SEO-Einstellungen pro Seite, Google-Suchergebnisvorschau und eine priorisierte Aufgabenliste für fehlende oder doppelte SEO-Angaben, unveröffentlichte Änderungen und Suchbegriffe in sichtbaren CMS-Texten. Die gefilterte Aufgabenliste kann als CSV-Datei mit Seitenpfaden und Adminlinks exportiert werden. |
 | Suchbegriffe und Inhalte | Eingegebene Suchbegriffe lassen sich in veröffentlichten SEO-Titeln, Beschreibungen und sichtbaren CMS-Abschnitten prüfen. Suchbegriffsverwaltung, weiterführende Keyword-Analyse, Konkurrenzanalyse und KI-gestützter SEO-Assistent ausbauen. Fabienne prüft und übernimmt redaktionelle Vorschläge selbst. |
 | Technische Sichtbarkeit | Technische SEO-Prüfung, Ladegeschwindigkeitsanalyse sowie Verwaltung von Weiterleitungen und Sitemap. |
 | Leistung und Reichweite | Google Search Console anbinden und Besucherstatistik anzeigen. Datenquellen, Messzeitraum und Stand der letzten Aktualisierung sichtbar machen. |

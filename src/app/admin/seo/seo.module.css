@@ -103,7 +103,8 @@
   flex: 1 1 15rem;
 }
 
-.keywordSearch :is(input, button) {
+.keywordSearch :is(input, button),
+.taskExport {
   box-sizing: border-box;
   min-height: 2.75rem;
   padding: .5rem .7rem;
@@ -114,7 +115,7 @@
   font: inherit;
 }
 
-.keywordSearch button { cursor: pointer; }
+.keywordSearch button, .taskExport { cursor: pointer; }
 
 .keywordResult {
   display: flex;

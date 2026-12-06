@@ -7,6 +7,7 @@ import { sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
 import seoStyles from './seo.module.css';
+import SeoTasksDownload from './SeoTasksDownload';
 
 export const metadata: Metadata = { title: 'SEO | RUNA NATURA', robots: { index: false, follow: false } };
 
@@ -73,8 +74,11 @@ export default async function SeoAdminPage({ searchParams }: {
     doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription)
   };
   const visible = pages.filter(matches[selected]);
-  const tasks = visible.flatMap(({ page, task }) => task ? [{ page, task }] : [])
-    .sort((left, right) => left.task.priority - right.task.priority);
+  const tasks = visible.flatMap(({ page, task }) => task ? [{
+    id: page.id, title: page.title, path: page.slug === '/' ? '/' : `/${page.slug}`,
+    priority: task.priority, label: task.label,
+    href: task.action === 'review' ? `/admin/webseiten/${page.id}` : `/admin/webseiten#seo-${page.id}`
+  }] : []).sort((left, right) => left.priority - right.priority);
 
   return (
     <section className={styles.page}>
@@ -115,12 +119,11 @@ export default async function SeoAdminPage({ searchParams }: {
         </nav>
         {tasks.length > 0 && <section className={styles.card} aria-labelledby="seo-tasks">
           <h2 id="seo-tasks">Nächste SEO-Aufgaben</h2>
+          <SeoTasksDownload tasks={tasks} />
           <ol className={seoStyles.taskList}>
-            {tasks.map(({ page, task }) => <li key={page.id}>
-              <strong>{page.title}</strong>
-              <Link href={task.action === 'review' ? `/admin/webseiten/${page.id}` : `/admin/webseiten#seo-${page.id}`}>
-                {task.label}
-              </Link>
+            {tasks.map(task => <li key={task.id}>
+              <strong>{task.title}</strong>
+              <Link href={task.href}>{task.label}</Link>
             </li>)}
           </ol>
         </section>}

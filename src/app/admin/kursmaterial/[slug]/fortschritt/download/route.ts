@@ -1,12 +1,5 @@
 import { getAdminCourseProgressSummary, isMaterialSlug, requireCourseAdmin } from '../../../../../../lib/runa-courses';
-
-function csvCell(value: string | number) {
-  if (typeof value === 'number') return String(value);
-  const text = value.replace(/[\u0000-\u001f\u007f]/g, ' ');
-  // Quoting alone does not prevent spreadsheets from evaluating a formula.
-  const safeText = /^[\s\p{Cf}]*[=+\-@＝＋－＠]/u.test(text) ? `'${text}` : text;
-  return `"${safeText.replace(/"/g, '""')}"`;
-}
+import { spreadsheetCsv } from '../../../../../../lib/spreadsheet-csv';
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -35,5 +28,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
   headers.set('Content-Type', 'text/csv; charset=utf-8');
   headers.set('Content-Disposition', `attachment; filename="runa-kursfortschritt-${slug}-fassung-${summary.version}.csv"`);
-  return new Response(`\uFEFF${rows.map(row => row.map(csvCell).join(';')).join('\r\n')}\r\n`, { headers });
+  return new Response(spreadsheetCsv(rows), { headers });
 }
