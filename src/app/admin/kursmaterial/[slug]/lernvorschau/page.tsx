@@ -19,10 +19,10 @@ export default async function LessonPreviewPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
     lektion?: string | string[]; fassung?: string | string[]; quelle?: string | string[];
-    vergleich?: string | string[]; vergleichsfassung?: string | string[]; vor?: string | string[];
+    vergleich?: string | string[]; vergleichsfassung?: string | string[]; vor?: string | string[]; medien?: string | string[];
   }>;
 }) {
-  const [{ slug }, { lektion, fassung, quelle, vergleich, vergleichsfassung, vor }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { lektion, fassung, quelle, vergleich, vergleichsfassung, vor, medien }] = await Promise.all([params, searchParams]);
   const versionId = readMaterialVersionId(fassung);
   const published = quelle === 'veroeffentlicht';
   if (!isMaterialSlug(slug) || (fassung !== undefined && versionId === null)
@@ -56,9 +56,19 @@ export default async function LessonPreviewPage({ params, searchParams }: {
   if (returnContext) comparisonQuery.set('vergleich', `${returnContext.comparison}:${returnContext.change}`);
   if (historyVersion !== null) comparisonQuery.set('vergleichsfassung', String(historyVersion));
   if (historyBefore !== null) comparisonQuery.set('vor', String(historyBefore));
+  const mediaReturn = medien === 'veroeffentlicht' && published
+    ? '?pruefen=freigabemedien#medienpruefung-veroeffentlicht'
+    : medien === 'entwurf' && !published && versionId === null
+      ? '?pruefen=medien#medienpruefung'
+      : medien === 'planung' && versionId !== null
+        ? `?pruefen=planungsmedien&medienfassung=${versionId}#medienpruefung-planung`
+        : medien === 'verlauf' && versionId !== null
+          ? `?pruefen=versionsmedien&fassung=${versionId}#medienpruefung-verlauf`
+          : null;
   const lessonHref = (id: string) => {
     const query = new URLSearchParams(comparisonQuery);
     query.set('lektion', id);
+    if (mediaReturn && typeof medien === 'string') query.set('medien', medien);
     if (versionId !== null) query.set('fassung', String(versionId));
     if (published) query.set('quelle', 'veroeffentlicht');
     return `${editPath}/lernvorschau?${query}`;
@@ -68,9 +78,11 @@ export default async function LessonPreviewPage({ params, searchParams }: {
   if (historyVersion !== null) backQuery.set('fassung', String(historyVersion));
   const backHref = returnContext
     ? `${editPath}?${backQuery}#${courseComparisonRowId(returnContext.comparison, returnContext.change)}`
+    : mediaReturn ? `${editPath}${mediaReturn}`
     : versionId === null ? `${editPath}#material-preview`
     : `${editPath}?fassung=${versionId}#versionsverlauf`;
   const backLabel = returnContext ? 'Zurück zur Änderung im Versionsvergleich'
+    : mediaReturn ? 'Zurück zur Medienprüfung'
     : published ? 'Zurück zur Kursverwaltung'
     : versionId === null ? 'Zurück zum gespeicherten Entwurf' : 'Zur Fassung im Versionsverlauf';
   const description = published ? 'Lektionsvorschau der aktuell veröffentlichten Fassung.'

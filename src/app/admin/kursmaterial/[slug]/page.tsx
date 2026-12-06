@@ -163,7 +163,7 @@ export default async function EditCourseMaterialPage({
         <CourseDraftReview chapters={chapters} audioChoices={audioChoices} slug={slug} workbook={material.draft.workbook} />
         <CourseMediaReview member={member} slug={slug} content={material.draft} draftRevision={material.revision} requested={pruefen === 'medien'} />
         {material.visible && material.published && material.publishedAt && (
-          <CourseMediaReview member={member} slug={slug} content={material.published} requested={false}
+          <CourseMediaReview member={member} slug={slug} content={material.published} requested={pruefen === 'freigabemedien'}
             version={{ kind: 'veroeffentlicht', publishedAt: material.publishedAt }} />
         )}
         {!material.isTemplate && <details className={styles.savedPreview}>

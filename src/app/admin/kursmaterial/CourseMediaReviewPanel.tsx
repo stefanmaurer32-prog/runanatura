@@ -55,7 +55,7 @@ export default function CourseMediaReviewPanel({ slug, version, draftRevision, i
                   : <a href={`#${coursePageMediaAnchor(field)}`}>{coursePageMediaLabels[field]} der Kursseite bearbeiten</a>}
               </li>)}
               {file.usages.map(usage => {
-                const lessonQuery = new URLSearchParams({ lektion: usage.lessonId });
+                const lessonQuery = new URLSearchParams({ lektion: usage.lessonId, medien: version?.kind ?? 'entwurf' });
                 if (version?.kind === 'veroeffentlicht') lessonQuery.set('quelle', 'veroeffentlicht');
                 else if (version) lessonQuery.set('fassung', String(version.id));
                 return <li key={usage.blockId}>
