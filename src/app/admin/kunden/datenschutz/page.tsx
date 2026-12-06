@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { revokeReportDownload } from './download-actions';
 import ReportDownloadAccess from './ReportDownloadAccess';
 import ReportDraftForm from './ReportDraftForm';
 import IntakeNoticePreview from './IntakeNoticePreview';
@@ -19,6 +20,9 @@ const messages: Record<string, string> = {
   speicherfehler: 'Der Fall konnte nicht gespeichert werden. Lade die aktuelle Fassung und prüfe die Eingaben.',
   'loeschpruefung-gespeichert': 'Die Löschprüfung wurde dokumentiert.',
   'loeschpruefung-fehler': 'Die Löschprüfung konnte nicht gespeichert werden. Prüfe die Begründung, den Fallstatus und die Identitätsprüfung.',
+  'download-fehler': 'Der Downloadzugang konnte nicht widerrufen werden.',
+  'download-widerrufen': 'Der offene Downloadzugang wurde widerrufen.',
+  'download-kein-offener-zugang': 'Es war kein offener Downloadzugang vorhanden.',
   'bericht-freigegeben': 'Die Berichtsfassung wurde freigegeben.',
   'bericht-freigabe-fehler': 'Freigabe nicht gespeichert. Prüfe den Berichtstext, die aktuelle Identitätsprüfung und die Bestätigung.',
   'bericht-entwurf': 'Der Berichtsentwurf wurde gespeichert.',
@@ -33,6 +37,10 @@ const caseViews = [
   { key: 'archiv', label: 'Abgeschlossen' },
 ] as const;
 
+const downloadStatusLabels: Record<string, string> = {
+  open: 'Offen', used: 'Verwendet', revoked: 'Widerrufen',
+  expired: 'Abgelaufen', locked: 'Gesperrt', invalid: 'Freigabe nicht mehr aktuell',
+};
 const dateTime = new Intl.DateTimeFormat('de-CH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Zurich' });
 const dateLabel = (value: string) => value.split('-').reverse().join('.');
 
@@ -92,7 +100,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   ]);
   const selected = detail ? detail.data : null;
   const isClosure = selected && selected.request_kind === 'account_closure';
-  const [closureReviews, inventory, notices, report, approvals] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -104,6 +112,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     selected?.identity_method ? supabase.from('runa_privacy_report_approvals')
       .select('id,report_revision,identity_review_event_id,recipient_email,approved_at')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(1) : null,
+    selected ? supabase.rpc('runa_list_privacy_report_access', { p_case: selected.id }) : null,
   ]);
   const lastReview = closureReviews?.data?.[0];
   const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
@@ -312,6 +321,20 @@ export default async function PrivacyAdminPage({ searchParams }: {
           )}
         </>}
       </section>}
+      {downloadAccess?.error && <p role="alert">Die Downloadzugänge konnten nicht geladen werden.</p>}
+      {selected && Array.isArray(downloadAccess?.data) && downloadAccess.data.length > 0 && (
+        <section aria-label="Downloadzugänge">
+          <h3>Downloadzugänge</h3>
+          <ul>{downloadAccess.data.map((item, index) => <li key={`${item.issued_at}-${index}`}>
+            <time dateTime={item.issued_at}>{dateTime.format(new Date(item.issued_at))}</time>
+            {' · '}{downloadStatusLabels[item.status] ?? 'Unbekannt'}
+          </li>)}</ul>
+          {downloadAccess.data.some(item => item.status === 'open') && <form action={revokeReportDownload}>
+            <input type="hidden" name="id" value={selected.id} />
+            <button className="btn">Offenen Zugang widerrufen</button>
+          </form>}
+        </section>
+      )}
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
         {events.data?.map(item => <li key={item.id}>
