@@ -1010,7 +1010,10 @@ export default async function Page({
 
         )}
 
-        {slug === 'datenschutz' && <PrivacyRequestEntry />}
+        {slug === 'datenschutz' && !sections.some(section =>
+          section.button_url?.trim() === '/datenschutzbegehren' && section.button_text?.trim()
+          && section.section_type !== 'faq-reference'
+        ) && <PrivacyRequestEntry />}
 
         {slug === 'faq' ? <CmsFaqSearch entries={sections.flatMap(section => {
           const key = section.id || section.section_key;
