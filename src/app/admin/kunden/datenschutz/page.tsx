@@ -115,7 +115,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const [cases, detail, events] = await Promise.all([
     list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
-      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,contact_address,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
       .eq('id', current).maybeSingle(),
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method,notice_sent_on')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
@@ -223,6 +223,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           <label>Eingangskanal<select name="intake_channel">{options(channels)}</select></label>
           <label>Vorname<input name="first_name" required maxLength={120} /></label>
           <label>Nachname<input name="last_name" required maxLength={120} /></label>
+          <label>Anschrift (freiwillig, falls erforderlich)<textarea name="contact_address" autoComplete="street-address" rows={3} maxLength={500} /></label>
           <label>Kontakt-E-Mail<input type="email" name="contact_email" required maxLength={254} /></label>
           <label>Eingangsdatum<input type="date" name="received_on" required defaultValue={today} /></label>
           <label>Bearbeitungsfrist<input type="date" name="due_on" required /></label>
@@ -265,6 +266,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
           caseId={selected.id} dueOn={selected.due_on} receivedOn={selected.received_on} today={today} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
             body: delayBody.text, released: Boolean(delayTemplate.data.released) }} />
         : <p role="status">Die Vorschau benötigt eine eindeutige <Link href="/admin/e-mail">E-Mail-Vorlage</Link> mit Betreff, Nachricht und gültigen Platzhaltern.</p>)}
+      {selected.contact_address && <div>
+        <strong>Anschrift</strong>
+        <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.contact_address}</p>
+      </div>}
       {selected.request_message && <div>
         <h3>Bemerkungen zum Begehren</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>

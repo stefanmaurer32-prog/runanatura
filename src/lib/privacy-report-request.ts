@@ -17,6 +17,9 @@ export function privacyReportRequest(input: unknown, intakeLabel: string) {
     return [`${label}: ${value}`];
   });
   const lines = [title, ...fields];
+  if (typeof request.contact_address === 'string' && request.contact_address.trim()) {
+    lines.push(`Anschrift:\n${request.contact_address.trim()}`);
+  }
   if (intakeLabel) lines.push(`Eingangskanal: ${intakeLabel}`);
   if (typeof request.request_message === 'string' && request.request_message.trim()) {
     lines.push(`Bemerkungen zum Begehren:\n${request.request_message}`);

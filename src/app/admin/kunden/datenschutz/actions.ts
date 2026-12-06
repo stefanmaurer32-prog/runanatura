@@ -53,6 +53,7 @@ export async function createPrivacyCase(form: FormData) {
   const intake_channel = field(form, 'intake_channel');
   const first_name = field(form, 'first_name');
   const last_name = field(form, 'last_name');
+  const contact_address = field(form, 'contact_address');
   const contact_email = field(form, 'contact_email');
   const received_on = field(form, 'received_on');
   const due_on = field(form, 'due_on');
@@ -60,10 +61,11 @@ export async function createPrivacyCase(form: FormData) {
   if (!Object.hasOwn(kinds, request_kind) || !Object.hasOwn(channels, intake_channel)
     || !first_name || first_name.length > 120 || !last_name || last_name.length > 120
     || contact_email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(contact_email)
+    || contact_address.length > 500
     || !validDate(received_on) || !validDate(due_on) || due_on < received_on) finish('eingaben');
 
   const { data, error } = await supabase.from('runa_privacy_cases')
-    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, received_on, due_on })
+    .insert({ request_kind, intake_channel, first_name, last_name, contact_email, contact_address: contact_address || null, received_on, due_on })
     .select('id').single();
   if (error || !data) finish('speicherfehler');
   finish('erfasst', data.id);
@@ -202,7 +204,7 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'reque
   if (source === 'request') {
     if (offset !== 0) return [];
     const { data, error } = await supabase.from('runa_privacy_cases')
-      .select('first_name,last_name,contact_email,received_on,intake_channel,request_message')
+      .select('first_name,last_name,contact_email,contact_address,received_on,intake_channel,request_message')
       .eq('id', caseId).eq('request_kind', 'access').in('status', ['received', 'in_review'])
       .not('identity_method', 'is', null).maybeSingle();
     return error || !data ? null : privacyReportRequest(data, privacyIntakeChannel(data.intake_channel));
