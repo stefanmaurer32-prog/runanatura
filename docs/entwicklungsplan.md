@@ -245,6 +245,8 @@ Zuerst die Bestandsaufnahme abschliessen und die tatsächlich ausgegebenen SEO-E
 
 Die Umsetzung selbstständig vorantreiben. Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken. Externe Dienste mit Zusatzkosten erst nach Freigabe aktivieren.
 
+Die erste XML-Sitemap listet die Startseite, die Angebotsübersicht und veröffentlichte CMS-Seiten. Für die Hauptdomain wird im Deployment `RUNA_SEO_SITE_URL` auf den bestätigten öffentlichen HTTPS-Ursprung gesetzt. Ohne diese Einstellung ist die Sitemap nicht verfügbar. Geschützte Bereiche, interne Sonderpfade sowie noch nicht für die Indexierung freigegebene Angebote bleiben draussen. Der bestehende SEO-Bereich verlinkt die Sitemap, sobald die Domain konfiguriert ist.
+
 ## Medienbibliothek
 
 - Fabienne kann die Medienbibliothek nach Titel, Dateiname und Bildbeschreibung durchsuchen. Die Suche lässt sich mit dem Ablagebereich und dem Dateityp kombinieren.

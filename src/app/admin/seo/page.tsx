@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
 import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups } from '../../../lib/cms-page-seo';
+import { sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
 import seoStyles from './seo.module.css';
@@ -34,6 +35,7 @@ export default async function SeoAdminPage({ searchParams }: {
   ]);
 
   const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
+  const sitemap = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
   const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
   const previewWidth = breite === 'breit' ? 'breit' : 'schmal';
   function dashboardHref(filter: typeof selected, width: typeof previewWidth) {
@@ -66,6 +68,7 @@ export default async function SeoAdminPage({ searchParams }: {
   return (
     <section className={styles.page}>
       <h1>SEO</h1>
+      <p>{sitemap ? <Link href="/sitemap.xml">XML-Sitemap ansehen</Link> : 'Sitemap wartet auf die Einstellung der öffentlichen Hauptdomain.'}</p>
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
         <nav className={`${styles.weekLinks} ${seoStyles.controls}`} aria-label="SEO-Seiten filtern">
