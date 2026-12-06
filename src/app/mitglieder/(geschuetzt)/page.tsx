@@ -23,7 +23,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
       <p><a href="/mitglieder/konto" className={memberNavigationItem}>Mein Konto</a></p>
       <div className={styles.cards}>
         <section className={styles.card}>
-          <h2>Runa Natur Kompass</h2>
+          <h2>Kompass</h2>
           <p>Fragen und Impulse zu dem, was dir gerade guttun könnte.</p>
           <MemberNavigation aria-label="Kompass und Entwicklung">
             <a href="/mitglieder/natur-kompass">Natur-Kompass starten</a>
@@ -39,9 +39,9 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <a href="/mitglieder/audiothek" className={memberNavigationItem}>Audiothek öffnen</a>
         </section>
         <section className={styles.card}>
-          <h2>Runa Lernwelt</h2>
+          <h2>Lernwelt</h2>
           <p>Bearbeite Lektionen und Praxisübungen in deinem Tempo.</p>
-          <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Runa Lernwelt öffnen</a>
+          <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Lernwelt öffnen</a>
         </section>
         <section className={styles.card}>
           <h2>Forum</h2>

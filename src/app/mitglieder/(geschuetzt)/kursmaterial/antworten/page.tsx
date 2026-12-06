@@ -45,7 +45,7 @@ export default async function WorkbookAnswersPage({ searchParams }: {
 
   return (
     <section className={styles.members}>
-      <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
+      <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</Link>
       <h1>Meine Arbeitsbuchantworten</h1>
       <MemberNavigation aria-label="Arbeitsbucharchiv">
         <Link href={workbookArchiveHref('tables', workbookSlug)} className={memberNavigationItem}>Meine ausgefüllten Tabellen</Link>

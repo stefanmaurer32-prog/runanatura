@@ -14,7 +14,7 @@ export default function BusinessActivity({activity}: {activity: Activity|null}) 
       <p className={local.timestamp}>Stand <time dateTime={activity.snapshot_at}>{timestamp.format(new Date(activity.snapshot_at))}</time> · Schweizer Zeit</p>
       <div className={local.cards}>
         <section className={styles.card} aria-labelledby="learning-title">
-          <h3 id="learning-title">Runa Lernwelt</h3>
+          <h3 id="learning-title">Lernwelt</h3>
           <p><strong>{count(activity.published_courses)}</strong> veröffentlichte Kurse</p>
           <p><strong>{count(activity.published_workbooks)}</strong> veröffentlichte Arbeitsbücher</p>
           <p><strong>{count(activity.published_learning_materials)}</strong> veröffentlichte Lernmaterialien</p>

@@ -11,7 +11,7 @@ import CourseReleaseOverview from './CourseReleaseOverview';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Runa Lernwelt verwalten | RUNA NATURA',
+  title: 'Lernwelt verwalten | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -67,7 +67,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
   </nav>;
   if (view === 'freigaben') return <section className={styles.members}>
     <Link href="/admin">Administration</Link>
-    <h1>Runa Lernwelt</h1>
+    <h1>Lernwelt</h1>
     {navigation}
     <CourseReleaseOverview member={member} />
   </section>;
@@ -93,7 +93,7 @@ export default async function AdminCourseMaterialsPage({ searchParams }: { searc
   return (
     <section className={styles.members}>
       <Link href="/admin">Administration</Link>
-      <h1>Runa Lernwelt</h1>
+      <h1>Lernwelt</h1>
       <p>Raum für dein persönliches Wachstum</p>
 
       {navigation}

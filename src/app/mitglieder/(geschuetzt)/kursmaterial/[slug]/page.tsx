@@ -30,7 +30,7 @@ import { readCourseDetails } from '../../../../../lib/course-details';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Runa Lernwelt | RUNA NATURA',
+  title: 'Lernwelt | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -82,7 +82,7 @@ export default async function MemberCourseMaterialPage({
     const details = readCourseDetails(offer.details) ?? {};
     return (
       <section className={styles.members}>
-        <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</a>
+        <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</a>
         <h1>{offer.title}</h1>
         <FavoriteNotice status={favorit} />
         {renderFavorite(offer.title)}
@@ -134,7 +134,7 @@ export default async function MemberCourseMaterialPage({
 
   return (
     <section className={styles.members}>
-      <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</a>
+      <a href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</a>
       <h1>{material.content.title}</h1>
       <FavoriteNotice status={favorit} />
       {renderFavorite(material.content.title)}

@@ -50,7 +50,7 @@ export default async function AwardAdmin({searchParams}: {searchParams:Promise<{
   ]);
   const message = typeof meldung==='string' ? messages.get(meldung) : null;
   return <section className={`${styles.members} ${hub.hub}`}>
-    <Link href="/admin/natur-kompass">Zum Runa Natur Kompass</Link>
+    <Link href="/admin/natur-kompass">Zum Kompass</Link>
     <h1>Auszeichnungen verwalten</h1>
     <p>Aktive Auszeichnungen werden vergeben, sobald ein Mitglied die Bedingung erfüllt und seine Entwicklungsübersicht öffnet.</p>
     {message && <p role="status" className={styles.notice}>{message}</p>}
