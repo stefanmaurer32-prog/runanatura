@@ -18,6 +18,7 @@ import CourseMediaReplacement from './CourseMediaReplacement';
 import CourseOutlineEditor from './CourseOutlineEditor';
 import CourseStarterPicker from './CourseStarterPicker';
 import CourseDraftStorage from './CourseDraftStorage';
+import CourseBackupText from './CourseBackupText';
 import MaterialPreview from './MaterialPreview';
 
 const initialState: SaveMaterialState = { error: null };
@@ -290,17 +291,18 @@ export default function MaterialDraftForm({
         </label>
         {backupError && <p role="alert">{backupError}</p>}
         {backupDraft && <>
-          {backupDraft.revision !== revision && <section aria-label="Texte aus der Sicherungsdatei">
+          {backupDraft.revision !== revision && <section key={backupDraft.revision} aria-label="Texte aus der Sicherungsdatei">
             <p>Diese Sicherung stammt aus Fassung {backupDraft.revision}. Kopiere bei Bedarf einzelne Texte in den aktuellen Entwurf.</p>
-            <h3>{backupDraft.content.title || 'Titel fehlt'}</h3>
-            {backupDraft.content.summary && <p className={styles.materialText}>{backupDraft.content.summary}</p>}
-            {backupDraft.content.text && <p className={styles.materialText}>{backupDraft.content.text}</p>}
+            <h3>Kurstexte</h3>
+            <CourseBackupText label="Kurstitel" text={backupDraft.content.title} />
+            <CourseBackupText label="Kurzbeschreibung" text={backupDraft.content.summary} />
+            <CourseBackupText label="Haupttext" text={backupDraft.content.text} />
             {backupDraft.content.chapters?.map(chapter => <details className={styles.savedPreview} key={chapter.id}>
               <summary>{chapter.title || 'Kapitel ohne Titel'}</summary>
               {chapter.lessons.map(lesson => <section key={lesson.id}>
                 <h4>{lesson.title || 'Lektion ohne Titel'}</h4>
-                {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
-                {lesson.exercise && <p className={styles.materialText}>{lesson.exercise}</p>}
+                <CourseBackupText label="Lektionstext" text={lesson.text} />
+                <CourseBackupText label="Praxisübung" text={lesson.exercise} />
               </section>)}
             </details>)}
           </section>}
