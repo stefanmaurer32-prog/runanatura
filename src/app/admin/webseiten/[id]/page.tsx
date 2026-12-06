@@ -884,11 +884,14 @@ export default function ContentEditor() {
 
               <select
                 value={section.section_type}
-                onChange={(e) =>
+                onChange={event => {
+                  const nextType = event.target.value;
+                  const referenceChanged = (section.section_type === 'faq-reference') !== (nextType === 'faq-reference');
                   updateSection(section.id, {
-                    section_type: e.target.value,
-                  })
-                }
+                    section_type: nextType,
+                    ...(referenceChanged ? { content: '' } : {}),
+                  });
+                }}
                 style={inputStyle}
               >
                 {sectionTypes.map((type) => (
