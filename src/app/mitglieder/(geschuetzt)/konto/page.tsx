@@ -39,6 +39,7 @@ export default async function MemberAccountPage({ searchParams }: {
       <MemberNavigation aria-label="Konto und Mitgliedschaften">
         <Link href="/mitglieder/mitgliedschaften" className={memberNavigationItem}>Mitgliedschaftspakete</Link>
         <Link href="/mitglieder/bestellungen">Meine Bestellanfragen</Link>
+        {role === 'member' && <Link href="/mitglieder/konto/datenschutz">Datenschutzbegehren</Link>}
       </MemberNavigation>
       <section className={styles.profile} aria-labelledby="member-profile-heading">
         <h2 id="member-profile-heading">Persönliche Angaben</h2>

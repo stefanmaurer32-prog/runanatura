@@ -79,7 +79,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const [cases, detail, events] = await Promise.all([
     list.order('due_on', { ascending: view !== 'archiv' }).order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
-      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method,requester_user_id')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
       .eq('id', current).maybeSingle(),
     current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
@@ -143,6 +143,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
       <h2>Vorgang {selected.reference}</h2>
       <p>{selected.first_name} {selected.last_name} · {selected.contact_email}</p>
       <p>{kinds[selected.request_kind]} · {selected.intake_channel === 'account' ? 'Mein Konto' : channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
+      {selected.request_message && <div>
+        <h3>Bemerkungen zum Begehren</h3>
+        <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>
+      </div>}
       <form action={updatePrivacyCase}>
         <input type="hidden" name="id" value={selected.id} />
         <input type="hidden" name="previous_status" value={selected.status} />

@@ -10,6 +10,8 @@ Unter der Kundenverwaltung den Bereich «Datenschutz & Auskunftsbegehren» einri
 
 Das Formular über die öffentliche Datenschutzerklärung und im Mitgliederbereich erreichbar machen. Registrierung und kostenpflichtige Mitgliedschaft sind keine Voraussetzung. Vor- und Nachname, E-Mail und Art des Begehrens erfassen. Anschrift bei Bedarf erfassen, Bemerkungen freiwillig lassen und einen geschützten Identitätsnachweis nur bei Bedarf zulassen. Telefonisch, schriftlich oder per E-Mail eingegangene Anfragen kann Fabienne unter dem ursprünglichen Eingangsdatum manuell erfassen.
 
+Im Mitgliederbereich zeigt die Eingangsbestätigung bereits eine Vorgangsnummer an. Pro Konto und Art wird ein offener Vorgang wiederverwendet.
+
 Nach Eingang automatisch eine Bestätigung mit individueller Vorgangsnummer an die antragstellende Person senden. Fabienne gleichzeitig per E-Mail mit Vorgangsnummer und geschütztem Adminlink benachrichtigen. Eingangsnachrichten enthalten keine eingereichten Nachweise oder weiteren sensiblen Inhalte.
 
 ## 3. Identität und Vertretung
