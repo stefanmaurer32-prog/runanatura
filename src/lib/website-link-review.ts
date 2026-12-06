@@ -1,0 +1,45 @@
+import { menuUrl } from './site-navigation';
+import { websiteWorkshopIndex } from './website-page-slug';
+
+// These single-segment routes also work without a CMS publication.
+const websitePaths = [
+  '/', '/angebote', '/lernwerkstatt', '/natur-kompass', '/mitglieder', '/admin',
+  '/naturatelier', '/wegbegleitung', '/seelenschwestern-kreis', '/ueber-runa-natura', '/kontakt', '/newsletter'
+];
+
+function internalPath(url: string) {
+  if (!url.startsWith('/') || !menuUrl(url)) return null;
+  const path = new URL(url, 'https://runa.invalid').pathname.replace(/\/+$/, '') || '/';
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+}
+
+export function createWebsiteLinkReview(
+  publishedUrls: string[],
+  pages: { id: string; slug: string }[]
+) {
+  const known = new Set([...websitePaths, ...publishedUrls.map(internalPath)]);
+  const pageIds = new Map(pages.map(page => [page.slug === '/' ? '/' : `/${page.slug}`, page.id]));
+  return (url: string) => {
+    const path = internalPath(url);
+    // Dynamic routes, files, anchors and other sites have separate rules.
+    if (!path || !/^\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) || known.has(path) ||
+        websiteWorkshopIndex(path.slice(1)) !== null) return null;
+    return { url, pageId: pageIds.get(path) };
+  };
+}
+
+export function reviewPublishedCmsLinks(snapshot: unknown, review: ReturnType<typeof createWebsiteLinkReview>) {
+  if (!snapshot || typeof snapshot !== 'object' || !('sections' in snapshot) || !Array.isArray(snapshot.sections)) return [];
+  return snapshot.sections.flatMap(section => {
+    if (!section || typeof section !== 'object' || section.visible === false || typeof section.button_url !== 'string') return [];
+    const issue = review(section.button_url.trim());
+    if (!issue) return [];
+    const label = [section.button_text, section.title, section.section_key]
+      .find(value => typeof value === 'string' && value.trim())?.trim() ?? 'CMS-Abschnitt';
+    return [{ ...issue, label }];
+  });
+}

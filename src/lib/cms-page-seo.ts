@@ -66,13 +66,15 @@ export function seoKeywordMatch(snapshot: unknown, keyword: string) {
   };
 }
 
-export function seoRecommendation({ draftMissing, publicMissing, duplicates, differs, keywordMatch }: {
+export function seoRecommendation({ draftMissing, publicMissing, duplicates, differs, keywordMatch, linkIssues }: {
   draftMissing: boolean;
   publicMissing: boolean;
   duplicates: boolean;
   differs: boolean;
   keywordMatch: ReturnType<typeof seoKeywordMatch>;
+  linkIssues?: boolean;
 }) {
+  if (linkIssues) return { priority: 1, label: 'Interne CMS-Links prüfen', action: 'review' as const };
   if (publicMissing) return draftMissing
     ? { priority: 1, label: 'Fehlende SEO-Angaben ergänzen', action: 'edit' as const }
     : { priority: 1, label: 'Vollständigen SEO-Entwurf zur Veröffentlichung prüfen', action: 'review' as const };

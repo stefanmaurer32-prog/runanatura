@@ -6,6 +6,7 @@ import { readPublicSitemapPaths } from '../../../lib/public-sitemap';
 import { sitemapOrigin } from '../../../lib/site-sitemap';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
+import { createWebsiteLinkReview, reviewPublishedCmsLinks } from '../../../lib/website-link-review';
 import seoStyles from './seo.module.css';
 import SeoTasksDownload from './SeoTasksDownload';
 
@@ -21,7 +22,8 @@ const filters = [
   { key: 'offen', label: 'SEO-Felder offen' },
   { key: 'live-offen', label: 'Veröffentlichte SEO-Felder offen' },
   { key: 'abweichend', label: 'SEO-Entwurf weicht ab' },
-  { key: 'doppelt', label: 'Doppelte veröffentlichte SEO-Felder' }
+  { key: 'doppelt', label: 'Doppelte veröffentlichte SEO-Felder' },
+  { key: 'links', label: 'Interne CMS-Links prüfen' }
 ] as const;
 
 export default async function SeoAdminPage({ searchParams }: {
@@ -51,6 +53,9 @@ export default async function SeoAdminPage({ searchParams }: {
   }
   const duplicates = duplicateSeoGroups(publishedResult.data ?? []);
   const publishedBySlug = new Map((publishedResult.data ?? []).map(page => [page.slug, page.snapshot]));
+  const reviewLink = createWebsiteLinkReview(
+    [...publishedBySlug.keys()].map(slug => slug === '/' ? '/' : `/${slug}`), draftResult.data ?? []
+  );
   const pages = (draftResult.data ?? []).map(page => {
     const draft = cmsSeoFields(page);
     const published = publishedBySlug.get(page.slug);
@@ -61,9 +66,10 @@ export default async function SeoAdminPage({ searchParams }: {
     const publicMissing = Boolean(published) && (!publicFields.title || !publicFields.description);
     const differs = Boolean(published && (draft.title !== publicFields.title || draft.description !== publicFields.description));
     const keywordMatch = seoKeywordMatch(published, keyword);
+    const linkIssues = reviewPublishedCmsLinks(published, reviewLink);
     const task = seoRecommendation({ draftMissing: missing, publicMissing,
-      duplicates: Boolean(duplicateTitle || duplicateDescription), differs, keywordMatch });
-    return { page, draft, published, publicFields, duplicateTitle, duplicateDescription, keywordMatch,
+      duplicates: Boolean(duplicateTitle || duplicateDescription), differs, keywordMatch, linkIssues: linkIssues.length > 0 });
+    return { page, draft, published, publicFields, duplicateTitle, duplicateDescription, keywordMatch, linkIssues,
       missing, publicMissing, differs, task };
   });
   const matches = {
@@ -71,7 +77,8 @@ export default async function SeoAdminPage({ searchParams }: {
     offen: (row: typeof pages[number]) => row.missing,
     'live-offen': (row: typeof pages[number]) => row.publicMissing,
     abweichend: (row: typeof pages[number]) => row.differs,
-    doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription)
+    doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription),
+    links: (row: typeof pages[number]) => row.linkIssues.length > 0
   };
   const visible = pages.filter(matches[selected]);
   const tasks = visible.flatMap(({ page, task }) => task ? [{
@@ -135,7 +142,7 @@ export default async function SeoAdminPage({ searchParams }: {
           <p>Die Suchvorschau zeigt eine mögliche Darstellung. Suchmaschinen können andere Texte auswählen.</p>
         </>}
         {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages} data-preview-width={previewWidth}>
-          {visible.map(({ page, draft, published, publicFields, missing, publicMissing, differs, duplicateTitle, duplicateDescription, keywordMatch }) => {
+          {visible.map(({ page, draft, published, publicFields, missing, publicMissing, differs, duplicateTitle, duplicateDescription, keywordMatch, linkIssues }) => {
             const path = page.slug === '/' ? '/' : `/${page.slug}`;
             const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
             const preview = cmsPageMetadata(page, fallbackTitle);
@@ -163,6 +170,17 @@ export default async function SeoAdminPage({ searchParams }: {
                   <div><dt>CMS-Abschnitte</dt><dd>{keywordMatch.content === null ? 'Nicht prüfbar' : keywordMatch.content ? 'Gefunden' : 'Fehlt'}</dd></div>
                 </dl>
                 : <p>Für die Suchbegriffsprüfung ist eine veröffentlichte CMS-Fassung nötig.</p>)}
+              {linkIssues.length > 0 && <details className={seoStyles.sitemapDetails}>
+                <summary>Interne CMS-Links prüfen · {linkIssues.length}</summary>
+                <ul>
+                  {linkIssues.map(({ label, url, pageId }, index) => <li key={`${url}-${index}`}>
+                    <strong>{label}</strong> · {url} · {pageId
+                      ? <Link href={`/admin/webseiten/${pageId}`}>CMS-Entwurf des Ziels ansehen</Link>
+                      : 'Ziel unter den bekannten Seiten nicht gefunden'}
+                  </li>)}
+                </ul>
+                <Link href={`/admin/webseiten/${page.id}`}>Verlinkung auf dieser Seite bearbeiten</Link>
+              </details>}
               <div className={seoStyles.previews}>
                 <SearchPreview label="Suchvorschau des Entwurfs" path={path} {...preview} />
                 {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" path={path} {...publicPreview} />}

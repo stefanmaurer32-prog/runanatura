@@ -244,7 +244,7 @@ Der vorhandene Menüpunkt «SEO» unter `/admin/seo` bleibt der zentrale Einstie
 | --- | --- |
 | Übersicht und Seitenbearbeitung | SEO-Dashboard mit Gesamtübersicht, individuelle SEO-Einstellungen pro Seite, Google-Suchergebnisvorschau und eine priorisierte Aufgabenliste für fehlende oder doppelte SEO-Angaben, unveröffentlichte Änderungen und Suchbegriffe in sichtbaren CMS-Texten. Die gefilterte Aufgabenliste kann als CSV-Datei mit Seitenpfaden und Adminlinks exportiert werden. |
 | Suchbegriffe und Inhalte | Eingegebene Suchbegriffe lassen sich in veröffentlichten SEO-Titeln, Beschreibungen und sichtbaren CMS-Abschnitten prüfen. Suchbegriffsverwaltung, weiterführende Keyword-Analyse, Konkurrenzanalyse und KI-gestützter SEO-Assistent ausbauen. Fabienne prüft und übernimmt redaktionelle Vorschläge selbst. |
-| Technische Sichtbarkeit | Technische SEO-Prüfung, Ladegeschwindigkeitsanalyse sowie Verwaltung von Weiterleitungen und Sitemap. |
+| Technische Sichtbarkeit | Die technische SEO-Prüfung verwendet dieselben Zielregeln wie die Menüverwaltung und kennzeichnet unbekannte oder unveröffentlichte interne CMS-Linkziele in veröffentlichten Seiten. Ladegeschwindigkeitsanalyse sowie Verwaltung von Weiterleitungen und Sitemap. |
 | Leistung und Reichweite | Google Search Console anbinden und Besucherstatistik anzeigen. Datenquellen, Messzeitraum und Stand der letzten Aktualisierung sichtbar machen. |
 | Lokale und KI-Suche | Lokale SEO-Optimierung sowie Empfehlungen für generative und antwortorientierte Suchsysteme (GEO und AEO). |
 | Laufende Betreuung | Automatische SEO-Überwachung, automatische Berichte, Verlauf und Zeitraumvergleich mit nachvollziehbaren, priorisierten Empfehlungen. |
