@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PrivacyRequestEntry from '../../components/PrivacyRequestEntry';
 import CmsFaqReference from '../../components/CmsFaqReference';
 import { safeCmsUrl as safeUrl } from '../../lib/safe-cms-url';
 import CmsFaq from '../../components/CmsFaq';
@@ -1009,7 +1010,7 @@ export default async function Page({
 
         )}
 
-        {slug === 'datenschutz' && <p><Link href="/datenschutzbegehren">Datenschutzbegehren einreichen</Link></p>}
+        {slug === 'datenschutz' && <PrivacyRequestEntry />}
 
         {slug === 'faq' ? <CmsFaqSearch entries={sections.flatMap(section => {
           const key = section.id || section.section_key;
