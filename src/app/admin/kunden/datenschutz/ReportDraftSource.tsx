@@ -5,6 +5,7 @@ import { loadPrivacyReportSourcePage } from './actions';
 
 const labels = {
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
+  audio: { heading: 'Hörfortschritte und Favoriten', plural: 'Audiothek-Einträge', singular: 'Audiothek-Eintrag' },
   lessonNotes: { heading: 'Private Lektionsnotizen', plural: 'Lektionsnotizen', singular: 'Lektionsnotiz' },
   lessons: { heading: 'Abgeschlossene Lektionen', plural: 'Lektionen', singular: 'Lektion' },
   memberships: { heading: 'Mitgliedschaften', plural: 'Mitgliedschaften', singular: 'Mitgliedschaft' },
