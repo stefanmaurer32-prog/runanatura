@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportMemberships } from '../../../../lib/privacy-report-memberships';
 import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
 import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { redirect } from 'next/navigation';
@@ -154,14 +155,18 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders', offset: number) {
-  if ((source !== 'bookings' && source !== 'orders') || !validId(caseId) || !Number.isSafeInteger(offset) || offset < 25 || offset > 2147483647 || offset % 25 !== 0) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships', offset: number) {
+  const sources = {
+    bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
+    orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
+    memberships: { rpc: 'runa_privacy_access_memberships', format: privacyReportMemberships },
+  };
+  if (!Object.hasOwn(sources, source) || !validId(caseId) || !Number.isSafeInteger(offset) || offset < 25 || offset > 2147483647 || offset % 25 !== 0) {
     return null;
   }
 
   const supabase = await requirePrivacyClient();
-  const rpc = source === 'bookings' ? 'runa_privacy_access_bookings' : 'runa_privacy_access_orders';
+  const { rpc, format } = sources[source];
   const { data, error } = await supabase.rpc(rpc, { p_case: caseId, p_offset: offset });
-  if (error) return null;
-  return source === 'bookings' ? privacyReportBookings(data) : privacyReportOrders(data);
+  return error ? null : format(data);
 }
