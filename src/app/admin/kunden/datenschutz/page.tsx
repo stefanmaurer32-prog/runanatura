@@ -165,6 +165,12 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <dt>Mitgliedschaftszuordnungen</dt><dd>{inventory.data.memberships}</dd>
             <dt>Digitale Bestellungen</dt><dd>{inventory.data.orders}</dd>
             <dt>Buchungen</dt><dd>{inventory.data.bookings}</dd>
+            <dt>Lektionsfortschritte</dt><dd>{inventory.data.lesson_progress}</dd>
+            <dt>Private Lektionsnotizen</dt><dd>{inventory.data.lesson_notes}</dd>
+            <dt>Hörfortschritte und Favoriten</dt><dd>{inventory.data.audio_listening}</dd>
+            <dt>Audiothek-Wiedergabelisten</dt><dd>{inventory.data.audio_playlists}</dd>
+            <dt>Forumbeiträge</dt><dd>{inventory.data.forum_posts}</dd>
+            <dt>Forumantworten</dt><dd>{inventory.data.forum_replies}</dd>
           </dl>
         </>}
       </section>}

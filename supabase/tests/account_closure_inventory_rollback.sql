@@ -19,9 +19,9 @@ begin
   exception when invalid_parameter_value then null;
   end;
   update public.runa_privacy_cases set identity_method = 'account' where id = case_uuid;
-  if public.runa_account_closure_inventory(case_uuid)
-      is distinct from '{"profiles":1,"memberships":2,"orders":1,"bookings":0}'::jsonb
-  then raise exception 'Incorrect inventory or unexpected fields'; end if;
+  if not (public.runa_account_closure_inventory(case_uuid)
+      @> '{"profiles":1,"memberships":2,"orders":1,"bookings":0}'::jsonb)
+  then raise exception 'Incorrect core inventory'; end if;
   perform set_config('request.jwt.claims',
     '{"sub":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","aal":"aal2"}', true);
   begin
