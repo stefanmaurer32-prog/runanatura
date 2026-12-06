@@ -267,3 +267,35 @@ export async function findPrivacyCase(form: FormData) {
   if (data.status === 'closed') params.set('ansicht', 'archiv');
   redirect(`${path}?${params}`);
 }
+
+export async function recordPrivacyReportDelivery(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const approval = field(form, 'approval');
+  const delivery = field(form, 'delivery');
+  const method = field(form, 'method');
+  const sentOn = field(form, 'sent_on');
+  if (!validId(id)) finish('eingaben');
+  if (!/^[1-9]\d{0,18}$/.test(approval) || !validId(delivery) || !validDate(sentOn)
+    || !['protected_link', 'encrypted_document'].includes(method) || field(form, 'confirm') !== 'yes') {
+    finish('berichtsversand-fehler', id);
+  }
+  const { error } = await supabase.rpc('runa_record_privacy_report_delivery', {
+    p_case: id, p_approval: approval, p_delivery: delivery, p_method: method, p_sent_on: sentOn,
+  });
+  finish(error ? 'berichtsversand-fehler' : 'berichtsversand-erfasst', id);
+}
+
+export async function recordPrivacyReportDeliveryFeedback(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const delivery = field(form, 'delivery');
+  const status = field(form, 'delivery_status');
+  if (!validId(id)) finish('eingaben');
+  if (!validId(delivery) || !['delivered', 'failed'].includes(status)) finish('zustellung-fehler', id);
+
+  const { error } = await supabase.rpc('runa_record_privacy_report_delivery_feedback', {
+    p_case: id, p_delivery: delivery, p_status: status,
+  });
+  finish(error ? 'zustellung-fehler' : 'zustellung-erfasst', id);
+}

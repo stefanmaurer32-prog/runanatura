@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { ReportSourceSelection } from './ReportDraftSource';
 import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
 import { emailPlaceholderRenderer } from '../../../../lib/email-placeholders';
@@ -15,7 +16,7 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase, updatePrivacyPostalAddress } from './actions';
+import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, findPrivacyCase, recordPrivacyReportDelivery, recordPrivacyReportDeliveryFeedback, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase, updatePrivacyPostalAddress } from './actions';
 import { caseViews, channels, privacyReturnContext, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
@@ -39,6 +40,10 @@ const messages: Record<string, string> = {
   'bericht-freigegeben': 'Die Berichtsfassung wurde freigegeben.',
   'bericht-freigabe-fehler': 'Freigabe nicht gespeichert. Prüfe den Berichtstext, die aktuelle Identitätsprüfung und die Bestätigung.',
   'bericht-entwurf': 'Der Berichtsentwurf wurde gespeichert.',
+  'zustellung-erfasst': 'Die Rückmeldung zur Zustellung wurde gespeichert.',
+  'zustellung-fehler': 'Die Rückmeldung zur Zustellung konnte nicht gespeichert werden.',
+  'berichtsversand-erfasst': 'Der manuelle Versand der freigegebenen Fassung wurde dokumentiert.',
+  'berichtsversand-fehler': 'Der Versand konnte nicht dokumentiert werden. Prüfe das Datum und die aktuelle Berichtsfreigabe.',
   'interne-notiz-erfasst': 'Die interne Notiz wurde gespeichert.',
   'fristmitteilung-erfasst': 'Versandbestätigung und neue Frist wurden gespeichert.',
   'fristmitteilung-fehler': 'Die Fristmitteilung konnte nicht dokumentiert werden. Prüfe die aktuelle Fallfrist und die Versandbestätigung.',
@@ -52,6 +57,10 @@ const deadlineLabels = {
   today: 'Heute',
   upcoming: 'Bevorstehend',
 } as const;
+const deliveryFeedbackLabels: Record<string, string> = {
+  delivered: 'Zustellung bestätigt',
+  failed: 'Zustellung fehlgeschlagen',
+};
 const downloadStatusLabels: Record<string, string> = {
   open: 'Offen', used: 'Verwendet', revoked: 'Widerrufen',
   expired: 'Abgelaufen', locked: 'Gesperrt', invalid: 'Freigabe nicht mehr aktuell',
@@ -133,7 +142,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const isAccess = selected?.request_kind === 'access';
   const canCheckAccessInventory = isAccess && selected.identity_method && selected.status !== 'closed'
     && (selected.requester_user_id || selected.identity_method === 'known_email');
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, caseNotes] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, caseNotes, deliveries] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -155,6 +164,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
         .eq('event_key', 'privacy_delay_customer').eq('segment', 'eigene').is('trashed_at', null).maybeSingle() : null,
     selected ? supabase.from('runa_privacy_case_notes').select('id,body,recorded_at', { count: 'exact' })
       .eq('case_id', selected.id).order('id', { ascending: false }).range(notesOffset, notesOffset + 49) : null,
+    selected?.identity_method ? supabase.from('runa_privacy_report_deliveries')
+      .select('id,delivery_method,sent_on,recorded_at,runa_privacy_report_approvals!inner(case_id,report_revision),runa_privacy_report_delivery_feedback(id,status,recorded_at)')
+      .eq('runa_privacy_report_approvals.case_id', selected.id).order('recorded_at', { ascending: false }).limit(100) : null,
   ]);
   const delaySnapshot = delayTemplate?.data?.released ?? delayTemplate?.data?.draft;
   const delayPlaceholders = delaySnapshot ? await loadEmailPlaceholders(supabase).catch(() => null) : null;
@@ -434,6 +446,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <p role="status">Revision {lastReportApproval.report_revision} freigegeben am {dateTime.format(new Date(lastReportApproval.approved_at))}.</p>
             <Link href={`${path}/${encodeURIComponent(selected.id)}/druck`} prefetch={false}>Druckansicht öffnen</Link>
             <ReportDownloadAccess caseId={selected.id} />
+            {selected.status !== 'closed' &&
+              <IntakeNoticePreview eventKey="privacy_report_customer" reference={selected.reference}
+                report={{ recipient: lastReportApproval.recipient_email, firstName: selected.first_name,
+                  revision: lastReportApproval.report_revision }} />}
           </>}
           {lastReportApproval && !reportApprovalCurrent && <p role="status">Die vorherige Freigabe ist nicht mehr aktuell.</p>}
           {selected.status !== 'closed' && lastIdentityEvent && !reportApprovalCurrent && (
@@ -453,6 +469,63 @@ export default async function PrivacyAdminPage({ searchParams }: {
             </form>
           )}
         </>}
+      </section>}
+      {deliveries && <section aria-label="Versandhistorie des Datenschutzberichts">
+        <h3>Versandhistorie</h3>
+        {deliveries.error ? <p role="alert">Die Versandhistorie konnte nicht geladen werden.</p>
+          : deliveries.data?.length ? <ul>{deliveries.data.map(delivery => {
+            const related = delivery.runa_privacy_report_approvals;
+            const approval = Array.isArray(related) ? related[0] : related;
+            const feedback = [...(delivery.runa_privacy_report_delivery_feedback ?? [])].sort((a, b) => b.id - a.id);
+            return <li key={delivery.id}>
+              <time dateTime={delivery.sent_on}>{dateLabel(delivery.sent_on)}</time>
+              {' · '}{delivery.delivery_method === 'protected_link' ? 'Geschützter Downloadlink' : 'Verschlüsseltes Dokument'}
+              {approval && ` · Revision ${approval.report_revision}`}
+              {' · '}{`Erfasst am ${dateTime.format(new Date(delivery.recorded_at))}`}
+              {' · '}<strong>{deliveryFeedbackLabels[feedback[0]?.status] ?? 'Zustellung offen'}</strong>
+              <details>
+                <summary>Rückmeldung zur Zustellung</summary>
+                {feedback.length > 0 && <ul>{feedback.map(item => <li key={item.id}>
+                  <time dateTime={item.recorded_at}>{dateTime.format(new Date(item.recorded_at))}</time>
+                  {' · '}{deliveryFeedbackLabels[item.status]}
+                </li>)}</ul>}
+                <form action={recordPrivacyReportDeliveryFeedback}>
+                  <input type="hidden" name="id" value={selected.id} />
+                  <input type="hidden" name="delivery" value={delivery.id} />
+                  <div className={layout.fields}>
+                    <label>Zustellung
+                      <select name="delivery_status" defaultValue="" required>
+                        <option value="" disabled>Rückmeldung auswählen</option>
+                        <option value="delivered">Zustellung bestätigt</option>
+                        <option value="failed">Zustellung fehlgeschlagen</option>
+                      </select>
+                    </label>
+                  </div>
+                  <button className="btn">Rückmeldung speichern</button>
+                </form>
+              </details>
+            </li>;
+          })}</ul> : <p>Kein Versand dokumentiert.</p>}
+        {reportApprovalCurrent && lastReportApproval && selected.status !== 'closed' && <details>
+          <summary>Manuellen Versand dokumentieren</summary>
+          <form action={recordPrivacyReportDelivery}>
+            <input type="hidden" name="id" value={selected.id} />
+            <input type="hidden" name="approval" value={lastReportApproval.id} />
+            <input type="hidden" name="delivery" value={randomUUID()} />
+            <p>Revision {lastReportApproval.report_revision} · {lastReportApproval.recipient_email}</p>
+            <div className={layout.fields}>
+              <label>Versanddatum<input name="sent_on" type="date" max={today} defaultValue={today} required /></label>
+              <label>Versandart
+                <select name="method" defaultValue="protected_link">
+                  <option value="protected_link">Geschützter Downloadlink</option>
+                  <option value="encrypted_document">Verschlüsseltes Dokument</option>
+                </select>
+              </label>
+            </div>
+            <label><input type="checkbox" name="confirm" value="yes" required /> Ich habe diese freigegebene Fassung bereits versendet.</label>
+            <p><button className="btn">Versand dokumentieren</button></p>
+          </form>
+        </details>}
       </section>}
       {downloadAccess?.error && <p role="alert">Die Downloadzugänge konnten nicht geladen werden.</p>}
       {selected && Array.isArray(downloadAccess?.data) && downloadAccess.data.length > 0 && (

@@ -4,11 +4,13 @@ import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
 import { emailPlaceholderRenderer } from '../../../../lib/email-placeholders';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 
-export default async function IntakeNoticePreview({ eventKey, reference }: {
+export default async function IntakeNoticePreview({ eventKey, reference, report }: {
   eventKey: string;
   reference: string | number;
+  report?: { recipient: string; firstName: string; revision: number };
 }) {
-  if (!['privacy_intake_customer', 'privacy_intake_admin'].includes(eventKey)) return null;
+  const isReport = eventKey === 'privacy_report_customer' && report;
+  if (!isReport && !['privacy_intake_customer', 'privacy_intake_admin'].includes(eventKey)) return null;
   const { supabase } = await requireAdminSectionUser();
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.currentLevel !== 'aal2') return null;
@@ -27,11 +29,14 @@ export default async function IntakeNoticePreview({ eventKey, reference }: {
   const render = emailPlaceholderRenderer(placeholders, 'eigene', 'delivery');
   const subject = render(typeof snapshot?.subject === 'string' ? snapshot.subject : '');
   const body = render(typeof snapshot?.body === 'string' ? snapshot.body : '');
-  const message = privacyIntakeMessage(subject.text, body.text, reference);
+  const firstName = isReport ? isReport.firstName.replace(/\s+/g, ' ').trim() : '';
+  const bodyWithGreeting = firstName ? [`Hallo ${firstName}`, body.text].filter(Boolean).join('\n\n') : body.text;
+  const message = privacyIntakeMessage(subject.text, bodyWithGreeting, reference);
   const hasIssues = [...subject.missing, ...subject.invalid, ...body.missing, ...body.invalid].length > 0;
 
   return <details>
-    <summary>Nachrichtenvorschau · {template.released ? 'Freigegebene Fassung' : 'Entwurf'}</summary>
+    <summary>{isReport ? 'Vorschau der Begleitmail' : 'Nachrichtenvorschau'} · {template.released ? 'Freigegebene Fassung' : 'Entwurf'}</summary>
+    {isReport && <p>Empfängeradresse {isReport.recipient} · Berichtsrevision {isReport.revision}</p>}
     {hasIssues ? <p role="alert">Die Vorlage enthält Platzhalter, die für diese Vorschau nicht aufgelöst werden konnten.</p>
       : <label>Vorbereitete Nachricht zum Kopieren
         <textarea readOnly rows={8} value={`Betreff: ${message.subject || 'Ohne Betreff'}\n\n${message.body}`} />
