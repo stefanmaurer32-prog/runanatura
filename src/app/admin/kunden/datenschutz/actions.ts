@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { channels, field, kinds, path, statuses, validDate, validId } from './fields';
+import { channels, field, identityMethods, kinds, path, statuses, validDate, validId } from './fields';
 
 function finish(message: string, id?: string): never {
   const query = new URLSearchParams({ meldung: message });
@@ -67,4 +67,21 @@ export async function updatePrivacyCase(form: FormData) {
     .lte('received_on', due_on).select('id').maybeSingle();
   if (error || !data) finish('speicherfehler', id);
   finish('gespeichert', id);
+}
+
+export async function savePrivacyIdentityReview(form: FormData) {
+  const supabase = await requirePrivacyClient();
+  const id = field(form, 'id');
+  const method = field(form, 'identity_method');
+  const previous = field(form, 'previous_identity_method');
+  if (!validId(id)) finish('eingaben');
+  if ((method && !Object.hasOwn(identityMethods, method))
+    || (previous && !Object.hasOwn(identityMethods, previous))) finish('eingaben', id);
+
+  const update = supabase.from('runa_privacy_cases')
+    .update({ identity_method: method || null }).eq('id', id);
+  const { data, error } = await (previous ? update.eq('identity_method', previous) : update.is('identity_method', null))
+    .select('id').maybeSingle();
+  if (error || !data) finish('speicherfehler', id);
+  finish('identitaet', id);
 }

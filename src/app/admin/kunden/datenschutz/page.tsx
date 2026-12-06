@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
-import { confirmPrivacyFactor, createPrivacyCase, updatePrivacyCase } from './actions';
-import { channels, kinds, path, statuses, validId } from './fields';
+import { confirmPrivacyFactor, createPrivacyCase, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
+import { channels, identityMethods, kinds, path, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,7 @@ const messages: Record<string, string> = {
   mfa: 'Bestätige zuerst den zweiten Anmeldefaktor.',
   eingaben: 'Prüfe die Pflichtfelder. Die Frist darf frühestens am Eingangstag beginnen.',
   speicherfehler: 'Der Fall konnte nicht gespeichert werden. Lade die aktuelle Fassung und prüfe die Eingaben.',
+  identitaet: 'Die Identitätsprüfung wurde gespeichert.',
   erfasst: 'Der Fall wurde erfasst.',
   gespeichert: 'Der Bearbeitungsstand wurde gespeichert.',
 };
@@ -55,9 +56,9 @@ export default async function PrivacyAdminPage({ searchParams }: {
     supabase.from('runa_privacy_cases').select('id,reference,request_kind,received_on,due_on,status')
       .order('due_on').order('reference').range(offset, offset + 25),
     current && supabase.from('runa_privacy_cases')
-      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status')
+      .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method')
       .eq('id', current).maybeSingle(),
-    current && supabase.from('runa_privacy_case_events').select('id,actor_id,event_type,status,due_on,recorded_at')
+    current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
   ]);
   const selected = detail && detail.data;
@@ -108,12 +109,26 @@ export default async function PrivacyAdminPage({ searchParams }: {
         </div>
         <button className="btn">Bearbeitungsstand speichern</button>
       </form>
+      <form action={savePrivacyIdentityReview}>
+        <h3>Identitätsprüfung</h3>
+        <input type="hidden" name="id" value={selected.id} />
+        <input type="hidden" name="previous_identity_method" value={selected.identity_method ?? ''} />
+        <p>Wähle eine Prüfmethode erst nach abgeschlossener Prüfung.</p>
+        <div className={layout.fields}>
+          <label>Prüfergebnis<select name="identity_method" defaultValue={selected.identity_method ?? ''}>
+            <option value="">Ausstehend</option>
+            {options(identityMethods)}
+          </select></label>
+        </div>
+        <button className="btn">Prüfergebnis speichern</button>
+      </form>
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
         {events.data?.map(item => <li key={item.id}>
           <time dateTime={item.recorded_at}>{dateTime.format(new Date(item.recorded_at))}</time>
-          {' · '}{item.event_type === 'intake' ? 'Erfasst' : 'Bearbeitungsstand geändert'}
-          {' · '}{statuses[item.status]}{' · Frist '}{dateLabel(item.due_on)}
+          {item.event_type === 'identity_reviewed'
+            ? ` · ${item.identity_method ? identityMethods[item.identity_method] : 'Identitätsprüfung zurückgesetzt'}`
+            : ` · ${item.event_type === 'intake' ? 'Erfasst' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
         </li>)}
       </ul>)}
     </section> : <p role="alert">Der Vorgang ist nicht verfügbar.</p>)}

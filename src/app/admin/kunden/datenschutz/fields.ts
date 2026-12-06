@@ -26,3 +26,10 @@ export function validDate(value: string) {
 export function validId(value: string) {
   return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 }
+
+export const identityMethods: Record<string, string> = {
+  account: 'Bestehendes Kundenkonto geprüft',
+  known_email: 'Bereits bekannte E-Mail-Adresse bestätigt',
+  manual: 'Identität manuell geprüft',
+  representation: 'Identität und Vollmacht der Vertretung geprüft',
+};
