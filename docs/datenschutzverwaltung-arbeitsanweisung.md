@@ -52,6 +52,8 @@ Die zentrale E-Mail-Verwaltung für bearbeitbare Vorlagen, personalisierte Anred
 
 ## 8. Fristen und Erinnerungen
 
+Die interne Fristenplanung zeigt die berechneten Termine nach Schweizer Kalenderdatum und passt sie an die gespeicherte Frist an. Der automatische Erinnerungsversand folgt separat.
+
 Auskunftsbegehren nach Art. 25 DSG grundsätzlich kostenlos bearbeiten. Für Auskünfte gilt in der Regel eine Frist von 30 Tagen. Eingang und Frist getrennt führen und Falltypen mit eigenen Fristregeln unterstützen. Fabienne bei Eingang, 14, 7, 3 und 1 Tag vor Ablauf sowie bei Fristüberschreitung erinnern. Eine absehbare Verzögerung vor Fristablauf mitteilen und die neue Frist dokumentieren. Friständerungen und Mitteilungen im Verlauf festhalten.
 
 ## 9. Weitere Begehren

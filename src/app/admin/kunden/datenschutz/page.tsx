@@ -1,3 +1,4 @@
+import { privacyDeadlinePlan } from '../../../../lib/privacy-deadline-plan';
 import type { Metadata } from 'next';
 import { revokeReportDownload } from './download-actions';
 import ReportDownloadAccess from './ReportDownloadAccess';
@@ -37,6 +38,12 @@ const caseViews = [
   { key: 'archiv', label: 'Abgeschlossen' },
 ] as const;
 
+const deadlineLabels = {
+  before_receipt: 'Vor Eingang des Begehrens',
+  past: 'Termin verstrichen',
+  today: 'Heute',
+  upcoming: 'Bevorstehend',
+} as const;
 const downloadStatusLabels: Record<string, string> = {
   open: 'Offen', used: 'Verwendet', revoked: 'Widerrufen',
   expired: 'Abgelaufen', locked: 'Gesperrt', invalid: 'Freigabe nicht mehr aktuell',
@@ -170,6 +177,14 @@ export default async function PrivacyAdminPage({ searchParams }: {
       <h2>Vorgang {selected.reference}</h2>
       <p>{selected.first_name} {selected.last_name} · {selected.contact_email}</p>
       <p>{kinds[selected.request_kind]} · {selected.intake_channel === 'account' ? 'Mein Konto' : selected.intake_channel === 'public_form' ? 'Öffentliches Formular' : channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
+      {selected.status !== 'closed' && <details>
+        <summary>Fristenplanung</summary>
+        <p>Bearbeitungsfrist: <time dateTime={selected.due_on}>{dateLabel(selected.due_on)}</time></p>
+        <p>Die Übersicht zeigt die rechnerischen Termine. Der E-Mail-Versand ist dafür noch nicht eingerichtet.</p>
+        <ul>{privacyDeadlinePlan(selected.received_on, selected.due_on, today).map(item => <li key={item.on}>
+          <time dateTime={item.on}>{dateLabel(item.on)}</time> · {item.label} · <strong>{deadlineLabels[item.status]}</strong>
+        </li>)}</ul>
+      </details>}
       {selected.request_message && <div>
         <h3>Bemerkungen zum Begehren</h3>
         <p style={{ whiteSpace: 'pre-wrap' }}>{selected.request_message}</p>
