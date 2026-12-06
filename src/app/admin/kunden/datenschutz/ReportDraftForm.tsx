@@ -31,11 +31,11 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
         onClick={() => setText(privacyReportOutline({ reference, date, requestType, noRecords: true }))}>Gliederung für keinen Datenfund einfügen</button>
     </div>
     {profileText && <details>
-      <summary>Profildaten prüfen und übernehmen</summary>
+      <summary>Profil- und Kontodaten prüfen und übernehmen</summary>
       <p style={{ whiteSpace: 'pre-wrap' }}>{profileText}</p>
       <button type="button" className="btn"
         disabled={pending || text.includes(profileText) || withProfile.length > 24000}
-        onClick={() => setText(withProfile)}>Profildaten an Entwurf anhängen</button>
+        onClick={() => setText(withProfile)}>Profil- und Kontodaten an Entwurf anhängen</button>
     </details>}
     <div className={styles.fields}>
       <label>Berichtstext

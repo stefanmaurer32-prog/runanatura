@@ -1,6 +1,8 @@
 const profileFields = [
   ['first_name', 'Vorname'],
   ['last_name', 'Nachname'],
+  ['account_email', 'Konto-E-Mail'],
+  ['registered_on', 'Registrierungsdatum'],
   ['phone', 'Telefon'],
   ['street', 'Strasse'],
   ['postal_code', 'Postleitzahl'],
@@ -14,7 +16,10 @@ export function privacyReportProfile(profile: unknown): string {
   const lines = profileFields.flatMap(([key, label]) => {
     const raw = values[key];
     const value = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
-    return value ? [`${label}: ${value}`] : [];
+    if (!value) return [];
+    const display = key === 'registered_on' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? value.split('-').reverse().join('.') : value;
+    return [`${label}: ${display}`];
   });
-  return lines.length ? ['Stammdaten aus dem verknüpften Kundenprofil', ...lines].join('\n') : '';
+  return lines.length ? ['Stammdaten aus dem verknüpften Kundenkonto', ...lines].join('\n') : '';
 }

@@ -333,7 +333,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
       </section>}
       <section aria-label="Berichtsentwurf">
         <h3>Berichtsentwurf</h3>
-        {accessProfile?.error && <p role="status">Die Profildaten konnten nicht geladen werden.</p>}
+        {accessProfile?.error && <p role="status">Die Profil- und Kontodaten konnten nicht geladen werden.</p>}
         {!selected.identity_method ? <p>Bestätige zuerst die Identitätsprüfung.</p>
           : report?.error ? <p role="alert">Der Berichtsentwurf konnte nicht geladen werden.</p>
           : selected.status === 'closed' ? (
