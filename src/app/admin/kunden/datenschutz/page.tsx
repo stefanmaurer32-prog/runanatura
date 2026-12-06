@@ -87,11 +87,21 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const selected = detail && detail.data;
   const isClosure = selected && selected.request_kind === 'account_closure';
   const [closureReviews, inventory] = await Promise.all([
-    isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at')
+    isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
       ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id }) : null,
   ]);
+  const lastReview = closureReviews?.data?.[0];
+  const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
+  const approvedCounts = lastReview?.inventory_snapshot;
+  const currentCounts = inventory?.data;
+  const countsMatch = approvedCounts && currentCounts &&
+    Object.keys(approvedCounts).length === Object.keys(currentCounts).length &&
+    Object.entries(approvedCounts).every(([key, value]) => currentCounts[key] === value);
+  const reviewStillMatches = Boolean(countsMatch && lastIdentityEvent &&
+    lastReview?.identity_review_event_id === lastIdentityEvent.id);
+
 
 
   return <section className={styles.page}>
@@ -203,6 +213,10 @@ export default async function PrivacyAdminPage({ searchParams }: {
       {closureReviews && <section aria-label="Kontolöschung prüfen">
         <h3>Kontolöschung prüfen</h3>
         {closureReviews.error ? <p role="alert">Die Löschprüfungen konnten nicht geladen werden.</p> : <>
+          {selected.status !== 'closed' && lastReview?.decision === 'ready' && <p role="status">
+            {reviewStillMatches ? 'Die Datensatz-Anzahlen und die Identitätsprüfung stimmen mit der letzten Freigabe überein.'
+              : 'Die letzte Freigabe ist neu zu prüfen. Datensatz-Anzahlen oder Identitätsprüfung stimmen nicht überein oder sind derzeit nicht prüfbar.'}
+          </p>}
           {selected.status !== 'closed' && <form action={saveClosureReview}>
             <input type="hidden" name="id" value={selected.id} />
             <div className={layout.fields}>

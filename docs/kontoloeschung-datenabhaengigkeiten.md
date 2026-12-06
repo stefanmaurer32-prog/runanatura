@@ -18,6 +18,8 @@ Die Abfrage vom 6. Dezember 2026 hat ausschliesslich die Tabellenstruktur des ve
 
 Die Löschprüfung zählt auch unverbundene Buchungen und digitale Bestellungen, deren Adresse mit der aktuell bestätigten Konto-E-Mail übereinstimmt. Treffer werden als mögliche Zuordnungen angezeigt. Datensätze mit einer fremden Konto-ID werden dabei nicht berücksichtigt.
 
+Die Freigabe zur Löschvorbereitung speichert die geprüften Datensatz-Anzahlen und den Identitätsprüfschritt. Weichen diese später ab oder fehlen prüfbare Werte, markiert der Adminbereich die Freigabe zur erneuten Prüfung. Gleiche Anzahlen belegen keine Übereinstimmung der Inhalte.
+
 ## Abnahme der Ausführung
 
 - Mit synthetischen Konten prüfen, welche Zeilen und Speicherobjekte nach der Ausführung tatsächlich vorhanden sind. Dabei auch Datensätze berücksichtigen, die nur über eine E-Mail-Adresse oder bei einem externen Dienst zugeordnet sind.
