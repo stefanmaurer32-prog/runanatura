@@ -4,8 +4,11 @@ import { compassHref, compassSlugValid } from '../../../../lib/compass-definitio
 import { compassPublicationTable } from '../../../../lib/runa-compass';
 import ContentEditor from './ContentEditor';
 
-export default async function WebsiteEditorPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function WebsiteEditorPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ kompass?: string | string[] }>;
+}) {
+  const [{ id }, { kompass }] = await Promise.all([params, searchParams]);
   const admin = await getAdminSectionUser();
   if (admin && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) {
     const { data } = await admin.supabase.from('cms_pages').select('id').eq('id', id).eq('slug', 'faq').maybeSingle();
@@ -17,5 +20,6 @@ export default async function WebsiteEditorPage({ params }: { params: Promise<{ 
     ? publications.data?.flatMap(row => compassSlugValid(row.slug) && typeof row.title === 'string' && row.title.trim()
       ? [{ href: compassHref(row.slug), title: row.title }] : []) ?? null
     : undefined;
-  return <ContentEditor pageId={id} compassOptions={compassOptions} />;
+  return <ContentEditor pageId={id} compassOptions={compassOptions}
+    preferredCompassHref={compassSlugValid(kompass) ? compassHref(kompass) : undefined} />;
 }

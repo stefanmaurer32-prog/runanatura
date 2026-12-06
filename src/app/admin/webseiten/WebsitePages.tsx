@@ -72,7 +72,7 @@ function databaseError(error: {
   return `Datenbankfehler: ${error.message}`;
 }
 
-export default function WebsitePages({ faqOnly = false }: { faqOnly?: boolean }) {
+export default function WebsitePages({ faqOnly = false, compassSlug }: { faqOnly?: boolean; compassSlug?: string }) {
   const [supabase] = useState(() => createClient());
 
   const [pages, setPages] = useState<CmsPage[]>([]);
@@ -438,6 +438,7 @@ export default function WebsitePages({ faqOnly = false }: { faqOnly?: boolean })
       <Link href="/admin/webseitenverwaltung">← Zurück zur Webseitenverwaltung</Link>
 
       <h1>{faqOnly ? 'FAQ-Seiteneinstellungen' : 'Seiten & Inhalte'}</h1>
+      {compassSlug && <p>Öffne die gewünschte Seite, um den Kompass-Verweis einzufügen.</p>}
 
 
 
@@ -758,7 +759,9 @@ export default function WebsitePages({ faqOnly = false }: { faqOnly?: boolean })
 
             {page.status !== 'archived' && (
               <Link
-                href={faqOnly ? '/admin/webseitenverwaltung/faq' : `/admin/webseiten/${page.id}`}
+                href={faqOnly ? '/admin/webseitenverwaltung/faq' : {
+                  pathname: `/admin/webseiten/${page.id}`, query: compassSlug ? { kompass: compassSlug } : undefined,
+                }}
                 className="btn"
                 style={{
                   display: 'block',
