@@ -1,12 +1,4 @@
-import { privacyReportCompass } from '../../../../lib/privacy-report-compass';
-import { privacyReportPlaylists } from '../../../../lib/privacy-report-playlists';
-import { privacyReportAudio } from '../../../../lib/privacy-report-audio';
-import { privacyReportLessonNotes } from '../../../../lib/privacy-report-lesson-notes';
-import { privacyReportLessons } from '../../../../lib/privacy-report-lessons';
-import { privacyReportMemberships } from '../../../../lib/privacy-report-memberships';
-import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
-import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
-import { privacyReportProfile } from '../../../../lib/privacy-report-profile';
+import type { ReportSourceSelection } from './ReportDraftSource';
 import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
 import { emailPlaceholderRenderer } from '../../../../lib/email-placeholders';
 import { privacyDeadlinePlan } from '../../../../lib/privacy-deadline-plan';
@@ -124,7 +116,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const isAccess = selected?.request_kind === 'access';
   const canCheckAccessInventory = isAccess && selected.identity_method && selected.status !== 'closed'
     && (selected.requester_user_id || selected.identity_method === 'known_email');
-  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate, accessProfile, accessBookings, accessOrders, accessMemberships, accessLessons, accessLessonNotes, accessAudio, accessPlaylists, accessCompass] = await Promise.all([
+  const [closureReviews, inventory, notices, report, approvals, downloadAccess, deadlineReminders, delayTemplate] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
@@ -144,24 +136,6 @@ export default async function PrivacyAdminPage({ searchParams }: {
     selected && selected.status !== 'closed'
       ? supabase.from('runa_email_templates').select('id,draft,released')
         .eq('event_key', 'privacy_delay_customer').eq('segment', 'eigene').is('trashed_at', null).maybeSingle() : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_profile', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_bookings', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_orders', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_memberships', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_lessons', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_lesson_notes', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_audio', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_playlists', { p_case: selected.id }) : null,
-    canCheckAccessInventory && selected.requester_user_id
-      ? supabase.rpc('runa_privacy_access_compass', { p_case: selected.id }) : null,
   ]);
   const delaySnapshot = delayTemplate?.data?.released ?? delayTemplate?.data?.draft;
   const delayPlaceholders = delaySnapshot ? await loadEmailPlaceholders(supabase).catch(() => null) : null;
@@ -171,7 +145,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
   const delayTextReady = delaySubject && delayBody && delaySubject.text.trim() && delayBody.text.trim()
     && ![...delaySubject.missing, ...delaySubject.invalid, ...delayBody.missing, ...delayBody.invalid].length;
   const lastReview = closureReviews?.data?.[0];
-  const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
+  const lastIdentityEvent = events ? events.data?.find(event => event.event_type === 'identity_reviewed') : undefined;
   const lastReportApproval = approvals?.data?.[0];
   const reportApprovalCurrent = Boolean(lastReportApproval && lastIdentityEvent &&
     lastReportApproval.report_revision === report?.data?.revision &&
@@ -179,9 +153,28 @@ export default async function PrivacyAdminPage({ searchParams }: {
     lastReportApproval.recipient_email === selected?.contact_email);
   const approvedCounts = lastReview?.inventory_snapshot;
   const currentCounts = inventory?.data;
-  const developmentCount = currentCounts
-    ? currentCounts.development_goals + currentCounts.development_tasks + currentCounts.development_check_ins
-    : undefined;
+  const reportSources: ReportSourceSelection[] = !canCheckAccessInventory ? []
+    : selected.requester_user_id ? [
+      { source: 'profile' },
+      { source: 'bookings', count: currentCounts?.bookings },
+      { source: 'orders', count: currentCounts?.orders },
+      { source: 'memberships', count: currentCounts?.memberships },
+      { source: 'lessons', count: currentCounts?.lesson_progress },
+      { source: 'lessonNotes', count: currentCounts?.lesson_notes },
+      { source: 'audio', count: currentCounts?.audio_listening },
+      { source: 'playlists', count: currentCounts?.audio_playlists },
+      { source: 'compass', count: currentCounts?.compass_results },
+      { source: 'journal', count: currentCounts?.journal_entries },
+      { source: 'development', count: currentCounts
+        ? currentCounts.development_goals + currentCounts.development_tasks + currentCounts.development_check_ins : undefined },
+      { source: 'forum', count: currentCounts ? currentCounts.forum_posts + currentCounts.forum_replies : undefined },
+      { source: 'achievements' },
+      { source: 'workbook' },
+      { source: 'registration' },
+    ] : [
+      { source: 'bookings', count: currentCounts?.possible_email_bookings, verifyMatch: true },
+      { source: 'orders', count: currentCounts?.possible_email_orders, verifyMatch: true },
+    ];
   const countsMatch = approvedCounts && currentCounts &&
     Object.keys(approvedCounts).length === Object.keys(currentCounts).length &&
     Object.entries(approvedCounts).every(([key, value]) => currentCounts[key] === value);
@@ -360,39 +353,14 @@ export default async function PrivacyAdminPage({ searchParams }: {
       </section>}
       <section aria-label="Berichtsentwurf">
         <h3>Berichtsentwurf</h3>
-        {accessProfile?.error && <p role="status">Die Profil- und Kontodaten konnten nicht geladen werden.</p>}
-        {accessBookings?.error && <p role="status">Die Buchungsdaten konnten nicht geladen werden.</p>}
-        {accessOrders?.error && <p role="status">Die digitalen Bestellungen konnten nicht geladen werden.</p>}
-        {accessMemberships?.error && <p role="status">Die Mitgliedschaften konnten nicht geladen werden.</p>}
-        {accessLessons?.error && <p role="status">Die abgeschlossenen Lektionen konnten nicht geladen werden.</p>}
-        {accessLessonNotes?.error && <p role="status">Die privaten Lektionsnotizen konnten nicht geladen werden.</p>}
-        {accessAudio?.error && <p role="status">Hörfortschritte und Favoriten konnten nicht geladen werden.</p>}
-        {accessPlaylists?.error && <p role="status">Die Wiedergabelisten konnten nicht geladen werden.</p>}
-        {accessCompass?.error && <p role="status">Die Kompass-Auswertungen konnten nicht geladen werden.</p>}
         {!selected.identity_method ? <p>Bestätige zuerst die Identitätsprüfung.</p>
           : report?.error ? <p role="alert">Der Berichtsentwurf konnte nicht geladen werden.</p>
           : selected.status === 'closed' ? (
             report?.data ? <p style={{ whiteSpace: 'pre-wrap' }}>{report.data.body}</p> : <p>Kein Entwurf vorhanden.</p>
-          ) : <ReportDraftForm key={`${selected.id}-${report?.data?.revision ?? 0}`}
+          ) : <ReportDraftForm key={`${selected.id}-${report?.data?.revision ?? 0}-${lastIdentityEvent?.id ?? selected.identity_method}`}
             caseId={selected.id} reference={selected.reference} date={dateLabel(today)}
             requestType={kinds[selected.request_kind] ?? selected.request_kind} initial={report?.data?.body ?? ''}
-            revision={report?.data?.revision ?? 0} profileText={privacyReportProfile(accessProfile?.data)}
-            bookings={privacyReportBookings(accessBookings?.data)}
-            bookingCount={inventory?.data?.bookings}
-            guestBookingCount={inventory?.data?.possible_email_bookings}
-            canLoadGuestMatches={Boolean(canCheckAccessInventory && !selected.requester_user_id)}
-            orders={privacyReportOrders(accessOrders?.data)} orderCount={inventory?.data?.orders}
-            guestOrderCount={inventory?.data?.possible_email_orders}
-            memberships={privacyReportMemberships(accessMemberships?.data)} membershipCount={inventory?.data?.memberships}
-            lessons={privacyReportLessons(accessLessons?.data)} lessonCount={inventory?.data?.lesson_progress}
-            lessonNotes={privacyReportLessonNotes(accessLessonNotes?.data)} lessonNoteCount={inventory?.data?.lesson_notes}
-            audio={privacyReportAudio(accessAudio?.data)} audioCount={inventory?.data?.audio_listening}
-            playlists={privacyReportPlaylists(accessPlaylists?.data)} playlistCount={inventory?.data?.audio_playlists}
-            compass={privacyReportCompass(accessCompass?.data)} compassCount={inventory?.data?.compass_results}
-            journalCount={inventory?.data?.journal_entries}
-            developmentCount={developmentCount}
-            forumCount={currentCounts ? currentCounts.forum_posts + currentCounts.forum_replies : undefined}
-            canLoadPersonalSources={Boolean(canCheckAccessInventory && selected.requester_user_id)} />}
+            revision={report?.data?.revision ?? 0} sources={reportSources} />}
       </section>
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">
         <h3>Berichtsfreigabe</h3>

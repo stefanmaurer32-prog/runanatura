@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { loadPrivacyReportSourcePage } from './actions';
 
 const labels = {
+  profile: { heading: 'Profil- und Kontodaten', plural: 'Profil- und Kontodaten', singular: 'Profil- und Kontodaten' },
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
   registration: { heading: 'Bestätigungen bei der Registrierung', plural: 'Registrierungsbestätigungen', singular: 'Registrierungsbestätigung' },
   workbook: { heading: 'Arbeitsbuchantworten', plural: 'Arbeitsbuchantworten', singular: 'Arbeitsbuchantwort' },
@@ -20,21 +21,18 @@ const labels = {
   orders: { heading: 'Digitale Bestellungen', plural: 'Bestellungen', singular: 'Bestellung' },
 };
 
-export default function ReportDraftSource({ caseId, source, items, count, text, onChange, saving, loadOnRequest = false, verifyMatch = false }: {
+export type ReportSourceSelection = { source: keyof typeof labels; count?: number; verifyMatch?: boolean };
+
+export default function ReportDraftSource({ caseId, source, count, text, onChange, saving, verifyMatch = false }: ReportSourceSelection & {
   caseId: string;
-  source: keyof typeof labels;
-  items: { title: string; text: string }[];
-  count?: number;
   text: string;
   onChange: (text: string) => void;
   saving: boolean;
-  loadOnRequest?: boolean;
-  verifyMatch?: boolean;
 }) {
   const label = labels[source];
-  const [visible, setVisible] = useState(items);
-  const [requested, setRequested] = useState(!loadOnRequest);
-  const [hasMore, setHasMore] = useState(items.length === 25 && (count == null || count > 25));
+  const [visible, setVisible] = useState<{ title: string; text: string }[]>([]);
+  const [requested, setRequested] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, startLoading] = useTransition();
   const [error, setError] = useState(false);
   const [confirmedMatches, setConfirmedMatches] = useState<string[]>([]);
@@ -57,7 +55,6 @@ export default function ReportDraftSource({ caseId, source, items, count, text, 
     });
   }
 
-  if (!visible.length && !loadOnRequest) return null;
   return <details>
     <summary>{verifyMatch ? `Mögliche ${label.plural} über E-Mail prüfen` : `${label.heading} prüfen und übernehmen`}</summary>
     {verifyMatch && <p>Die E-Mail-Adresse stimmt überein. Prüfe für jeden Treffer separat, ob er zur antragstellenden Person gehört.</p>}

@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportProfile } from '../../../../lib/privacy-report-profile';
 import { privacyReportRegistration } from '../../../../lib/privacy-report-registration';
 import { privacyReportWorkbook } from '../../../../lib/privacy-report-workbook';
 import { privacyReportAchievements } from '../../../../lib/privacy-report-achievements';
@@ -166,8 +167,12 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration', offset: number) {
   const sources = {
+    profile: { rpc: 'runa_privacy_access_profile', format: (data: unknown) => {
+      const text = privacyReportProfile(data);
+      return text ? [{ title: 'Profil- und Kontodaten', text }] : [];
+    } },
     bookings: { rpc: 'runa_privacy_access_bookings', format: privacyReportBookings },
     orders: { rpc: 'runa_privacy_access_orders', format: privacyReportOrders },
     registration: { rpc: 'runa_privacy_access_registration', format: privacyReportRegistration },
@@ -189,6 +194,8 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'booki
 
   const supabase = await requirePrivacyClient();
   const { rpc, format } = sources[source];
-  const { data, error } = await supabase.rpc(rpc, { p_case: caseId, p_offset: offset });
+  if (source === 'profile' && offset !== 0) return [];
+  const args = source === 'profile' ? { p_case: caseId } : { p_case: caseId, p_offset: offset };
+  const { data, error } = await supabase.rpc(rpc, args);
   return error ? null : format(data);
 }
