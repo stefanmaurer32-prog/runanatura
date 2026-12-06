@@ -122,7 +122,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     {current && (selected ? <section className={styles.card}>
       <h2>Vorgang {selected.reference}</h2>
       <p>{selected.first_name} {selected.last_name} · {selected.contact_email}</p>
-      <p>{kinds[selected.request_kind]} · {channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
+      <p>{kinds[selected.request_kind]} · {selected.intake_channel === 'account' ? 'Mein Konto' : channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
       <form action={updatePrivacyCase}>
         <input type="hidden" name="id" value={selected.id} />
         <input type="hidden" name="previous_status" value={selected.status} />

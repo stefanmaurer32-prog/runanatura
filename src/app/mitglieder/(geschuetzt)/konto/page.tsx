@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRunaMember } from '../../../../lib/runa-member';
 import styles from '../../members.module.css';
+import { requestAccountDeletion } from './deletion-actions';
 import { saveProfile } from './actions';
 import { profileFields } from './profile-fields';
 
@@ -20,10 +21,10 @@ const messages = new Map([
 ]);
 
 export default async function MemberAccountPage({ searchParams }: {
-  searchParams: Promise<{ meldung?: string | string[] }>;
+  searchParams: Promise<{ meldung?: string | string[]; loeschung?: string; vorgang?: string }>;
 }) {
-  const { supabase, user } = await requireRunaMember();
-  const [{ meldung }, { data: profile, error }] = await Promise.all([
+  const { supabase, user, role } = await requireRunaMember();
+  const [{ meldung, loeschung, vorgang }, { data: profile, error }] = await Promise.all([
     searchParams,
     supabase.from('profiles').select('first_name,last_name,phone,street,postal_code,city,country')
       .eq('id', user.id).maybeSingle()
@@ -59,6 +60,22 @@ export default async function MemberAccountPage({ searchParams }: {
         <h2 id="member-invitations-heading">Einladungen</h2>
         <Link href="/mitglieder/einladung">Einladungscode einlösen</Link>
       </section>
+      {role === 'member' && <section className={styles.profile} aria-labelledby="member-deletion-heading">
+        <h2 id="member-deletion-heading">Konto löschen</h2>
+        <p>Hier kannst du die Löschung deines Kontos beantragen. Runa Natura prüft den Antrag und klärt, welche Daten weiterhin aufbewahrt werden müssen.</p>
+        {loeschung === 'erfasst' && <p role="status" className={styles.notice}>
+          Dein Löschungsantrag wurde erfasst{typeof vorgang === 'string' && /^[0-9]{1,19}$/.test(vorgang) ? ` (Vorgang ${vorgang})` : ''}.
+        </p>}
+        {loeschung === 'fehler' && <p role="alert">Der Antrag konnte nicht erfasst werden. Versuche es erneut.</p>}
+        {loeschung === 'bestaetigen' && <p role="alert">Bestätige zuerst, dass du die Löschung beantragen möchtest.</p>}
+        <form action={requestAccountDeletion}>
+          <label>
+            <span>Ich möchte die Löschung meines Kontos beantragen.</span>
+            <input type="checkbox" name="confirm" value="yes" required />
+          </label>
+          <button type="submit" className={styles.primary}>Kontolöschung beantragen</button>
+        </form>
+      </section>}
     </section>
   );
 }

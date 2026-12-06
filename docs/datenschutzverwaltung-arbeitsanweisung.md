@@ -50,6 +50,8 @@ Auskunftsbegehren nach Art. 25 DSG grundsätzlich kostenlos bearbeiten. Für Aus
 
 ## 9. Weitere Begehren
 
+Unter «Mein Konto» können bestätigte Mitglieder einen Löschungsantrag für ihr eigenes Konto erfassen. Wiederholungen verweisen auf denselben offenen Vorgang. Die fachliche Prüfung und die spätere Löschung erfolgen separat.
+
 Berichtigung, Löschung und Einschränkung der Bearbeitung, Widerruf von Einwilligungen, Datenherausgabe und Datenübertragung gemäss gesetzlichen Voraussetzungen, Kontolöschung und Marketing-Abmeldung unterstützen. Gesetzliche Aufbewahrungspflichten bei Löschungen berücksichtigen, verbleibende Daten und deren Grundlage dokumentieren und Löschungen erst nach fachlicher Freigabe auslösen.
 
 ## 10. Sicherheit und Aufbewahrung
