@@ -6,18 +6,20 @@ import { privacyReportOutline } from '../../../../lib/privacy-report-outline';
 import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText }: {
   caseId: string;
   reference: number | string;
   initial: string;
   revision: number;
   date: string;
   requestType: string;
+  profileText: string;
 }) {
   const [text, setText] = useState(initial);
   const [message, action, pending] = useActionState(savePrivacyReportDraft, '');
   useUnsavedChanges({ hasChanges: text !== initial, saving: pending });
   const mayInsert = !text.trim() && !pending;
+  const withProfile = [text.trimEnd(), profileText].filter(Boolean).join('\n\n');
   return <form action={action}>
     <input type="hidden" name="id" value={caseId} />
     <input type="hidden" name="revision" value={revision} />
@@ -28,6 +30,13 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
       <button type="button" className="btn" disabled={!mayInsert}
         onClick={() => setText(privacyReportOutline({ reference, date, requestType, noRecords: true }))}>Gliederung für keinen Datenfund einfügen</button>
     </div>
+    {profileText && <details>
+      <summary>Profildaten prüfen und übernehmen</summary>
+      <p style={{ whiteSpace: 'pre-wrap' }}>{profileText}</p>
+      <button type="button" className="btn"
+        disabled={pending || text.includes(profileText) || withProfile.length > 24000}
+        onClick={() => setText(withProfile)}>Profildaten an Entwurf anhängen</button>
+    </details>}
     <div className={styles.fields}>
       <label>Berichtstext
         <textarea name="body" rows={10} maxLength={24000} required value={text}
