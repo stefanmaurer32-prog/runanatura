@@ -5,6 +5,7 @@ import { faqQuestionsForReference, publishedFaqQuestions } from '../../../../lib
 import faqStarters from '../../../../lib/cms-faq-starters.json';
 import CmsFaqPicker from '../../../../components/CmsFaqPicker';
 import CmsFaq from '../../../../components/CmsFaq';
+import { compassAlignments, isCompassLink, readCompassAlignment } from '../../../../lib/compass-alignment';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createWebsiteLinkReview, directWebsiteRedirectUrl, type WebsiteRedirectDestination } from '../../../../lib/website-link-review';
@@ -23,6 +24,7 @@ type Section = {
   image_url: string | null;
   button_text: string | null;
   button_url: string | null;
+  settings?: Record<string, unknown> | null;
   sort_order: number;
   visible: boolean;
 };
@@ -799,6 +801,7 @@ export default function ContentEditor({ pageId, compassOptions, preferredCompass
                 key={section.id}
                 style={{
                   padding: '25px 0',
+                  textAlign: isCompassLink(section.button_url) ? readCompassAlignment(section.settings?.compassAlignment) : undefined,
                   borderBottom: '1px solid #E5E9D8',
                 }}
               >
@@ -1105,6 +1108,16 @@ export default function ContentEditor({ pageId, compassOptions, preferredCompass
                   style={inputStyle}
                 />
                 {renderDirectLink(section)}
+                {section.section_type === 'cta' && isCompassLink(section.button_url) && <label>
+                  Ausrichtung des Kompass-Verweises
+                  <select style={inputStyle} value={readCompassAlignment(section.settings?.compassAlignment) ?? ''}
+                    onChange={event => updateSection(section.id, {
+                      settings: { ...section.settings, compassAlignment: readCompassAlignment(event.target.value) ?? null },
+                    })}>
+                    <option value="">Seitendesign verwenden</option>
+                    {Object.entries(compassAlignments).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>}
               </div>
 
               <label

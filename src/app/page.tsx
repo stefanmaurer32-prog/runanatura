@@ -1,5 +1,6 @@
 
 import Link from 'next/link';
+import { isCompassLink, readCompassAlignment } from '../lib/compass-alignment';
 import CmsFaqReference from '../components/CmsFaqReference';
 import { publicCompassFeatures } from '../lib/runa-compass';
 import styles from './mitglieder/members.module.css';
@@ -20,6 +21,7 @@ type Offer = {
   image_url: string | null;
   button_text: string | null;
   button_url: string | null;
+  settings?: { compassAlignment?: unknown } | null;
   sort_order: number;
   visible: boolean;
 };
@@ -134,9 +136,14 @@ export default async function Home() {
 
           const href = safeUrl(offer.button_url);
           const image = safeUrl(offer.image_url);
+          const alignment = offer.section_type === 'cta' && isCompassLink(href)
+            ? readCompassAlignment(offer.settings?.compassAlignment) : undefined;
 
           return (
-            <article key={offer.id}>
+            <article key={offer.id} style={alignment ? {
+              textAlign: alignment,
+              alignItems: alignment === 'left' ? 'flex-start' : alignment === 'right' ? 'flex-end' : 'center',
+            } : undefined}>
 
               {image && (
                 href ? (
@@ -180,7 +187,7 @@ export default async function Home() {
       <CmsFaqReference reference={faqReferences} heading="Häufige Fragen" />
 
       {compasses.filter(item=>item.home).map(item=>(
-        <section className={`${styles.members} ${styles.profile}`} key={item.href}>
+        <section className={`${styles.members} ${styles.profile}`} key={item.href} style={{ textAlign: item.homeAlignment }}>
           <h2>{item.title}</h2>
           {item.subtitle && <p>{item.subtitle}</p>}
           <Link href={item.href}>Kompass öffnen</Link>

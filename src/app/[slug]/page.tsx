@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { isCompassLink, readCompassAlignment } from '../../lib/compass-alignment';
 import PrivacyRequestEntry, { hasPrivacyRequestLink, PrivacyRequestText } from '../../components/PrivacyRequestEntry';
 import CmsFaqReference from '../../components/CmsFaqReference';
 import { safeCmsUrl as safeUrl } from '../../lib/safe-cms-url';
@@ -27,6 +28,7 @@ type Section = {
   image_url?: string | null;
   button_text?: string | null;
   button_url?: string | null;
+  settings?: { compassAlignment?: unknown } | null;
   sort_order?: number;
   visible?: boolean;
 };
@@ -436,7 +438,8 @@ function GenericSection({
 
   return (
 
-    <section className="intro">
+    <section className="intro" style={{ textAlign: section.section_type === 'cta' && isCompassLink(section.button_url)
+      ? readCompassAlignment(section.settings?.compassAlignment) : undefined }}>
 
       {section.title && (
         <h2>{section.title}</h2>
