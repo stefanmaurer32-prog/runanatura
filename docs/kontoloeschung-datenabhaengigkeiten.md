@@ -13,8 +13,10 @@ Die Abfrage vom 6. Dezember 2026 hat ausschliesslich die Tabellenstruktur des ve
 | Forumbeiträge und Antworten | Die Autoren-ID wird auf `NULL` gesetzt. Anzeigename und Freitext bleiben in der Zeile. | Anzeigename und möglicherweise im Text enthaltene Angaben prüfen. Antworten anderer Mitglieder berücksichtigen. |
 | Einladungen | Der Fremdschlüssel `redeemed_by` wird auf `NULL` gesetzt. Die Einladung enthält eine eigene E-Mail-Adresse. | Zugehörige Einladungen und gespeicherte Adressen separat prüfen. |
 | Dokumentveröffentlichung | `legal_document_versions.published_by` ist mit `ON DELETE RESTRICT` verknüpft. | Der Kundenvorgang ist für Mitglieder vorgesehen. Administratorkonten benötigen einen eigenen Ablauf. |
-| Dateiablage | `storage.objects` enthält Eigentümerfelder. | Objekte vor der Ausführung über ihren Speicherbezug ermitteln und den Umgang je Objekt festlegen. |
+| Dateiablage | `storage.objects` enthält Eigentümerfelder. | Die Übersicht zählt Dateien nach Konto-Eigentümerfeld. Den Umgang je Objekt vor der Ausführung festlegen. |
 | Datenschutzvorgang | Der Entwicklungszweig setzt die Konto-ID im Vorgang auf `NULL`. Die Falldokumentation hat eigene Felder. | Zugriff, Aufbewahrung und spätere Bereinigung der Falldokumentation festlegen. |
+
+Die Löschprüfung zählt auch unverbundene Buchungen und digitale Bestellungen, deren Adresse mit der aktuell bestätigten Konto-E-Mail übereinstimmt. Treffer werden als mögliche Zuordnungen angezeigt. Datensätze mit einer fremden Konto-ID werden dabei nicht berücksichtigt.
 
 ## Abnahme der Ausführung
 

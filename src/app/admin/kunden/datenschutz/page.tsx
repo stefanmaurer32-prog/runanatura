@@ -176,7 +176,16 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <dt>Entwicklungsaufgaben</dt><dd>{inventory.data.development_tasks}</dd>
             <dt>Fortschrittseinträge zu Zielen</dt><dd>{inventory.data.development_check_ins}</dd>
             <dt>Tagebucheinträge</dt><dd>{inventory.data.journal_entries}</dd>
+            <dt>Dateien im Besitz des Kontos</dt><dd>{inventory.data.owned_files}</dd>
           </dl>
+          {(inventory.data.possible_email_bookings > 0 || inventory.data.possible_email_orders > 0) && <div>
+            <h4>Mögliche Treffer über die bestätigte E-Mail-Adresse</h4>
+            <p>Diese Datensätze haben keine Konto-ID. Die Zuordnung muss separat geprüft werden.</p>
+            <dl>
+              <dt>Buchungen ohne Kontoverknüpfung</dt><dd>{inventory.data.possible_email_bookings}</dd>
+              <dt>Digitale Bestellungen ohne Kontoverknüpfung</dt><dd>{inventory.data.possible_email_orders}</dd>
+            </dl>
+          </div>}
           {(inventory.data.bookings > 0 || inventory.data.orders > 0 ||
             inventory.data.forum_posts > 0 || inventory.data.forum_replies > 0) && <div>
             <h4>Bei der Löschvorbereitung separat prüfen</h4>
