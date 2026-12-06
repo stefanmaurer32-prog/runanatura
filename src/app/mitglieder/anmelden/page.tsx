@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getMemberAuthOrigin, getRegistrationDocuments } from '../../../lib/runa-registration';
 import styles from '../members.module.css';
 import { compassTransferPath, readCompassTransfer } from '../../../lib/compass-transfer';
@@ -7,6 +8,7 @@ import { discardCompassResult } from '../../natur-kompass/transfer-actions';
 import PasswordLogin from '../../../components/PasswordLogin';
 import { memberCourseLessonHref } from '../../../lib/course-links';
 import { isLessonId } from '../../../lib/course-curriculum';
+import { getRunaMember } from '../../../lib/runa-member';
 import { isMaterialSlug } from '../../../lib/runa-courses';
 import { sessionChangeAccountHref } from '../../../lib/session-change';
 
@@ -18,12 +20,14 @@ export default async function MemberLogin({
   searchParams: Promise<{ weiter?: string | string[]; status?: string | string[]; antwort?: string | string[]; kurs?: string | string[]; lektion?: string | string[] }>;
 }) {
   const { weiter, status, antwort, kurs, lektion } = await searchParams;
-  const authReady = Boolean(getMemberAuthOrigin());
-  const pending = await readCompassTransfer();
-  const registrationReady = authReady && Boolean(await getRegistrationDocuments());
   const courseDestination = weiter === 'lernangebot' && isMaterialSlug(kurs)
     ? isLessonId(lektion) ? memberCourseLessonHref(kurs, lektion) : `/mitglieder/kursmaterial/${kurs}` as const
     : null;
+  if (courseDestination && await getRunaMember().catch(() => null)) redirect(courseDestination);
+
+  const authReady = Boolean(getMemberAuthOrigin());
+  const pending = await readCompassTransfer();
+  const registrationReady = authReady && Boolean(await getRegistrationDocuments());
   const destination = weiter === 'terminwechsel' ? sessionChangeAccountHref(isLessonId(antwort) ? antwort : undefined)
     : courseDestination ?? (weiter === 'einladung' ? '/mitglieder/einladung'
       : pending || weiter === 'kompass' ? compassTransferPath : '/mitglieder');
@@ -38,7 +42,9 @@ export default async function MemberLogin({
         <p role="status" className={styles.notice}>Deine Kompass-Auswertung ist in diesem Browser vorgemerkt.</p>
         <form action={discardCompassResult}><button className={styles.secondary}>Vormerkung entfernen</button></form>
       </section>}
-      <PasswordLogin title="Mitgliederbereich" destination={destination} />
+      <PasswordLogin title="Mitgliederbereich" destination={destination}
+        introduction={courseDestination ? (isLessonId(lektion) ? 'Melde dich an, um die verlinkte Lektion zu öffnen.'
+          : 'Melde dich an, um das Lernangebot zu öffnen.') : undefined} />
       <nav className={`${styles.members} ${styles.materialActions}`} aria-label="Weitere Möglichkeiten zur Anmeldung">
         {registrationReady && <Link href="/mitglieder/registrieren">Kostenlos registrieren</Link>}
         {authReady && <Link href="/mitglieder/passwort-vergessen">Passwort vergessen</Link>}
