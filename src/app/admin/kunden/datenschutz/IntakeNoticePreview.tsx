@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { privacyIntakeMessage } from '../../../../lib/privacy-intake-message';
 import { loadEmailPlaceholders } from '../../../../lib/email-placeholder-data';
 import { emailPlaceholderRenderer } from '../../../../lib/email-placeholders';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
@@ -26,13 +27,15 @@ export default async function IntakeNoticePreview({ eventKey, reference }: {
   const render = emailPlaceholderRenderer(placeholders, 'eigene', 'delivery');
   const subject = render(typeof snapshot?.subject === 'string' ? snapshot.subject : '');
   const body = render(typeof snapshot?.body === 'string' ? snapshot.body : '');
-  const bodyText = [body.text, `Vorgang ${reference}`].filter(Boolean).join('\n\n');
+  const message = privacyIntakeMessage(subject.text, body.text, reference);
+  const hasIssues = [...subject.missing, ...subject.invalid, ...body.missing, ...body.invalid].length > 0;
 
   return <details>
     <summary>Nachrichtenvorschau · {template.released ? 'Freigegebene Fassung' : 'Entwurf'}</summary>
-    <p><strong>{subject.text || 'Ohne Betreff'}</strong></p>
-    <p style={{ whiteSpace: 'pre-wrap' }}>{bodyText}</p>
-    {[...subject.missing, ...subject.invalid, ...body.missing, ...body.invalid].length > 0 && <p role="alert">Die Vorlage enthält Platzhalter, die für diese Vorschau nicht aufgelöst werden konnten.</p>}
+    {hasIssues ? <p role="alert">Die Vorlage enthält Platzhalter, die für diese Vorschau nicht aufgelöst werden konnten.</p>
+      : <label>Vorbereitete Nachricht zum Kopieren
+        <textarea readOnly rows={8} value={`Betreff: ${message.subject || 'Ohne Betreff'}\n\n${message.body}`} />
+      </label>}
     <Link href={`/admin/e-mail/${encodeURIComponent(template.id)}`}>Zugehörige E-Mail-Vorlage öffnen</Link>
   </details>;
 }

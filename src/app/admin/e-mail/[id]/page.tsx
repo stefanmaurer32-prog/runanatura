@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { intakeReferenceToken } from '../../../../lib/privacy-intake-message';
 import { faqSearchText, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import { getPublishedCmsSnapshot } from '../../../../lib/published-cms-snapshot';
 import { compassHref, compassSlugValid } from '../../../../lib/compass-definition';
@@ -85,6 +86,10 @@ export default async function EmailTemplatePage({ params, searchParams }: {
           )}
           {(template.event_key === 'mitglied_email_bestaetigen' || template.event_key === 'mitglied_passwort') && (
             <p className={styles.notice}>Diese Vorlage ist ein Entwurf für die spätere Anbindung. Die aktiven Sicherheitseinstellungen des Login-Systems werden hier nicht verändert.</p>
+          )}
+          {(template.event_key === 'privacy_intake_customer' || template.event_key === 'privacy_intake_admin') && (
+            <p className={styles.notice}>Setze <code>{intakeReferenceToken}</code> in den Betreff oder E-Mail-Text.
+              In der Vorschau des Datenschutzvorgangs erscheint dort die tatsächliche Vorgangsnummer.</p>
           )}
           <TemplateEditor key={template.revision} {...current} initial={{ ...blankDraft, ...template.draft }}
             initialSegment={template.segment} placeholders={await placeholders} faqLinks={faqLinks} compassLinks={compassLinks} preferredCompassUrl={preferredCompassUrl} siteOrigin={origin ?? undefined} />
