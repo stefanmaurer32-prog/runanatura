@@ -12,6 +12,8 @@ Das Formular über die öffentliche Datenschutzerklärung und im Mitgliederberei
 
 Das öffentliche Formular und der Mitgliederbereich zeigen nach erfolgreicher Erfassung eine Vorgangsnummer an. Gäste benötigen kein Konto. Der öffentliche Eingang wird serverseitig begrenzt. Die eingetragene Kontaktadresse gilt erst nach separater Prüfung als bestätigt. Pro Konto und Art wird ein offener Vorgang wiederverwendet.
 
+Bei digitalen Eingängen werden bereits eine Eingangsbestätigung und eine interne Eingangsmeldung vorgemerkt. Die Warteschlange enthält nur die Fallreferenz und den Nachrichtentyp. Die Vorlagen liegen in der zentralen E-Mail-Verwaltung als Entwürfe vor.
+
 Nach Eingang automatisch eine Bestätigung mit individueller Vorgangsnummer an die antragstellende Person senden. Fabienne gleichzeitig per E-Mail mit Vorgangsnummer und geschütztem Adminlink benachrichtigen. Eingangsnachrichten enthalten keine eingereichten Nachweise oder weiteren sensiblen Inhalte.
 
 ## 3. Identität und Vertretung

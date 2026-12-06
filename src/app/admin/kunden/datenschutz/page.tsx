@@ -86,11 +86,13 @@ export default async function PrivacyAdminPage({ searchParams }: {
   ]);
   const selected = detail && detail.data;
   const isClosure = selected && selected.request_kind === 'account_closure';
-  const [closureReviews, inventory] = await Promise.all([
+  const [closureReviews, inventory, notices] = await Promise.all([
     isClosure ? supabase.from('runa_privacy_closure_reviews').select('id,decision,rationale,recorded_at,inventory_snapshot,identity_review_event_id')
       .eq('case_id', selected.id).order('id', { ascending: false }).limit(100) : null,
     isClosure && selected.identity_method && selected.requester_user_id && selected.status !== 'closed'
       ? supabase.rpc('runa_account_closure_inventory', { p_case: selected.id }) : null,
+    selected ? supabase.from('runa_privacy_intake_notifications').select('event_key,queued_at')
+      .eq('case_id', selected.id).order('event_key') : null,
   ]);
   const lastReview = closureReviews?.data?.[0];
   const lastIdentityEvent = events && events.data?.find(event => event.event_type === 'identity_reviewed');
@@ -243,6 +245,17 @@ export default async function PrivacyAdminPage({ searchParams }: {
             </li>)}
           </ul>}
         </>}
+      </section>}
+      {notices && <section aria-label="Eingangsnachrichten">
+        <h3>Eingangsnachrichten</h3>
+        {notices.error ? <p role="alert">Die vorbereiteten Nachrichten konnten nicht geladen werden.</p>
+          : notices.data?.length ? <>
+            <ul>{notices.data.map(item => <li key={item.event_key}>
+              {item.event_key === 'privacy_intake_customer' ? 'Eingangsbestätigung' : 'Interne Eingangsmeldung'}
+              {' · Vorbereitet · '}<time dateTime={item.queued_at}>{dateTime.format(new Date(item.queued_at))}</time>
+            </li>)}</ul>
+            <Link href="/admin/e-mail">E-Mail-Vorlagen verwalten</Link>
+          </> : <p>Für diesen Vorgang sind keine Eingangsnachrichten vorbereitet.</p>}
       </section>}
       <h3>Bearbeitungsverlauf</h3>
       {events && (events.error ? <p role="alert">Der Verlauf konnte nicht geladen werden.</p> : <ul>
