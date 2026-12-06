@@ -387,6 +387,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
             compass={privacyReportCompass(accessCompass?.data)} compassCount={inventory?.data?.compass_results}
             journalCount={inventory?.data?.journal_entries}
             developmentCount={developmentCount}
+            forumCount={currentCounts ? currentCounts.forum_posts + currentCounts.forum_replies : undefined}
             canLoadPersonalSources={Boolean(canCheckAccessInventory && selected.requester_user_id)} />}
       </section>
       {selected.identity_method && !report?.error && report?.data && <section aria-label="Berichtsfreigabe">

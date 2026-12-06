@@ -5,6 +5,7 @@ import { loadPrivacyReportSourcePage } from './actions';
 
 const labels = {
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
+  forum: { heading: 'Forumbeiträge und Antworten', plural: 'Forumeinträge', singular: 'Forumeintrag' },
   development: { heading: 'Entwicklungsplan', plural: 'Entwicklungsdaten', singular: 'Eintrag' },
   journal: { heading: 'Entwicklungstagebuch', plural: 'Tagebucheinträge', singular: 'Tagebucheintrag' },
   compass: { heading: 'Kompass-Auswertungen', plural: 'Kompass-Auswertungen', singular: 'Kompass-Auswertung' },

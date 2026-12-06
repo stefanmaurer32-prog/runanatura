@@ -7,7 +7,7 @@ import ReportDraftSource from './ReportDraftSource';
 import { savePrivacyReportDraft } from './actions';
 import styles from './privacy.module.css';
 
-export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount, lessons, lessonCount, lessonNotes, lessonNoteCount, audio, audioCount, playlists, playlistCount, compass, compassCount, journalCount, developmentCount, canLoadPersonalSources }: {
+export default function ReportDraftForm({ caseId, reference, initial, revision, date, requestType, profileText, bookings, bookingCount, orders, orderCount, memberships, membershipCount, lessons, lessonCount, lessonNotes, lessonNoteCount, audio, audioCount, playlists, playlistCount, compass, compassCount, journalCount, developmentCount, forumCount, canLoadPersonalSources }: {
   caseId: string;
   reference: number | string;
   initial: string;
@@ -33,6 +33,7 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
   compassCount?: number;
   journalCount?: number;
   developmentCount?: number;
+  forumCount?: number;
   canLoadPersonalSources: boolean;
 }) {
   const [text, setText] = useState(initial);
@@ -78,6 +79,9 @@ export default function ReportDraftForm({ caseId, reference, initial, revision, 
         text={text} onChange={setText} saving={pending} loadOnRequest />}
     {canLoadPersonalSources && developmentCount !== 0 &&
       <ReportDraftSource caseId={caseId} source="development" items={[]} count={developmentCount}
+        text={text} onChange={setText} saving={pending} loadOnRequest />}
+    {canLoadPersonalSources && forumCount !== 0 &&
+      <ReportDraftSource caseId={caseId} source="forum" items={[]} count={forumCount}
         text={text} onChange={setText} saving={pending} loadOnRequest />}
     <div className={styles.fields}>
       <label>Berichtstext
