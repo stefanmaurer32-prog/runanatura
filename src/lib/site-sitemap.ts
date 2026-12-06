@@ -13,10 +13,26 @@ export function sitemapOrigin(value: string | undefined) {
   }
 }
 
+export function publishedCmsPath(slug: string) {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !reservedCmsSlugs.has(slug) ? `/${slug}` : null;
+}
+
 export function sitemapPaths(slugs: string[]) {
-  const cmsPaths = slugs.filter(slug => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !reservedCmsSlugs.has(slug))
-    .map(slug => `/${slug}`);
+  const cmsPaths = slugs.flatMap(slug => {
+    const path = publishedCmsPath(slug);
+    return path ? [path] : [];
+  });
   return [...new Set([...alwaysPublicPaths, ...cmsPaths])].sort();
+}
+
+export function canonicalAlternates(path: string | null) {
+  const origin = sitemapOrigin(process.env.RUNA_SEO_SITE_URL);
+  if (!origin || !path?.startsWith('/')) return undefined;
+  const url = new URL(path, origin);
+  if (url.origin !== origin) return undefined;
+  url.search = '';
+  url.hash = '';
+  return { canonical: url.href };
 }
 
 export function sitemapXml(origin: string, paths: string[]) {

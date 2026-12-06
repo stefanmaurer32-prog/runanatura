@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { publicCompassFeatures } from '../lib/runa-compass';
 import styles from './mitglieder/members.module.css';
 import Newsletter from './newsletter';
+import { canonicalAlternates } from '../lib/site-sitemap';
 import { cmsPageMetadata } from '../lib/cms-page-seo';
 import { getPublishedCmsSnapshot } from '../lib/published-cms-snapshot';
 import { getPublishedDesign } from '../lib/design';
@@ -105,7 +106,10 @@ async function getOffers(): Promise<Offer[]> {
 
 export async function generateMetadata() {
   const [snapshot, design] = await Promise.all([getPublishedCmsSnapshot('/'), getPublishedDesign()]);
-  return cmsPageMetadata(snapshot, `${design.site_name} – ${design.site_claim}`);
+  return {
+    ...cmsPageMetadata(snapshot, `${design.site_name} – ${design.site_claim}`),
+    alternates: canonicalAlternates('/')
+  };
 }
 
 /* =====================================

@@ -253,7 +253,7 @@ Zuerst die Bestandsaufnahme abschliessen und die tatsächlich ausgegebenen SEO-E
 
 Die Umsetzung selbstständig vorantreiben. Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken. Externe Dienste mit Zusatzkosten erst nach Freigabe aktivieren.
 
-Die erste XML-Sitemap listet die Startseite, die Angebotsübersicht und veröffentlichte CMS-Seiten. Für die Hauptdomain wird im Deployment `RUNA_SEO_SITE_URL` auf den bestätigten öffentlichen HTTPS-Ursprung gesetzt. Ohne diese Einstellung ist die Sitemap nicht verfügbar. Geschützte Bereiche, interne Sonderpfade sowie noch nicht für die Indexierung freigegebene Angebote bleiben draussen. Die robots.txt verweist auf die Sitemap der konfigurierten Hauptdomain. Der bestehende SEO-Bereich verlinkt beide Dateien, sobald die Domain konfiguriert ist.
+Die erste XML-Sitemap listet die Startseite, die Angebotsübersicht und veröffentlichte CMS-Seiten. Für die Hauptdomain wird im Deployment `RUNA_SEO_SITE_URL` auf den bestätigten öffentlichen HTTPS-Ursprung gesetzt. Ohne diese Einstellung ist die Sitemap nicht verfügbar. Geschützte Bereiche, interne Sonderpfade sowie noch nicht für die Indexierung freigegebene Angebote bleiben draussen. Die robots.txt verweist auf die Sitemap der konfigurierten Hauptdomain. Startseite, Angebotsübersicht und veröffentlichte dynamische CMS-Seiten verwenden für Canonical-Links denselben HTTPS-Ursprung und ihre jeweilige Adresse ohne Suchparameter. Der bestehende SEO-Bereich verlinkt beide Dateien, sobald die Domain konfiguriert ist.
 
 ## Medienbibliothek
 

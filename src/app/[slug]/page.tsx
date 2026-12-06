@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { canonicalAlternates, publishedCmsPath } from '../../lib/site-sitemap';
 import { cmsPageMetadata } from '../../lib/cms-page-seo';
 import { getPublishedCmsSnapshot } from '../../lib/published-cms-snapshot';
 import Newsletter from '../newsletter';
@@ -274,7 +275,10 @@ export async function generateMetadata({
         : slug
     );
 
-  return cmsPageMetadata(page?.snapshot, `${title} | RUNA NATURA`);
+  return {
+    ...cmsPageMetadata(page?.snapshot, `${title} | RUNA NATURA`),
+    alternates: canonicalAlternates(page ? publishedCmsPath(slug) : null)
+  };
 
 }
 
