@@ -17,3 +17,27 @@ export function cmsPageMetadata(snapshot: unknown, fallbackTitle: string) {
     description: fields.description || defaultSiteDescription
   };
 }
+
+export function duplicateSeoGroups(pages: { slug: string; snapshot: unknown }[]) {
+  const groups = { title: new Map<string, string[]>(), description: new Map<string, string[]>() };
+  const fields = ['title', 'description'] as const;
+
+  for (const { slug, snapshot } of pages) {
+    const values = cmsSeoFields(snapshot);
+    for (const field of fields) {
+      const key = values[field].normalize('NFC').replace(/\s+/g, ' ').toLocaleLowerCase('de-CH');
+      if (!key) continue;
+      const slugs = groups[field].get(key) ?? [];
+      slugs.push(slug);
+      groups[field].set(key, slugs);
+    }
+  }
+
+  function bySlug(group: Map<string, string[]>) {
+    return new Map([...group.values()]
+      .filter(slugs => slugs.length > 1)
+      .flatMap(slugs => slugs.map(slug => [slug, slugs] as const)));
+  }
+
+  return { title: bySlug(groups.title), description: bySlug(groups.description) };
+}

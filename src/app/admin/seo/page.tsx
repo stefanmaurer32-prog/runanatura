@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../lib/admin-section-user';
-import { cmsPageMetadata, cmsSeoFields } from '../../../lib/cms-page-seo';
+import { cmsPageMetadata, cmsSeoFields, duplicateSeoGroups } from '../../../lib/cms-page-seo';
 import { getPublishedDesign } from '../../../lib/design';
 import styles from '../admin-sections.module.css';
 import seoStyles from './seo.module.css';
@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: 'SEO | RUNA NATURA', robots: { index:
 const filters = [
   { key: 'alle', label: 'Alle Seiten' },
   { key: 'offen', label: 'SEO-Felder offen' },
-  { key: 'abweichend', label: 'SEO-Entwurf weicht ab' }
+  { key: 'abweichend', label: 'SEO-Entwurf weicht ab' },
+  { key: 'doppelt', label: 'Doppelte veröffentlichte SEO-Felder' }
 ] as const;
 
 export default async function SeoAdminPage({ searchParams }: {
@@ -26,18 +27,27 @@ export default async function SeoAdminPage({ searchParams }: {
     getPublishedDesign()
   ]);
 
-  const selected = filters.find(filter => filter.key === ansicht)?.key ?? 'alle';
+  const availableFilters = publishedResult.error ? filters.filter(filter => filter.key === 'alle' || filter.key === 'offen') : filters;
+  const selected = availableFilters.find(filter => filter.key === ansicht)?.key ?? 'alle';
+  const duplicates = duplicateSeoGroups(publishedResult.data ?? []);
   const publishedBySlug = new Map((publishedResult.data ?? []).map(page => [page.slug, page.snapshot]));
   const pages = (draftResult.data ?? []).map(page => {
     const draft = cmsSeoFields(page);
     const published = publishedBySlug.get(page.slug);
     const publicFields = cmsSeoFields(published);
-    return { page, draft, published,
+    const duplicateTitle = duplicates.title.get(page.slug);
+    const duplicateDescription = duplicates.description.get(page.slug);
+    return { page, draft, published, duplicateTitle, duplicateDescription,
       missing: !draft.title || !draft.description,
       differs: Boolean(published && (draft.title !== publicFields.title || draft.description !== publicFields.description)) };
   });
-  const counts = { alle: pages.length, offen: pages.filter(row => row.missing).length, abweichend: pages.filter(row => row.differs).length };
-  const visible = pages.filter(row => selected === 'alle' || (selected === 'offen' ? row.missing : row.differs));
+  const matches = {
+    alle: () => true,
+    offen: (row: typeof pages[number]) => row.missing,
+    abweichend: (row: typeof pages[number]) => row.differs,
+    doppelt: (row: typeof pages[number]) => Boolean(row.duplicateTitle || row.duplicateDescription)
+  };
+  const visible = pages.filter(matches[selected]);
 
   return (
     <section className={styles.page}>
@@ -45,13 +55,13 @@ export default async function SeoAdminPage({ searchParams }: {
       {draftResult.error ? <p role="alert">Die SEO-Felder konnten nicht geladen werden.</p> : <>
         {publishedResult.error && <p role="alert">Die veröffentlichten Fassungen konnten nicht geprüft werden.</p>}
         <nav className={styles.weekLinks} aria-label="SEO-Seiten filtern">
-          {filters.filter(filter => filter.key !== 'abweichend' || !publishedResult.error).map(filter => (
+          {availableFilters.map(filter => (
             <Link key={filter.key} href={filter.key === 'alle' ? '/admin/seo' : `?ansicht=${filter.key}`}
-              aria-current={selected === filter.key ? 'page' : undefined}>{filter.label} · {counts[filter.key]}</Link>
+              aria-current={selected === filter.key ? 'page' : undefined}>{filter.label} · {pages.filter(matches[filter.key]).length}</Link>
           ))}
         </nav>
         {visible.length === 0 ? <p>Keine Seiten in dieser Ansicht.</p> : <div className={seoStyles.pages}>
-          {visible.map(({ page, draft, published, missing, differs }) => {
+          {visible.map(({ page, draft, published, missing, differs, duplicateTitle, duplicateDescription }) => {
             const path = page.slug === '/' ? '/' : `/${page.slug}`;
             const fallbackTitle = page.slug === '/' ? `${design.site_name} – ${design.site_claim}` : `${page.title} | RUNA NATURA`;
             const preview = cmsPageMetadata(page, fallbackTitle);
@@ -68,6 +78,8 @@ export default async function SeoAdminPage({ searchParams }: {
                 {differs && <span className={styles.status}>SEO-Entwurf weicht ab</span>}
                 {!published && !publishedResult.error && <span className={styles.status}>Keine veröffentlichte CMS-Fassung</span>}
               </div>
+              {duplicateTitle && <DuplicateField label="SEO-Titel" peers={duplicateTitle} slug={page.slug} />}
+              {duplicateDescription && <DuplicateField label="SEO-Beschreibung" peers={duplicateDescription} slug={page.slug} />}
               <div className={seoStyles.previews}>
                 <SearchPreview label="Suchvorschau des Entwurfs" {...preview} />
                 {published && <SearchPreview label="Suchvorschau der veröffentlichten CMS-Fassung" {...publicPreview} />}
@@ -87,4 +99,9 @@ function SearchPreview({ label, title, description }: { label: string; title: st
     <p className={seoStyles.previewTitle}>{title}</p>
     <p>{description}</p>
   </section>;
+}
+
+function DuplicateField({ label, peers, slug }: { label: string; peers: string[]; slug: string }) {
+  const otherPaths = peers.filter(peer => peer !== slug).map(peer => peer === '/' ? '/' : `/${peer}`);
+  return <p><strong>{label} auch veröffentlicht auf</strong> {otherPaths.join(', ')}</p>;
 }
