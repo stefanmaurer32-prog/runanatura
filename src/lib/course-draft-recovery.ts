@@ -2,7 +2,7 @@ import { courseBlockKinds, courseBlockLimit, courseLimits, courseMatchingLimits,
 import { readCourseGapText } from './course-gap-text';
 import type { MaterialContent } from './runa-courses';
 
-type StoredDraft = { revision: number; content: MaterialContent };
+export type StoredDraft = { revision: number; content: MaterialContent };
 const optionalText = ['url', 'audioId', 'example', 'transcript', 'back', 'sequence'];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -67,8 +67,8 @@ export function writeCourseDraftBackup(slug: string, revision: number, content: 
   return JSON.stringify({ format: 'runa-course-draft-v1', slug, revision, content }, null, 2);
 }
 
-export function readCourseDraftBackup(raw: string, slug: string, revision: number): MaterialContent | null {
+export function readCourseDraftBackup(raw: string, slug: string): StoredDraft | null {
   const value = parseStoredDraft(raw);
-  if (value?.format !== 'runa-course-draft-v1' || value.slug !== slug || value.revision !== revision) return null;
-  return validateStoredDraft(value)?.content ?? null;
+  if (value?.format !== 'runa-course-draft-v1' || value.slug !== slug) return null;
+  return validateStoredDraft(value);
 }

@@ -6,7 +6,7 @@ import { useCourseDraftRecovery } from '../../../hooks/useCourseDraftRecovery';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import MediaPicker from '../../../components/MediaPicker';
 import { replaceCourseAudio, replaceCourseDraftFile } from '../../../lib/course-media-references';
-import { readCourseDraftBackup, writeCourseDraftBackup } from '../../../lib/course-draft-recovery';
+import { readCourseDraftBackup, writeCourseDraftBackup, type StoredDraft } from '../../../lib/course-draft-recovery';
 import { coursePageMediaAnchor } from './course-editor-anchors';
 import { courseCurriculumByteLimit, courseCurriculumBytes, courseLink } from '../../../lib/course-curriculum';
 import { courseDetailLimits, courseOfferHighlightLimits, readCourseOfferHighlights, type CourseDetails } from '../../../lib/course-details';
@@ -43,7 +43,7 @@ export default function MaterialDraftForm({
   const [draft, setDraft] = useState(content);
   const [showPreview, setShowPreview] = useState(false);
   const [starterAdded, setStarterAdded] = useState(false);
-  const [backupDraft, setBackupDraft] = useState<MaterialContent | null>(null);
+  const [backupDraft, setBackupDraft] = useState<StoredDraft | null>(null);
   const [backupError, setBackupError] = useState('');
   const [readingBackup, setReadingBackup] = useState(false);
   const previewId = useId();
@@ -264,7 +264,7 @@ export default function MaterialDraftForm({
       </div>
       {revision !== null && <details id={backupId} className={styles.savedPreview}>
         <summary>Sicherung des Kursentwurfs</summary>
-        <p>Die Datei enthält die aktuellen Eingaben und lässt sich in derselben Entwurfsfassung wieder öffnen.</p>
+        <p>Sicherungen desselben Kurses kannst du hier öffnen. Vollständig übernehmen kannst du Eingaben aus der aktuellen Entwurfsfassung.</p>
         <button type="button" className={styles.secondary} onClick={downloadDraftBackup}>
           Sicherungsdatei herunterladen
         </button>
@@ -278,9 +278,9 @@ export default function MaterialDraftForm({
             setBackupError('');
             setReadingBackup(true);
             try {
-              const backup = file.size <= 8_000_000 ? readCourseDraftBackup(await file.text(), slug, revision) : null;
+              const backup = file.size <= 8_000_000 ? readCourseDraftBackup(await file.text(), slug) : null;
               if (backup) setBackupDraft(backup);
-              else setBackupError('Die Datei ist zu gross, ungültig oder gehört zu einer anderen Entwurfsfassung.');
+              else setBackupError('Die Datei ist zu gross, ungültig oder gehört zu einem anderen Kurs.');
             } catch {
               setBackupError('Die Sicherungsdatei konnte nicht gelesen werden.');
             } finally {
@@ -289,14 +289,32 @@ export default function MaterialDraftForm({
           }} />
         </label>
         {backupError && <p role="alert">{backupError}</p>}
-        {backupDraft && <div className={styles.materialActions}>
-          <p>{changed || recovery ? 'Schliesse die aktuellen Änderungen oder die Wiederherstellung im Tab zuerst ab.' : 'Sicherungsdatei bereit.'}</p>
-          <button type="button" className={styles.secondary} disabled={changed || pending || Boolean(recovery)} onClick={() => {
-            setDraft(backupDraft);
-            setBackupDraft(null);
-          }}>Eingaben aus Sicherung übernehmen</button>
-          <button type="button" className={styles.secondary} onClick={() => setBackupDraft(null)}>Abbrechen</button>
-        </div>}
+        {backupDraft && <>
+          {backupDraft.revision !== revision && <section aria-label="Texte aus der Sicherungsdatei">
+            <p>Diese Sicherung stammt aus Fassung {backupDraft.revision}. Kopiere bei Bedarf einzelne Texte in den aktuellen Entwurf.</p>
+            <h3>{backupDraft.content.title || 'Titel fehlt'}</h3>
+            {backupDraft.content.summary && <p className={styles.materialText}>{backupDraft.content.summary}</p>}
+            {backupDraft.content.text && <p className={styles.materialText}>{backupDraft.content.text}</p>}
+            {backupDraft.content.chapters?.map(chapter => <details className={styles.savedPreview} key={chapter.id}>
+              <summary>{chapter.title || 'Kapitel ohne Titel'}</summary>
+              {chapter.lessons.map(lesson => <section key={lesson.id}>
+                <h4>{lesson.title || 'Lektion ohne Titel'}</h4>
+                {lesson.text && <p className={styles.materialText}>{lesson.text}</p>}
+                {lesson.exercise && <p className={styles.materialText}>{lesson.exercise}</p>}
+              </section>)}
+            </details>)}
+          </section>}
+          <div className={styles.materialActions}>
+            {backupDraft.revision === revision && <>
+              <p>{changed || recovery ? 'Schliesse die aktuellen Änderungen oder die Wiederherstellung im Tab zuerst ab.' : 'Sicherungsdatei bereit.'}</p>
+              <button type="button" className={styles.secondary} disabled={changed || pending || Boolean(recovery)} onClick={() => {
+                setDraft(backupDraft.content);
+                setBackupDraft(null);
+              }}>Eingaben aus Sicherung übernehmen</button>
+            </>}
+            <button type="button" className={styles.secondary} onClick={() => setBackupDraft(null)}>Sicherung schliessen</button>
+          </div>
+        </>}
       </details>}
       <section id={previewId} hidden={!showPreview} aria-labelledby={`${previewId}-heading`}>
         {showPreview && <>
