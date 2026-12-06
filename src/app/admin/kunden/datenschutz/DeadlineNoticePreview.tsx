@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { logPrivacyDeadlineNotice } from './actions';
 import styles from './privacy.module.css';
 
-export default function DeadlineNoticePreview({ caseId, reference, dueOn, template }: {
+export default function DeadlineNoticePreview({ caseId, reference, dueOn, receivedOn, today, template }: {
   caseId: string;
   reference: string | number;
   dueOn: string;
+  receivedOn: string;
+  today: string;
   template: { id: string; subject: string; body: string; released: boolean };
 }) {
   const [newDeadline, setNewDeadline] = useState('');
@@ -45,6 +47,12 @@ export default function DeadlineNoticePreview({ caseId, reference, dueOn, templa
       <input type="hidden" name="id" value={caseId} />
       <input type="hidden" name="previous_due_on" value={dueOn} />
       <input type="hidden" name="new_due_on" value={newDeadline} />
+      <div className={styles.fields}>
+        <label>Versanddatum
+          <input type="date" name="notice_sent_on" min={receivedOn} max={today < newDeadline ? today : newDeadline}
+            defaultValue={today <= newDeadline ? today : undefined} required />
+        </label>
+      </div>
       <label><input type="checkbox" name="confirm" value="yes" required /> Ich habe die Mitteilung mit dieser Frist bereits versendet.</label>
       <p><button className="btn">Versand dokumentieren und neue Frist speichern</button></p>
     </form>}

@@ -139,13 +139,14 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
   const id = field(form, 'id');
   const previous = field(form, 'previous_due_on');
   const next = field(form, 'new_due_on');
+  const sentOn = field(form, 'notice_sent_on');
   if (!validId(id)) finish('eingaben');
-  if (field(form, 'confirm') !== 'yes' || !validDate(previous) || !validDate(next) || next <= previous) {
+  if (field(form, 'confirm') !== 'yes' || !validDate(previous) || !validDate(next) || !validDate(sentOn) || next <= previous) {
     finish('fristmitteilung-fehler', id);
   }
 
   const { error } = await supabase.rpc('runa_log_privacy_deadline_notice', {
-    p_case: id, p_previous_due: previous, p_new_due: next,
+    p_case: id, p_previous_due: previous, p_new_due: next, p_sent_on: sentOn,
   });
   finish(error ? 'fristmitteilung-fehler' : 'fristmitteilung-erfasst', id);
 }

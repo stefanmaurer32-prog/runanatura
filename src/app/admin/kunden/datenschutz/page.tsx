@@ -107,7 +107,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     current && supabase.from('runa_privacy_cases')
       .select('id,reference,request_kind,first_name,last_name,contact_email,intake_channel,received_on,due_on,status,identity_method,requester_user_id,request_message')
       .eq('id', current).maybeSingle(),
-    current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method')
+    current && supabase.from('runa_privacy_case_events').select('id,event_type,status,due_on,recorded_at,identity_method,notice_sent_on')
       .eq('case_id', current).order('id', { ascending: false }).limit(100),
   ]);
   const selected = detail ? detail.data : null;
@@ -207,7 +207,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
       </details>}
       {selected.status !== 'closed' && (delayTemplate?.data && delayTextReady && delaySubject && delayBody
         ? <DeadlineNoticePreview key={`${selected.id}-${selected.due_on}`} reference={selected.reference}
-          caseId={selected.id} dueOn={selected.due_on} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
+          caseId={selected.id} dueOn={selected.due_on} receivedOn={selected.received_on} today={today} template={{ id: delayTemplate.data.id, subject: delaySubject.text,
             body: delayBody.text, released: Boolean(delayTemplate.data.released) }} />
         : <p role="status">Die Vorschau benötigt eine eindeutige <Link href="/admin/e-mail">E-Mail-Vorlage</Link> mit Betreff, Nachricht und gültigen Platzhaltern.</p>)}
       {selected.request_message && <div>
@@ -382,6 +382,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
           {item.event_type === 'identity_reviewed'
             ? ` · ${item.identity_method ? identityMethods[item.identity_method] : 'Identitätsprüfung zurückgesetzt'}`
             : ` · ${item.event_type === 'intake' ? 'Erfasst' : item.event_type === 'report_draft_saved' ? 'Berichtsentwurf gespeichert' : item.event_type === 'report_approved' ? 'Bericht freigegeben' : item.event_type === 'deadline_notice_logged' ? 'Versand der Fristmitteilung bestätigt' : 'Bearbeitungsstand geändert'} · ${statuses[item.status]} · Frist ${dateLabel(item.due_on)}`}
+          {item.notice_sent_on && <> · Versendet am <time dateTime={item.notice_sent_on}>{dateLabel(item.notice_sent_on)}</time></>}
         </li>)}
       </ul>)}
     </section> : <p role="alert">Der Vorgang ist nicht verfügbar.</p>)}
