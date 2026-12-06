@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import IntakeNoticePreview from './IntakeNoticePreview';
 import Link from 'next/link';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
@@ -253,6 +254,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
             <ul>{notices.data.map(item => <li key={item.event_key}>
               {item.event_key === 'privacy_intake_customer' ? 'Eingangsbestätigung' : 'Interne Eingangsmeldung'}
               {' · Vorbereitet · '}<time dateTime={item.queued_at}>{dateTime.format(new Date(item.queued_at))}</time>
+              <IntakeNoticePreview eventKey={item.event_key} reference={selected.reference} />
             </li>)}</ul>
             <Link href="/admin/e-mail">E-Mail-Vorlagen verwalten</Link>
           </> : <p>Für diesen Vorgang sind keine Eingangsnachrichten vorbereitet.</p>}
