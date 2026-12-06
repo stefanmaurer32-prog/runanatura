@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { publishedFaqQuestions } from '../../lib/cms-faq-catalog';
+import { faqQuestionsForReference, publishedFaqQuestions } from '../../lib/cms-faq-catalog';
 import CmsFaq from '../../components/CmsFaq';
 import CmsFaqSearch from '../../components/CmsFaqSearch';
 import { notFound } from 'next/navigation';
@@ -437,11 +437,10 @@ function Action({
 async function FaqReference({ reference }: { reference?: string | null }) {
   if (!reference) return null;
   const faq = await getPublishedCmsSnapshot('faq');
-  const question = publishedFaqQuestions(faq?.sections).find(item => item.id === reference);
-  if (!question) return null;
-  return <CmsFaq question={question.title} answer={question.content}>
+  const questions = faqQuestionsForReference(publishedFaqQuestions(faq?.sections), reference);
+  return questions.map(question => <CmsFaq key={question.id} question={question.title} answer={question.content}>
     <Action section={{ ...question, section_key: question.id }} />
-  </CmsFaq>;
+  </CmsFaq>);
 }
 
 function GenericSection({

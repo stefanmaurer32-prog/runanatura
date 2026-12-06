@@ -12,3 +12,15 @@ export function publishedFaqQuestions(sections: unknown) {
     }];
   });
 }
+
+export function faqReferenceIds(value?: string | null) {
+  return [...new Set(value?.split(/\s+/).filter(id => /^[a-z0-9-]{1,80}$/i.test(id)) ?? [])];
+}
+
+export function faqQuestionsForReference(questions: ReturnType<typeof publishedFaqQuestions>, value?: string | null) {
+  const byId = new Map(questions.map(question => [question.id, question]));
+  return faqReferenceIds(value).flatMap(id => {
+    const question = byId.get(id);
+    return question ? [question] : [];
+  });
+}

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
+import { faqQuestionsForReference, faqReferenceIds, publishedFaqQuestions } from '../../../../lib/cms-faq-catalog';
 import faqStarters from '../../../../lib/cms-faq-starters.json';
 import CmsFaq from '../../../../components/CmsFaq';
 import { useEffect, useState } from 'react';
@@ -76,7 +76,7 @@ const sectionTypes = [
   { value: 'image', label: 'Bildbereich' },
   { value: 'image-text', label: 'Bild und Text' },
   { value: 'quote', label: 'Zitat' },
-  { value: 'faq-reference', label: 'Frage aus zentraler FAQ' },
+  { value: 'faq-reference', label: 'Fragen aus zentraler FAQ' },
   { value: 'faq', label: 'FAQ-Frage mit Antwort' },
   { value: 'cta', label: 'Handlungsaufforderung' },
 ];
@@ -744,9 +744,10 @@ export default function ContentEditor() {
           {sections
             .filter((section) => section.visible)
             .map((section) => section.section_type === 'faq-reference' ? (() => {
-              const question = faqCatalog.find(item => item.id === section.content);
-              return question ? <CmsFaq key={section.id} question={question.title} answer={question.content} />
-                : <p key={section.id}>Die ausgewählte FAQ-Frage ist derzeit nicht veröffentlicht.</p>;
+              const questions = faqQuestionsForReference(faqCatalog, section.content);
+              return questions.length ? <div key={section.id}>
+                {questions.map(question => <CmsFaq key={question.id} question={question.title} answer={question.content} />)}
+              </div> : <p key={section.id}>Keine veröffentlichte FAQ-Frage ausgewählt.</p>;
             })() : section.section_type === 'faq' ? (
               <CmsFaq key={section.id} question={section.title} answer={section.content}>
                 {section.button_text && section.button_url && (
@@ -930,15 +931,28 @@ export default function ContentEditor() {
               />
 
               {section.section_type === 'faq-reference' ? (
-                <label>Veröffentlichte FAQ-Frage
-                  <select value={section.content ?? ''} style={inputStyle}
-                    onChange={event => updateSection(section.id, { content: event.target.value })}>
-                    <option value="">Frage auswählen</option>
-                    {section.content && !publishedFaqIds.includes(section.content) &&
-                      <option value={section.content}>Frage derzeit unveröffentlicht oder entfernt</option>}
-                    {faqCatalog.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}
-                  </select>
-                </label>
+                <fieldset>
+                  <legend>Veröffentlichte FAQ-Fragen auswählen</legend>
+                  <p>Die Antworten erscheinen in der Reihenfolge der Auswahl.</p>
+                  {faqCatalog.map(item => (
+                    <label key={item.id} style={{ display: 'block' }}>
+                      <input type="checkbox" checked={faqReferenceIds(section.content).includes(item.id)}
+                        onChange={event => {
+                          const ids = faqReferenceIds(section.content).filter(id => id !== item.id);
+                          if (event.target.checked) ids.push(item.id);
+                          updateSection(section.id, { content: ids.join('\n') });
+                        }} />{' '}{item.title}
+                    </label>
+                  ))}
+                  {faqReferenceIds(section.content).filter(id => !publishedFaqIds.includes(id)).map(id => (
+                    <label key={id} style={{ display: 'block' }}>
+                      <input type="checkbox" checked onChange={() => updateSection(section.id, {
+                        content: faqReferenceIds(section.content).filter(value => value !== id).join('\n'),
+                      })} />{' '}Frage derzeit unveröffentlicht oder entfernt
+                    </label>
+                  ))}
+                  {!faqCatalog.length && <p>Keine veröffentlichten FAQ-Fragen verfügbar.</p>}
+                </fieldset>
               ) : <>
               <label>{section.section_type === 'faq' ? 'Antwort' : 'Seiteninhalt / Text'}</label>
 
