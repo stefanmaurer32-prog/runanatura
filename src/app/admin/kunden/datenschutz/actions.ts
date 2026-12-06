@@ -1,5 +1,6 @@
 'use server';
 
+import { privacyReportRequest } from '../../../../lib/privacy-report-request';
 import { privacyReportRatings } from '../../../../lib/privacy-report-ratings';
 import { privacyReportProfile } from '../../../../lib/privacy-report-profile';
 import { privacyReportRegistration } from '../../../../lib/privacy-report-registration';
@@ -19,7 +20,7 @@ import { privacyReportOrders } from '../../../../lib/privacy-report-orders';
 import { privacyReportBookings } from '../../../../lib/privacy-report-bookings';
 import { redirect } from 'next/navigation';
 import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
-import { channels, field, identityMethods, kinds, path, statuses, validDate, validId } from './fields';
+import { channels, field, identityMethods, kinds, path, privacyIntakeChannel, statuses, validDate, validId } from './fields';
 
 function finish(message: string, id?: string): never {
   const query = new URLSearchParams({ meldung: message });
@@ -169,8 +170,9 @@ export async function logPrivacyDeadlineNotice(form: FormData) {
 }
 
 
-export async function loadPrivacyReportSourcePage(caseId: string, source: 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'meditationCompletions' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration' | 'ratings', offset: number) {
+export async function loadPrivacyReportSourcePage(caseId: string, source: 'request' | 'profile' | 'bookings' | 'orders' | 'memberships' | 'lessons' | 'lessonNotes' | 'audio' | 'meditationCompletions' | 'playlists' | 'compass' | 'journal' | 'development' | 'forum' | 'achievements' | 'workbook' | 'registration' | 'ratings', offset: number) {
   const sources = {
+    request: null,
     profile: { rpc: 'runa_privacy_access_profile', format: (data: unknown) => {
       const text = privacyReportProfile(data);
       return text ? [{ title: 'Profil- und Kontodaten', text }] : [];
@@ -197,6 +199,14 @@ export async function loadPrivacyReportSourcePage(caseId: string, source: 'profi
   }
 
   const supabase = await requirePrivacyClient();
+  if (source === 'request') {
+    if (offset !== 0) return [];
+    const { data, error } = await supabase.from('runa_privacy_cases')
+      .select('first_name,last_name,contact_email,received_on,intake_channel,request_message')
+      .eq('id', caseId).eq('request_kind', 'access').in('status', ['received', 'in_review'])
+      .not('identity_method', 'is', null).maybeSingle();
+    return error || !data ? null : privacyReportRequest(data, privacyIntakeChannel(data.intake_channel));
+  }
   const { rpc, format } = sources[source];
   if (source === 'profile' && offset !== 0) return [];
   const args = source === 'profile' ? { p_case: caseId } : { p_case: caseId, p_offset: offset };

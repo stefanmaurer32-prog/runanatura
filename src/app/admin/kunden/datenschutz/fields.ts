@@ -33,3 +33,9 @@ export const identityMethods: Record<string, string> = {
   manual: 'Identität manuell geprüft',
   representation: 'Identität und Vollmacht der Vertretung geprüft',
 };
+
+export function privacyIntakeChannel(channel: string) {
+  if (channel === 'account') return 'Mein Konto';
+  if (channel === 'public_form') return 'Öffentliches Formular';
+  return Object.hasOwn(channels, channel) ? channels[channel] : '';
+}

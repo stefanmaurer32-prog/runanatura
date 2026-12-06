@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { loadPrivacyReportSourcePage } from './actions';
 
 const labels = {
+  request: { heading: 'Angaben aus dem Begehren', plural: 'Angaben aus dem Begehren', singular: 'Angaben aus dem Begehren' },
   profile: { heading: 'Profil- und Kontodaten', plural: 'Profil- und Kontodaten', singular: 'Profil- und Kontodaten' },
   bookings: { heading: 'Buchungsdaten', plural: 'Buchungen', singular: 'Buchung' },
   ratings: { heading: 'Bewertungen der Lernwelt', plural: 'Lernwelt-Bewertungen', singular: 'Bewertung' },

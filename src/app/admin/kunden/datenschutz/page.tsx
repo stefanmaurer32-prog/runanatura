@@ -13,7 +13,7 @@ import { requireAdminSectionUser } from '../../../../lib/admin-section-user';
 import styles from '../../admin-sections.module.css';
 import layout from './privacy.module.css';
 import { approvePrivacyReport, confirmPrivacyFactor, createPrivacyCase, saveClosureReview, savePrivacyIdentityReview, updatePrivacyCase } from './actions';
-import { channels, identityMethods, kinds, path, statuses, validId } from './fields';
+import { channels, identityMethods, kinds, path, privacyIntakeChannel, statuses, validId } from './fields';
 
 export const metadata: Metadata = { title: 'Datenschutz & Auskunftsbegehren', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -153,7 +153,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     lastReportApproval.recipient_email === selected?.contact_email);
   const approvedCounts = lastReview?.inventory_snapshot;
   const currentCounts = inventory?.data;
-  const reportSources: ReportSourceSelection[] = !canCheckAccessInventory ? []
+  const additionalReportSources: ReportSourceSelection[] = !canCheckAccessInventory ? []
     : selected.requester_user_id ? [
       { source: 'profile' },
       { source: 'bookings', count: currentCounts?.bookings },
@@ -177,6 +177,8 @@ export default async function PrivacyAdminPage({ searchParams }: {
       { source: 'bookings', count: currentCounts?.possible_email_bookings, verifyMatch: true },
       { source: 'orders', count: currentCounts?.possible_email_orders, verifyMatch: true },
     ];
+  const reportSources: ReportSourceSelection[] = isAccess && selected.identity_method && selected.status !== 'closed'
+    ? [{ source: 'request', count: 1 }, ...additionalReportSources] : [];
   const countsMatch = approvedCounts && currentCounts &&
     Object.keys(approvedCounts).length === Object.keys(currentCounts).length &&
     Object.entries(approvedCounts).every(([key, value]) => currentCounts[key] === value);
@@ -223,7 +225,7 @@ export default async function PrivacyAdminPage({ searchParams }: {
     {current && (selected ? <section className={styles.card}>
       <h2>Vorgang {selected.reference}</h2>
       <p>{selected.first_name} {selected.last_name} · {selected.contact_email}</p>
-      <p>{kinds[selected.request_kind]} · {selected.intake_channel === 'account' ? 'Mein Konto' : selected.intake_channel === 'public_form' ? 'Öffentliches Formular' : channels[selected.intake_channel]} · {dateLabel(selected.received_on)}</p>
+      <p>{kinds[selected.request_kind]} · {privacyIntakeChannel(selected.intake_channel)} · {dateLabel(selected.received_on)}</p>
       {selected.status !== 'closed' && <details>
         <summary>Fristenplanung</summary>
         <p>Bearbeitungsfrist: <time dateTime={selected.due_on}>{dateLabel(selected.due_on)}</time></p>
