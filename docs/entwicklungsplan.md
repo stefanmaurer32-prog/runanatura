@@ -1,5 +1,10 @@
 # Runa Natura Entwicklungsplan
 
+## Datenschutzverwaltung · geplant
+
+- Unter der Kundenverwaltung entsteht «Datenschutz & Auskunftsbegehren» mit öffentlicher und interner Fallaufnahme, Identitätsprüfung, Fristen, quellenübergreifender Datenzusammenstellung, Berichtsvorschau, Freigabe durch Fabienne, geschütztem Versand und revisionsbezogener Kontrollkopie.
+- Der vollständige Funktionsumfang, die Sicherheitsanforderungen und die Abnahmefälle stehen in der [Arbeitsanweisung Datenschutzverwaltung](datenschutzverwaltung-arbeitsanweisung.md).
+
 ## Coaching & Workshops
 
 - Fabienne kann Angebotskategorien direkt in der Angebotsübersicht anlegen und bearbeiten. Die Bezeichnung, interne Beschreibung, das Symbol, die Reihenfolge und die Sichtbarkeit sind einstellbar. Bestehende Zuordnungen und Kategorieverweise bleiben beim Umbenennen erhalten. Neue aktive Kategorien stehen im Angebotseditor zur Auswahl.

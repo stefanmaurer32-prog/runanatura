@@ -1,0 +1,69 @@
+# Datenschutzverwaltung für Runa Natura
+
+Status: Für die künftige Entwicklung vorgesehen.
+
+## 1. Adminbereich und Fallablauf
+
+Unter der Kundenverwaltung den Bereich «Datenschutz & Auskunftsbegehren» einrichten. Fabienne erfasst und bearbeitet Fälle vom Eingang über Identitätsprüfung, Datenzusammenstellung, Berichtsentwurf, Vorschau und Freigabe bis zu Versand und Abschluss. Die Übersicht enthält Vorgangsnummer, Art, Status, Eingangsdatum, Frist, Zuständigkeit, Versandhistorie und ein zugriffsgeschütztes Archiv. Berichtigungs- und Löschungsbegehren erhalten eigene Bearbeitungsschritte.
+
+## 2. Eingang für Mitglieder und Gäste
+
+Das Formular über die öffentliche Datenschutzerklärung und im Mitgliederbereich erreichbar machen. Registrierung und kostenpflichtige Mitgliedschaft sind keine Voraussetzung. Vor- und Nachname, E-Mail und Art des Begehrens erfassen. Anschrift bei Bedarf erfassen, Bemerkungen freiwillig lassen und einen geschützten Identitätsnachweis nur bei Bedarf zulassen. Telefonisch, schriftlich oder per E-Mail eingegangene Anfragen kann Fabienne unter dem ursprünglichen Eingangsdatum manuell erfassen.
+
+Nach Eingang automatisch eine Bestätigung mit individueller Vorgangsnummer an die antragstellende Person senden. Fabienne gleichzeitig per E-Mail mit Vorgangsnummer und geschütztem Adminlink benachrichtigen. Eingangsnachrichten enthalten keine eingereichten Nachweise oder weiteren sensiblen Inhalte.
+
+## 3. Identität und Vertretung
+
+Abhängig vom Fall das bestehende Kundenkonto, eine bereits bekannte und bestätigte E-Mail-Adresse oder eine dokumentierte manuelle Prüfung verwenden. Die im Formular neu angegebene Adresse bestätigt für sich allein keine Zuordnung zu bestehenden Kundendaten. Einen geschützten Ausweis-Upload bei begründetem Bedarf ermöglichen. Auf die Möglichkeit hinweisen, nicht benötigte Angaben zu schwärzen. Bei Vertretung Identität und Vollmacht prüfen. Eine Nachweisbenachrichtigung an Fabienne enthält einen Link zur geschützten Adminansicht. Nachweise ausschliesslich zur Identitätsprüfung verwenden und nach Wegfall des erforderlichen Aufbewahrungszwecks löschen. Die Freigabe einer Datenauskunft serverseitig sperren, bis die Prüfung dokumentiert ist.
+
+## 4. Datenzusammenstellung
+
+Quellen über ein zentrales Register mit Modul, Zweck, Zuordnungsmerkmalen, Exportfeldern, Laufstatus und Zuständigkeit anbinden. Neue Module bei Einführung registrieren und automatisiert in die Zusammenstellung aufnehmen. Für Personen ohne Konto gesicherte Identifikatoren, manuell bestätigte Zuordnungen und externe Nachträge unterstützen. Treffer, fehlende Daten, ungeprüfte Quellen und Fehler deutlich kennzeichnen. Eine fehlgeschlagene Quelle zählt als ungeprüft.
+
+| Bereich | Einzubeziehende Daten, soweit vorhanden |
+| --- | --- |
+| Person und Konto | Stamm- und Kontaktdaten, Konto, Registrierungsdatum, Einwilligungen, Einstellungen |
+| Buchungen und Coaching | Einzel- und Gruppencoaching, Workshops, Termine, Stornierungen, Wartelisten, personenbezogene Coachingnotizen, Uploads |
+| Runa Lernwerkstatt | Gebuchte Kurse, Fortschritt, abgeschlossene Lektionen, Aufgaben und Antworten, Reflexionen, Zertifikate, Auszeichnungen |
+| Meditationsbibliothek | Käufe, Favoriten, Wiedergabeverlauf, Fortschritt |
+| Runa Natur Kompass | Antworten, persönliche und KI-generierte Auswertungen, Entwicklungsverlauf, Ziele, Tagebuch, Empfehlungen |
+| Shop und Mitgliedschaften | Bestellungen, Rechnungen, Zahlungsverlauf, Mitgliedschaften und Abos, Rabatte, Gutscheine, Rückerstattungen |
+| Kommunikation und Betrieb | Newsletter, Marketingeinwilligungen, Kontaktanfragen, Kundenkommunikation, Support, personenbezogene technische Protokolle, Daten bei Auftragsbearbeitern |
+
+## 5. Datenschutzbericht und Export
+
+Einen verständlichen Bericht im Corporate Design mit Erstellungsdatum und Vorgangsnummer erstellen. Identität und Kontaktdaten des Verantwortlichen, die tatsächlich bearbeiteten Personendaten, Zwecke und Aufbewahrungsdauer oder Kriterien aufführen. Verfügbare Herkunftsangaben zu anderweitig erhobenen Daten ergänzen. Soweit zutreffend Empfänger oder Kategorien, Angaben zur Bekanntgabe ins Ausland sowie automatisierte Einzelentscheidungen und deren Logik angeben. Hinweise auf weitere Datenschutzrechte ergänzen. Eine Antwort ermöglichen, wenn nach abgeschlossener Prüfung keine Personendaten festgestellt wurden.
+
+PDF, Druckversion, CSV, JSON und ein geschütztes Downloadpaket mit relevanten Dokumenten anbieten. Exporte aus derselben freigegebenen Fassung erzeugen. Freigegebene Schwärzungen müssen in sämtlichen Formaten wirksam sein.
+
+## 6. Kontrolle und verbindliche Freigabe
+
+Fabienne prüft die Vorschau, korrigiert und ergänzt Angaben, fügt Dokumente hinzu und schwärzt erforderlichenfalls Angaben Dritter. Gesetzlich zulässige Einschränkungen dokumentieren und begründen. Interne Bemerkungen und Prüfprotokolle bleiben im Adminbereich. Ohne Rechtsgrundlage keine auskunftspflichtigen Daten ausschliessen. Versand an die dokumentierte Empfängeradresse mit der ausdrücklich freigegebenen Fassung verknüpfen. Änderungen an Bericht, Anlagen oder Empfänger erfordern eine erneute Freigabe. Berichte werden ausschliesslich nach Freigabe durch Fabienne versendet.
+
+## 7. Versand und Kontrollkopie
+
+Die zentrale E-Mail-Verwaltung für bearbeitbare Vorlagen, personalisierte Anrede, übernommene Kundendaten, individuellen Begleittext und Vorschau verwenden. Fabienne löst den Versand im Adminbereich aus. Die Auskunft über einen geschützten Download oder ein verschlüsseltes Dokument bereitstellen. Automatisch eine Kontrollkopie an Fabienne mit Adminlink zu genau der versendeten Fassung senden. Die Kopie enthält keine sensiblen Anhänge. Die Versandhistorie erfasst Zeitpunkt, Fassung, Empfänger, Zustellstatus und Fehlversuche. Erneuten Versand mit derselben Zuordnung und kontrollierter Aktualisierung des Downloadzugangs ermöglichen.
+
+## 8. Fristen und Erinnerungen
+
+Auskunftsbegehren nach Art. 25 DSG grundsätzlich kostenlos bearbeiten. Für Auskünfte gilt in der Regel eine Frist von 30 Tagen. Eingang und Frist getrennt führen und Falltypen mit eigenen Fristregeln unterstützen. Fabienne bei Eingang, 14, 7, 3 und 1 Tag vor Ablauf sowie bei Fristüberschreitung erinnern. Eine absehbare Verzögerung vor Fristablauf mitteilen und die neue Frist dokumentieren. Friständerungen und Mitteilungen im Verlauf festhalten.
+
+## 9. Weitere Begehren
+
+Berichtigung, Löschung und Einschränkung der Bearbeitung, Widerruf von Einwilligungen, Datenherausgabe und Datenübertragung gemäss gesetzlichen Voraussetzungen, Kontolöschung und Marketing-Abmeldung unterstützen. Gesetzliche Aufbewahrungspflichten bei Löschungen berücksichtigen, verbleibende Daten und deren Grundlage dokumentieren und Löschungen erst nach fachlicher Freigabe auslösen.
+
+## 10. Sicherheit und Aufbewahrung
+
+Rollenbasierte und serverseitig geprüfte Zugriffskontrollen sowie Zwei-Faktor-Authentifizierung für berechtigte Admins einsetzen. Dokumente verschlüsselt speichern und Downloadlinks zeitlich begrenzen und schützen. Identitätsnachweise, Berichte und temporäre Exportdateien mit getrennten, konfigurierbaren Aufbewahrungs- und Löschregeln verwalten. Temporäre Exporte automatisch löschen. Bearbeitung, Freigaben und Zugriffe nachvollziehbar protokollieren. Zugriff auf fremde Fälle verhindern. Externe KI-Dienste erhalten sensible Daten nur, wenn die datenschutzrechtlichen Voraussetzungen dafür geklärt und erfüllt sind.
+
+## 11. Integration und Abnahme
+
+Kundenverwaltung, Dokumentenerstellung, E-Mail-Verwaltung und bestehende Supabase-Strukturen wiederverwenden. Zuerst Fallaufnahme, Rechte, Identitätsprüfung und Fristen umsetzen. Danach Datenquellen, Bericht und Vorschau ergänzen. Geschützte Exporte, Freigabe und Versand mit synthetischen Testfällen durchgängig prüfen. Berichtigungs-, Löschungs- und weitere Begehren anschliessend vollständig integrieren.
+
+Strukturelle Supabase-Änderungen dauerhaft als GitHub-Migrationen hinterlegen. Tests mit synthetischen Daten sollen Gäste, Mitglieder und Vertretungen, unzulässige Zugriffe, abgelaufene Links, unvollständige Quellen, Drittdaten, Schwärzungen, Versandfehler, Wiederholungen, Fristen und Aufbewahrung abdecken. Bedienung auf Mobilgeräten und im Adminbereich prüfen. Selbstständig vorgehen und Rückfragen auf wichtige Entscheidungen, kritische Änderungen und zusätzliche Kosten beschränken.
+
+## Schweizer Grundlagen
+
+- [Datenschutzgesetz, insbesondere Art. 25 und 26, Fedlex](https://www.fedlex.admin.ch/eli/cc/2022/491/de)
+- [Datenschutzverordnung, Fedlex](https://www.fedlex.admin.ch/eli/cc/2022/568/de)
+- [Meine Rechte kennen und durchsetzen, EDÖB](https://www.edoeb.admin.ch/de/meine-rechte-kennen-und-durchsetzen)
