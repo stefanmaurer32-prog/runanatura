@@ -92,7 +92,7 @@ export function businessAnalysisPrompt(overview: BusinessOverview,activity?: Bus
     'Verwende ausschliesslich die untenstehenden aggregierten Daten. Nenne bis zu zwei beobachtete Veränderungen und bis zu drei Prüfschritte. Begründe jeden Prüfschritt mit einer Kennzahl.',
     'Vergleiche nur abgeschlossene Monate miteinander. Kennzeichne den laufenden Monat als Zwischenstand. Trenne Beobachtung und mögliche Erklärung. Erfinde keine Ursachen oder Prognosen.',
     'Die Beträge in Rappen umfassen ausschliesslich als bezahlt bestätigte digitale Bestellungen. Bezeichne sie entsprechend. Gib bei fehlender Datengrundlage an, was sich noch nicht beurteilen lässt.',
-    ...(activity ? ['Kennzeichne den Lernfortschritt und die veröffentlichten Inhalte als aktuellen Bestand. Die Community-Zahlen zählen aktuell sichtbare Beiträge und Antworten in ihrem Erstellungsmonat. Die Workshop-Zahlen zählen Buchungen mit bestätigter Teilnahme im Abschlussmonat des Workshops.'] : []),
+    ...(activity ? ['Kennzeichne den Lernfortschritt und die veröffentlichten Inhalte als aktuellen Bestand. Die Forum-Zahlen zählen aktuell sichtbare Beiträge und Antworten in ihrem Erstellungsmonat. Die Workshop-Zahlen zählen Buchungen mit bestätigter Teilnahme im Abschlussmonat des Workshops.'] : []),
     JSON.stringify(metrics)
   ].join('\n');
 }

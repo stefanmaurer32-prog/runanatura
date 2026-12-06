@@ -48,7 +48,7 @@ const modules: AdminModule[] = [
   {
     icon: '💚',
     title: 'Mitgliederbereich',
-    description: 'Natur-Kompass, Audiothek und Runa Lernwelt öffnen',
+    description: 'Kompass, Audiothek und Lernwelt öffnen',
     href: '/mitglieder'
   },
   {
@@ -65,19 +65,19 @@ const modules: AdminModule[] = [
   },
   {
     icon: '📚',
-    title: 'Runa Lernwelt',
+    title: 'Lernwelt',
     description: 'Kurse, Arbeitsbücher, Lernmaterialien und Freischaltungen verwalten',
     href: '/admin/kursmaterial'
   },
   {
     icon: '🌿',
-    title: 'Runa Natur Kompass',
+    title: 'Kompass',
     description: 'Fragen, Themen und Empfehlungen bearbeiten',
     href: '/admin/natur-kompass'
   },
   {
     icon: '💬',
-    title: 'Community',
+    title: 'Forum',
     description: 'Themengruppen, Beiträge und Antworten verwalten',
     href: '/admin/community'
   },

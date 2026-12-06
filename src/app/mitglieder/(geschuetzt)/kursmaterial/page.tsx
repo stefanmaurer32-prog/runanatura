@@ -18,7 +18,7 @@ import type { CourseFavoriteSource } from './favorite-actions';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Runa Lernwelt | RUNA NATURA',
+  title: 'Lernwelt | RUNA NATURA',
   robots: { index: false, follow: false }
 };
 
@@ -246,7 +246,7 @@ export default async function MemberCourseMaterialsPage({ searchParams }: {
   return (
     <section className={styles.members}>
       <Link href="/mitglieder" className={memberNavigationItem}>Zum Mitgliederbereich</Link>
-      <h1>Runa Lernwelt</h1>
+      <h1>Lernwelt</h1>
       <p>Raum für dein persönliches Wachstum</p>
       <MemberNavigation aria-label="Meine Lernwelt">
         <Link href={path} aria-current={view === 'list' ? 'page' : undefined}>Alle Lerninhalte</Link>

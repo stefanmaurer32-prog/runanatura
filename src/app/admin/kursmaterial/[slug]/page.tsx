@@ -119,7 +119,7 @@ export default async function EditCourseMaterialPage({
 
   return (
     <section className={styles.members}>
-      <a href={material.isTemplate ? '/admin/kursmaterial?ansicht=vorlagen' : '/admin/kursmaterial'}>Runa Lernwelt verwalten</a>
+      <a href={material.isTemplate ? '/admin/kursmaterial?ansicht=vorlagen' : '/admin/kursmaterial'}>Lernwelt verwalten</a>
       <h1>{material.draft.title}</h1>
       {material.isTemplate && <p>Vorlage</p>}
 

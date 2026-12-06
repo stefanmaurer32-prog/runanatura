@@ -20,7 +20,7 @@ export default async function ParticipationConfirmationsPage({ searchParams }: {
   const data = await listParticipationConfirmations(member, page).catch(() => null);
 
   return <section className={styles.members}>
-    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Runa Lernwelt</Link>
+    <Link href="/mitglieder/kursmaterial" className={memberNavigationItem}>Zur Lernwelt</Link>
     <h1>Meine Teilnahmebestätigungen</h1>
     {!data ? <p role="alert">Deine Teilnahmebestätigungen konnten gerade nicht geladen werden.</p>
       : data.confirmations.length === 0 ? <p>Auf dieser Seite gibt es noch keine Teilnahmebestätigungen.</p>
